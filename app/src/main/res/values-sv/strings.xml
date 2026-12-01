@@ -3800,4 +3800,19 @@
     <string name="pref_brightness_gesture_summary">Svep uppåt eller nedåt på vänster sida för att ändra ljusstyrkan</string>
     <string name="pref_volume_gesture_title">Volymgest</string>
     <string name="pref_volume_gesture_summary">Svep uppåt eller nedåt på höger sida för att ändra volymen</string>
+    <string name="section_albums">Album</string>
+    <string name="section_artists">Artister</string>
+    <string name="section_songs">Låtar</string>
+    <string name="section_collections">Samlingar</string>
+    <string name="section_photos">Foton</string>
+    <string name="section_playlists">Spellistor</string>
+    <string name="section_other_items">Övriga objekt</string>
+    <string name="abs_sort_option_author">Upphovsperson</string>
+    <string name="abs_sort_option_author_first_last">Upphovsperson (första sista)</string>
+    <string name="abs_sort_option_author_last_first">Upphovsperson (Sista, första)</string>
+    <string name="abs_sort_option_size">Storlek</string>
+    <string name="abs_sort_option_duration">Längd</string>
+    <string name="abs_sort_option_episodes">Avsnittsantal</string>
+    <string name="abs_sort_option_name">Namn</string>
+    <string name="abs_sort_option_book_count">Antal böcker</string>
 </resources>
