@@ -7,6 +7,8 @@ import java.util.UUID
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStreamType
 
+internal const val LOCAL_SOURCE_SUFFIX = "_local"
+
 data class AfinitySource(
     val id: String,
     val name: String,
@@ -59,6 +61,12 @@ suspend fun AfinitySourceDto.toAfinitySource(serverDatabaseDao: ServerDatabaseDa
         container = container,
     )
 }
+
+fun String.toServerSourceId(): String = removeSuffix(LOCAL_SOURCE_SUFFIX)
+
+fun List<AfinitySource>.forServerSource(serverSourceId: String?): AfinitySource? =
+    firstOrNull { it.id == serverSourceId }
+        ?: firstOrNull { it.id.toServerSourceId() == serverSourceId }
 
 enum class AfinitySourceType {
     REMOTE,

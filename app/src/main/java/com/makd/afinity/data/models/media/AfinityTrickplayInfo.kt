@@ -13,8 +13,6 @@ data class AfinityTrickplayInfo(
     val bandwidth: Int,
 )
 
-private const val LOCAL_SOURCE_SUFFIX = "_local"
-
 fun TrickplayInfoDto.toAfinityTrickplayInfo(): AfinityTrickplayInfo {
     return AfinityTrickplayInfo(
         width = width,

@@ -38,6 +38,7 @@ import com.makd.afinity.R
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastSessionState
 import com.makd.afinity.data.models.media.AfinityChapter
+import com.makd.afinity.data.models.media.forServerSource
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.rememberAfinitySheetState
@@ -137,7 +138,7 @@ fun CastTracksSheet(
     val currentItem = castState.currentItem ?: return
     val baseUrl = castState.serverBaseUrl ?: return
     val mediaSource =
-        currentItem.sources.firstOrNull { it.id == castState.mediaSourceId }
+        currentItem.sources.forServerSource(castState.mediaSourceId)
             ?: currentItem.sources.firstOrNull()
             ?: return
     val audioStreams = mediaSource.mediaStreams.filter { it.type == MediaStreamType.AUDIO }

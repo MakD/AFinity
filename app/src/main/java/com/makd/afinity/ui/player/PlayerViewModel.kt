@@ -522,7 +522,12 @@ constructor(
 
     fun startCasting(startPositionOverride: Long? = null) {
         val item = currentItem ?: return
-        val mediaSourceId = item.sources.firstOrNull()?.id ?: return
+        val playingSourceId = _uiState.value.currentMediaSourceId
+        val mediaSource =
+            item.sources.firstOrNull { it.id == playingSourceId }
+                ?: item.sources.firstOrNull { it.type == AfinitySourceType.REMOTE }
+                ?: item.sources.firstOrNull()
+                ?: return
         val serverBaseUrl = apiClient.baseUrl ?: return
         val startPositionMs = startPositionOverride ?: player.currentPosition
         Timber.d("startCasting: captured position=${startPositionMs}ms for ${item.name}")
@@ -537,7 +542,7 @@ constructor(
             castManager.loadMedia(
                 item = item,
                 serverBaseUrl = serverBaseUrl,
-                mediaSourceId = mediaSourceId,
+                mediaSourceId = mediaSource.id,
                 audioStreamIndex = _uiState.value.audioStreamIndex,
                 subtitleStreamIndex =
                     TrackMapping.serverSubtitleIndex(_uiState.value.subtitleStreamIndex),

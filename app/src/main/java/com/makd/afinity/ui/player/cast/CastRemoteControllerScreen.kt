@@ -19,6 +19,7 @@ import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastSessionState
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.forServerSource
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.formatClock
@@ -227,8 +228,7 @@ private fun streamSummary(castState: CastSessionState, item: AfinityItem): Strin
             if (castState.playMethod == "Transcode") R.string.session_method_transcode
             else R.string.session_method_direct_play,
         )
-    val source =
-        item.sources.firstOrNull { it.id == castState.mediaSourceId } ?: item.sources.firstOrNull()
+    val source = item.sources.forServerSource(castState.mediaSourceId) ?: item.sources.firstOrNull()
     val streams = source?.mediaStreams.orEmpty()
     val audio =
         streams
