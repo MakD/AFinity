@@ -307,8 +307,6 @@
     <string name="section_tv_genres">Жанрове на сериали</string>
     <string name="cd_view_all">Виж всички</string>
     <string name="error_requests_load_failed">Грешка при зареждане на заявките</string>
-    <string name="error_search_no_results_fmt">Няма намерени резултати за „%1$s“</string>
-    <string name="error_search_failed_fmt">Търсенето е неуспешно: %1$s</string>
     <string name="error_request_create_failed_fmt">Грешка при създаване на заявката: %1$s</string>
     <string name="error_something_went_wrong">Нещо се обърка</string>
     <string name="tab_movies">Филми</string>

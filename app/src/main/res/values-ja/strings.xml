@@ -294,8 +294,6 @@
     <string name="section_tv_genres">テレビのジャンル</string>
     <string name="cd_view_all">すべて見る</string>
     <string name="error_requests_load_failed">リクエストのロードに失敗しました</string>
-    <string name="error_search_no_results_fmt">結果が見つかりませんでした \'%1$s\'</string>
-    <string name="error_search_failed_fmt">検索に失敗しました: %1$s</string>
     <string name="error_request_create_failed_fmt">リクエストの作成に失敗しました: %1$s</string>
     <string name="error_something_went_wrong">何か問題が発生しました</string>
     <string name="tab_movies">映画</string>

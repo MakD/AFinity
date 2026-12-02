@@ -302,8 +302,6 @@
     <string name="section_tv_genres">Seriegenres</string>
     <string name="cd_view_all">Alles bekijken</string>
     <string name="error_requests_load_failed">Kan aanvragen niet laden</string>
-    <string name="error_search_no_results_fmt">Geen resultaten gevonden voor \'%1$s\'</string>
-    <string name="error_search_failed_fmt">Zoeken mislukt: %1$s</string>
     <string name="error_request_create_failed_fmt">Kan aanvraag niet aanmaken: %1$s</string>
     <string name="error_something_went_wrong">Er is iets misgegaan</string>
     <string name="tab_movies">Films</string>

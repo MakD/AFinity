@@ -302,8 +302,6 @@
     <string name="section_tv_genres">टीवी शैलियाँ</string>
     <string name="cd_view_all">सभी को देखें</string>
     <string name="error_requests_load_failed">अनुरोध लोड करने में विफल</string>
-    <string name="error_search_no_results_fmt">का कोई परिणाम नहीं मिला \'%1$s\'</string>
-    <string name="error_search_failed_fmt">खोज विफल: %1$s</string>
     <string name="error_request_create_failed_fmt">अनुरोध बनाने में विफल: %1$s</string>
     <string name="error_something_went_wrong">कुछ गलत हो गया</string>
     <string name="tab_movies">चलचित्र</string>

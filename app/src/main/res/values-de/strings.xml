@@ -247,7 +247,6 @@
     <string name="section_networks">Netzwerke</string>
     <string name="section_movie_genres">Filmgenres</string>
     <string name="cd_view_all">Alle ansehen</string>
-    <string name="error_search_failed_fmt">Suche fehlgeschlagen: %1$s</string>
     <string name="tab_movies">Filme</string>
     <string name="tab_tv_shows">Fernsehsendungen</string>
     <string name="search_no_results">Keine Ergebnisse gefunden</string>
@@ -429,7 +428,6 @@
     <string name="section_recent_requests">Kürzliche Anfragen</string>
     <string name="section_tv_genres">TV-Genres</string>
     <string name="error_requests_load_failed">Anfragen konnten nicht geladen werden</string>
-    <string name="error_search_no_results_fmt">Keine Ergebnisse für „%1$s“</string>
     <string name="error_request_create_failed_fmt">Anfrage erstellen fehlgeschlagen: %1$s</string>
     <string name="error_something_went_wrong">Etwas ist schiefgelaufen</string>
     <string name="empty_genre_movies">Keine Filme für dieses Genre gefunden</string>

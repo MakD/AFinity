@@ -688,8 +688,6 @@
     <string name="section_tv_genres">TV-műfajok</string>
     <string name="cd_view_all">Mind mutatása</string>
     <string name="error_requests_load_failed">Kérések betöltése nem sikerült</string>
-    <string name="error_search_no_results_fmt">Nincs találat erre: \'%1$s\'</string>
-    <string name="error_search_failed_fmt">Keresés sikertelen: %1$s</string>
     <string name="error_request_create_failed_fmt">Nem sikerült létrehozni a kérést: %1$s</string>
     <string name="error_something_went_wrong">Valami hiba történt</string>
     <string name="tab_tv_shows">Sorozatok</string>

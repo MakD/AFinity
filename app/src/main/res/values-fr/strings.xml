@@ -253,8 +253,6 @@
     <string name="section_tv_genres">Genres de séries TV</string>
     <string name="cd_view_all">Tout voir</string>
     <string name="error_requests_load_failed">Échec du chargement des demandes</string>
-    <string name="error_search_no_results_fmt">Aucun résultat trouvé pour « %1$s »</string>
-    <string name="error_search_failed_fmt">Échec de la recherche : %1$s</string>
     <string name="error_request_create_failed_fmt">Échec de la création de la demande : %1$s</string>
     <string name="error_something_went_wrong">Une erreur s\'est produite</string>
     <string name="tab_movies">Films</string>

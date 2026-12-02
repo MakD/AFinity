@@ -318,8 +318,6 @@
     <string name="section_tv_genres">Gatunki seriali</string>
     <string name="cd_view_all">Pokaż wszystkie</string>
     <string name="error_requests_load_failed">Nie udało się załadować próśb</string>
-    <string name="error_search_no_results_fmt">Nie znaleziono wyników dla \'%1$s\'</string>
-    <string name="error_search_failed_fmt">Wyszukiwanie nie powiodło się: %1$s</string>
     <string name="error_request_create_failed_fmt">Nie udało się utworzyć prośby: %1$s</string>
     <string name="error_something_went_wrong">Coś poszło nie tak</string>
     <string name="tab_movies">Filmy</string>
