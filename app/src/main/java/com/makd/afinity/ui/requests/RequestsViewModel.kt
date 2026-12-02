@@ -32,6 +32,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -43,7 +44,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withPermit
 import timber.log.Timber
@@ -93,8 +93,21 @@ constructor(
     private var watchlistSlider: DiscoverSlider? = null
     private val sectionResults = LinkedHashMap<String, DiscoverSectionContent>()
     private val unfilteredKeys = mutableSetOf<String>()
-    private val rowPagers = mutableMapOf<String, suspend (Int) -> Result<JellyseerrSearchResult>>()
+
+    private class RowPager(
+        val totalPages: Int,
+        val fetchPage: suspend (Int) -> Result<JellyseerrSearchResult>,
+    )
+
+    private val rowPagers = mutableMapOf<String, RowPager>()
     private val extendedRows = mutableSetOf<String>()
+    private var discoverSliders: Map<String, DiscoverSlider> = emptyMap()
+    private val pendingSliderKeys = LinkedHashSet<String>()
+    private val loadingSliderKeys = mutableSetOf<String>()
+    private val extendingKeys = mutableSetOf<String>()
+    private val visibleSectionKeys = mutableSetOf<String>()
+    private var activeSliderLoads = 0
+    private var publicSettingsFailed = false
     private var discoverGeneration = 0
     private var sectionOrder: List<String> = emptyList()
 
@@ -106,6 +119,9 @@ constructor(
 
     private companion object {
         const val SLIDER_ITEM_LIMIT = 15
+        const val SLIDER_MAX_PAGES = 5
+        const val DISCOVER_LOAD_PARALLELISM = 4
+        const val DISCOVER_LOAD_AHEAD = 4
         const val REQUESTS_REFRESH_INTERVAL_MS = 30_000L
         const val DOWNLOAD_POLL_INTERVAL_MS = 60_000L
     }
@@ -180,15 +196,7 @@ constructor(
                     } else {
                         _currentUser.value = null
                         requestsJob?.cancel()
-                        discoverJob?.cancel()
-                        watchlistJob?.cancel()
-                        watchlistSlider = null
-                        sectionResults.clear()
-                        unfilteredKeys.clear()
-                        rowPagers.clear()
-                        extendedRows.clear()
-                        discoverGeneration++
-                        sectionOrder = emptyList()
+                        resetDiscoverState()
                         _uiState.update {
                             it.copy(
                                 jellyseerrUrl = null,
@@ -225,13 +233,16 @@ constructor(
     }
 
     private fun loadPublicSettings() {
+        publicSettingsFailed = false
         viewModelScope.launch {
-            jellyseerrRepository.getPublicSettings().onSuccess { settings ->
-                _uiState.update {
-                    it.copy(publicSettings = settings, discoverSections = visibleSections(settings))
+            jellyseerrRepository
+                .getPublicSettings()
+                .onSuccess { settings ->
+                    _uiState.update { it.copy(publicSettings = settings) }
+                    rowPagers.keys.toList().forEach { key -> extendShortRow(key) }
                 }
-                rowPagers.keys.toList().forEach { key -> extendShortRow(key) }
-            }
+                .onFailure { publicSettingsFailed = true }
+            rebuildSections()
         }
     }
 
@@ -338,8 +349,8 @@ constructor(
 
     private fun refreshWatchlistRow() {
         val slider = watchlistSlider ?: return
-        if (sliderKey(slider) !in sectionOrder) return
-        if (discoverJob?.isActive == true) return
+        val key = sliderKey(slider)
+        if (key !in sectionOrder || key in loadingSliderKeys) return
         watchlistJob?.cancel()
         watchlistJob = viewModelScope.launch { loadWatchlistRow(slider) }
     }
@@ -909,18 +920,12 @@ constructor(
     }
 
     fun loadDiscoverContent() {
-        discoverJob?.cancel()
-        watchlistJob?.cancel()
-        watchlistSlider = null
-        sectionResults.clear()
-        unfilteredKeys.clear()
-        rowPagers.clear()
-        extendedRows.clear()
-        discoverGeneration++
-        sectionOrder = emptyList()
+        resetDiscoverState()
         _uiState.update { it.copy(isLoadingDiscover = true, discoverSections = emptyList()) }
         if (_uiState.value.publicSettings == null) loadPublicSettings()
-        discoverJob = viewModelScope.launch {
+        val job = SupervisorJob(viewModelScope.coroutineContext[Job])
+        discoverJob = job
+        viewModelScope.launch(job) {
             val sliders =
                 jellyseerrRepository
                     .getDiscoverSliders()
@@ -929,17 +934,90 @@ constructor(
                     ?.sortedBy { it.order }
                     ?.takeIf { it.isNotEmpty() } ?: defaultSliders
             sectionOrder = sliders.map { sliderKey(it) }
-            val isStatic = { slider: DiscoverSlider ->
-                slider.type == DiscoverSlider.Type.STUDIOS ||
-                    slider.type == DiscoverSlider.Type.NETWORKS
+            discoverSliders = sliders.associateBy { sliderKey(it) }
+            sliders.forEach { slider ->
+                val key = sliderKey(slider)
+                when (slider.type) {
+                    DiscoverSlider.Type.STUDIOS ->
+                        sectionResults[key] =
+                            DiscoverSectionContent.Studios(key, Studio.getPopularStudios())
+                    DiscoverSlider.Type.NETWORKS ->
+                        sectionResults[key] =
+                            DiscoverSectionContent.Networks(key, Network.getPopularNetworks())
+                    else -> {
+                        pendingSliderKeys.add(key)
+                        loadingSliderKeys.add(key)
+                    }
+                }
             }
-            sliders
-                .filterNot(isStatic)
-                .map { slider -> launch { loadSliderContent(slider) } }
-                .joinAll()
-            sliders.filter(isStatic).forEach { loadSliderContent(it) }
             _uiState.update { it.copy(isLoadingDiscover = false) }
+            rebuildSections()
+            pumpDiscoverQueue()
         }
+    }
+
+    fun onSectionVisible(key: String) {
+        if (visibleSectionKeys.add(key)) pumpDiscoverQueue()
+    }
+
+    fun onSectionHidden(key: String) {
+        visibleSectionKeys.remove(key)
+    }
+
+    private fun resetDiscoverState() {
+        discoverJob?.cancel()
+        discoverJob = null
+        watchlistJob?.cancel()
+        watchlistSlider = null
+        sectionResults.clear()
+        unfilteredKeys.clear()
+        rowPagers.clear()
+        extendedRows.clear()
+        discoverSliders = emptyMap()
+        pendingSliderKeys.clear()
+        loadingSliderKeys.clear()
+        extendingKeys.clear()
+        activeSliderLoads = 0
+        discoverGeneration++
+        sectionOrder = emptyList()
+    }
+
+    private fun pumpDiscoverQueue() {
+        val job = discoverJob ?: return
+        val generation = discoverGeneration
+        while (activeSliderLoads < DISCOVER_LOAD_PARALLELISM) {
+            val key = nextSliderToLoad() ?: return
+            pendingSliderKeys.remove(key)
+            val slider = discoverSliders[key]
+            if (slider == null) {
+                loadingSliderKeys.remove(key)
+                continue
+            }
+            activeSliderLoads++
+            viewModelScope.launch(job) {
+                try {
+                    loadSliderContent(slider)
+                } finally {
+                    if (generation == discoverGeneration) {
+                        activeSliderLoads--
+                        loadingSliderKeys.remove(key)
+                        rebuildSections()
+                        pumpDiscoverQueue()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun nextSliderToLoad(): String? {
+        pendingSliderKeys
+            .firstOrNull { it in visibleSectionKeys }
+            ?.let {
+                return it
+            }
+        val next = pendingSliderKeys.firstOrNull() ?: return null
+        val lastVisible = sectionOrder.indexOfLast { it in visibleSectionKeys }
+        return next.takeIf { sectionOrder.indexOf(it) <= lastVisible + DISCOVER_LOAD_AHEAD }
     }
 
     private fun sliderKey(slider: DiscoverSlider) = "slider_${slider.id}_${slider.type}"
@@ -1034,10 +1112,6 @@ constructor(
                         )
                     }
                 }
-            DiscoverSlider.Type.STUDIOS ->
-                publishSection(DiscoverSectionContent.Studios(key, Studio.getPopularStudios()))
-            DiscoverSlider.Type.NETWORKS ->
-                publishSection(DiscoverSectionContent.Networks(key, Network.getPopularNetworks()))
             DiscoverSlider.Type.TMDB_MOVIE_KEYWORD ->
                 publishPagedRow(key, slider, FilterType.KEYWORD_MOVIE, slider.data) { page ->
                     jellyseerrRepository.getDiscoverMovies(page = page, keywords = slider.data)
@@ -1048,26 +1122,26 @@ constructor(
                 }
             DiscoverSlider.Type.TMDB_MOVIE_GENRE -> {
                 val genreId = slider.data?.toIntOrNull() ?: return
-                publishMediaRow(key, slider, FilterType.GENRE_MOVIE, genreId) {
-                    jellyseerrRepository.getMoviesByGenre(genreId)
+                publishPagedRow(key, slider, FilterType.GENRE_MOVIE, viewAllId = genreId) { page ->
+                    jellyseerrRepository.getMoviesByGenre(genreId, page = page)
                 }
             }
             DiscoverSlider.Type.TMDB_TV_GENRE -> {
                 val genreId = slider.data?.toIntOrNull() ?: return
-                publishMediaRow(key, slider, FilterType.GENRE_TV, genreId) {
-                    jellyseerrRepository.getTvByGenre(genreId)
+                publishPagedRow(key, slider, FilterType.GENRE_TV, viewAllId = genreId) { page ->
+                    jellyseerrRepository.getTvByGenre(genreId, page = page)
                 }
             }
             DiscoverSlider.Type.TMDB_STUDIO -> {
                 val studioId = slider.data?.toIntOrNull() ?: return
-                publishMediaRow(key, slider, FilterType.STUDIO, studioId) {
-                    jellyseerrRepository.getMoviesByStudio(studioId)
+                publishPagedRow(key, slider, FilterType.STUDIO, viewAllId = studioId) { page ->
+                    jellyseerrRepository.getMoviesByStudio(studioId, page = page)
                 }
             }
             DiscoverSlider.Type.TMDB_NETWORK -> {
                 val networkId = slider.data?.toIntOrNull() ?: return
-                publishMediaRow(key, slider, FilterType.NETWORK, networkId) {
-                    jellyseerrRepository.getTvByNetwork(networkId)
+                publishPagedRow(key, slider, FilterType.NETWORK, viewAllId = networkId) { page ->
+                    jellyseerrRepository.getTvByNetwork(networkId, page = page)
                 }
             }
             DiscoverSlider.Type.TMDB_SEARCH ->
@@ -1162,37 +1236,55 @@ constructor(
         slider: DiscoverSlider,
         viewAllType: FilterType?,
         viewAllData: String? = null,
+        viewAllId: Int = 0,
         fetchPage: suspend (Int) -> Result<JellyseerrSearchResult>,
     ) {
         var totalPages = 1
-        publishMediaRow(key, slider, viewAllType, viewAllData = viewAllData) {
+        publishMediaRow(key, slider, viewAllType, viewAllId, viewAllData) {
             fetchPage(1).onSuccess { totalPages = it.totalPages }
         }
         if (totalPages > 1 && sectionResults[key] != null) {
-            rowPagers[key] = fetchPage
+            rowPagers[key] = RowPager(totalPages, fetchPage)
             extendShortRow(key)
         }
     }
 
+    private fun isRowShort(key: String): Boolean {
+        val row = sectionResults[key] as? DiscoverSectionContent.MediaRow ?: return false
+        return visibleRowItems(key, row.items, _uiState.value.publicSettings).size <
+            SLIDER_ITEM_LIMIT
+    }
+
     private fun extendShortRow(key: String) {
         if (key in extendedRows) return
-        val fetchPage = rowPagers[key] ?: return
-        val row = sectionResults[key] as? DiscoverSectionContent.MediaRow ?: return
-        val visible = visibleRowItems(key, row.items, _uiState.value.publicSettings)
-        if (visible.size >= SLIDER_ITEM_LIMIT) return
+        val pager = rowPagers[key] ?: return
+        if (!isRowShort(key)) return
         extendedRows.add(key)
+        extendingKeys.add(key)
         val generation = discoverGeneration
+        val lastPage = minOf(pager.totalPages, SLIDER_MAX_PAGES)
         viewModelScope.launch {
-            fetchPage(2).onSuccess { next ->
-                if (generation != discoverGeneration) return@onSuccess
-                val current =
-                    sectionResults[key] as? DiscoverSectionContent.MediaRow ?: return@onSuccess
-                val seen = current.items.mapTo(HashSet()) { it.mediaType to it.id }
-                val extra =
-                    next.results.filter {
-                        it.getMediaType() != null && (it.mediaType to it.id) !in seen
+            try {
+                for (page in 2..lastPage) {
+                    val next = pager.fetchPage(page).getOrNull() ?: return@launch
+                    if (generation != discoverGeneration) return@launch
+                    val current =
+                        sectionResults[key] as? DiscoverSectionContent.MediaRow ?: return@launch
+                    val seen = current.items.mapTo(HashSet()) { it.mediaType to it.id }
+                    val extra =
+                        next.results.filter {
+                            it.getMediaType() != null && (it.mediaType to it.id) !in seen
+                        }
+                    if (extra.isNotEmpty()) {
+                        publishSection(current.copy(items = current.items + extra))
                     }
-                if (extra.isNotEmpty()) publishSection(current.copy(items = current.items + extra))
+                    if (!isRowShort(key)) return@launch
+                }
+            } finally {
+                if (generation == discoverGeneration) {
+                    extendingKeys.remove(key)
+                    rebuildSections()
+                }
             }
         }
     }
@@ -1211,16 +1303,34 @@ constructor(
         _uiState.update { it.copy(discoverSections = visibleSections(it.publicSettings)) }
     }
 
-    private fun visibleSections(settings: PublicSettings?): List<DiscoverSectionContent> =
-        sectionOrder.mapNotNull { key ->
+    private fun visibleSections(settings: PublicSettings?): List<DiscoverSectionContent> {
+        val settingsKnown = settings != null || publicSettingsFailed
+        return sectionOrder.mapNotNull { key ->
+            val busy = key in loadingSliderKeys || key in extendingKeys
             when (val section = sectionResults[key]) {
                 is DiscoverSectionContent.MediaRow -> {
                     val items = visibleRowItems(key, section.items, settings)
-                    if (items.isEmpty()) null else section.copy(items = items)
+                    when {
+                        !settingsKnown && key !in unfilteredKeys -> pendingSection(key)
+                        items.isNotEmpty() -> section.copy(items = items)
+                        busy -> pendingSection(key)
+                        else -> null
+                    }
                 }
+                null -> if (busy) pendingSection(key) else null
                 else -> section
             }
         }
+    }
+
+    private fun pendingSection(key: String): DiscoverSectionContent.Pending? {
+        val slider = discoverSliders[key] ?: return null
+        return DiscoverSectionContent.Pending(
+            key = key,
+            sliderType = slider.type,
+            customTitle = slider.title?.takeIf { it.isNotBlank() },
+        )
+    }
 
     private fun visibleRowItems(
         key: String,
@@ -1286,6 +1396,9 @@ data class RequestsUiState(
 
 sealed class DiscoverSectionContent {
     abstract val key: String
+
+    data class Pending(override val key: String, val sliderType: Int, val customTitle: String?) :
+        DiscoverSectionContent()
 
     data class MediaRow(
         override val key: String,

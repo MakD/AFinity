@@ -23,6 +23,24 @@ data class DiscoverFilterOptions(
     val studioName: String? = null,
     val originalLanguages: List<String> = emptyList(),
 ) {
+    val activeCount: Int
+        get() =
+            listOf(
+                    genreIds.isNotEmpty(),
+                    releaseDateGte != null || releaseDateLte != null,
+                    runtimeGte != null || runtimeLte != null,
+                    voteAverageGte != null || voteAverageLte != null,
+                    voteCountGte != null || voteCountLte != null,
+                    tvStatus.isNotEmpty(),
+                    certification.isNotEmpty(),
+                    watchProviderIds.isNotEmpty(),
+                    keywordIds.isNotEmpty(),
+                    excludeKeywordIds.isNotEmpty(),
+                    studioId != null,
+                    originalLanguages.isNotEmpty(),
+                )
+                .count { it }
+
     fun isEmpty(): Boolean =
         genreIds.isEmpty() &&
             releaseDateGte == null &&

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,15 +60,26 @@ fun MediaRowSkeleton(
 
                     Box(
                         modifier = Modifier.fillMaxWidth().height(CardDimensions.metadataLine),
-                        contentAlignment = Alignment.CenterStart,
+                        contentAlignment = Alignment.TopStart,
                     ) {
                         Box(
                             modifier =
-                                Modifier.fillMaxWidth(0.45f)
-                                    .height(12.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .shimmerEffect(),
-                        )
+                                Modifier.fillMaxWidth()
+                                    .height(
+                                        CardDimensions.textHeight(
+                                            MaterialTheme.typography.bodySmall,
+                                        ),
+                                    ),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth(0.45f)
+                                        .height(12.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .shimmerEffect(),
+                            )
+                        }
                     }
                 }
             }

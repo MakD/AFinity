@@ -236,6 +236,7 @@ fun FilteredMediaScreen(
         }
 
         if (showSortAndFilterControls) {
+            val activeFilterCount = uiState.filterOptions.activeCount
             FilterSortToolbar(
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
@@ -246,6 +247,8 @@ fun FilteredMediaScreen(
                     if (showGenrePicker) viewModel.ensureGenresLoaded(isTv)
                     showFilterSheet = true
                 },
+                filterActive = activeFilterCount > 0,
+                filterCount = activeFilterCount,
                 onSortClick = { showSortDialog = true },
                 scrollBehavior = toolbarScroll,
             )

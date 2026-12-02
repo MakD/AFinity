@@ -234,7 +234,42 @@ fun RequestsScreen(
                                     items = uiState.discoverSections,
                                     key = { section -> section.key },
                                 ) { section ->
+                                    DisposableEffect(section.key) {
+                                        viewModel.onSectionVisible(section.key)
+                                        onDispose { viewModel.onSectionHidden(section.key) }
+                                    }
                                     when (section) {
+                                        is DiscoverSectionContent.Pending -> {
+                                            val title =
+                                                section.customTitle
+                                                    ?: builtInSectionTitleRes(section.sliderType)
+                                                        ?.let { stringResource(it) }
+                                                    ?: ""
+                                            when (section.sliderType) {
+                                                DiscoverSlider.Type.MOVIE_GENRES ->
+                                                    GenresSectionSkeleton(
+                                                        title =
+                                                            stringResource(
+                                                                R.string.section_movie_genres,
+                                                            ),
+                                                        widthSizeClass = widthSizeClass,
+                                                    )
+                                                DiscoverSlider.Type.TV_GENRES ->
+                                                    GenresSectionSkeleton(
+                                                        title =
+                                                            stringResource(
+                                                                R.string.section_tv_genres,
+                                                            ),
+                                                        widthSizeClass = widthSizeClass,
+                                                    )
+                                                else ->
+                                                    DiscoverSectionSkeleton(
+                                                        title = title,
+                                                        widthSizeClass = widthSizeClass,
+                                                    )
+                                            }
+                                        }
+
                                         is DiscoverSectionContent.MediaRow -> {
                                             val title =
                                                 section.customTitle
