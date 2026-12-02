@@ -95,7 +95,8 @@ private const val CoverAspect = 2f / 3f
 
 @Composable
 fun BookDetailScreen(
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)?,
     onPersonClick: (UUID) -> Unit,
     onBookClick: (AfinityBook) -> Unit,
     onReadClick: (AfinityBook) -> Unit,
@@ -113,6 +114,7 @@ fun BookDetailScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 backgroundOpacity = backgroundOpacity,
             )

@@ -94,6 +94,7 @@ private const val RENDER_MARGIN_SLOTS = 2
 
 @Composable
 fun LiveTvGuideScreen(
+    onBackClick: () -> Unit,
     mainUiState: MainUiState,
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -115,6 +116,7 @@ fun LiveTvGuideScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.livetv_tab_guide)) },
+                onBackClick = onBackClick,
                 onSearchClick = onSearchClick,
                 profile =
                     AppBarProfile(

@@ -59,7 +59,8 @@ import com.makd.afinity.ui.utils.rememberTopBarOpacity
 @Composable
 fun AudiobookshelfSeriesScreen(
     onNavigateToPlayer: (String, String?, Double?) -> Unit,
-    onNavigateHome: () -> Unit = {},
+    onBackClick: () -> Unit = {},
+    onNavigateHome: (() -> Unit)? = null,
     viewModel: AudiobookshelfSeriesViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -75,6 +76,7 @@ fun AudiobookshelfSeriesScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onNavigateHome,
                 backgroundOpacity = backgroundOpacity,
             )

@@ -98,7 +98,8 @@ fun MusicAlbumScreen(
     onMusicAlbumClick: (String) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicVideoClick: (String) -> Unit,
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)?,
     onEditMetadataClick: (String) -> Unit,
     onEditImagesClick: (String) -> Unit,
     onEditLyricsClick: (String) -> Unit,
@@ -491,6 +492,7 @@ fun MusicAlbumScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 backgroundOpacity = backgroundOpacity,
             )

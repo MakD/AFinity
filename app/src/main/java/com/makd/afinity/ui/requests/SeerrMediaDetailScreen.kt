@@ -108,7 +108,8 @@ fun SeerrMediaDetailScreen(
     onItemClick: (jellyfinItemId: String, itemType: String?) -> Unit,
     onNavigateToFilteredMedia: (FilterParams) -> Unit,
     onNavigateToSeerrMedia: (item: SearchResultItem) -> Unit,
-    onNavigateHome: () -> Unit,
+    onBackClick: () -> Unit,
+    onNavigateHome: (() -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     viewModel: SeerrMediaDetailViewModel = hiltViewModel(),
@@ -189,6 +190,7 @@ fun SeerrMediaDetailScreen(
                     onItemClick = onItemClick,
                     onNavigateToFilteredMedia = onNavigateToFilteredMedia,
                     onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                    onBackClick = onBackClick,
                     onNavigateHome = onNavigateHome,
                     onToggleWatchlist = viewModel::toggleWatchlist,
                     requestDialogViewModel = requestDialogViewModel,
@@ -232,7 +234,8 @@ private fun SeerrDetailContent(
     onItemClick: (String, String?) -> Unit,
     onNavigateToFilteredMedia: (FilterParams) -> Unit,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
-    onNavigateHome: () -> Unit,
+    onBackClick: () -> Unit,
+    onNavigateHome: (() -> Unit)?,
     onToggleWatchlist: () -> Unit,
     requestDialogViewModel: SeerrRequestDialogViewModel,
     widthSizeClass: WindowWidthSizeClass,
@@ -246,6 +249,7 @@ private fun SeerrDetailContent(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onNavigateHome,
                 backgroundOpacity = backgroundOpacity,
             )

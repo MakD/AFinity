@@ -48,6 +48,7 @@ import com.makd.afinity.ui.theme.CardDimensions
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudiobookshelfLibraryScreen(
+    onBackClick: () -> Unit,
     onNavigateToItem: (String) -> Unit,
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -98,6 +99,7 @@ fun AudiobookshelfLibraryScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(viewModel.libraryName) },
+                onBackClick = onBackClick,
                 backgroundOpacity = backgroundOpacity,
                 onSearchClick = onSearchClick,
                 profile =

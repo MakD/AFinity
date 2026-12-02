@@ -72,6 +72,7 @@ data class FilterParams(
 
 @Composable
 fun FilteredMediaScreen(
+    onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     filterParams: FilterParams,
     onSearchClick: () -> Unit,
@@ -127,6 +128,7 @@ fun FilteredMediaScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(filterParams.name) },
+                onBackClick = onBackClick,
                 backgroundOpacity = backgroundOpacity,
                 onSearchClick = onSearchClick,
                 profile =

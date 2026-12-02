@@ -67,6 +67,7 @@ enum class FavoritesCategory {
 
 @Composable
 fun FavoritesCategoryScreen(
+    onBackClick: () -> Unit,
     category: FavoritesCategory,
     mainUiState: MainUiState,
     onItemClick: (AfinityItem) -> Unit,
@@ -135,6 +136,7 @@ fun FavoritesCategoryScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(stringResource(category.titleRes())) },
+                onBackClick = onBackClick,
                 backgroundOpacity = backgroundOpacity,
                 onSearchClick = onSearchClick,
                 profile =

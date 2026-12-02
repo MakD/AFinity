@@ -146,7 +146,8 @@ fun ItemDetailScreen(
     onEditImagesClick: (String) -> Unit,
     onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onShowSnackbar: (String) -> Unit = {},
     onCollectionCreated: (collectionId: String, message: String) -> Unit = { _, message ->
@@ -268,90 +269,108 @@ fun ItemDetailScreen(
             if (missing.isEmpty()) null else parts.copy(items = missing)
         }
 
+    val lazyListState = rememberLazyListState()
+    val topBarOpacity by rememberTopBarOpacity(lazyListState)
+
     Box(modifier = modifier.fillMaxSize()) {
         val resolvedLayout = detailLayout
-        when {
-            uiState.isLoading -> {
-                FullScreenLoading()
-            }
-            uiState.error != null -> {
-                FullScreenError(
-                    message = uiState.error!!,
-                    actionText = stringResource(R.string.action_retry),
-                    onActionClick = { viewModel.loadItem() },
+        AfinityScreen(
+            topBar = { backgroundOpacity ->
+                AfinityTopAppBar(
+                    title = {},
+                    onBackClick = onBackClick,
+                    onHomeClick = onHomeClick,
+                    backgroundOpacity = backgroundOpacity,
                 )
-            }
-            uiState.item != null && resolvedLayout != null -> {
-                CompositionLocalProvider(LocalHeroImageLoaded provides onHeroLoaded) {
-                    ItemDetailContent(
-                        detailLayout = resolvedLayout,
-                        item = uiState.item!!,
-                        hasPlayableItems = uiState.hasPlayableItems,
-                        seasons = uiState.seasons,
-                        boxSetItems = uiState.boxSetItems,
-                        containingBoxSets = uiState.containingBoxSets,
-                        similarItems = uiState.similarItems,
-                        relatedRows = relatedRows,
-                        missingCollectionParts = missingCollectionParts,
-                        nextEpisode = nextEpisode,
-                        baseUrl = viewModel.getBaseUrl(),
-                        specialFeatures = uiState.extras,
-                        isInWatchlist = uiState.item?.liked == true,
-                        episodesPagingData = uiState.episodesPagingData,
-                        downloadInfo = uiState.downloadInfo,
-                        tmdbReviews = uiState.tmdbReviews,
-                        mdbRatings = uiState.mdbRatings,
-                        mdbRatingBadges = uiState.mdbRatingBadges,
-                        omdbAwards = uiState.omdbAwards,
-                        wikidataAwards = uiState.wikidataAwards,
-                        isRatingsFromCache = uiState.isRatingsFromCache,
-                        movieParts = uiState.movieParts,
-                        onPlayClick = { item, selection -> interceptPlayClick(item, selection) },
-                        onBoxSetItemClick = { item ->
-                            if (item is AfinityEpisode) {
-                                viewModel.selectEpisode(item)
-                            } else {
-                                onItemClick(item)
-                            }
-                        },
-                        onSpecialFeatureClick = { specialFeature ->
-                            val mediaSourceId = specialFeature.sources.firstOrNull()?.id
-                            if (mediaSourceId != null) {
-                                val startPos =
-                                    if (specialFeature.playbackPositionTicks > 0)
-                                        specialFeature.playbackPositionTicks / 10000
-                                    else 0L
-                                PlayerLauncher.launch(
-                                    context = context,
-                                    itemId = specialFeature.id,
-                                    mediaSourceId = mediaSourceId,
-                                    audioStreamIndex = null,
-                                    subtitleStreamIndex = null,
-                                    startPositionMs = startPos,
-                                )
-                            } else {
-                                Timber.w(
-                                    "Special feature has no playable source: name=${specialFeature.name}, type=${specialFeature::class.simpleName}",
-                                )
-                            }
-                        },
-                        onItemClick = onItemClick,
-                        onSeriesClick = onSeriesClick,
-                        onSeasonClick = onSeasonClick,
-                        onPersonClick = onPersonClick,
-                        onNavigateToSeerrMedia = onNavigateToSeerrMedia,
-                        onMusicArtistClick = onMusicArtistClick,
-                        onMusicAlbumClick = onMusicAlbumClick,
-                        onEditMetadataClick = onEditMetadataClick,
-                        onEditImagesClick = onEditImagesClick,
-                        onIdentifyClick = onIdentifyClick,
-                        onItemDeleted = onItemDeleted,
-                        onHomeClick = onHomeClick,
-                        onShowSnackbar = onShowSnackbar,
-                        onCollectionCreated = onCollectionCreated,
-                        viewModel = viewModel,
-                        widthSizeClass = widthSizeClass,
+            },
+            mode = AfinityScreenMode.Hero,
+            scrollOpacity = { topBarOpacity },
+        ) {
+            when {
+                uiState.isLoading -> {
+                    FullScreenLoading()
+                }
+                uiState.error != null -> {
+                    FullScreenError(
+                        message = uiState.error!!,
+                        actionText = stringResource(R.string.action_retry),
+                        onActionClick = { viewModel.loadItem() },
                     )
+                }
+                uiState.item != null && resolvedLayout != null -> {
+                    CompositionLocalProvider(LocalHeroImageLoaded provides onHeroLoaded) {
+                        ItemDetailContent(
+                            detailLayout = resolvedLayout,
+                            item = uiState.item!!,
+                            hasPlayableItems = uiState.hasPlayableItems,
+                            seasons = uiState.seasons,
+                            boxSetItems = uiState.boxSetItems,
+                            containingBoxSets = uiState.containingBoxSets,
+                            similarItems = uiState.similarItems,
+                            relatedRows = relatedRows,
+                            missingCollectionParts = missingCollectionParts,
+                            nextEpisode = nextEpisode,
+                            baseUrl = viewModel.getBaseUrl(),
+                            specialFeatures = uiState.extras,
+                            isInWatchlist = uiState.item?.liked == true,
+                            episodesPagingData = uiState.episodesPagingData,
+                            downloadInfo = uiState.downloadInfo,
+                            tmdbReviews = uiState.tmdbReviews,
+                            mdbRatings = uiState.mdbRatings,
+                            mdbRatingBadges = uiState.mdbRatingBadges,
+                            omdbAwards = uiState.omdbAwards,
+                            wikidataAwards = uiState.wikidataAwards,
+                            isRatingsFromCache = uiState.isRatingsFromCache,
+                            movieParts = uiState.movieParts,
+                            onPlayClick = { item, selection ->
+                                interceptPlayClick(item, selection)
+                            },
+                            onBoxSetItemClick = { item ->
+                                if (item is AfinityEpisode) {
+                                    viewModel.selectEpisode(item)
+                                } else {
+                                    onItemClick(item)
+                                }
+                            },
+                            onSpecialFeatureClick = { specialFeature ->
+                                val mediaSourceId = specialFeature.sources.firstOrNull()?.id
+                                if (mediaSourceId != null) {
+                                    val startPos =
+                                        if (specialFeature.playbackPositionTicks > 0)
+                                            specialFeature.playbackPositionTicks / 10000
+                                        else 0L
+                                    PlayerLauncher.launch(
+                                        context = context,
+                                        itemId = specialFeature.id,
+                                        mediaSourceId = mediaSourceId,
+                                        audioStreamIndex = null,
+                                        subtitleStreamIndex = null,
+                                        startPositionMs = startPos,
+                                    )
+                                } else {
+                                    Timber.w(
+                                        "Special feature has no playable source: name=${specialFeature.name}, type=${specialFeature::class.simpleName}",
+                                    )
+                                }
+                            },
+                            onItemClick = onItemClick,
+                            onSeriesClick = onSeriesClick,
+                            onSeasonClick = onSeasonClick,
+                            onPersonClick = onPersonClick,
+                            onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                            onMusicArtistClick = onMusicArtistClick,
+                            onMusicAlbumClick = onMusicAlbumClick,
+                            onEditMetadataClick = onEditMetadataClick,
+                            onEditImagesClick = onEditImagesClick,
+                            onIdentifyClick = onIdentifyClick,
+                            onItemDeleted = onItemDeleted,
+                            onShowSnackbar = onShowSnackbar,
+                            onCollectionCreated = onCollectionCreated,
+                            viewModel = viewModel,
+                            widthSizeClass = widthSizeClass,
+                            lazyListState = lazyListState,
+                        )
+                    }
                 }
             }
         }
@@ -563,121 +582,106 @@ private fun ItemDetailContent(
     onEditImagesClick: (String) -> Unit,
     onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
-    onHomeClick: () -> Unit,
     onShowSnackbar: (String) -> Unit,
     onCollectionCreated: (collectionId: String, message: String) -> Unit,
     viewModel: ItemDetailViewModel,
     widthSizeClass: WindowWidthSizeClass,
+    lazyListState: LazyListState,
 ) {
     val context = LocalContext.current
     val isLandscape = isLandscapeWindow()
 
-    val lazyListState = rememberLazyListState()
-    val topBarOpacity by rememberTopBarOpacity(lazyListState)
-
-    AfinityScreen(
-        topBar = { backgroundOpacity ->
-            AfinityTopAppBar(
-                title = {},
-                onHomeClick = onHomeClick,
-                backgroundOpacity = backgroundOpacity,
+    CompositionLocalProvider(LocalDetailLayout provides detailLayout) {
+        if (isLandscape) {
+            LandscapeItemDetailContent(
+                item = item,
+                hasPlayableItems = hasPlayableItems,
+                seasons = seasons,
+                boxSetItems = boxSetItems,
+                containingBoxSets = containingBoxSets,
+                similarItems = similarItems,
+                relatedRows = relatedRows,
+                missingCollectionParts = missingCollectionParts,
+                nextEpisode = nextEpisode,
+                baseUrl = baseUrl,
+                specialFeatures = specialFeatures,
+                isInWatchlist = isInWatchlist,
+                episodesPagingData = episodesPagingData,
+                downloadInfo = downloadInfo,
+                tmdbReviews = tmdbReviews,
+                mdbRatings = mdbRatings,
+                mdbRatingBadges = mdbRatingBadges,
+                omdbAwards = omdbAwards,
+                wikidataAwards = wikidataAwards,
+                isRatingsFromCache = isRatingsFromCache,
+                movieParts = movieParts,
+                onPlayClick = onPlayClick,
+                onBoxSetItemClick = onBoxSetItemClick,
+                onSpecialFeatureClick = onSpecialFeatureClick,
+                onItemClick = onItemClick,
+                onSeriesClick = onSeriesClick,
+                onSeasonClick = onSeasonClick,
+                onPersonClick = onPersonClick,
+                onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                onMusicArtistClick = onMusicArtistClick,
+                onMusicAlbumClick = onMusicAlbumClick,
+                onEditMetadataClick = onEditMetadataClick,
+                onEditImagesClick = onEditImagesClick,
+                onIdentifyClick = onIdentifyClick,
+                onItemDeleted = onItemDeleted,
+                onShowSnackbar = onShowSnackbar,
+                onCollectionCreated = onCollectionCreated,
+                viewModel = viewModel,
+                context = context,
+                widthSizeClass = widthSizeClass,
+                detailLayout = detailLayout,
+                lazyListState = lazyListState,
             )
-        },
-        mode = AfinityScreenMode.Hero,
-        scrollOpacity = { topBarOpacity },
-    ) {
-        CompositionLocalProvider(LocalDetailLayout provides detailLayout) {
-            if (isLandscape) {
-                LandscapeItemDetailContent(
-                    item = item,
-                    hasPlayableItems = hasPlayableItems,
-                    seasons = seasons,
-                    boxSetItems = boxSetItems,
-                    containingBoxSets = containingBoxSets,
-                    similarItems = similarItems,
-                    relatedRows = relatedRows,
-                    missingCollectionParts = missingCollectionParts,
-                    nextEpisode = nextEpisode,
-                    baseUrl = baseUrl,
-                    specialFeatures = specialFeatures,
-                    isInWatchlist = isInWatchlist,
-                    episodesPagingData = episodesPagingData,
-                    downloadInfo = downloadInfo,
-                    tmdbReviews = tmdbReviews,
-                    mdbRatings = mdbRatings,
-                    mdbRatingBadges = mdbRatingBadges,
-                    omdbAwards = omdbAwards,
-                    wikidataAwards = wikidataAwards,
-                    isRatingsFromCache = isRatingsFromCache,
-                    movieParts = movieParts,
-                    onPlayClick = onPlayClick,
-                    onBoxSetItemClick = onBoxSetItemClick,
-                    onSpecialFeatureClick = onSpecialFeatureClick,
-                    onItemClick = onItemClick,
-                    onSeriesClick = onSeriesClick,
-                    onSeasonClick = onSeasonClick,
-                    onPersonClick = onPersonClick,
-                    onNavigateToSeerrMedia = onNavigateToSeerrMedia,
-                    onMusicArtistClick = onMusicArtistClick,
-                    onMusicAlbumClick = onMusicAlbumClick,
-                    onEditMetadataClick = onEditMetadataClick,
-                    onEditImagesClick = onEditImagesClick,
-                    onIdentifyClick = onIdentifyClick,
-                    onItemDeleted = onItemDeleted,
-                    onShowSnackbar = onShowSnackbar,
-                    onCollectionCreated = onCollectionCreated,
-                    viewModel = viewModel,
-                    context = context,
-                    widthSizeClass = widthSizeClass,
-                    detailLayout = detailLayout,
-                    lazyListState = lazyListState,
-                )
-            } else {
-                PortraitItemDetailContent(
-                    item = item,
-                    hasPlayableItems = hasPlayableItems,
-                    seasons = seasons,
-                    boxSetItems = boxSetItems,
-                    containingBoxSets = containingBoxSets,
-                    similarItems = similarItems,
-                    relatedRows = relatedRows,
-                    missingCollectionParts = missingCollectionParts,
-                    nextEpisode = nextEpisode,
-                    baseUrl = baseUrl,
-                    specialFeatures = specialFeatures,
-                    isInWatchlist = isInWatchlist,
-                    episodesPagingData = episodesPagingData,
-                    downloadInfo = downloadInfo,
-                    tmdbReviews = tmdbReviews,
-                    mdbRatings = mdbRatings,
-                    mdbRatingBadges = mdbRatingBadges,
-                    omdbAwards = omdbAwards,
-                    wikidataAwards = wikidataAwards,
-                    isRatingsFromCache = isRatingsFromCache,
-                    movieParts = movieParts,
-                    onPlayClick = onPlayClick,
-                    onBoxSetItemClick = onBoxSetItemClick,
-                    onSpecialFeatureClick = onSpecialFeatureClick,
-                    onItemClick = onItemClick,
-                    onSeriesClick = onSeriesClick,
-                    onSeasonClick = onSeasonClick,
-                    onPersonClick = onPersonClick,
-                    onNavigateToSeerrMedia = onNavigateToSeerrMedia,
-                    onMusicArtistClick = onMusicArtistClick,
-                    onMusicAlbumClick = onMusicAlbumClick,
-                    onEditMetadataClick = onEditMetadataClick,
-                    onEditImagesClick = onEditImagesClick,
-                    onIdentifyClick = onIdentifyClick,
-                    onItemDeleted = onItemDeleted,
-                    onShowSnackbar = onShowSnackbar,
-                    onCollectionCreated = onCollectionCreated,
-                    viewModel = viewModel,
-                    context = context,
-                    widthSizeClass = widthSizeClass,
-                    detailLayout = detailLayout,
-                    lazyListState = lazyListState,
-                )
-            }
+        } else {
+            PortraitItemDetailContent(
+                item = item,
+                hasPlayableItems = hasPlayableItems,
+                seasons = seasons,
+                boxSetItems = boxSetItems,
+                containingBoxSets = containingBoxSets,
+                similarItems = similarItems,
+                relatedRows = relatedRows,
+                missingCollectionParts = missingCollectionParts,
+                nextEpisode = nextEpisode,
+                baseUrl = baseUrl,
+                specialFeatures = specialFeatures,
+                isInWatchlist = isInWatchlist,
+                episodesPagingData = episodesPagingData,
+                downloadInfo = downloadInfo,
+                tmdbReviews = tmdbReviews,
+                mdbRatings = mdbRatings,
+                mdbRatingBadges = mdbRatingBadges,
+                omdbAwards = omdbAwards,
+                wikidataAwards = wikidataAwards,
+                isRatingsFromCache = isRatingsFromCache,
+                movieParts = movieParts,
+                onPlayClick = onPlayClick,
+                onBoxSetItemClick = onBoxSetItemClick,
+                onSpecialFeatureClick = onSpecialFeatureClick,
+                onItemClick = onItemClick,
+                onSeriesClick = onSeriesClick,
+                onSeasonClick = onSeasonClick,
+                onPersonClick = onPersonClick,
+                onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                onMusicArtistClick = onMusicArtistClick,
+                onMusicAlbumClick = onMusicAlbumClick,
+                onEditMetadataClick = onEditMetadataClick,
+                onEditImagesClick = onEditImagesClick,
+                onIdentifyClick = onIdentifyClick,
+                onItemDeleted = onItemDeleted,
+                onShowSnackbar = onShowSnackbar,
+                onCollectionCreated = onCollectionCreated,
+                viewModel = viewModel,
+                context = context,
+                widthSizeClass = widthSizeClass,
+                detailLayout = detailLayout,
+                lazyListState = lazyListState,
+            )
         }
     }
 }

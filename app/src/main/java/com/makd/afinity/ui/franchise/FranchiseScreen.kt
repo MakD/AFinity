@@ -24,6 +24,7 @@ import com.makd.afinity.ui.main.MainUiState
 
 @Composable
 fun FranchiseScreen(
+    onBackClick: () -> Unit,
     mainUiState: MainUiState,
     onItemClick: (AfinityItem) -> Unit,
     onSearchClick: () -> Unit,
@@ -39,6 +40,7 @@ fun FranchiseScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(uiState.name) },
+                onBackClick = onBackClick,
                 backgroundOpacity = backgroundOpacity,
                 onSearchClick = onSearchClick,
                 profile =

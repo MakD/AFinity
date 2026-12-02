@@ -1,7 +1,9 @@
 package com.makd.afinity.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -99,6 +101,7 @@ constructor(
 data class AppBarProfile(val onClick: () -> Unit, val name: String?, val imageUrl: String?)
 
 private val TopBarEdgeInset = CardDimensions.RowGutter - 4.dp
+private val TopBarLeadingGap = 12.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +112,7 @@ fun AfinityTopAppBar(
     onRandomClick: (() -> Unit)? = null,
     profile: AppBarProfile? = null,
     onMenuClick: (() -> Unit)? = null,
+    onBackClick: (() -> Unit)? = null,
     onHomeClick: (() -> Unit)? = null,
     backgroundOpacity: () -> Float = { 0f },
     actions: @Composable (RowScope.() -> Unit) = {},
@@ -123,32 +127,31 @@ fun AfinityTopAppBar(
     AfinityTopBar(
         title = title,
         navigationIcon = {
-            val leadingOnClick = onMenuClick ?: onHomeClick
-            if (leadingOnClick != null) {
-                val isMenu = onMenuClick != null
-                IconButton(
-                    onClick = leadingOnClick,
-                    modifier = Modifier.padding(start = TopBarEdgeInset).size(36.dp),
+            if (onMenuClick != null) {
+                TopBarLeadingButton(
+                    onClick = onMenuClick,
+                    iconRes = R.drawable.ic_menu,
+                    contentDescription = stringResource(R.string.cd_open_navigation_menu),
+                    modifier = Modifier.padding(start = TopBarEdgeInset),
+                )
+            } else if (onBackClick != null || onHomeClick != null) {
+                Row(
+                    modifier = Modifier.padding(start = TopBarEdgeInset),
+                    horizontalArrangement = Arrangement.spacedBy(TopBarLeadingGap),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier =
-                            Modifier.fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.3f), CircleShape)
-                                .clip(CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    id = if (isMenu) R.drawable.ic_menu else R.drawable.ic_home,
-                                ),
-                            contentDescription =
-                                stringResource(
-                                    if (isMenu) R.string.cd_open_navigation_menu
-                                    else R.string.cd_go_to_home,
-                                ),
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp),
+                    if (onBackClick != null) {
+                        TopBarLeadingButton(
+                            onClick = onBackClick,
+                            iconRes = R.drawable.ic_chevron_left,
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
+                    }
+                    if (onHomeClick != null) {
+                        TopBarLeadingButton(
+                            onClick = onHomeClick,
+                            iconRes = R.drawable.ic_home,
+                            contentDescription = stringResource(R.string.cd_go_to_home),
                         )
                     }
                 }
@@ -298,6 +301,31 @@ fun AfinityTopBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         modifier = modifier.drawBehind { drawRect(fillColor.copy(alpha = backgroundOpacity())) },
     )
+}
+
+@Composable
+private fun TopBarLeadingButton(
+    onClick: () -> Unit,
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, modifier = modifier.size(36.dp)) {
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.3f), CircleShape)
+                    .clip(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = contentDescription,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
 }
 
 @Composable

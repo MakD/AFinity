@@ -65,7 +65,8 @@ import com.makd.afinity.ui.utils.rememberTopBarOpacity
 @Composable
 fun LiveTvChannelScreen(
     onProgramClick: (String) -> Unit,
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     viewModel: LiveTvChannelViewModel = hiltViewModel(),
 ) {
@@ -86,6 +87,7 @@ fun LiveTvChannelScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 backgroundOpacity = backgroundOpacity,
             )

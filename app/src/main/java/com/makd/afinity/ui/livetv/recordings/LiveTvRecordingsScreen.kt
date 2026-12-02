@@ -85,6 +85,7 @@ private val ScreenPadding = 16.dp
 
 @Composable
 fun LiveTvRecordingsScreen(
+    onBackClick: () -> Unit,
     mainUiState: MainUiState,
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -120,6 +121,7 @@ fun LiveTvRecordingsScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.livetv_tab_recordings)) },
+                onBackClick = onBackClick,
                 onSearchClick = onSearchClick,
                 profile =
                     AppBarProfile(

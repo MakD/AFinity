@@ -125,6 +125,7 @@ enum class LibraryFilter(@StringRes val displayNameRes: Int) {
 
 @Composable
 fun MusicLibraryScreen(
+    onBackClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSearchClick: () -> Unit,
     onMusicAlbumClick: (String) -> Unit,
@@ -155,6 +156,7 @@ fun MusicLibraryScreen(
                     ),
                 onSearchClick = onSearchClick,
                 onMenuClick = onMenuClick,
+                onBackClick = onBackClick,
             )
         },
     ) { innerPadding ->

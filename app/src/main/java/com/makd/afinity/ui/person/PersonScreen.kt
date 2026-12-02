@@ -37,7 +37,8 @@ fun PersonScreen(
     onItemClick: (AfinityItem) -> Unit,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     onNavigateToFilteredMedia: (FilterParams) -> Unit,
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)?,
     onEditMetadataClick: (String) -> Unit,
     onEditImagesClick: (String) -> Unit,
     onIdentifyClick: (String) -> Unit,
@@ -67,6 +68,7 @@ fun PersonScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 backgroundOpacity = backgroundOpacity,
             )

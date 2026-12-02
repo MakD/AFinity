@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MusicBrowseScreen(
+    onBackClick: () -> Unit,
     tab: LibraryFilter,
     onProfileClick: () -> Unit,
     onSearchClick: () -> Unit,
@@ -139,6 +140,7 @@ fun MusicBrowseScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(stringResource(tab.displayNameRes)) },
+                onBackClick = onBackClick,
                 backgroundOpacity = backgroundOpacity,
                 profile =
                     AppBarProfile(

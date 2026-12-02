@@ -117,7 +117,8 @@ fun LiveTvProgramScreen(
     onChannelClick: (String) -> Unit,
     onProgramClick: (String) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
     viewModel: LiveTvProgramViewModel = hiltViewModel(),
@@ -140,6 +141,7 @@ fun LiveTvProgramScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 backgroundOpacity = backgroundOpacity,
             )

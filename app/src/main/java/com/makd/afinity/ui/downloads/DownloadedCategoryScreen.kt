@@ -355,6 +355,7 @@ private fun AfinityTrack.filterKeys() =
 
 @Composable
 fun DownloadedCategoryScreen(
+    onBackClick: () -> Unit,
     category: DownloadedCategory,
     mainUiState: MainUiState,
     homeViewModel: HomeViewModel,
@@ -540,6 +541,7 @@ fun DownloadedCategoryScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(stringResource(category.titleRes)) },
+                onBackClick = onBackClick,
                 backgroundOpacity = backgroundOpacity,
                 profile =
                     AppBarProfile(

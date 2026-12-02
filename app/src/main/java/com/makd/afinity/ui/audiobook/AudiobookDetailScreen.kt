@@ -92,7 +92,8 @@ private const val LandscapeCoverHeightFraction = 0.5f
 
 @Composable
 fun AudiobookDetailScreen(
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)?,
     onPersonClick: (UUID) -> Unit,
     onPlayClick: (AfinityAudiobook, Double?) -> Unit,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
@@ -110,6 +111,7 @@ fun AudiobookDetailScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 backgroundOpacity = backgroundOpacity,
             )

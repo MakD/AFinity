@@ -40,6 +40,7 @@ enum class WatchlistCategory {
 
 @Composable
 fun WatchlistCategoryScreen(
+    onBackClick: () -> Unit,
     category: WatchlistCategory,
     mainUiState: MainUiState,
     onItemClick: (AfinityItem) -> Unit,
@@ -89,6 +90,7 @@ fun WatchlistCategoryScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(stringResource(category.titleRes())) },
+                onBackClick = onBackClick,
                 backgroundOpacity = backgroundOpacity,
                 onSearchClick = onSearchClick,
                 profile =

@@ -30,6 +30,7 @@ import com.makd.afinity.ui.main.MainUiState
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudiobookshelfSeriesListScreen(
+    onBackClick: () -> Unit,
     onNavigateToItem: (String) -> Unit,
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -77,6 +78,7 @@ fun AudiobookshelfSeriesListScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.abs_tab_series)) },
+                onBackClick = onBackClick,
                 backgroundOpacity = backgroundOpacity,
                 onSearchClick = onSearchClick,
                 profile =

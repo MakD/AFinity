@@ -105,7 +105,8 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @Composable
 fun PlaylistScreen(
     onPlaylistDeleted: () -> Unit,
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)?,
     onEditMetadataClick: (String) -> Unit,
     onEditImagesClick: (String) -> Unit,
     onEditLyricsClick: (String) -> Unit,
@@ -466,6 +467,7 @@ fun PlaylistScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = {},
+                onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 backgroundOpacity = backgroundOpacity,
             )

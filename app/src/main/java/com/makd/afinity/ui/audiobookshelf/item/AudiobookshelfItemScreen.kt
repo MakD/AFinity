@@ -114,7 +114,8 @@ fun AudiobookshelfItemScreen(
         { _, _, _ ->
         },
     onNavigateToItem: (itemId: String) -> Unit = {},
-    onNavigateHome: () -> Unit = {},
+    onBackClick: () -> Unit = {},
+    onNavigateHome: (() -> Unit)? = null,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
     viewModel: AudiobookshelfItemViewModel = hiltViewModel(),
 ) {
@@ -252,6 +253,7 @@ fun AudiobookshelfItemScreen(
             topBar = { backgroundOpacity ->
                 AfinityTopAppBar(
                     title = {},
+                    onBackClick = onBackClick,
                     onHomeClick = onNavigateHome,
                     backgroundOpacity = backgroundOpacity,
                 )

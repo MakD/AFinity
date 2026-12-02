@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun LiveTvChannelsScreen(
+    onBackClick: () -> Unit,
     mainUiState: MainUiState,
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -87,6 +88,7 @@ fun LiveTvChannelsScreen(
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.livetv_tab_channels)) },
+                onBackClick = onBackClick,
                 onSearchClick = onSearchClick,
                 profile =
                     AppBarProfile(
