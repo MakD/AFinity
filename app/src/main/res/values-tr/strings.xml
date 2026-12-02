@@ -316,8 +316,6 @@
     <string name="section_tv_genres">Dizi Türleri</string>
     <string name="cd_view_all">Hepsine Bak</string>
     <string name="error_requests_load_failed">İstek yüklenemedi</string>
-    <string name="error_search_no_results_fmt">%1$s için sonuç bulunamadı</string>
-    <string name="error_search_failed_fmt">Arama başarısız oldu: %1$s</string>
     <string name="error_request_create_failed_fmt">Talep yaratılamadı: %1$s</string>
     <string name="error_something_went_wrong">Birşeyler ters gitti</string>
     <string name="tab_movies">Filmler</string>

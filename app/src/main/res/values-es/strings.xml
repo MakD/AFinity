@@ -306,8 +306,6 @@
     <string name="section_tv_genres">Géneros de TV</string>
     <string name="cd_view_all">Ver todo</string>
     <string name="error_requests_load_failed">No se pudieron cargar las solicitudes</string>
-    <string name="error_search_no_results_fmt">No se encontraron resultados para \'%1$s\'</string>
-    <string name="error_search_failed_fmt">La búsqueda falló: %1$s</string>
     <string name="error_request_create_failed_fmt">No se pudo crear la solicitud: %1$s</string>
     <string name="error_something_went_wrong">Algo salió mal</string>
     <string name="tab_movies">Cine</string>

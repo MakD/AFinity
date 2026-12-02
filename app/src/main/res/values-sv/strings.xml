@@ -314,8 +314,6 @@
     <string name="section_tv_genres">TV-genrer</string>
     <string name="cd_view_all">Visa alla</string>
     <string name="error_requests_load_failed">Kunde inte ladda förfrågningar</string>
-    <string name="error_search_no_results_fmt">Inga resultat hittades för ”%1$s”</string>
-    <string name="error_search_failed_fmt">Sökningen misslyckades: %1$s</string>
     <string name="error_request_create_failed_fmt">Kunde inte skapa förfrågan: %1$s</string>
     <string name="error_something_went_wrong">Något gick fel</string>
     <string name="tab_movies">Filmer</string>

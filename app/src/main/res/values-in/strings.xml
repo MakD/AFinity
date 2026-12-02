@@ -297,8 +297,6 @@
     <string name="section_tv_genres">Genre TV</string>
     <string name="cd_view_all">Lihat Semua</string>
     <string name="error_requests_load_failed">Gagal memuat permintaan</string>
-    <string name="error_search_no_results_fmt">Tidak ada hasil yang ditemukan untuk \'%1$s\'</string>
-    <string name="error_search_failed_fmt">Pencarian gagal: %1$s</string>
     <string name="error_request_create_failed_fmt">Gagal membuat permintaan: %1$s</string>
     <string name="error_something_went_wrong">Terjadi kesalahan</string>
     <string name="tab_movies">Film</string>

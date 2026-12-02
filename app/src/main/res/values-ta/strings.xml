@@ -318,8 +318,6 @@
     <string name="section_tv_genres">தொலைக்காட்சி வகைகள்</string>
     <string name="cd_view_all">அனைத்தையும் பார்க்கவும்</string>
     <string name="error_requests_load_failed">கோரிக்கைகளை ஏற்ற முடியவில்லை</string>
-    <string name="error_search_no_results_fmt">\'%1$s\'க்கான முடிவுகள் எதுவுமில்லை</string>
-    <string name="error_search_failed_fmt">தேடல் தோல்வி: %1$s</string>
     <string name="error_request_create_failed_fmt">கோரிக்கையை உருவாக்குவதில் தோல்வி: %1$s</string>
     <string name="error_something_went_wrong">ஏதோ தவறாகிவிட்டது</string>
     <string name="tab_movies">திரைப்படங்கள்</string>
