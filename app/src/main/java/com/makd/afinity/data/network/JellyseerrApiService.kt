@@ -17,9 +17,12 @@ import com.makd.afinity.data.models.jellyseerr.QuickConnectInitiateResponse
 import com.makd.afinity.data.models.jellyseerr.RatingsCombined
 import com.makd.afinity.data.models.jellyseerr.RequestsResponse
 import com.makd.afinity.data.models.jellyseerr.RottenTomatoesRating
+import com.makd.afinity.data.models.jellyseerr.SeerrLanguage
 import com.makd.afinity.data.models.jellyseerr.ServiceDetailsResponse
 import com.makd.afinity.data.models.jellyseerr.ServiceSettings
 import com.makd.afinity.data.models.jellyseerr.SonarrSeries
+import com.makd.afinity.data.models.jellyseerr.TmdbCompanySearchResponse
+import com.makd.afinity.data.models.jellyseerr.TmdbKeyword
 import com.makd.afinity.data.models.jellyseerr.TmdbKeywordSearchResponse
 import com.makd.afinity.data.models.jellyseerr.UserQuotaResponse
 import com.makd.afinity.data.models.jellyseerr.UserResultsResponse
@@ -196,6 +199,7 @@ interface JellyseerrApiService {
         @Query("voteCountLte") voteCountLte: Int? = null,
         @Query("certificationCountry") certificationCountry: String? = null,
         @Query("certification") certification: String? = null,
+        @Query("language") language: String? = null,
     ): Response<JellyseerrSearchResult>
 
     @GET("api/v1/discover/tv")
@@ -219,6 +223,7 @@ interface JellyseerrApiService {
         @Query("status") status: String? = null,
         @Query("certificationCountry") certificationCountry: String? = null,
         @Query("certification") certification: String? = null,
+        @Query("language") language: String? = null,
     ): Response<JellyseerrSearchResult>
 
     @GET("api/v1/discover/movies/upcoming")
@@ -259,6 +264,17 @@ interface JellyseerrApiService {
         @Query("query") query: String,
         @Query("page") page: Int = 1,
     ): Response<TmdbKeywordSearchResponse>
+
+    @GET("api/v1/keyword/{keywordId}")
+    suspend fun getKeyword(@Path("keywordId") keywordId: Int): Response<TmdbKeyword>
+
+    @GET("api/v1/search/company")
+    suspend fun searchCompanies(
+        @Query("query") query: String,
+        @Query("page") page: Int = 1,
+    ): Response<TmdbCompanySearchResponse>
+
+    @GET("api/v1/languages") suspend fun getLanguages(): Response<List<SeerrLanguage>>
 
     @GET("api/v1/service/radarr") suspend fun getRadarrSettings(): Response<List<ServiceSettings>>
 

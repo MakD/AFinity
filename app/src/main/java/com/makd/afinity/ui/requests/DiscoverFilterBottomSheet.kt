@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.jellyseerr.DiscoverFilterOptions
 import com.makd.afinity.data.models.jellyseerr.Genre
+import com.makd.afinity.data.models.jellyseerr.SeerrLanguage
+import com.makd.afinity.data.models.jellyseerr.TmdbCompany
 import com.makd.afinity.data.models.jellyseerr.TmdbKeyword
 import com.makd.afinity.data.models.jellyseerr.TvStatus
 import com.makd.afinity.data.models.jellyseerr.WatchProviderDetails
@@ -64,6 +66,7 @@ import com.makd.afinity.ui.components.filter.FilterDialog
 import com.makd.afinity.ui.components.filter.FilterSectionHeader
 import com.makd.afinity.ui.components.filter.SearchableChipMultiSelect
 import com.makd.afinity.ui.components.filter.noRippleClickable
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -80,6 +83,17 @@ private fun tvStatusLabel(status: TvStatus): String =
 private enum class KeywordField {
     INCLUDE,
     EXCLUDE,
+}
+
+private data class LanguageOption(val code: String, val label: String, val englishName: String)
+
+private fun languageLabel(code: String, englishName: String?): String {
+    val display = Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
+    return when {
+        display.isNotBlank() && !display.equals(code, ignoreCase = true) -> display
+        !englishName.isNullOrBlank() -> englishName
+        else -> code
+    }
 }
 
 private val US_MOVIE_CERTIFICATIONS = listOf("NR", "G", "PG", "PG-13", "R", "NC-17")
@@ -99,6 +113,9 @@ fun DiscoverFilterBottomSheet(
     initialSelectedExcludeKeywords: List<TmdbKeyword>,
     keywordSearchResults: List<TmdbKeyword>,
     onKeywordQueryChange: (String) -> Unit,
+    studioSearchResults: List<TmdbCompany>,
+    onStudioQueryChange: (String) -> Unit,
+    languages: List<SeerrLanguage>,
     onApply: (DiscoverFilterOptions, List<TmdbKeyword>, List<TmdbKeyword>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -134,6 +151,28 @@ fun DiscoverFilterBottomSheet(
     var keywordQuery by remember { mutableStateOf("") }
     var excludeKeywordQuery by remember { mutableStateOf("") }
     var activeKeywordField by remember { mutableStateOf<KeywordField?>(null) }
+    var selectedStudio by remember {
+        mutableStateOf(
+            filterOptions.studioId?.let {
+                TmdbCompany(it, filterOptions.studioName ?: it.toString())
+            },
+        )
+    }
+    var studioQuery by remember { mutableStateOf("") }
+    var selectedLanguageCodes by remember { mutableStateOf(filterOptions.originalLanguages) }
+    var languageQuery by remember { mutableStateOf("") }
+    val languageOptions =
+        remember(languages) {
+            languages
+                .map {
+                    LanguageOption(
+                        it.isoCode,
+                        languageLabel(it.isoCode, it.englishName),
+                        it.englishName,
+                    )
+                }
+                .sortedBy { it.label.lowercase() }
+        }
 
     var showRegionPicker by remember { mutableStateOf(false) }
     var showFromDatePicker by remember { mutableStateOf(false) }
@@ -156,6 +195,8 @@ fun DiscoverFilterBottomSheet(
                 ) {
                     add("ratings")
                 }
+                if (filterOptions.studioId != null && !isTv) add("studio")
+                if (filterOptions.originalLanguages.isNotEmpty()) add("language")
                 if (filterOptions.tvStatus.isNotEmpty()) add("tv_status")
                 if (filterOptions.certification.isNotEmpty()) add("certification")
                 if (filterOptions.watchRegion != null) add("watch_providers")
@@ -190,6 +231,8 @@ fun DiscoverFilterBottomSheet(
             selectedProviderIds = emptySet()
             selectedKeywords = emptyList()
             selectedExcludeKeywords = emptyList()
+            selectedStudio = null
+            selectedLanguageCodes = emptyList()
         },
         onApply = {
             onApply(
@@ -210,6 +253,9 @@ fun DiscoverFilterBottomSheet(
                     watchRegion = watchRegion,
                     keywordIds = selectedKeywords.map { it.id },
                     excludeKeywordIds = selectedExcludeKeywords.map { it.id },
+                    studioId = if (isTv) null else selectedStudio?.id,
+                    studioName = if (isTv) null else selectedStudio?.name,
+                    originalLanguages = selectedLanguageCodes,
                 ),
                 selectedKeywords,
                 selectedExcludeKeywords,
@@ -279,6 +325,38 @@ fun DiscoverFilterBottomSheet(
                     value = releaseDateLte,
                     onClick = { showToDatePicker = true },
                     modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        if (!isTv) {
+            val studio = selectedStudio
+            FilterAccordionSection(
+                title = stringResource(R.string.discover_filter_studio),
+                summary = studio?.name ?: anyLabel,
+                expanded = expandedSections.contains("studio"),
+                onToggle = { toggleSection("studio") },
+            ) {
+                SearchableChipMultiSelect(
+                    label = null,
+                    placeholder = stringResource(R.string.discover_filter_studio_hint),
+                    query = studioQuery,
+                    onQueryChange = {
+                        studioQuery = it
+                        onStudioQueryChange(it)
+                    },
+                    suggestions = studioSearchResults.filter { it.id != studio?.id },
+                    suggestionLabel = { it.name },
+                    onSuggestionSelected = { company ->
+                        selectedStudio = company
+                        studioQuery = ""
+                        onStudioQueryChange("")
+                    },
+                    selected = listOfNotNull(studio),
+                    selectedLabel = { it.name },
+                    onRemoveSelected = { selectedStudio = null },
+                    onClearAll = { selectedStudio = null },
+                    collapseOnSelect = true,
                 )
             }
         }
@@ -376,6 +454,45 @@ fun DiscoverFilterBottomSheet(
                     }
                 }
             }
+        }
+
+        val selectedLanguages = selectedLanguageCodes.map { code ->
+            languageOptions.find { it.code == code }
+                ?: LanguageOption(code, languageLabel(code, null), "")
+        }
+        val languageSuggestions = languageOptions.filter { option ->
+            option.code !in selectedLanguageCodes &&
+                (languageQuery.isBlank() ||
+                    option.label.contains(languageQuery, ignoreCase = true) ||
+                    option.englishName.contains(languageQuery, ignoreCase = true))
+        }
+
+        FilterAccordionSection(
+            title = stringResource(R.string.discover_filter_original_language),
+            summary =
+                if (selectedLanguages.isEmpty()) anyLabel
+                else selectedLanguages.joinToString(", ") { it.label },
+            expanded = expandedSections.contains("language"),
+            onToggle = { toggleSection("language") },
+        ) {
+            SearchableChipMultiSelect(
+                label = null,
+                placeholder = stringResource(R.string.discover_filter_language_hint),
+                query = languageQuery,
+                onQueryChange = { languageQuery = it },
+                suggestions = languageSuggestions,
+                suggestionLabel = { it.label },
+                onSuggestionSelected = { option ->
+                    selectedLanguageCodes = selectedLanguageCodes + option.code
+                    languageQuery = ""
+                },
+                selected = selectedLanguages,
+                selectedLabel = { it.label },
+                onRemoveSelected = { option ->
+                    selectedLanguageCodes = selectedLanguageCodes - option.code
+                },
+                onClearAll = { selectedLanguageCodes = emptyList() },
+            )
         }
 
         FilterAccordionSection(

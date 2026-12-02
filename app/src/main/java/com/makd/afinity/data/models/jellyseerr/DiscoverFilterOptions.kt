@@ -19,6 +19,9 @@ data class DiscoverFilterOptions(
     val watchRegion: String? = null,
     val keywordIds: List<Int> = emptyList(),
     val excludeKeywordIds: List<Int> = emptyList(),
+    val studioId: Int? = null,
+    val studioName: String? = null,
+    val originalLanguages: List<String> = emptyList(),
 ) {
     fun isEmpty(): Boolean =
         genreIds.isEmpty() &&
@@ -35,5 +38,7 @@ data class DiscoverFilterOptions(
             watchProviderIds.isEmpty() &&
             watchRegion == null &&
             keywordIds.isEmpty() &&
-            excludeKeywordIds.isEmpty()
+            excludeKeywordIds.isEmpty() &&
+            studioId == null &&
+            originalLanguages.isEmpty()
 }

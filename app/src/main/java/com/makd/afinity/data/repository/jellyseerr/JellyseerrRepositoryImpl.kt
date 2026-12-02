@@ -32,10 +32,13 @@ import com.makd.afinity.data.models.jellyseerr.RatingsCombined
 import com.makd.afinity.data.models.jellyseerr.RequestStatus
 import com.makd.afinity.data.models.jellyseerr.RequestUser
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.data.models.jellyseerr.SeerrLanguage
 import com.makd.afinity.data.models.jellyseerr.SeerrMediaKey
 import com.makd.afinity.data.models.jellyseerr.ServiceDetailsResponse
 import com.makd.afinity.data.models.jellyseerr.ServiceSettings
 import com.makd.afinity.data.models.jellyseerr.SonarrSeries
+import com.makd.afinity.data.models.jellyseerr.TmdbCompanySearchResponse
+import com.makd.afinity.data.models.jellyseerr.TmdbKeyword
 import com.makd.afinity.data.models.jellyseerr.TmdbKeywordSearchResponse
 import com.makd.afinity.data.models.jellyseerr.UserQuotaResponse
 import com.makd.afinity.data.models.jellyseerr.WatchProviderDetails
@@ -1819,7 +1822,7 @@ constructor(
                         .getDiscoverMovies(
                             page = page,
                             sortBy = sortBy,
-                            studio = studio,
+                            studio = studio ?: filterOptions.studioId,
                             genre =
                                 filterOptions.genreIds
                                     .takeIf { it.isNotEmpty() }
@@ -1851,6 +1854,10 @@ constructor(
                                 if (filterOptions.certification.isNotEmpty()) "US" else null,
                             certification =
                                 filterOptions.certification
+                                    .takeIf { it.isNotEmpty() }
+                                    ?.joinToString("|"),
+                            language =
+                                filterOptions.originalLanguages
                                     .takeIf { it.isNotEmpty() }
                                     ?.joinToString("|"),
                         )
@@ -1922,6 +1929,10 @@ constructor(
                                 if (filterOptions.certification.isNotEmpty()) "US" else null,
                             certification =
                                 filterOptions.certification
+                                    .takeIf { it.isNotEmpty() }
+                                    ?.joinToString("|"),
+                            language =
+                                filterOptions.originalLanguages
                                     .takeIf { it.isNotEmpty() }
                                     ?.joinToString("|"),
                         )
@@ -2118,6 +2129,22 @@ constructor(
                 Result.failure(e)
             }
         }
+    }
+
+    override suspend fun getKeyword(keywordId: Int): Result<TmdbKeyword> =
+        seerrResult("Failed to get keyword") { api -> api.getKeyword(keywordId) }
+
+    override suspend fun searchCompanies(query: String): Result<TmdbCompanySearchResponse> =
+        seerrResult("Failed to search studios") { api -> api.searchCompanies(query) }
+
+    @Volatile private var cachedLanguages: List<SeerrLanguage>? = null
+
+    override suspend fun getLanguages(): Result<List<SeerrLanguage>> {
+        cachedLanguages?.let {
+            return Result.success(it)
+        }
+        return seerrResult("Failed to get languages") { api -> api.getLanguages() }
+            .onSuccess { cachedLanguages = it }
     }
 
     override suspend fun searchKeywords(

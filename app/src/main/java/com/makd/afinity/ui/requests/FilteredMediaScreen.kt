@@ -108,12 +108,20 @@ fun FilteredMediaScreen(
             filterParams.type == FilterType.POPULAR_MOVIES ||
             filterParams.type == FilterType.POPULAR_TV ||
             filterParams.type == FilterType.UPCOMING_MOVIES ||
-            filterParams.type == FilterType.UPCOMING_TV
+            filterParams.type == FilterType.UPCOMING_TV ||
+            filterParams.type == FilterType.KEYWORD_MOVIE ||
+            filterParams.type == FilterType.KEYWORD_TV ||
+            filterParams.type == FilterType.STREAMING_MOVIE ||
+            filterParams.type == FilterType.STREAMING_TV
     val showGenrePicker =
         filterParams.type == FilterType.POPULAR_MOVIES ||
             filterParams.type == FilterType.POPULAR_TV ||
             filterParams.type == FilterType.UPCOMING_MOVIES ||
-            filterParams.type == FilterType.UPCOMING_TV
+            filterParams.type == FilterType.UPCOMING_TV ||
+            filterParams.type == FilterType.KEYWORD_MOVIE ||
+            filterParams.type == FilterType.KEYWORD_TV ||
+            filterParams.type == FilterType.STREAMING_MOVIE ||
+            filterParams.type == FilterType.STREAMING_TV
 
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -234,6 +242,7 @@ fun FilteredMediaScreen(
                         .padding(bottom = 16.dp + bottomClearance),
                 onFilterClick = {
                     viewModel.ensureWatchProviderRegionsLoaded()
+                    viewModel.ensureLanguagesLoaded()
                     if (showGenrePicker) viewModel.ensureGenresLoaded(isTv)
                     showFilterSheet = true
                 },
@@ -247,7 +256,9 @@ fun FilteredMediaScreen(
         when (filterParams.type) {
             FilterType.GENRE_MOVIE,
             FilterType.POPULAR_MOVIES,
-            FilterType.UPCOMING_MOVIES ->
+            FilterType.UPCOMING_MOVIES,
+            FilterType.KEYWORD_MOVIE,
+            FilterType.STREAMING_MOVIE ->
                 MovieDiscoverSortDialog(
                     currentField = uiState.movieSortField,
                     currentDescending = uiState.movieSortDescending,
@@ -258,7 +269,9 @@ fun FilteredMediaScreen(
                 )
             FilterType.GENRE_TV,
             FilterType.POPULAR_TV,
-            FilterType.UPCOMING_TV ->
+            FilterType.UPCOMING_TV,
+            FilterType.KEYWORD_TV,
+            FilterType.STREAMING_TV ->
                 TvDiscoverSortDialog(
                     currentField = uiState.tvSortField,
                     currentDescending = uiState.tvSortDescending,
@@ -286,6 +299,9 @@ fun FilteredMediaScreen(
             initialSelectedExcludeKeywords = uiState.selectedExcludeKeywords,
             keywordSearchResults = uiState.keywordSearchResults,
             onKeywordQueryChange = { query -> viewModel.searchKeywords(query) },
+            studioSearchResults = uiState.studioSearchResults,
+            onStudioQueryChange = { query -> viewModel.searchStudios(query) },
+            languages = uiState.languages,
             onApply = { options, keywords, excludeKeywords ->
                 viewModel.updateFilterOptions(options, keywords, excludeKeywords)
             },

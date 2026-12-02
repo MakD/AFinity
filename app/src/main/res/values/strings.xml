@@ -634,6 +634,10 @@
     </plurals>
     <string name="discover_filter_keyword_search_hint">Search keywords…</string>
     <string name="discover_filter_select_region">Select Region</string>
+    <string name="discover_filter_studio">Studio</string>
+    <string name="discover_filter_studio_hint">Search studios…</string>
+    <string name="discover_filter_original_language">Original Language</string>
+    <string name="discover_filter_language_hint">Search languages…</string>
     <string name="tv_status_returning_series">Returning Series</string>
     <string name="tv_status_planned">Planned</string>
     <string name="tv_status_in_production">In Production</string>
