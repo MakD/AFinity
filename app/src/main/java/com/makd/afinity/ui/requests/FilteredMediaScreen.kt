@@ -25,10 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
-import com.makd.afinity.data.models.jellyseerr.MediaType
-import com.makd.afinity.data.models.jellyseerr.Permissions
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
-import com.makd.afinity.data.models.jellyseerr.hasPermission
 import com.makd.afinity.data.models.jellyseerr.withArtwork
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -39,7 +36,6 @@ import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
-import com.makd.afinity.ui.components.RequestConfirmationDialog
 import com.makd.afinity.ui.components.bottomClearance
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
@@ -74,12 +70,9 @@ fun FilteredMediaScreen(
     onItemClick: (jellyfinItemId: String, itemType: String?) -> Unit,
     onNavigateToSeerrMedia: (item: SearchResultItem) -> Unit = {},
     viewModel: FilteredMediaViewModel = hiltViewModel(),
-    requestsViewModel: RequestsViewModel = hiltViewModel(),
     widthSizeClass: WindowWidthSizeClass,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val requestsUiState by requestsViewModel.uiState.collectAsStateWithLifecycle()
-    val currentUser by requestsViewModel.currentUser.collectAsStateWithLifecycle()
     val playerClearance = playerClearance()
     val bottomClearance = bottomClearance()
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
@@ -236,78 +229,6 @@ fun FilteredMediaScreen(
                 scrollBehavior = toolbarScroll,
             )
         }
-    }
-
-    if (requestsUiState.showRequestDialog && requestsUiState.pendingRequest != null) {
-        RequestConfirmationDialog(
-            mediaTitle = requestsUiState.pendingRequest!!.title,
-            mediaPosterUrl = requestsUiState.pendingRequest!!.posterUrl,
-            mediaType = requestsUiState.pendingRequest!!.mediaType,
-            availableSeasons = requestsUiState.pendingRequest!!.availableSeasons,
-            selectedSeasons = requestsUiState.selectedSeasons,
-            onSeasonsChange = { requestsViewModel.setSelectedSeasons(it) },
-            disabledSeasons = requestsUiState.disabledSeasons,
-            canSelectSeasons = requestsUiState.publicSettings?.partialRequestsEnabled ?: true,
-            quota =
-                requestsUiState.userQuota?.let {
-                    if (requestsUiState.pendingRequest!!.mediaType == MediaType.TV) it.tv
-                    else it.movie
-                },
-            existingStatus =
-                if (requestsUiState.is4kRequested) requestsUiState.pendingRequest!!.existingStatus4k
-                else requestsUiState.pendingRequest!!.existingStatus,
-            is4kLaneBlocked = requestsUiState.is4kLaneBlocked,
-            isLoading = requestsUiState.isCreatingRequest,
-            detailsLoading = requestsUiState.isFetchingTvDetails,
-            onConfirm = { requestsViewModel.confirmRequest() },
-            onDismiss = { requestsViewModel.dismissRequestDialog() },
-            mediaBackdropUrl = requestsUiState.pendingRequest!!.backdropUrl,
-            mediaTagline = requestsUiState.pendingRequest!!.tagline,
-            mediaOverview = requestsUiState.pendingRequest!!.overview,
-            releaseDate = requestsUiState.pendingRequest!!.releaseDate,
-            runtime = requestsUiState.pendingRequest!!.runtime,
-            voteAverage = requestsUiState.pendingRequest!!.voteAverage,
-            certification = requestsUiState.pendingRequest!!.certification,
-            originalLanguage = requestsUiState.pendingRequest!!.originalLanguage,
-            director = requestsUiState.pendingRequest!!.director,
-            genres = requestsUiState.pendingRequest!!.genres,
-            ratingsCombined = requestsUiState.pendingRequest!!.ratingsCombined,
-            can4k =
-                (requestsUiState.publicSettings?.let {
-                    if (requestsUiState.pendingRequest!!.mediaType == MediaType.MOVIE)
-                        it.movie4kEnabled
-                    else it.series4kEnabled
-                } ?: false) && currentUser?.hasPermission(Permissions.REQUEST_4K) == true,
-            is4k = requestsUiState.is4kRequested,
-            onIs4kChange = { requestsViewModel.setIs4kRequested(it) },
-            canAdvanced =
-                currentUser?.hasPermission(Permissions.REQUEST_ADVANCED) == true ||
-                    currentUser?.hasPermission(Permissions.MANAGE_REQUESTS) == true,
-            availableServers = requestsUiState.availableServers,
-            selectedServer = requestsUiState.selectedServer,
-            onServerSelected = { requestsViewModel.selectServer(it) },
-            availableProfiles = requestsUiState.availableProfiles,
-            selectedProfile = requestsUiState.selectedProfile,
-            onProfileSelected = { requestsViewModel.selectProfile(it) },
-            selectedRootFolder = requestsUiState.selectedRootFolder,
-            isLoadingServers = requestsUiState.isLoadingServers,
-            isLoadingProfiles = requestsUiState.isLoadingProfiles,
-            tvdbCandidates = requestsUiState.tvdbCandidates,
-            selectedTvdbId = requestsUiState.selectedTvdbId,
-            onTvdbSelected = { requestsViewModel.selectTvdbCandidate(it) },
-            availableLanguageProfiles = requestsUiState.availableLanguageProfiles,
-            selectedLanguageProfile = requestsUiState.selectedLanguageProfile,
-            onLanguageProfileSelected = { requestsViewModel.selectLanguageProfile(it) },
-            availableTags = requestsUiState.availableTags,
-            selectedTagIds = requestsUiState.selectedTagIds,
-            onTagToggle = { requestsViewModel.toggleTag(it) },
-            availableUsers = requestsUiState.availableUsers,
-            selectedRequestUser = requestsUiState.selectedRequestUser,
-            onRequestUserSelected = { requestsViewModel.selectRequestUser(it) },
-            availableRootFolders = requestsUiState.availableRootFolders,
-            onRootFolderSelected = { requestsViewModel.selectRootFolder(it) },
-            errorMessage = requestsUiState.requestDialogError,
-        )
     }
 
     if (showSortDialog) {
