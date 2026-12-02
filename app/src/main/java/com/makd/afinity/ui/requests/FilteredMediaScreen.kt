@@ -56,9 +56,19 @@ enum class FilterType {
     PERSON,
     WATCHLIST,
     WATCHLIST_NOT_IN_LIBRARY,
+    KEYWORD_MOVIE,
+    KEYWORD_TV,
+    STREAMING_MOVIE,
+    STREAMING_TV,
+    SEARCH,
 }
 
-data class FilterParams(val type: FilterType, val id: Int, val name: String)
+data class FilterParams(
+    val type: FilterType,
+    val id: Int,
+    val name: String,
+    val data: String? = null,
+)
 
 @Composable
 fun FilteredMediaScreen(
@@ -89,7 +99,9 @@ fun FilteredMediaScreen(
     val isTv =
         filterParams.type == FilterType.GENRE_TV ||
             filterParams.type == FilterType.POPULAR_TV ||
-            filterParams.type == FilterType.UPCOMING_TV
+            filterParams.type == FilterType.UPCOMING_TV ||
+            filterParams.type == FilterType.KEYWORD_TV ||
+            filterParams.type == FilterType.STREAMING_TV
     val showSortAndFilterControls =
         filterParams.type == FilterType.GENRE_MOVIE ||
             filterParams.type == FilterType.GENRE_TV ||

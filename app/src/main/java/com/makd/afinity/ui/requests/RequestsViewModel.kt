@@ -983,12 +983,6 @@ constructor(
             else -> false
         }
 
-    private fun parseStreamingData(data: String?): Pair<String, String>? {
-        val parts = data?.split(",", limit = 2) ?: return null
-        if (parts.size < 2 || parts[0].isBlank() || parts[1].isBlank()) return null
-        return parts[0] to parts[1]
-    }
-
     private suspend fun loadSliderContent(slider: DiscoverSlider) {
         val key = sliderKey(slider)
         when (slider.type) {
@@ -1045,11 +1039,11 @@ constructor(
             DiscoverSlider.Type.NETWORKS ->
                 publishSection(DiscoverSectionContent.Networks(key, Network.getPopularNetworks()))
             DiscoverSlider.Type.TMDB_MOVIE_KEYWORD ->
-                publishPagedRow(key, slider, null) { page ->
+                publishPagedRow(key, slider, FilterType.KEYWORD_MOVIE, slider.data) { page ->
                     jellyseerrRepository.getDiscoverMovies(page = page, keywords = slider.data)
                 }
             DiscoverSlider.Type.TMDB_TV_KEYWORD ->
-                publishPagedRow(key, slider, null) { page ->
+                publishPagedRow(key, slider, FilterType.KEYWORD_TV, slider.data) { page ->
                     jellyseerrRepository.getDiscoverTv(page = page, keywords = slider.data)
                 }
             DiscoverSlider.Type.TMDB_MOVIE_GENRE -> {
@@ -1077,12 +1071,12 @@ constructor(
                 }
             }
             DiscoverSlider.Type.TMDB_SEARCH ->
-                publishMediaRow(key, slider, null) {
+                publishMediaRow(key, slider, FilterType.SEARCH, viewAllData = slider.data) {
                     jellyseerrRepository.searchMedia(slider.data.orEmpty())
                 }
             DiscoverSlider.Type.TMDB_MOVIE_STREAMING_SERVICES -> {
                 val (region, providers) = parseStreamingData(slider.data) ?: return
-                publishPagedRow(key, slider, null) { page ->
+                publishPagedRow(key, slider, FilterType.STREAMING_MOVIE, slider.data) { page ->
                     jellyseerrRepository.getDiscoverMovies(
                         page = page,
                         watchRegion = region,
@@ -1092,7 +1086,7 @@ constructor(
             }
             DiscoverSlider.Type.TMDB_TV_STREAMING_SERVICES -> {
                 val (region, providers) = parseStreamingData(slider.data) ?: return
-                publishPagedRow(key, slider, null) { page ->
+                publishPagedRow(key, slider, FilterType.STREAMING_TV, slider.data) { page ->
                     jellyseerrRepository.getDiscoverTv(
                         page = page,
                         watchRegion = region,
@@ -1137,6 +1131,7 @@ constructor(
         slider: DiscoverSlider,
         viewAllType: FilterType?,
         viewAllId: Int = 0,
+        viewAllData: String? = null,
         applyHideAvailable: Boolean = true,
         removeWhenEmpty: Boolean = false,
         fetch: suspend () -> Result<JellyseerrSearchResult>,
@@ -1153,6 +1148,7 @@ constructor(
                         items = items,
                         viewAllType = viewAllType,
                         viewAllId = viewAllId,
+                        viewAllData = viewAllData,
                     ),
                 )
             } else if (removeWhenEmpty) {
@@ -1165,10 +1161,11 @@ constructor(
         key: String,
         slider: DiscoverSlider,
         viewAllType: FilterType?,
+        viewAllData: String? = null,
         fetchPage: suspend (Int) -> Result<JellyseerrSearchResult>,
     ) {
         var totalPages = 1
-        publishMediaRow(key, slider, viewAllType) {
+        publishMediaRow(key, slider, viewAllType, viewAllData = viewAllData) {
             fetchPage(1).onSuccess { totalPages = it.totalPages }
         }
         if (totalPages > 1 && sectionResults[key] != null) {
@@ -1297,6 +1294,7 @@ sealed class DiscoverSectionContent {
         val items: List<SearchResultItem>,
         val viewAllType: FilterType?,
         val viewAllId: Int = 0,
+        val viewAllData: String? = null,
     ) : DiscoverSectionContent()
 
     data class MovieGenres(
@@ -1316,4 +1314,10 @@ sealed class DiscoverSectionContent {
 
     data class Networks(override val key: String, val networks: List<Network>) :
         DiscoverSectionContent()
+}
+
+internal fun parseStreamingData(data: String?): Pair<String, String>? {
+    val parts = data?.split(",", limit = 2) ?: return null
+    if (parts.size < 2 || parts[0].isBlank() || parts[1].isBlank()) return null
+    return parts[0] to parts[1]
 }

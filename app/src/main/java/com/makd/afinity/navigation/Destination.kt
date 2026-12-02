@@ -95,7 +95,8 @@ enum class Destination(
             return "live_tv/channel/$channelId"
         }
 
-        const val FILTERED_MEDIA_ROUTE = "filtered_media/{filterType}/{filterId}/{filterName}"
+        const val FILTERED_MEDIA_ROUTE =
+            "filtered_media/{filterType}/{filterId}/{filterName}?filterData={filterData}"
         const val FAVORITES_CATEGORY_ROUTE = "favorites_category/{category}"
         const val WATCHLIST_CATEGORY_ROUTE = "watchlist_category/{category}"
         const val DOWNLOADED_CATEGORY_ROUTE = "downloaded_category/{category}"
@@ -416,8 +417,11 @@ enum class Destination(
             filterType: String,
             filterId: Int,
             filterName: String,
+            filterData: String? = null,
         ): String {
-            return "filtered_media/$filterType/$filterId/${filterName.replace("/", "%2F")}"
+            val base = "filtered_media/$filterType/$filterId/${android.net.Uri.encode(filterName)}"
+            return if (filterData.isNullOrEmpty()) base
+            else "$base?filterData=${android.net.Uri.encode(filterData)}"
         }
 
         fun createFavoritesCategoryRoute(category: String): String {

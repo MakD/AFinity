@@ -1296,6 +1296,11 @@ fun MainNavigation(
                                             navArgument("filterType") { type = NavType.StringType },
                                             navArgument("filterId") { type = NavType.IntType },
                                             navArgument("filterName") { type = NavType.StringType },
+                                            navArgument("filterData") {
+                                                type = NavType.StringType
+                                                nullable = true
+                                                defaultValue = null
+                                            },
                                         ),
                                 ) { backStackEntry ->
                                     val filterTypeString =
@@ -1308,9 +1313,12 @@ fun MainNavigation(
                                         backStackEntry.arguments?.getString("filterName")
                                             ?: return@composable
 
+                                    val filterData =
+                                        backStackEntry.arguments?.getString("filterData")
+
                                     val filterType = FilterType.valueOf(filterTypeString)
                                     val filterParams =
-                                        FilterParams(filterType, filterId, filterName)
+                                        FilterParams(filterType, filterId, filterName, filterData)
 
                                     SeerrImages {
                                         FilteredMediaScreen(
@@ -2798,6 +2806,7 @@ private fun NavController.navigateToFilteredMedia(params: FilterParams) {
             filterType = params.type.name,
             filterId = params.id,
             filterName = params.name,
+            filterData = params.data,
         ),
     )
 }

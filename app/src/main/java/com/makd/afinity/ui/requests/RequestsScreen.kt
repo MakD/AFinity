@@ -292,6 +292,7 @@ fun RequestsScreen(
                                                                     type = viewAllType,
                                                                     id = section.viewAllId,
                                                                     name = title,
+                                                                    data = section.viewAllData,
                                                                 ),
                                                             )
                                                         }

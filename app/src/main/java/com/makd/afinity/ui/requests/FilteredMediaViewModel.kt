@@ -113,7 +113,9 @@ constructor(
     private fun isTvType(type: FilterType): Boolean =
         type == FilterType.GENRE_TV ||
             type == FilterType.POPULAR_TV ||
-            type == FilterType.UPCOMING_TV
+            type == FilterType.UPCOMING_TV ||
+            type == FilterType.KEYWORD_TV ||
+            type == FilterType.STREAMING_TV
 
     private fun contextKeyFor(params: FilterParams): String? =
         when (params.type) {
@@ -388,6 +390,49 @@ constructor(
                                 filterOptions = state.filterOptions,
                             )
                         }
+                        FilterType.KEYWORD_MOVIE ->
+                            jellyseerrRepository.getDiscoverMovies(
+                                page = currentPage,
+                                keywords = params.data,
+                            )
+                        FilterType.KEYWORD_TV ->
+                            jellyseerrRepository.getDiscoverTv(
+                                page = currentPage,
+                                keywords = params.data,
+                            )
+                        FilterType.STREAMING_MOVIE ->
+                            parseStreamingData(params.data)?.let { (region, providers) ->
+                                jellyseerrRepository.getDiscoverMovies(
+                                    page = currentPage,
+                                    watchRegion = region,
+                                    watchProviders = providers,
+                                )
+                            }
+                                ?: Result.failure(
+                                    IllegalArgumentException("Invalid streaming filter"),
+                                )
+                        FilterType.STREAMING_TV ->
+                            parseStreamingData(params.data)?.let { (region, providers) ->
+                                jellyseerrRepository.getDiscoverTv(
+                                    page = currentPage,
+                                    watchRegion = region,
+                                    watchProviders = providers,
+                                )
+                            }
+                                ?: Result.failure(
+                                    IllegalArgumentException("Invalid streaming filter"),
+                                )
+                        FilterType.SEARCH ->
+                            jellyseerrRepository
+                                .searchMedia(params.data.orEmpty(), currentPage)
+                                .map {
+                                    it.copy(
+                                        results =
+                                            it.results.filter { item ->
+                                                item.getMediaType() != null
+                                            },
+                                    )
+                                }
                     }
 
                 result.fold(
