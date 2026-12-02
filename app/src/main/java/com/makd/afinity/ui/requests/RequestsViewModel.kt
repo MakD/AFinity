@@ -31,9 +31,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,7 +90,7 @@ constructor(
     private val fetchingIds = mutableSetOf<Pair<Int, Boolean>>()
     private val prefetchSemaphore = kotlinx.coroutines.sync.Semaphore(4)
 
-    private var discoverJob: Job? = null
+    private var discoverScope: CoroutineScope? = null
     private var watchlistJob: Job? = null
     private var watchlistSlider: DiscoverSlider? = null
     private val sectionResults = LinkedHashMap<String, DiscoverSectionContent>()
@@ -923,9 +925,13 @@ constructor(
         resetDiscoverState()
         _uiState.update { it.copy(isLoadingDiscover = true, discoverSections = emptyList()) }
         if (_uiState.value.publicSettings == null) loadPublicSettings()
-        val job = SupervisorJob(viewModelScope.coroutineContext[Job])
-        discoverJob = job
-        viewModelScope.launch(job) {
+        val scope =
+            CoroutineScope(
+                viewModelScope.coroutineContext +
+                    SupervisorJob(viewModelScope.coroutineContext[Job]),
+            )
+        discoverScope = scope
+        scope.launch {
             val sliders =
                 jellyseerrRepository
                     .getDiscoverSliders()
@@ -965,8 +971,8 @@ constructor(
     }
 
     private fun resetDiscoverState() {
-        discoverJob?.cancel()
-        discoverJob = null
+        discoverScope?.cancel()
+        discoverScope = null
         watchlistJob?.cancel()
         watchlistSlider = null
         sectionResults.clear()
@@ -983,7 +989,7 @@ constructor(
     }
 
     private fun pumpDiscoverQueue() {
-        val job = discoverJob ?: return
+        val scope = discoverScope ?: return
         val generation = discoverGeneration
         while (activeSliderLoads < DISCOVER_LOAD_PARALLELISM) {
             val key = nextSliderToLoad() ?: return
@@ -994,7 +1000,7 @@ constructor(
                 continue
             }
             activeSliderLoads++
-            viewModelScope.launch(job) {
+            scope.launch {
                 try {
                     loadSliderContent(slider)
                 } finally {
