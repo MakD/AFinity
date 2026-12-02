@@ -1007,6 +1007,7 @@ constructor(
                 audioStreamIndex = state.audioStreamIndex,
                 subtitleStreamIndex = state.subtitleStreamIndex,
                 playMethod = state.playMethod,
+                mediaSourceId = state.mediaSourceId,
             )
         }
     }

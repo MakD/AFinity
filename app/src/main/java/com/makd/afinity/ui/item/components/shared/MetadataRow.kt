@@ -49,6 +49,7 @@ fun MetadataRow(
     totalChildRuntimeTicks: Long = 0L,
     boxSetItems: List<AfinityItem> = emptyList(),
     selectedSourceId: String? = null,
+    positionTicks: Long = item.playbackPositionTicks,
 ) {
     val context = LocalContext.current
     val isLandscape = isLandscapeWindow()
@@ -110,10 +111,10 @@ fun MetadataRow(
                     item is AfinityEpisode ||
                     item is AfinityVideo ||
                     item is AfinityMusicVideo
-            if (isSingleMedia && item.playbackPositionTicks > 0 && stableRuntimeTicks > 0) {
+            if (isSingleMedia && positionTicks > 0 && stableRuntimeTicks > 0) {
                 MetadataTimeLeft(
-                    progress = item.playbackPositionTicks.toFloat() / stableRuntimeTicks.toFloat(),
-                    remainingTicks = stableRuntimeTicks - item.playbackPositionTicks,
+                    progress = positionTicks.toFloat() / stableRuntimeTicks.toFloat(),
+                    remainingTicks = stableRuntimeTicks - positionTicks,
                 )
                 needsSeparator = true
             }

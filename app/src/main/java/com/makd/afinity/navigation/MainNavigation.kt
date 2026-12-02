@@ -548,6 +548,7 @@ fun MainNavigation(
                                                         audioStreamIndex = null,
                                                         subtitleStreamIndex = null,
                                                         startPositionMs = 0L,
+                                                        explicitStart = true,
                                                     )
                                                 } catch (e: CancellationException) {
                                                     throw e
@@ -897,6 +898,7 @@ fun MainNavigation(
                                                 subtitleStreamIndex =
                                                     selection?.subtitleStreamIndex,
                                                 startPositionMs = selection?.startPositionMs ?: 0L,
+                                                explicitStart = selection?.explicitStart == true,
                                             )
                                         },
                                         modifier = Modifier.fillMaxSize(),
@@ -929,6 +931,7 @@ fun MainNavigation(
                                                     subtitleStreamIndex =
                                                         selection.subtitleStreamIndex,
                                                     startPositionMs = selection.startPositionMs,
+                                                    explicitStart = selection.explicitStart,
                                                 )
                                             }
                                         },

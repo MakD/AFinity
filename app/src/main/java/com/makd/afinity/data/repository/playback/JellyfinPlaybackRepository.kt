@@ -417,6 +417,7 @@ constructor(
         liveStreamId: String?,
         repeatMode: String,
         isMusic: Boolean,
+        mediaSourceId: String?,
     ): Boolean {
         return withContext(Dispatchers.IO) {
             try {
@@ -449,6 +450,7 @@ constructor(
                 sessionApi.reportPlaybackProgress(
                     PlaybackProgressInfo(
                         itemId = itemId,
+                        mediaSourceId = mediaSourceId,
                         positionTicks = positionTicks,
                         audioStreamIndex = audioStreamIndex,
                         subtitleStreamIndex = subtitleStreamIndex,

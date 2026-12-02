@@ -81,6 +81,7 @@ interface PlaybackRepository {
         liveStreamId: String? = null,
         repeatMode: String = "RepeatNone",
         isMusic: Boolean = false,
+        mediaSourceId: String? = null,
     ): Boolean
 
     suspend fun reportPlaybackStop(

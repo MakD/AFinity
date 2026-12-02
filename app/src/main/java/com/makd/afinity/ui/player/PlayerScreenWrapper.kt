@@ -40,6 +40,7 @@ fun PlayerScreenWrapper(
     channelName: String? = null,
     liveStreamUrl: String? = null,
     attachToCast: Boolean = false,
+    explicitStart: Boolean = false,
     onBackPressed: () -> Unit,
     viewModel: PlayerWrapperViewModel = hiltViewModel(),
 ) {
@@ -130,6 +131,7 @@ fun PlayerScreenWrapper(
                 liveStreamUrl = effectiveStreamUrl,
                 livePlaybackInfo = livePlaybackInfo,
                 attachToCast = attachToCast,
+                explicitStart = explicitStart,
                 onBackPressed = onBackPressed,
                 modifier = modifier,
             )

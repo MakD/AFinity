@@ -1,6 +1,7 @@
 package com.makd.afinity.data.manager
 
 import com.makd.afinity.data.models.media.AfinityEpisode
+import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 
 @Singleton
@@ -86,7 +88,13 @@ constructor(
                         runtimeTicks,
                         isEnded,
                     )
-                    handlePlaybackStopped(itemId)
+                    val versionId =
+                        if (capturedLiveStreamId == null) {
+                            capturedMediaSourceId?.toUUIDOrNull()?.takeIf { it != itemId }
+                        } else {
+                            null
+                        }
+                    handlePlaybackStopped(itemId, versionId)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -148,21 +156,11 @@ constructor(
         }
     }
 
-    private suspend fun handlePlaybackStopped(itemId: UUID) {
+    private suspend fun handlePlaybackStopped(itemId: UUID, versionId: UUID?) {
         try {
-            val refreshedItem =
-                mediaRepository.refreshItemUserData(itemId, FieldSets.REFRESH_USER_DATA)
-
-            if (refreshedItem != null) {
-                val seriesId = (refreshedItem as? AfinityEpisode)?.seriesId
-                val seasonId = (refreshedItem as? AfinityEpisode)?.seasonId
-                appDataRepository.updateItemInCaches(refreshedItem)
-                mediaChangeManager.publishKnownChange(
-                    updatedItem = refreshedItem,
-                    knownSeriesId = seriesId,
-                    knownSeasonId = seasonId,
-                    source = MediaChangeSource.PLAYBACK,
-                )
+            val version = versionId?.let { refreshAndPublish(it) }
+            val item = if (version == null || version.played) refreshAndPublish(itemId) else null
+            if (version != null || item != null) {
                 mediaRefreshBus.emit(RefreshTrigger.USER_DATA_CHANGED)
             }
         } catch (e: CancellationException) {
@@ -170,6 +168,20 @@ constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to handle playback stopped")
         }
+    }
+
+    private suspend fun refreshAndPublish(id: UUID): AfinityItem? {
+        val refreshedItem =
+            mediaRepository.refreshItemUserData(id, FieldSets.REFRESH_USER_DATA) ?: return null
+        val episode = refreshedItem as? AfinityEpisode
+        appDataRepository.updateItemInCaches(refreshedItem)
+        mediaChangeManager.publishKnownChange(
+            updatedItem = refreshedItem,
+            knownSeriesId = episode?.seriesId,
+            knownSeasonId = episode?.seasonId,
+            source = MediaChangeSource.PLAYBACK,
+        )
+        return refreshedItem
     }
 
     fun clearSession() {

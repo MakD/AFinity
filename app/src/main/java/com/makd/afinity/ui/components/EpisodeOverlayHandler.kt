@@ -97,6 +97,7 @@ fun EpisodeOverlayHandler(
                     audioStreamIndex = selection.audioStreamIndex,
                     subtitleStreamIndex = selection.subtitleStreamIndex,
                     startPositionMs = selection.startPositionMs,
+                    explicitStart = selection.explicitStart,
                 )
             },
             onToggleFavorite = { onToggleFavorite(episode) },

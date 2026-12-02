@@ -38,6 +38,7 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.AfinityUserDataOwner
+import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.BookLibraryComposition
 import com.makd.afinity.data.models.media.ContinueWatchingOrder
 import com.makd.afinity.data.models.media.ItemFilterCriteria
@@ -1433,8 +1434,11 @@ constructor(
             LibraryApi(apiClient).getItem(itemId = itemId, userId = userId).content
         }
 
-    override suspend fun getItemById(itemId: UUID): AfinityItem? =
-        getItem(itemId, FieldSets.ITEM_DETAIL)?.toAfinityItem(getBaseUrl())
+    override suspend fun getItemById(itemId: UUID): AfinityItem? {
+        val item = getItem(itemId, FieldSets.ITEM_DETAIL) ?: return null
+        return if (item.type == BaseItemKind.TRAILER) item.toAfinityVideo(getBaseUrl())
+        else item.toAfinityItem(getBaseUrl())
+    }
 
     override suspend fun getItemsByIds(
         ids: List<UUID>,
@@ -2190,6 +2194,14 @@ constructor(
                         }
                     }
                 }
+        }
+
+    override suspend fun getLocalTrailers(itemId: UUID): List<AfinityVideo> =
+        apiCall(emptyList(), "Failed to get local trailers for item: $itemId") { apiClient, userId
+            ->
+            LibraryApi(apiClient).getLocalTrailers(itemId = itemId, userId = userId).content.map {
+                it.toAfinityVideo(getBaseUrl())
+            }
         }
 
     override suspend fun getMusicVideos(

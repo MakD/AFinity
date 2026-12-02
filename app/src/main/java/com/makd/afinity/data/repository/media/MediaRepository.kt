@@ -19,6 +19,7 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.AfinityUserDataOwner
+import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.BookLibraryComposition
 import com.makd.afinity.data.models.media.ContinueWatchingOrder
 import com.makd.afinity.data.models.media.ItemFilterCriteria
@@ -322,6 +323,8 @@ interface MediaRepository {
     ): List<AfinityEpisode>
 
     suspend fun getSpecialFeatures(itemId: UUID, userId: UUID): List<AfinityItem>
+
+    suspend fun getLocalTrailers(itemId: UUID): List<AfinityVideo>
 
     suspend fun getMusicVideos(
         artistIds: List<UUID> = emptyList(),

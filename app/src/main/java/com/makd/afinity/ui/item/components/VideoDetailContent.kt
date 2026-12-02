@@ -93,6 +93,7 @@ fun LazyListScope.videoDetailItems(
                                         ?.firstOrNull { it.type == MediaStreamType.VIDEO }
                                         ?.index ?: 0,
                                 startPositionMs = startPositionMs,
+                                explicitStart = true,
                             ),
                         )
                     },

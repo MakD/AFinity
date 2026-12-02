@@ -18,6 +18,7 @@ fun PrimaryPlaybackButton(
     selectedMediaSource: MediaSourceOption?,
     isLoading: Boolean,
     onPlayRequested: (AfinityItem, PlaybackSelection) -> Unit,
+    versionPositions: Map<String, Long> = emptyMap(),
 ) {
     val targetItem =
         when (item) {
@@ -47,14 +48,20 @@ fun PrimaryPlaybackButton(
         return
     }
 
+    val mediaSourceId =
+        selectedMediaSource?.id
+            ?: targetItem.sources.firstOrNull { it.type == AfinitySourceType.LOCAL }?.id
+            ?: targetItem.sources.firstOrNull()?.id
+            ?: ""
+    val positionTicks = versionPositions[mediaSourceId] ?: targetItem.playbackPositionTicks
+
     val (buttonText, buttonIcon) =
         when {
-            targetItem.playbackPositionTicks > 0 &&
-                targetItem.playbackPositionTicks >= targetItem.runtimeTicks -> {
+            positionTicks > 0 && positionTicks >= targetItem.runtimeTicks -> {
                 stringResource(R.string.action_rewatch) to
                     painterResource(id = R.drawable.ic_replay)
             }
-            targetItem.playbackPositionTicks > 0 && targetItem.runtimeTicks > 0 -> {
+            positionTicks > 0 && targetItem.runtimeTicks > 0 -> {
                 stringResource(R.string.action_resume_playback) to
                     painterResource(id = R.drawable.ic_player_play_filled)
             }
@@ -74,16 +81,7 @@ fun PrimaryPlaybackButton(
                 return@PlaybackSelectionButton
             }
 
-            val mediaSourceId =
-                selectedMediaSource?.id
-                    ?: targetItem.sources.firstOrNull { it.type == AfinitySourceType.LOCAL }?.id
-                    ?: targetItem.sources.firstOrNull()?.id
-                    ?: ""
-
-            val startPositionMs =
-                if (targetItem.playbackPositionTicks > 0) {
-                    targetItem.playbackPositionTicks / 10000
-                } else 0L
+            val startPositionMs = if (positionTicks > 0) positionTicks / 10000 else 0L
 
             val finalSelection =
                 selection.copy(mediaSourceId = mediaSourceId, startPositionMs = startPositionMs)

@@ -3,6 +3,7 @@ package com.makd.afinity.ui.player
 import android.content.Context
 import android.content.Intent
 import androidx.media3.common.util.UnstableApi
+import com.makd.afinity.data.models.media.AfinityVideo
 import java.util.UUID
 import timber.log.Timber
 
@@ -20,6 +21,7 @@ object PlayerLauncher {
         shuffle: Boolean = false,
         playlistId: UUID? = null,
         collectionId: UUID? = null,
+        explicitStart: Boolean = false,
     ) {
         Timber.d(
             "PlayerLauncher: Launching player for item $itemId, seasonId=$seasonId, shuffle=$shuffle",
@@ -36,11 +38,19 @@ object PlayerLauncher {
                 collectionId?.let { putExtra("collectionId", it.toString()) }
                 seasonId?.let { putExtra("seasonId", it.toString()) }
                 putExtra("shuffle", shuffle)
+                putExtra("explicitStart", explicitStart)
 
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
 
         context.startActivity(intent)
+    }
+
+    @UnstableApi
+    fun launchTrailer(context: Context, trailer: AfinityVideo): Boolean {
+        val mediaSourceId = trailer.sources.firstOrNull()?.id ?: return false
+        launch(context = context, itemId = trailer.id, mediaSourceId = mediaSourceId)
+        return true
     }
 
     @UnstableApi

@@ -100,6 +100,7 @@ import com.makd.afinity.data.repository.subtitles.DeviceSubtitleStore
 import com.makd.afinity.data.repository.subtitles.SubtitleLanguageCodes
 import com.makd.afinity.data.repository.subtitles.SubtitleScope
 import com.makd.afinity.data.repository.subtitles.SubtitleSearchRepository
+import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.common.TrackMapping
@@ -153,6 +154,7 @@ import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.jellyfin.sdk.model.api.SubtitlePlaybackMode
 import org.jellyfin.sdk.model.api.TranscodeReason
 import org.jellyfin.sdk.model.api.TranscodingInfo
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 
 private const val MAX_PENDING_TRACK_ATTEMPTS = 10
@@ -160,6 +162,7 @@ private const val DEVICE_SUBTITLE_IDENTITY_TIMEOUT_MS = 2_000L
 private const val TICKS_PER_MILLISECOND = 10_000L
 private const val REMOTE_SEEK_STEP_MS = 30_000L
 private const val REMOTE_VOLUME_STEP = 10
+private const val VERSION_POSITION_TIMEOUT_MS = 3_000L
 
 @UnstableApi
 @HiltViewModel
@@ -191,6 +194,7 @@ constructor(
     private val serverAdminRepository: ServerAdminRepository,
     private val subtitleSearchRepository: SubtitleSearchRepository,
     private val deviceSubtitleStore: DeviceSubtitleStore,
+    private val userDataRepository: UserDataRepository,
 ) : ViewModel(), Player.Listener {
 
     lateinit var player: Player
@@ -686,6 +690,8 @@ constructor(
                                             .serialName,
                                 liveStreamId = livePlaybackInfo?.liveStreamId,
                                 repeatMode = "RepeatNone",
+                                mediaSourceId =
+                                    livePlaybackInfo?.mediaSourceId ?: sourceId.ifEmpty { null },
                             )
                             Timber.d(
                                 "Reported progress: ${player.currentPosition}ms, paused: $isPaused, audio: $jfAudioIndex, sub: $jfSubIndex",
@@ -3745,6 +3751,7 @@ constructor(
         playlistId: UUID? = null,
         collectionId: UUID? = null,
         attachToCast: Boolean = false,
+        explicitStart: Boolean = false,
     ) {
         attachToCastItemId = if (attachToCast) item.id else null
 
@@ -3800,10 +3807,13 @@ constructor(
         }
 
         viewModelScope.launch {
+            val startMs =
+                if (explicitStart || shuffle || attachToCast) startPositionMs
+                else versionStartPositionMs(item, mediaSourceId, startPositionMs)
             playlistManager.initializePlaylist(
                 item,
                 seasonId,
-                startPositionMs,
+                startMs,
                 playlistId,
                 collectionId,
             )
@@ -3819,16 +3829,20 @@ constructor(
                 updateUiState { it.copy(isPlayingIntro = false) }
                 Timber.d("Queue reordered, playing queue head: ${firstItem.name}")
                 suppressNextControlShow = false
+                val headSourceId = firstItem.sources.firstOrNull()?.id ?: ""
                 handlePlayerEvent(
                     PlayerEvent.LoadMedia(
                         item = firstItem,
-                        mediaSourceId = firstItem.sources.firstOrNull()?.id ?: "",
+                        mediaSourceId = headSourceId,
                         audioStreamIndex = null,
                         subtitleStreamIndex = null,
                         startPositionMs =
-                            if (firstItem.playbackPositionTicks > 0)
-                                firstItem.playbackPositionTicks / 10000
-                            else 0L,
+                            versionStartPositionMs(
+                                firstItem,
+                                headSourceId,
+                                firstItem.playbackPositionTicks.coerceAtLeast(0L) /
+                                    TICKS_PER_MILLISECOND,
+                            ),
                     ),
                 )
             } else if (firstItem.id != item.id) {
@@ -3838,7 +3852,7 @@ constructor(
                         mediaSourceId = mediaSourceId,
                         audioStreamIndex = audioStreamIndex,
                         subtitleStreamIndex = subtitleStreamIndex,
-                        startPositionMs = startPositionMs,
+                        startPositionMs = startMs,
                     )
 
                 updateUiState { it.copy(isPlayingIntro = true) }
@@ -3865,13 +3879,30 @@ constructor(
                         mediaSourceId = mediaSourceId,
                         audioStreamIndex = audioStreamIndex,
                         subtitleStreamIndex = subtitleStreamIndex,
-                        startPositionMs = startPositionMs,
+                        startPositionMs = startMs,
                     ),
                 )
             }
 
             launch { playlistManager.enrichWithCollectionQueue(item) }
         }
+    }
+
+    private suspend fun versionStartPositionMs(
+        item: AfinityItem,
+        mediaSourceId: String,
+        fallbackMs: Long,
+    ): Long {
+        val source = item.sources.firstOrNull { it.id == mediaSourceId } ?: return fallbackMs
+        if (source.type != AfinitySourceType.REMOTE || offlineModeManager.isOffline.value) {
+            return fallbackMs
+        }
+        val versionId = mediaSourceId.toUUIDOrNull()?.takeIf { it != item.id } ?: return fallbackMs
+        val userData =
+            withTimeoutOrNull(VERSION_POSITION_TIMEOUT_MS.milliseconds) {
+                userDataRepository.getUserData(versionId)
+            } ?: return fallbackMs
+        return userData.playbackPositionTicks.coerceAtLeast(0L) / TICKS_PER_MILLISECOND
     }
 
     fun clearPlaylist() {

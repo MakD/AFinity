@@ -11,6 +11,7 @@ data class PlaybackSelection(
     val subtitleStreamIndex: Int?,
     val videoStreamIndex: Int?,
     val startPositionMs: Long = 0L,
+    val explicitStart: Boolean = false,
 )
 
 data class MediaSourceOption(
