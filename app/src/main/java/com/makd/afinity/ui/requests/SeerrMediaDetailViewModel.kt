@@ -16,6 +16,7 @@ import com.makd.afinity.data.repository.watchlist.SeerrWatchlistMirror
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,6 +50,7 @@ constructor(
     val uiState: StateFlow<SeerrMediaDetailUiState> = _uiState.asStateFlow()
 
     private var watchlistWriteInFlight = false
+    private var refreshJob: Job? = null
 
     init {
         load()
@@ -204,11 +206,42 @@ constructor(
         }
     }
 
+    private fun refreshDetails() {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true) }
+            val result =
+                if (mediaType == MediaType.TV) jellyseerrRepository.getTvDetails(tmdbId)
+                else jellyseerrRepository.getMovieDetails(tmdbId)
+            result.fold(
+                onSuccess = { details ->
+                    jellyseerrRepository.rememberWatchlistArtwork(details, mediaType)
+                    _uiState.update {
+                        it.copy(
+                            details = details,
+                            isRefreshing = false,
+                            isOnWatchlist =
+                                if (watchlistWriteInFlight) it.isOnWatchlist
+                                else details.onUserWatchlist == true,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    Timber.w(error, "Failed to refresh Seerr details for $tmdbId")
+                    _uiState.update { it.copy(isRefreshing = false) }
+                },
+            )
+        }
+    }
+
     private fun observeRequestEvents() {
         viewModelScope.launch {
             jellyseerrRepository.requestEvents.collect { event ->
-                if (event.request.media.tmdbId == tmdbId) {
-                    load()
+                if (
+                    event.request.media.tmdbId == tmdbId &&
+                        event.request.getMediaType() == mediaType
+                ) {
+                    if (_uiState.value.details != null) refreshDetails() else load()
                 }
             }
         }
@@ -225,5 +258,6 @@ data class SeerrMediaDetailUiState(
     val logoUrl: String? = null,
     val isOnWatchlist: Boolean = false,
     val isLoading: Boolean = false,
+    val isRefreshing: Boolean = false,
     val error: String? = null,
 )

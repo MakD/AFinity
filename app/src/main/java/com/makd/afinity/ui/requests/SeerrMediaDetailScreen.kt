@@ -202,6 +202,7 @@ private fun SeerrRequestActionButton(
     onItemClick: (String, String?) -> Unit,
     requestDialogViewModel: SeerrRequestDialogViewModel,
     isOnWatchlist: Boolean,
+    isRefreshing: Boolean,
     onToggleWatchlist: () -> Unit,
 ) {
     val requestDialogUiState by requestDialogViewModel.uiState.collectAsStateWithLifecycle()
@@ -282,7 +283,7 @@ private fun SeerrRequestActionButton(
                     mappedType = mappedType,
                     onItemClick = onItemClick,
                     onRequest = { openRequestDialog(false) },
-                    requestEnabled = canRequest,
+                    requestEnabled = canRequest && !isRefreshing,
                 )
             }
             if (showWatchlistToggle) {
@@ -310,6 +311,7 @@ private fun SeerrRequestActionButton(
         if (showRequest4k) {
             OutlinedButton(
                 onClick = { openRequestDialog(true) },
+                enabled = !isRefreshing,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) {
                 Row(
@@ -655,6 +657,7 @@ private fun SeerrPortraitContent(
                 onItemClick = onItemClick,
                 requestDialogViewModel = requestDialogViewModel,
                 isOnWatchlist = uiState.isOnWatchlist,
+                isRefreshing = uiState.isRefreshing,
                 onToggleWatchlist = onToggleWatchlist,
             )
 
@@ -711,6 +714,7 @@ private fun SeerrLandscapeContent(
                             onItemClick = onItemClick,
                             requestDialogViewModel = requestDialogViewModel,
                             isOnWatchlist = uiState.isOnWatchlist,
+                            isRefreshing = uiState.isRefreshing,
                             onToggleWatchlist = onToggleWatchlist,
                         )
                     }
