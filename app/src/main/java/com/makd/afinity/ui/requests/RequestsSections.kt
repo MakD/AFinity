@@ -29,8 +29,10 @@ import com.makd.afinity.R
 import com.makd.afinity.R.drawable
 import com.makd.afinity.data.models.jellyseerr.GenreSliderItem
 import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
+import com.makd.afinity.data.models.jellyseerr.MediaDownloads
 import com.makd.afinity.data.models.jellyseerr.Network
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.data.models.jellyseerr.SeerrMediaKey
 import com.makd.afinity.data.models.jellyseerr.Studio
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.afinitySectionChevronSize
@@ -51,6 +53,7 @@ fun MyRequestsSection(
     onRequestVisible: (JellyseerrRequest) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
+    downloads: Map<SeerrMediaKey, MediaDownloads> = emptyMap(),
 ) {
     val cardWidth = widthSizeClass.landscapeWidth
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
@@ -61,6 +64,7 @@ fun MyRequestsSection(
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
             items(items = requests, key = { request -> "request_${request.id}" }) { request ->
                 LaunchedEffect(request.id) { onRequestVisible(request) }
+                val download = remember(request, downloads) { request.downloadSummary(downloads) }
                 RequestCard(
                     request = request,
                     baseUrl = baseUrl,
@@ -69,6 +73,7 @@ fun MyRequestsSection(
                     onApprove = { onApprove(request.id) },
                     onDecline = { onDecline(request.id) },
                     cardWidth = cardWidth,
+                    download = download,
                 )
             }
         }

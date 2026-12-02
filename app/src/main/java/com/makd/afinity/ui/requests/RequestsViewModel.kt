@@ -17,12 +17,14 @@ import com.makd.afinity.data.models.jellyseerr.MediaType
 import com.makd.afinity.data.models.jellyseerr.Network
 import com.makd.afinity.data.models.jellyseerr.PublicSettings
 import com.makd.afinity.data.models.jellyseerr.QualityProfile
+import com.makd.afinity.data.models.jellyseerr.RequestStatus
 import com.makd.afinity.data.models.jellyseerr.RootFolder
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.jellyseerr.ServiceDetailsResponse
 import com.makd.afinity.data.models.jellyseerr.ServiceSettings
 import com.makd.afinity.data.models.jellyseerr.ServiceTag
 import com.makd.afinity.data.models.jellyseerr.Studio
+import com.makd.afinity.data.models.jellyseerr.seerrMediaKey
 import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.util.GenreDuotoneColorGenerator
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +33,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -39,6 +42,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withPermit
@@ -88,10 +92,22 @@ constructor(
     private var watchlistJob: Job? = null
     private var watchlistSlider: DiscoverSlider? = null
     private val sectionResults = LinkedHashMap<String, DiscoverSectionContent>()
+    private val unfilteredKeys = mutableSetOf<String>()
+    private val rowPagers = mutableMapOf<String, suspend (Int) -> Result<JellyseerrSearchResult>>()
+    private val extendedRows = mutableSetOf<String>()
+    private var discoverGeneration = 0
     private var sectionOrder: List<String> = emptyList()
+
+    private var requestsLoadJob: Job? = null
+    private var lastRequestsLoadedAt = System.currentTimeMillis()
+    private var downloadPollJob: Job? = null
+
+    val downloads = jellyseerrRepository.downloads
 
     private companion object {
         const val SLIDER_ITEM_LIMIT = 15
+        const val REQUESTS_REFRESH_INTERVAL_MS = 30_000L
+        const val DOWNLOAD_POLL_INTERVAL_MS = 60_000L
     }
 
     fun resolveAndNavigate(request: JellyseerrRequest) {
@@ -158,7 +174,6 @@ constructor(
                         val serverUrl = jellyseerrRepository.getServerUrl()
                         _uiState.update { it.copy(jellyseerrUrl = serverUrl) }
                         loadCurrentUser()
-                        loadPublicSettings()
                         observeRequests()
                         loadRequests()
                         loadDiscoverContent()
@@ -169,6 +184,10 @@ constructor(
                         watchlistJob?.cancel()
                         watchlistSlider = null
                         sectionResults.clear()
+                        unfilteredKeys.clear()
+                        rowPagers.clear()
+                        extendedRows.clear()
+                        discoverGeneration++
                         sectionOrder = emptyList()
                         _uiState.update {
                             it.copy(
@@ -208,7 +227,10 @@ constructor(
     private fun loadPublicSettings() {
         viewModelScope.launch {
             jellyseerrRepository.getPublicSettings().onSuccess { settings ->
-                _uiState.update { it.copy(publicSettings = settings) }
+                _uiState.update {
+                    it.copy(publicSettings = settings, discoverSections = visibleSections(settings))
+                }
+                rowPagers.keys.toList().forEach { key -> extendShortRow(key) }
             }
         }
     }
@@ -258,11 +280,68 @@ constructor(
                 sectionResults.keys.toList().forEach { key ->
                     sectionResults[key]?.let { sectionResults[key] = updateSection(it) }
                 }
-                _uiState.update {
-                    it.copy(discoverSections = it.discoverSections.map(updateSection))
-                }
+                rebuildSections()
             }
         }
+    }
+
+    fun onScreenPaused() {
+        downloadPollJob?.cancel()
+        downloadPollJob = null
+    }
+
+    private fun startDownloadPolling() {
+        if (downloadPollJob?.isActive == true) return
+        downloadPollJob = viewModelScope.launch {
+            while (isActive) {
+                delay(DOWNLOAD_POLL_INTERVAL_MS)
+                val ids = activeDownloadRequestIds()
+                if (ids.isEmpty()) continue
+                val trackedBefore = downloads.value.keys
+                jellyseerrRepository.refreshRequestDownloads(ids)
+                if (!downloads.value.keys.containsAll(trackedBefore)) refreshRequestsInBackground()
+            }
+        }
+    }
+
+    private fun activeDownloadRequestIds(): List<Int> {
+        val tracked = downloads.value
+        if (tracked.isEmpty()) return emptyList()
+        return uiState.value.requests
+            .filter { RequestStatus.fromValue(it.status) == RequestStatus.APPROVED }
+            .filter { request ->
+                val key = request.media.seerrMediaKey() ?: return@filter false
+                tracked[key]?.lane(request.is4k)?.isNotEmpty() == true
+            }
+            .distinctBy { it.media.seerrMediaKey() }
+            .map { it.id }
+    }
+
+    fun onScreenResumed() {
+        startDownloadPolling()
+        val elapsed = System.currentTimeMillis() - lastRequestsLoadedAt
+        if (elapsed < REQUESTS_REFRESH_INTERVAL_MS) return
+        if (refreshRequestsInBackground()) refreshWatchlistRow()
+    }
+
+    private fun refreshRequestsInBackground(): Boolean {
+        if (!jellyseerrRepository.isAuthenticated.value) return false
+        if (requestsLoadJob?.isActive == true) return false
+        lastRequestsLoadedAt = System.currentTimeMillis()
+        requestsLoadJob = viewModelScope.launch {
+            jellyseerrRepository.getRequests().onFailure { error ->
+                Timber.w(error, "Background requests refresh failed")
+            }
+        }
+        return true
+    }
+
+    private fun refreshWatchlistRow() {
+        val slider = watchlistSlider ?: return
+        if (sliderKey(slider) !in sectionOrder) return
+        if (discoverJob?.isActive == true) return
+        watchlistJob?.cancel()
+        watchlistJob = viewModelScope.launch { loadWatchlistRow(slider) }
     }
 
     fun onRequestVisible(request: JellyseerrRequest) {
@@ -270,19 +349,23 @@ constructor(
     }
 
     fun loadRequests() {
-        viewModelScope.launch {
+        lastRequestsLoadedAt = System.currentTimeMillis()
+        requestsLoadJob = viewModelScope.launch {
             try {
                 _uiState.update { it.copy(isLoading = true, error = null) }
-                jellyseerrRepository.getRequests().onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            error =
-                                error.message
-                                    ?: context.getString(R.string.error_requests_load_failed),
-                        )
+                jellyseerrRepository
+                    .getRequests()
+                    .onSuccess { _uiState.update { it.copy(isLoading = false) } }
+                    .onFailure { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                error =
+                                    error.message
+                                        ?: context.getString(R.string.error_requests_load_failed),
+                            )
+                        }
                     }
-                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -830,8 +913,13 @@ constructor(
         watchlistJob?.cancel()
         watchlistSlider = null
         sectionResults.clear()
+        unfilteredKeys.clear()
+        rowPagers.clear()
+        extendedRows.clear()
+        discoverGeneration++
         sectionOrder = emptyList()
         _uiState.update { it.copy(isLoadingDiscover = true, discoverSections = emptyList()) }
+        if (_uiState.value.publicSettings == null) loadPublicSettings()
         discoverJob = viewModelScope.launch {
             val sliders =
                 jellyseerrRepository
@@ -909,24 +997,24 @@ constructor(
                 loadWatchlistRow(slider)
             }
             DiscoverSlider.Type.TRENDING ->
-                publishMediaRow(key, slider, FilterType.TRENDING) {
-                    jellyseerrRepository.getTrending(limit = SLIDER_ITEM_LIMIT)
+                publishPagedRow(key, slider, FilterType.TRENDING) { page ->
+                    jellyseerrRepository.getTrending(page = page)
                 }
             DiscoverSlider.Type.POPULAR_MOVIES ->
-                publishMediaRow(key, slider, FilterType.POPULAR_MOVIES) {
-                    jellyseerrRepository.getDiscoverMovies(limit = SLIDER_ITEM_LIMIT)
+                publishPagedRow(key, slider, FilterType.POPULAR_MOVIES) { page ->
+                    jellyseerrRepository.getDiscoverMovies(page = page)
                 }
             DiscoverSlider.Type.UPCOMING_MOVIES ->
-                publishMediaRow(key, slider, FilterType.UPCOMING_MOVIES) {
-                    jellyseerrRepository.getUpcomingMovies(limit = SLIDER_ITEM_LIMIT)
+                publishPagedRow(key, slider, FilterType.UPCOMING_MOVIES) { page ->
+                    jellyseerrRepository.getUpcomingMovies(page = page)
                 }
             DiscoverSlider.Type.POPULAR_TV ->
-                publishMediaRow(key, slider, FilterType.POPULAR_TV) {
-                    jellyseerrRepository.getDiscoverTv(limit = SLIDER_ITEM_LIMIT)
+                publishPagedRow(key, slider, FilterType.POPULAR_TV) { page ->
+                    jellyseerrRepository.getDiscoverTv(page = page)
                 }
             DiscoverSlider.Type.UPCOMING_TV ->
-                publishMediaRow(key, slider, FilterType.UPCOMING_TV) {
-                    jellyseerrRepository.getUpcomingTv(limit = SLIDER_ITEM_LIMIT)
+                publishPagedRow(key, slider, FilterType.UPCOMING_TV) { page ->
+                    jellyseerrRepository.getUpcomingTv(page = page)
                 }
             DiscoverSlider.Type.MOVIE_GENRES ->
                 jellyseerrRepository.getMovieGenreSlider().onSuccess { genres ->
@@ -957,18 +1045,12 @@ constructor(
             DiscoverSlider.Type.NETWORKS ->
                 publishSection(DiscoverSectionContent.Networks(key, Network.getPopularNetworks()))
             DiscoverSlider.Type.TMDB_MOVIE_KEYWORD ->
-                publishMediaRow(key, slider, null) {
-                    jellyseerrRepository.getDiscoverMovies(
-                        limit = SLIDER_ITEM_LIMIT,
-                        keywords = slider.data,
-                    )
+                publishPagedRow(key, slider, null) { page ->
+                    jellyseerrRepository.getDiscoverMovies(page = page, keywords = slider.data)
                 }
             DiscoverSlider.Type.TMDB_TV_KEYWORD ->
-                publishMediaRow(key, slider, null) {
-                    jellyseerrRepository.getDiscoverTv(
-                        limit = SLIDER_ITEM_LIMIT,
-                        keywords = slider.data,
-                    )
+                publishPagedRow(key, slider, null) { page ->
+                    jellyseerrRepository.getDiscoverTv(page = page, keywords = slider.data)
                 }
             DiscoverSlider.Type.TMDB_MOVIE_GENRE -> {
                 val genreId = slider.data?.toIntOrNull() ?: return
@@ -1000,9 +1082,9 @@ constructor(
                 }
             DiscoverSlider.Type.TMDB_MOVIE_STREAMING_SERVICES -> {
                 val (region, providers) = parseStreamingData(slider.data) ?: return
-                publishMediaRow(key, slider, null) {
+                publishPagedRow(key, slider, null) { page ->
                     jellyseerrRepository.getDiscoverMovies(
-                        limit = SLIDER_ITEM_LIMIT,
+                        page = page,
                         watchRegion = region,
                         watchProviders = providers,
                     )
@@ -1010,9 +1092,9 @@ constructor(
             }
             DiscoverSlider.Type.TMDB_TV_STREAMING_SERVICES -> {
                 val (region, providers) = parseStreamingData(slider.data) ?: return
-                publishMediaRow(key, slider, null) {
+                publishPagedRow(key, slider, null) { page ->
                     jellyseerrRepository.getDiscoverTv(
-                        limit = SLIDER_ITEM_LIMIT,
+                        page = page,
                         watchRegion = region,
                         watchProviders = providers,
                     )
@@ -1060,15 +1142,8 @@ constructor(
         fetch: suspend () -> Result<JellyseerrSearchResult>,
     ) {
         fetch().onSuccess { result ->
-            val hideAvailable =
-                applyHideAvailable && _uiState.value.publicSettings?.hideAvailable == true
-            val items =
-                result.results
-                    .filter { it.getMediaType() != null }
-                    .let { list ->
-                        if (hideAvailable) list.filterNot { it.isAvailableOrPartial() } else list
-                    }
-                    .take(SLIDER_ITEM_LIMIT)
+            if (applyHideAvailable) unfilteredKeys.remove(key) else unfilteredKeys.add(key)
+            val items = result.results.filter { it.getMediaType() != null }
             if (items.isNotEmpty()) {
                 publishSection(
                     DiscoverSectionContent.MediaRow(
@@ -1086,16 +1161,78 @@ constructor(
         }
     }
 
+    private suspend fun publishPagedRow(
+        key: String,
+        slider: DiscoverSlider,
+        viewAllType: FilterType?,
+        fetchPage: suspend (Int) -> Result<JellyseerrSearchResult>,
+    ) {
+        var totalPages = 1
+        publishMediaRow(key, slider, viewAllType) {
+            fetchPage(1).onSuccess { totalPages = it.totalPages }
+        }
+        if (totalPages > 1 && sectionResults[key] != null) {
+            rowPagers[key] = fetchPage
+            extendShortRow(key)
+        }
+    }
+
+    private fun extendShortRow(key: String) {
+        if (key in extendedRows) return
+        val fetchPage = rowPagers[key] ?: return
+        val row = sectionResults[key] as? DiscoverSectionContent.MediaRow ?: return
+        val visible = visibleRowItems(key, row.items, _uiState.value.publicSettings)
+        if (visible.size >= SLIDER_ITEM_LIMIT) return
+        extendedRows.add(key)
+        val generation = discoverGeneration
+        viewModelScope.launch {
+            fetchPage(2).onSuccess { next ->
+                if (generation != discoverGeneration) return@onSuccess
+                val current =
+                    sectionResults[key] as? DiscoverSectionContent.MediaRow ?: return@onSuccess
+                val seen = current.items.mapTo(HashSet()) { it.mediaType to it.id }
+                val extra =
+                    next.results.filter {
+                        it.getMediaType() != null && (it.mediaType to it.id) !in seen
+                    }
+                if (extra.isNotEmpty()) publishSection(current.copy(items = current.items + extra))
+            }
+        }
+    }
+
     private fun publishSection(section: DiscoverSectionContent) {
         sectionResults[section.key] = section
-        val ordered = sectionOrder.mapNotNull { sectionResults[it] }
-        _uiState.update { it.copy(discoverSections = ordered) }
+        rebuildSections()
     }
 
     private fun removeSection(key: String) {
         if (sectionResults.remove(key) == null) return
-        val ordered = sectionOrder.mapNotNull { sectionResults[it] }
-        _uiState.update { it.copy(discoverSections = ordered) }
+        rebuildSections()
+    }
+
+    private fun rebuildSections() {
+        _uiState.update { it.copy(discoverSections = visibleSections(it.publicSettings)) }
+    }
+
+    private fun visibleSections(settings: PublicSettings?): List<DiscoverSectionContent> =
+        sectionOrder.mapNotNull { key ->
+            when (val section = sectionResults[key]) {
+                is DiscoverSectionContent.MediaRow -> {
+                    val items = visibleRowItems(key, section.items, settings)
+                    if (items.isEmpty()) null else section.copy(items = items)
+                }
+                else -> section
+            }
+        }
+
+    private fun visibleRowItems(
+        key: String,
+        items: List<SearchResultItem>,
+        settings: PublicSettings?,
+    ): List<SearchResultItem> {
+        val hideAvailable = settings?.hideAvailable == true && key !in unfilteredKeys
+        val filtered = if (hideAvailable) items.filterNot { it.isAvailableOrPartial() } else items
+        return filtered.take(SLIDER_ITEM_LIMIT)
     }
 
     private fun buildGenreBackdrops(genres: List<GenreSliderItem>): Map<Int, String> {

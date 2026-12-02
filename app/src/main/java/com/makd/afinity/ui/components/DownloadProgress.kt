@@ -49,6 +49,7 @@ fun DownloadProgressRing(
     size: Dp,
     active: Boolean,
     modifier: Modifier = Modifier,
+    color: Color? = null,
 ) {
     val glidingProgress = rememberGlidingProgress(progress)
     if (active) {
@@ -60,6 +61,7 @@ fun DownloadProgressRing(
         CircularWavyProgressIndicator(
             progress = glidingProgress,
             modifier = modifier.size(size),
+            color = color ?: WavyProgressIndicatorDefaults.indicatorColor,
             trackColor = ProgressIndicatorDefaults.circularDeterminateTrackColor,
             stroke = stroke,
             trackStroke = stroke,
@@ -71,6 +73,7 @@ fun DownloadProgressRing(
         CircularProgressIndicator(
             progress = glidingProgress,
             modifier = modifier.size(size),
+            color = color ?: ProgressIndicatorDefaults.circularColor,
             strokeWidth = RingStrokeWidth,
         )
     }

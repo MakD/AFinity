@@ -34,6 +34,10 @@ data class MediaInfo(
     @SerialName("firstAirDate") val firstAirDate: String? = null,
     @SerialName("jellyfinMediaId") val jellyfinMediaId: String? = null,
     @SerialName("jellyfinMediaId4k") val jellyfinMediaId4k: String? = null,
+    @SerialName("downloadStatus") val downloadStatus: List<DownloadingItem> = emptyList(),
+    @SerialName("downloadStatus4k") val downloadStatus4k: List<DownloadingItem> = emptyList(),
+    @SerialName("serviceUrl") val serviceUrl: String? = null,
+    @SerialName("serviceUrl4k") val serviceUrl4k: String? = null,
 ) {
     fun getAvailableSeasons(): List<Int> {
         return seasons?.filter { season -> season.status == 5 }?.mapNotNull { it.seasonNumber }

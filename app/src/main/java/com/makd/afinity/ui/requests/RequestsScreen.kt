@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.jellyseerr.DiscoverSlider
@@ -75,6 +79,7 @@ fun RequestsScreen(
         viewModel.isAuthenticated.collectAsStateWithLifecycle(initialValue = false)
     val isReachable by viewModel.isReachable.collectAsStateWithLifecycle(initialValue = true)
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     var showJellyseerrBottomSheet by remember { mutableStateOf(false) }
     val sheetState = rememberAfinitySheetState()
     val playerClearance = playerClearance()
@@ -83,6 +88,19 @@ fun RequestsScreen(
         viewModel.navigateToItem.collect { (jellyfinId, mediaType) ->
             onItemClick(jellyfinId, mediaType)
         }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onScreenResumed()
+            } else if (event == Lifecycle.Event.ON_PAUSE) {
+                viewModel.onScreenPaused()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     AfinityScreen(
@@ -196,6 +214,7 @@ fun RequestsScreen(
                                             onDecline = { viewModel.declineRequest(it) },
                                             onRequestVisible = viewModel::onRequestVisible,
                                             widthSizeClass = widthSizeClass,
+                                            downloads = downloads,
                                         )
                                     }
                                 }

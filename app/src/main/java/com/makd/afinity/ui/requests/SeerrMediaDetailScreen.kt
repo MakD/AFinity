@@ -31,8 +31,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,14 +55,23 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.jellyseerr.CastMember
+import com.makd.afinity.data.models.jellyseerr.LaneDownload
+import com.makd.afinity.data.models.jellyseerr.MediaDownloads
 import com.makd.afinity.data.models.jellyseerr.MediaStatus
 import com.makd.afinity.data.models.jellyseerr.MediaType
 import com.makd.afinity.data.models.jellyseerr.Permissions
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.data.models.jellyseerr.SeerrSeasonStatus
 import com.makd.afinity.data.models.jellyseerr.hasPermission
+import com.makd.afinity.data.models.jellyseerr.isAdmin
+import com.makd.afinity.data.models.jellyseerr.laneDownload
+import com.makd.afinity.data.models.jellyseerr.seerrSeasonEntries
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -103,6 +115,59 @@ fun SeerrMediaDetailScreen(
     requestDialogViewModel: SeerrRequestDialogViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val publicSettings by requestDialogViewModel.publicSettings.collectAsStateWithLifecycle()
+    val currentUser by requestDialogViewModel.currentUser.collectAsStateWithLifecycle()
+    var sheetOpen by remember { mutableStateOf(false) }
+    var sheetSeason by remember { mutableStateOf<Int?>(null) }
+    val mediaDownloads = downloads[viewModel.mediaKey]
+    val details = uiState.details
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onScreenResumed()
+            } else if (event == Lifecycle.Event.ON_PAUSE) {
+                viewModel.onScreenPaused()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val downloadUi =
+        SeerrDownloadUi(
+            mediaType = viewModel.mediaType,
+            downloads = mediaDownloads,
+            includeSpecials = publicSettings?.enableSpecialEpisodes == true,
+            canRequest =
+                currentUser?.let { user ->
+                    user.hasPermission(Permissions.REQUEST) ||
+                        user.hasPermission(
+                            if (viewModel.mediaType == MediaType.MOVIE) Permissions.REQUEST_MOVIE
+                            else Permissions.REQUEST_TV,
+                        )
+                } ?: true,
+            onOpenDownloads = { season ->
+                sheetSeason = season
+                sheetOpen = true
+            },
+            onSeasonRequest = { season ->
+                details?.let { d ->
+                    requestDialogViewModel.showRequestDialog(
+                        tmdbId = viewModel.tmdbId,
+                        mediaType = viewModel.mediaType,
+                        title = d.title ?: d.name ?: "",
+                        posterUrl = d.getPosterUrl(),
+                        existingStatus = d.mediaInfo?.laneStatus(is4k = false),
+                        existingStatus4k = d.mediaInfo?.laneStatus(is4k = true),
+                        knownDetails = d,
+                        preselectSeasons = listOf(season),
+                    )
+                }
+            },
+        )
 
     Box(modifier = modifier.fillMaxSize()) {
         when {
@@ -128,13 +193,36 @@ fun SeerrMediaDetailScreen(
                     onToggleWatchlist = viewModel::toggleWatchlist,
                     requestDialogViewModel = requestDialogViewModel,
                     widthSizeClass = widthSizeClass,
+                    downloadUi = downloadUi,
                 )
             }
         }
 
         SeerrRequestDialogHost(requestDialogViewModel = requestDialogViewModel)
+
+        if (sheetOpen && details != null) {
+            SeerrDownloadSheet(
+                title = details.title ?: details.name ?: "",
+                mediaType = viewModel.mediaType,
+                downloads = mediaDownloads,
+                seasonFilter = sheetSeason,
+                serviceUrl = details.mediaInfo?.serviceUrl,
+                serviceUrl4k = details.mediaInfo?.serviceUrl4k,
+                showServiceLink = currentUser?.isAdmin() == true,
+                onDismiss = { sheetOpen = false },
+            )
+        }
     }
 }
+
+private data class SeerrDownloadUi(
+    val mediaType: MediaType,
+    val downloads: MediaDownloads?,
+    val includeSpecials: Boolean,
+    val canRequest: Boolean,
+    val onOpenDownloads: (Int?) -> Unit,
+    val onSeasonRequest: (Int) -> Unit,
+)
 
 @Composable
 private fun SeerrDetailContent(
@@ -148,6 +236,7 @@ private fun SeerrDetailContent(
     onToggleWatchlist: () -> Unit,
     requestDialogViewModel: SeerrRequestDialogViewModel,
     widthSizeClass: WindowWidthSizeClass,
+    downloadUi: SeerrDownloadUi,
 ) {
     val isLandscape = isLandscapeWindow()
     val lazyListState = rememberLazyListState()
@@ -176,6 +265,7 @@ private fun SeerrDetailContent(
                 requestDialogViewModel = requestDialogViewModel,
                 widthSizeClass = widthSizeClass,
                 lazyListState = lazyListState,
+                downloadUi = downloadUi,
             )
         } else {
             SeerrPortraitContent(
@@ -189,6 +279,7 @@ private fun SeerrDetailContent(
                 requestDialogViewModel = requestDialogViewModel,
                 widthSizeClass = widthSizeClass,
                 lazyListState = lazyListState,
+                downloadUi = downloadUi,
             )
         }
     }
@@ -204,8 +295,9 @@ private fun SeerrRequestActionButton(
     isOnWatchlist: Boolean,
     isRefreshing: Boolean,
     onToggleWatchlist: () -> Unit,
+    downloadUi: SeerrDownloadUi,
 ) {
-    val requestDialogUiState by requestDialogViewModel.uiState.collectAsStateWithLifecycle()
+    val publicSettings by requestDialogViewModel.publicSettings.collectAsStateWithLifecycle()
     val currentUser by requestDialogViewModel.currentUser.collectAsStateWithLifecycle()
     val mediaInfo = details.mediaInfo
     val status = MediaStatus.fromValue(mediaInfo?.status ?: MediaStatus.UNKNOWN.value)
@@ -234,7 +326,7 @@ private fun SeerrRequestActionButton(
                 )
         } ?: true
     val fourKEnabled =
-        requestDialogUiState.publicSettings?.let {
+        publicSettings?.let {
             if (mediaType == MediaType.MOVIE) it.movie4kEnabled else it.series4kEnabled
         } ?: false
     val canRequest4kPermission =
@@ -270,6 +362,20 @@ private fun SeerrRequestActionButton(
 
     val showWatchlistToggle = status != MediaStatus.BLOCKLISTED && currentUser?.isPlexUser() != true
 
+    val isMovie = mediaType == MediaType.MOVIE
+    val now = System.currentTimeMillis()
+    val hdDownload = if (isMovie) downloadUi.downloads.laneDownload(false, null, now) else null
+    val uhdDownload = if (isMovie) downloadUi.downloads.laneDownload(true, null, now) else null
+    val movieStatusBranch =
+        isMovie &&
+            !(status == MediaStatus.AVAILABLE && jellyfinId != null) &&
+            status != MediaStatus.BLOCKLISTED &&
+            (status == MediaStatus.PENDING ||
+                status == MediaStatus.PROCESSING ||
+                status == MediaStatus.AVAILABLE)
+    val mainDownload = if (movieStatusBranch) hdDownload ?: uhdDownload else null
+    val extraDownload = uhdDownload?.takeIf { mainDownload?.is4k != true }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -284,6 +390,8 @@ private fun SeerrRequestActionButton(
                     onItemClick = onItemClick,
                     onRequest = { openRequestDialog(false) },
                     requestEnabled = canRequest && !isRefreshing,
+                    download = mainDownload,
+                    onDownloadClick = { downloadUi.onOpenDownloads(null) },
                 )
             }
             if (showWatchlistToggle) {
@@ -307,6 +415,12 @@ private fun SeerrRequestActionButton(
                     Text(stringResource(R.string.seerr_detail_open_library_4k))
                 }
             }
+        }
+        if (extraDownload != null) {
+            SeerrDownloadButton(
+                download = extraDownload,
+                onClick = { downloadUi.onOpenDownloads(null) },
+            )
         }
         if (showRequest4k) {
             OutlinedButton(
@@ -339,6 +453,8 @@ private fun SeerrPrimaryActionButton(
     onItemClick: (String, String?) -> Unit,
     onRequest: () -> Unit,
     requestEnabled: Boolean = true,
+    download: LaneDownload? = null,
+    onDownloadClick: () -> Unit = {},
 ) {
     when {
         status == MediaStatus.AVAILABLE && jellyfinId != null -> {
@@ -365,12 +481,16 @@ private fun SeerrPrimaryActionButton(
             (status == MediaStatus.PENDING ||
                 status == MediaStatus.PROCESSING ||
                 status == MediaStatus.AVAILABLE) -> {
-            Button(
-                onClick = {},
-                enabled = false,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) {
-                Text(text = MediaStatus.getDisplayName(status), textAlign = TextAlign.Center)
+            if (download != null) {
+                SeerrDownloadButton(download = download, onClick = onDownloadClick)
+            } else {
+                Button(
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Text(text = MediaStatus.getDisplayName(status), textAlign = TextAlign.Center)
+                }
             }
         }
         else -> {
@@ -406,9 +526,42 @@ private fun SeerrDetailSections(
     onNavigateToFilteredMedia: (FilterParams) -> Unit,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
+    downloadUi: SeerrDownloadUi,
 ) {
     val details = uiState.details ?: return
     val cast = details.credits?.cast.orEmpty()
+
+    if (downloadUi.mediaType == MediaType.TV) {
+        val seasons =
+            remember(details, downloadUi.downloads, downloadUi.includeSpecials) {
+                seerrSeasonEntries(
+                    details = details,
+                    downloads = downloadUi.downloads,
+                    includeSpecials = downloadUi.includeSpecials,
+                    nowMillis = System.currentTimeMillis(),
+                )
+            }
+        val libraryId = details.mediaInfo?.getJellyfinItemId()
+        SeerrSeasonsSection(
+            seasons = seasons,
+            showPosterUrl = details.getPosterUrl(),
+            widthSizeClass = widthSizeClass,
+            isClickable = { season ->
+                season.download != null ||
+                    (season.status == SeerrSeasonStatus.REQUESTABLE && downloadUi.canRequest) ||
+                    ((season.status == SeerrSeasonStatus.AVAILABLE ||
+                        season.status == SeerrSeasonStatus.PARTIAL) && libraryId != null)
+            },
+            onSeasonClick = { season ->
+                when {
+                    season.download != null -> downloadUi.onOpenDownloads(season.seasonNumber)
+                    season.status == SeerrSeasonStatus.REQUESTABLE ->
+                        downloadUi.onSeasonRequest(season.seasonNumber)
+                    libraryId != null -> onItemClick(libraryId, "Series")
+                }
+            },
+        )
+    }
 
     val handleMediaItemClick: (SearchResultItem) -> Unit = { item ->
         if (item.mediaInfo?.isFullyAvailable() == true) {
@@ -539,6 +692,7 @@ private fun SeerrCastSection(
 private fun SeerrRequestDialogHost(requestDialogViewModel: SeerrRequestDialogViewModel) {
     val uiState by requestDialogViewModel.uiState.collectAsStateWithLifecycle()
     val currentUser by requestDialogViewModel.currentUser.collectAsStateWithLifecycle()
+    val publicSettings by requestDialogViewModel.publicSettings.collectAsStateWithLifecycle()
 
     if (uiState.showRequestDialog && uiState.pendingRequest != null) {
         val pending = uiState.pendingRequest!!
@@ -551,7 +705,7 @@ private fun SeerrRequestDialogHost(requestDialogViewModel: SeerrRequestDialogVie
             selectedSeasons = uiState.selectedSeasons,
             onSeasonsChange = { requestDialogViewModel.setSelectedSeasons(it) },
             disabledSeasons = uiState.disabledSeasons,
-            canSelectSeasons = uiState.publicSettings?.partialRequestsEnabled ?: true,
+            canSelectSeasons = publicSettings?.partialRequestsEnabled ?: true,
             quota =
                 uiState.userQuota?.let {
                     if (pending.mediaType == MediaType.TV) it.tv else it.movie
@@ -575,7 +729,7 @@ private fun SeerrRequestDialogHost(requestDialogViewModel: SeerrRequestDialogVie
             genres = pending.genres,
             ratingsCombined = pending.ratingsCombined,
             can4k =
-                (uiState.publicSettings?.let {
+                (publicSettings?.let {
                     if (pending.mediaType == MediaType.MOVIE) it.movie4kEnabled
                     else it.series4kEnabled
                 } ?: false) &&
@@ -631,6 +785,7 @@ private fun SeerrPortraitContent(
     requestDialogViewModel: SeerrRequestDialogViewModel,
     widthSizeClass: WindowWidthSizeClass,
     lazyListState: LazyListState,
+    downloadUi: SeerrDownloadUi,
 ) {
     val details = uiState.details ?: return
 
@@ -659,6 +814,7 @@ private fun SeerrPortraitContent(
                 isOnWatchlist = uiState.isOnWatchlist,
                 isRefreshing = uiState.isRefreshing,
                 onToggleWatchlist = onToggleWatchlist,
+                downloadUi = downloadUi,
             )
 
             SeerrOverviewBlock(details = details, mediaType = mediaType)
@@ -669,6 +825,7 @@ private fun SeerrPortraitContent(
                 onNavigateToFilteredMedia = onNavigateToFilteredMedia,
                 onNavigateToSeerrMedia = onNavigateToSeerrMedia,
                 widthSizeClass = widthSizeClass,
+                downloadUi = downloadUi,
             )
         },
         items = {},
@@ -687,6 +844,7 @@ private fun SeerrLandscapeContent(
     requestDialogViewModel: SeerrRequestDialogViewModel,
     widthSizeClass: WindowWidthSizeClass,
     lazyListState: LazyListState,
+    downloadUi: SeerrDownloadUi,
 ) {
     val details = uiState.details ?: return
 
@@ -716,6 +874,7 @@ private fun SeerrLandscapeContent(
                             isOnWatchlist = uiState.isOnWatchlist,
                             isRefreshing = uiState.isRefreshing,
                             onToggleWatchlist = onToggleWatchlist,
+                            downloadUi = downloadUi,
                         )
                     }
 
@@ -727,6 +886,7 @@ private fun SeerrLandscapeContent(
                         onNavigateToFilteredMedia = onNavigateToFilteredMedia,
                         onNavigateToSeerrMedia = onNavigateToSeerrMedia,
                         widthSizeClass = widthSizeClass,
+                        downloadUi = downloadUi,
                     )
                 }
             }

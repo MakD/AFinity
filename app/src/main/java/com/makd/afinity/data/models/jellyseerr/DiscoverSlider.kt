@@ -27,12 +27,12 @@ data class DiscoverSlider(
         const val UPCOMING_TV = 11
         const val NETWORKS = 12
         const val TMDB_MOVIE_KEYWORD = 13
-        const val TMDB_TV_KEYWORD = 14
-        const val TMDB_MOVIE_GENRE = 15
+        const val TMDB_MOVIE_GENRE = 14
+        const val TMDB_TV_KEYWORD = 15
         const val TMDB_TV_GENRE = 16
-        const val TMDB_STUDIO = 17
-        const val TMDB_NETWORK = 18
-        const val TMDB_SEARCH = 19
+        const val TMDB_SEARCH = 17
+        const val TMDB_STUDIO = 18
+        const val TMDB_NETWORK = 19
         const val TMDB_MOVIE_STREAMING_SERVICES = 20
         const val TMDB_TV_STREAMING_SERVICES = 21
     }

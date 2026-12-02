@@ -47,6 +47,9 @@ constructor(
     private val _currentUser = MutableStateFlow<JellyseerrUser?>(null)
     val currentUser: StateFlow<JellyseerrUser?> = _currentUser.asStateFlow()
 
+    private val _publicSettings = MutableStateFlow<PublicSettings?>(null)
+    val publicSettings: StateFlow<PublicSettings?> = _publicSettings.asStateFlow()
+
     private var lastServiceDetails: ServiceDetailsResponse? = null
 
     init {
@@ -63,7 +66,7 @@ constructor(
                     } else {
                         _currentUser.value = null
                         dismissRequestDialog()
-                        _uiState.update { it.copy(publicSettings = null) }
+                        _publicSettings.value = null
                     }
                 }
         }
@@ -87,7 +90,7 @@ constructor(
     private fun loadPublicSettings() {
         viewModelScope.launch {
             jellyseerrRepository.getPublicSettings().onSuccess { settings ->
-                _uiState.update { it.copy(publicSettings = settings) }
+                _publicSettings.value = settings
             }
         }
     }
@@ -222,7 +225,10 @@ constructor(
                 disabledSeasons = if (switchSeasons) laneDisabled else it.disabledSeasons,
                 selectedSeasons =
                     if (switchSeasons) {
-                        pending.seasonNumbers.filter { season -> season !in laneDisabled }
+                        initialSeasons(
+                            pending.seasonNumbers.filter { season -> season !in laneDisabled },
+                            it.preselectedSeasons,
+                        )
                     } else {
                         it.selectedSeasons
                     },
@@ -303,6 +309,7 @@ constructor(
         existingStatus4k: MediaStatus? = null,
         is4k: Boolean = false,
         knownDetails: MediaDetails? = null,
+        preselectSeasons: List<Int>? = null,
     ) {
         _uiState.update {
             it.copy(
@@ -319,6 +326,7 @@ constructor(
                         existingStatus4k,
                     ),
                 selectedSeasons = emptyList(),
+                preselectedSeasons = preselectSeasons,
                 disabledSeasons = emptyList(),
                 disabledSeasonsHd = emptyList(),
                 disabledSeasons4k = emptyList(),
@@ -358,7 +366,7 @@ constructor(
                         if (mediaType == MediaType.TV) {
                             details.requestableSeasonNumbers(
                                 includeSpecials =
-                                    _uiState.value.publicSettings?.enableSpecialEpisodes == true,
+                                    _publicSettings.value?.enableSpecialEpisodes == true,
                             )
                         } else {
                             emptyList()
@@ -378,7 +386,11 @@ constructor(
                         if (!isStillCurrent(state)) state
                         else {
                             val laneDisabled = if (state.is4kRequested) disabled4k else disabledHd
-                            val selectableSeasons = seasonNumbers.filter { it !in laneDisabled }
+                            val selectableSeasons =
+                                initialSeasons(
+                                    seasonNumbers.filter { it !in laneDisabled },
+                                    state.preselectedSeasons,
+                                )
                             state.copy(
                                 isFetchingTvDetails = false,
                                 pendingRequest =
@@ -519,12 +531,14 @@ constructor(
 
     fun dismissRequestDialog() {
         lastServiceDetails = null
-        _uiState.update {
-            SeerrRequestDialogUiState(
-                publicSettings = it.publicSettings,
-                isCreatingRequest = it.isCreatingRequest,
-            )
+        _uiState.update { SeerrRequestDialogUiState(isCreatingRequest = it.isCreatingRequest) }
+    }
+
+    private fun initialSeasons(laneSeasons: List<Int>, preselect: List<Int>?): List<Int> {
+        if (preselect == null || _publicSettings.value?.partialRequestsEnabled == false) {
+            return laneSeasons
         }
+        return laneSeasons.filter { it in preselect }.ifEmpty { laneSeasons }
     }
 
     fun setSelectedSeasons(seasons: List<Int>) {
@@ -542,13 +556,13 @@ constructor(
 }
 
 data class SeerrRequestDialogUiState(
-    val publicSettings: PublicSettings? = null,
     val showRequestDialog: Boolean = false,
     val pendingRequest: PendingRequest? = null,
     val isCreatingRequest: Boolean = false,
     val requestDialogError: String? = null,
     val isFetchingTvDetails: Boolean = false,
     val selectedSeasons: List<Int> = emptyList(),
+    val preselectedSeasons: List<Int>? = null,
     val disabledSeasons: List<Int> = emptyList(),
     val disabledSeasonsHd: List<Int> = emptyList(),
     val disabledSeasons4k: List<Int> = emptyList(),

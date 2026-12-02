@@ -5,9 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.jellyseerr.MediaDetails
+import com.makd.afinity.data.models.jellyseerr.MediaDownloads
 import com.makd.afinity.data.models.jellyseerr.MediaType
 import com.makd.afinity.data.models.jellyseerr.RatingsCombined
+import com.makd.afinity.data.models.jellyseerr.RequestStatus
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.data.models.jellyseerr.SeerrMediaKey
 import com.makd.afinity.data.models.tmdb.TmdbImage
 import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.repository.JellyseerrRepository
@@ -17,12 +20,16 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
+private const val DOWNLOAD_POLL_INTERVAL_MS = 60_000L
 
 @HiltViewModel
 class SeerrMediaDetailViewModel
@@ -52,10 +59,56 @@ constructor(
     private var watchlistWriteInFlight = false
     private var refreshJob: Job? = null
 
+    val mediaKey = SeerrMediaKey(mediaType.toApiString(), tmdbId)
+    val downloads: StateFlow<Map<SeerrMediaKey, MediaDownloads>> = jellyseerrRepository.downloads
+    private var downloadPollJob: Job? = null
+    private var hadDownloads = false
+
     init {
         load()
         observeRequestEvents()
         observeWatchlistEvents()
+        observeDownloadFinish()
+    }
+
+    fun onScreenResumed() {
+        if (downloadPollJob?.isActive == true) return
+        downloadPollJob = viewModelScope.launch {
+            while (isActive) {
+                delay(DOWNLOAD_POLL_INTERVAL_MS)
+                pollDownloads()
+            }
+        }
+    }
+
+    fun onScreenPaused() {
+        downloadPollJob?.cancel()
+        downloadPollJob = null
+    }
+
+    private suspend fun pollDownloads() {
+        val tracked = downloads.value[mediaKey]?.isEmpty == false
+        val approvedId =
+            _uiState.value.details
+                ?.mediaInfo
+                ?.requests
+                .orEmpty()
+                .firstOrNull { it.status == RequestStatus.APPROVED.value }
+                ?.id
+        when {
+            approvedId != null -> jellyseerrRepository.refreshRequestDownloads(listOf(approvedId))
+            tracked -> refreshDetails()
+        }
+    }
+
+    private fun observeDownloadFinish() {
+        viewModelScope.launch {
+            downloads.collect { map ->
+                val active = map[mediaKey]?.isEmpty == false
+                if (hadDownloads && !active && _uiState.value.details != null) refreshDetails()
+                hadDownloads = active
+            }
+        }
     }
 
     fun toggleWatchlist() {

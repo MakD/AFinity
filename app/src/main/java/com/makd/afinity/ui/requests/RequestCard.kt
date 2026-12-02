@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
 import com.makd.afinity.data.models.jellyseerr.MediaStatus
+import com.makd.afinity.data.models.jellyseerr.RequestDownloadSummary
 import com.makd.afinity.data.models.jellyseerr.RequestStatus
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.FourKBadge
@@ -54,6 +55,7 @@ fun RequestCard(
     onDecline: () -> Unit,
     cardWidth: Dp,
     modifier: Modifier = Modifier,
+    download: RequestDownloadSummary? = null,
 ) {
     val isPending = request.status == RequestStatus.PENDING.value
 
@@ -79,21 +81,31 @@ fun RequestCard(
 
                 Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.75f)))
 
-                request.media.getPosterUrl()?.let { posterUrl ->
-                    AsyncImage(
-                        imageUrl = posterUrl,
-                        contentDescription = request.media.getDisplayTitle(),
-                        blurHash = null,
-                        targetWidth = cardWidth * 0.4f,
-                        targetHeight = cardWidth * 9f / 16f,
-                        contentScale = ContentScale.Crop,
+                val posterUrl = request.media.getPosterUrl()
+                if (posterUrl != null || download != null) {
+                    Box(
                         modifier =
                             Modifier.align(Alignment.CenterStart)
                                 .padding(6.dp)
                                 .fillMaxHeight()
                                 .aspectRatio(2f / 3f)
                                 .clip(RoundedCornerShape(8.dp)),
-                    )
+                    ) {
+                        if (posterUrl != null) {
+                            AsyncImage(
+                                imageUrl = posterUrl,
+                                contentDescription = request.media.getDisplayTitle(),
+                                blurHash = null,
+                                targetWidth = cardWidth * 0.4f,
+                                targetHeight = cardWidth * 9f / 16f,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        if (download != null) {
+                            SeerrDownloadRing(summary = download)
+                        }
+                    }
                 }
 
                 val rawAvatarUrl = request.requestedBy.avatar
@@ -126,8 +138,11 @@ fun RequestCard(
                             ),
                     )
 
-                    val statusAttributes = getRequestStatusAttributes(request)
-                    StatusChip(attributes = statusAttributes)
+                    if (download != null) {
+                        SeerrDownloadChip(summary = download)
+                    } else {
+                        StatusChip(attributes = getRequestStatusAttributes(request))
+                    }
                 }
 
                 if (isPending && isAdmin) {

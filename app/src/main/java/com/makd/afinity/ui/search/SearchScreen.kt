@@ -90,9 +90,7 @@ import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.jellyseerr.MediaStatus
 import com.makd.afinity.data.models.jellyseerr.MediaType
-import com.makd.afinity.data.models.jellyseerr.Permissions
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
-import com.makd.afinity.data.models.jellyseerr.hasPermission
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -114,7 +112,6 @@ import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MetadataOverflowRow
-import com.makd.afinity.ui.components.RequestConfirmationDialog
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatRuntimeSeconds
@@ -203,7 +200,6 @@ fun SearchScreen(
     val isDownloadAllowedByServer by
         viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()
     val canDownloadOnNetwork by viewModel.canDownloadOnNetwork.collectAsStateWithLifecycle()
-    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     MusicAdminDialogs(
@@ -431,73 +427,6 @@ fun SearchScreen(
                     }
                 }
             }
-        }
-
-        if (uiState.showRequestDialog && uiState.pendingRequest != null) {
-            RequestConfirmationDialog(
-                mediaTitle = uiState.pendingRequest!!.title,
-                mediaPosterUrl = uiState.pendingRequest!!.posterUrl,
-                mediaType = uiState.pendingRequest!!.mediaType,
-                availableSeasons = uiState.pendingRequest!!.availableSeasons,
-                selectedSeasons = uiState.selectedSeasons,
-                onSeasonsChange = { viewModel.setSelectedSeasons(it) },
-                disabledSeasons = uiState.disabledSeasons,
-                canSelectSeasons = uiState.publicSettings?.partialRequestsEnabled ?: true,
-                quota =
-                    uiState.userQuota?.let {
-                        if (uiState.pendingRequest!!.mediaType == MediaType.TV) it.tv else it.movie
-                    },
-                existingStatus = uiState.pendingRequest!!.existingStatus,
-                isLoading = uiState.isCreatingRequest,
-                detailsLoading = uiState.isFetchingTvDetails,
-                onConfirm = { viewModel.confirmRequest() },
-                onDismiss = { viewModel.dismissRequestDialog() },
-                mediaBackdropUrl = uiState.pendingRequest!!.backdropUrl,
-                mediaTagline = uiState.pendingRequest!!.tagline,
-                mediaOverview = uiState.pendingRequest!!.overview,
-                releaseDate = uiState.pendingRequest!!.releaseDate,
-                runtime = uiState.pendingRequest!!.runtime,
-                voteAverage = uiState.pendingRequest!!.voteAverage,
-                certification = uiState.pendingRequest!!.certification,
-                originalLanguage = uiState.pendingRequest!!.originalLanguage,
-                director = uiState.pendingRequest!!.director,
-                genres = uiState.pendingRequest!!.genres,
-                ratingsCombined = uiState.pendingRequest!!.ratingsCombined,
-                can4k =
-                    (uiState.publicSettings?.let {
-                        if (uiState.pendingRequest!!.mediaType == MediaType.MOVIE) it.movie4kEnabled
-                        else it.series4kEnabled
-                    } ?: false) && currentUser?.hasPermission(Permissions.REQUEST_4K) == true,
-                is4k = uiState.is4kRequested,
-                onIs4kChange = { viewModel.setIs4kRequested(it) },
-                canAdvanced =
-                    currentUser?.hasPermission(Permissions.REQUEST_ADVANCED) == true ||
-                        currentUser?.hasPermission(Permissions.MANAGE_REQUESTS) == true,
-                availableServers = uiState.availableServers,
-                selectedServer = uiState.selectedServer,
-                onServerSelected = { viewModel.selectServer(it) },
-                availableProfiles = uiState.availableProfiles,
-                selectedProfile = uiState.selectedProfile,
-                onProfileSelected = { viewModel.selectProfile(it) },
-                selectedRootFolder = uiState.selectedRootFolder,
-                isLoadingServers = uiState.isLoadingServers,
-                isLoadingProfiles = uiState.isLoadingProfiles,
-                tvdbCandidates = uiState.tvdbCandidates,
-                selectedTvdbId = uiState.selectedTvdbId,
-                onTvdbSelected = { viewModel.selectTvdbCandidate(it) },
-                availableLanguageProfiles = uiState.availableLanguageProfiles,
-                selectedLanguageProfile = uiState.selectedLanguageProfile,
-                onLanguageProfileSelected = { viewModel.selectLanguageProfile(it) },
-                availableTags = uiState.availableTags,
-                selectedTagIds = uiState.selectedTagIds,
-                onTagToggle = { viewModel.toggleTag(it) },
-                availableUsers = uiState.availableUsers,
-                selectedRequestUser = uiState.selectedRequestUser,
-                onRequestUserSelected = { viewModel.selectRequestUser(it) },
-                availableRootFolders = uiState.availableRootFolders,
-                onRootFolderSelected = { viewModel.selectRootFolder(it) },
-                errorMessage = uiState.requestDialogError,
-            )
         }
 
         EpisodeOverlayHandler(

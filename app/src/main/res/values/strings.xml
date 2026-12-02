@@ -1162,6 +1162,35 @@
     <string name="status_available">Available</string>
     <string name="status_deleted">Deleted</string>
     <string name="status_blocklisted">Blocklisted</string>
+    <string name="status_stalled">Stalled</string>
+    <string name="status_importing">Importing</string>
+    <string name="seerr_download_season_time_left_fmt">S%1$s · %2$s left</string>
+    <string name="seerr_download_paused_fmt">Paused · %1$d%%</string>
+    <string name="cd_seerr_download_progress_fmt">%1$s, %2$d percent</string>
+    <string name="seerr_download_ready_in_fmt">Ready in about %1$s</string>
+    <string name="seerr_download_paused_at_fmt">Paused at %1$d%%</string>
+    <string name="seerr_download_stalled_at_fmt">Stalled at %1$d%%</string>
+    <string name="seerr_download_4k_fmt">4K · %1$s</string>
+    <string name="seerr_download_no_eta">No ETA yet</string>
+    <string name="seerr_download_waiting">Waiting for the download client</string>
+    <string name="seerr_download_importing_sub">Adding to your library</string>
+    <string name="seerr_download_size_left_fmt">%1$s of %2$s left</string>
+    <string name="seerr_download_episode_fmt">S%1$d E%2$d</string>
+    <string name="seerr_download_episode_range_fmt">S%1$d E%2$d–%3$d</string>
+    <string name="seerr_download_seasons_fmt">Seasons %1$s</string>
+    <plurals name="seerr_download_season_episode_count_fmt">
+        <item quantity="one">S%1$d · %2$d episode</item>
+        <item quantity="other">S%1$d · %2$d episodes</item>
+    </plurals>
+    <string name="seerr_download_open_in_radarr">Open in Radarr</string>
+    <string name="seerr_download_open_in_sonarr">Open in Sonarr</string>
+    <string name="seerr_download_sheet_season_fmt">%1$s · Season %2$d</string>
+    <string name="cd_seerr_download_button_fmt">%1$s, %2$d percent. Show download details</string>
+    <string name="seerr_season_fmt">Season %1$d</string>
+    <plurals name="seerr_season_episodes_fmt">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
 
     <string name="cd_tmdb_rating">TMDB Rating</string>
 
@@ -1200,8 +1229,6 @@
     <string name="cd_view_all">View All</string>
 
     <string name="error_requests_load_failed">Failed to load requests</string>
-    <string name="error_search_no_results_fmt">No results found for \'%1$s\'</string>
-    <string name="error_search_failed_fmt">Search failed: %1$s</string>
     <string name="error_request_create_failed_fmt">Failed to create request: %1$s</string>
 
     <!--Search-->

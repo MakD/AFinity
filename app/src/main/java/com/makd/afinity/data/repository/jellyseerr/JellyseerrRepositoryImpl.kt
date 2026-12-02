@@ -20,6 +20,7 @@ import com.makd.afinity.data.models.jellyseerr.JellyseerrUser
 import com.makd.afinity.data.models.jellyseerr.LoginRequest
 import com.makd.afinity.data.models.jellyseerr.LoginResponse
 import com.makd.afinity.data.models.jellyseerr.MediaDetails
+import com.makd.afinity.data.models.jellyseerr.MediaDownloads
 import com.makd.afinity.data.models.jellyseerr.MediaInfo
 import com.makd.afinity.data.models.jellyseerr.MediaStatus
 import com.makd.afinity.data.models.jellyseerr.MediaType
@@ -31,6 +32,7 @@ import com.makd.afinity.data.models.jellyseerr.RatingsCombined
 import com.makd.afinity.data.models.jellyseerr.RequestStatus
 import com.makd.afinity.data.models.jellyseerr.RequestUser
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.data.models.jellyseerr.SeerrMediaKey
 import com.makd.afinity.data.models.jellyseerr.ServiceDetailsResponse
 import com.makd.afinity.data.models.jellyseerr.ServiceSettings
 import com.makd.afinity.data.models.jellyseerr.SonarrSeries
@@ -42,6 +44,7 @@ import com.makd.afinity.data.models.jellyseerr.WatchlistAddBody
 import com.makd.afinity.data.models.jellyseerr.WatchlistEvent
 import com.makd.afinity.data.models.jellyseerr.WatchlistItem
 import com.makd.afinity.data.models.jellyseerr.seerrArtworkKey
+import com.makd.afinity.data.models.jellyseerr.seerrMediaKey
 import com.makd.afinity.data.models.jellyseerr.withArtwork
 import com.makd.afinity.data.models.server.AddressCheck
 import com.makd.afinity.data.network.JellyseerrApiService
@@ -61,6 +64,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +77,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
@@ -125,6 +131,9 @@ constructor(
         _watchlistArtwork.asStateFlow()
     private val artworkInFlight = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
+    private val _downloads = MutableStateFlow<Map<SeerrMediaKey, MediaDownloads>>(emptyMap())
+    override val downloads: StateFlow<Map<SeerrMediaKey, MediaDownloads>> = _downloads.asStateFlow()
+
     private var activeContext: Pair<String, UUID>? = null
 
     private var cachedPublicSettings: PublicSettings? = null
@@ -148,6 +157,7 @@ constructor(
         private const val CACHE_VALIDITY_MS = 5 * 60 * 1000L
         private const val MAX_REQUESTS = 1000
         private const val ARTWORK_MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
+        private const val DOWNLOAD_POLL_PARALLELISM = 4
     }
 
     private fun seerrErrorMessage(response: Response<*>): String {
@@ -337,6 +347,7 @@ constructor(
         cachedPublicSettings = null
         securePreferencesRepository.clearActiveJellyseerrCache()
         seerrCookieJar.setSession("${serverId}_$userId")
+        _downloads.value = emptyMap()
         activeContext = serverId to userId
         _currentSessionId.value = "${serverId}_$userId"
 
@@ -387,6 +398,8 @@ constructor(
     override fun clearActiveSession() {
         activeContext = null
         cachedPublicSettings = null
+        lastSyncedRequestsEtag.clear()
+        _downloads.value = emptyMap()
         _currentSessionId.value = null
         seerrCookieJar.setSession(null)
         securePreferencesRepository.clearActiveJellyseerrCache()
@@ -623,6 +636,8 @@ constructor(
                 jellyseerrDao.clearConfig(currentServerId, currentUserId.toString())
 
                 jellyseerrDao.clearAllRequests(currentServerId, currentUserId.toString())
+                lastSyncedRequestsEtag.remove("${currentServerId}_$currentUserId")
+                _downloads.value = emptyMap()
 
                 jellyseerrDao.clearDiscoverFilterState(currentServerId, currentUserId.toString())
 
@@ -879,6 +894,7 @@ constructor(
                         }
 
                     cacheRequest(latestRequest)
+                    recordDownloads(listOf(latestRequest.media))
                     _requestEvents.emit(RequestEvent(latestRequest))
                     Result.success(latestRequest)
                 } else {
@@ -912,7 +928,25 @@ constructor(
                             val body = response.body()!!
                             val totalResults = body.pageInfo.results
                             val fetched = body.results.toMutableList()
-                            if (skip == 0 && filter == null) {
+                            val isFullSync = skip == 0 && filter == null
+                            val fitsOnePage = totalResults <= body.results.size
+                            val contextKey = "${currentServerId}_$currentUserId"
+                            val etag = response.headers()["ETag"]
+                            if (
+                                isFullSync &&
+                                    fitsOnePage &&
+                                    etag != null &&
+                                    response.raw().networkResponse?.code == 304 &&
+                                    lastSyncedRequestsEtag[contextKey] == etag &&
+                                    jellyseerrDao
+                                        .getAllRequests(currentServerId, currentUserId.toString())
+                                        .first()
+                                        .size == totalResults
+                            ) {
+                                recordDownloads(fetched.map { it.media })
+                                return@withContext Result.success(fetched.distinctBy { it.id })
+                            }
+                            if (isFullSync) {
                                 while (fetched.size < totalResults && fetched.size < MAX_REQUESTS) {
                                     val nextPage =
                                         apiService
@@ -926,6 +960,7 @@ constructor(
                                 }
                             }
                             val baseRequests = fetched.distinctBy { it.id }
+                            recordDownloads(baseRequests.map { it.media })
 
                             val existingById =
                                 jellyseerrDao
@@ -966,7 +1001,7 @@ constructor(
 
                             jellyseerrDao.insertRequests(mergedEntities)
 
-                            if (skip == 0 && filter == null && fetched.size >= totalResults) {
+                            if (isFullSync && fetched.size >= totalResults) {
                                 val fetchedIds = mergedEntities.map { it.id }.toSet()
                                 existingById.keys
                                     .filterNot { it in fetchedIds }
@@ -977,6 +1012,11 @@ constructor(
                                             currentUserId.toString(),
                                         )
                                     }
+                                if (fitsOnePage && etag != null) {
+                                    lastSyncedRequestsEtag[contextKey] = etag
+                                } else {
+                                    lastSyncedRequestsEtag.remove(contextKey)
+                                }
                             }
 
                             return@withContext Result.success(baseRequests)
@@ -1005,6 +1045,29 @@ constructor(
     }
 
     private val enrichingRequestIds = java.util.concurrent.ConcurrentHashMap<Int, Boolean>()
+    private val lastSyncedRequestsEtag = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun recordDownloads(media: List<MediaInfo?>) {
+        _downloads.update { current ->
+            val next = current.toMutableMap()
+            media.forEach { info ->
+                val key = info?.seerrMediaKey() ?: return@forEach
+                val entry = MediaDownloads(info.downloadStatus, info.downloadStatus4k)
+                if (entry.isEmpty) next.remove(key) else next[key] = entry
+            }
+            if (next == current) current else next
+        }
+    }
+
+    override suspend fun refreshRequestDownloads(requestIds: Collection<Int>) {
+        if (requestIds.isEmpty() || !networkConnectivityMonitor.isCurrentlyConnected()) return
+        val gate = Semaphore(DOWNLOAD_POLL_PARALLELISM)
+        coroutineScope {
+            requestIds.distinct().forEach { id ->
+                launch { gate.withPermit { getRequestById(id) } }
+            }
+        }
+    }
 
     override suspend fun enrichRequestIfNeeded(request: JellyseerrRequest) {
         val (currentServerId, currentUserId) = activeContext ?: return
@@ -1067,9 +1130,11 @@ constructor(
         return withContext(Dispatchers.IO) {
             try {
                 val response = apiService.get().getRequestById(requestId)
-                if (response.isSuccessful && response.body() != null)
-                    Result.success(response.body()!!)
-                else Result.failure(Exception("Failed"))
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
+                    recordDownloads(listOf(body.media))
+                    Result.success(body)
+                } else Result.failure(Exception("Failed"))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1482,9 +1547,11 @@ constructor(
                 }
 
                 val response = apiService.get().getMovieDetails(movieId)
+                val body = response.body()
 
-                if (response.isSuccessful && response.body() != null) {
-                    Result.success(response.body()!!)
+                if (response.isSuccessful && body != null) {
+                    recordDownloads(listOf(body.mediaInfo))
+                    Result.success(body)
                 } else {
                     Result.failure(Exception("Failed to get movie details: ${response.message()}"))
                 }
@@ -1499,6 +1566,7 @@ constructor(
 
     override suspend fun getTvDetails(tvId: Int): Result<MediaDetails> {
         return seerrResult("Failed to get TV details") { api -> api.getTvDetails(tvId) }
+            .onSuccess { recordDownloads(listOf(it.mediaInfo)) }
     }
 
     override suspend fun getWatchlist(page: Int, limit: Int?): Result<JellyseerrSearchResult> =

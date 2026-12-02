@@ -13,22 +13,7 @@ import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.extensions.toAfinityItem
-import com.makd.afinity.data.models.jellyseerr.JellyseerrUser
-import com.makd.afinity.data.models.jellyseerr.LanguageProfile
-import com.makd.afinity.data.models.jellyseerr.MediaStatus
-import com.makd.afinity.data.models.jellyseerr.MediaType
-import com.makd.afinity.data.models.jellyseerr.Permissions
-import com.makd.afinity.data.models.jellyseerr.PublicSettings
-import com.makd.afinity.data.models.jellyseerr.QualityProfile
-import com.makd.afinity.data.models.jellyseerr.RatingsCombined
-import com.makd.afinity.data.models.jellyseerr.RootFolder
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
-import com.makd.afinity.data.models.jellyseerr.ServiceDetailsResponse
-import com.makd.afinity.data.models.jellyseerr.ServiceSettings
-import com.makd.afinity.data.models.jellyseerr.ServiceTag
-import com.makd.afinity.data.models.jellyseerr.SonarrSeries
-import com.makd.afinity.data.models.jellyseerr.UserQuotaResponse
-import com.makd.afinity.data.models.jellyseerr.hasPermission
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -72,7 +57,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -121,9 +105,6 @@ constructor(
     val isJellyseerrAuthenticated = jellyseerrRepository.isAuthenticated
     val isAudiobookshelfAuthenticated = audiobookshelfRepository.isAuthenticated
 
-    private val _currentUser = MutableStateFlow<JellyseerrUser?>(null)
-    val currentUser: StateFlow<JellyseerrUser?> = _currentUser.asStateFlow()
-
     private val episodeSelection =
         EpisodeSelection(
             scope = viewModelScope,
@@ -161,7 +142,6 @@ constructor(
     private var audiobookshelfSearchJob: Job? = null
     private var musicSearchJob: Job? = null
     private var genresJob: Job? = null
-    private var lastServiceDetails: ServiceDetailsResponse? = null
 
     private val searchQueryFlow = MutableSharedFlow<String>(extraBufferCapacity = 1)
     private var lastQueryAt = 0L
@@ -664,90 +644,6 @@ constructor(
         }
     }
 
-    private fun loadCurrentUser() {
-        viewModelScope.launch {
-            jellyseerrRepository
-                .getCurrentUser()
-                .fold(
-                    onSuccess = { user -> _currentUser.value = user },
-                    onFailure = { error -> Timber.e(error, "Failed to load current user") },
-                )
-        }
-    }
-
-    private fun loadPublicSettings() {
-        viewModelScope.launch {
-            jellyseerrRepository.getPublicSettings().onSuccess { settings ->
-                _uiState.update { it.copy(publicSettings = settings) }
-            }
-        }
-    }
-
-    private fun refreshUserQuota() {
-        viewModelScope.launch {
-            val userId =
-                _currentUser.value?.id
-                    ?: jellyseerrRepository
-                        .getCurrentUser()
-                        .getOrNull()
-                        ?.also { _currentUser.value = it }
-                        ?.id
-                    ?: return@launch
-            jellyseerrRepository.getUserQuota(userId).onSuccess { quota ->
-                _uiState.update { it.copy(userQuota = quota) }
-            }
-        }
-    }
-
-    private fun loadRequestableUsers() {
-        viewModelScope.launch {
-            val current =
-                _currentUser.value
-                    ?: jellyseerrRepository.getCurrentUser().getOrNull()?.also {
-                        _currentUser.value = it
-                    }
-                    ?: return@launch
-            if (
-                !current.hasPermission(Permissions.MANAGE_REQUESTS) &&
-                    !current.hasPermission(Permissions.MANAGE_USERS)
-            )
-                return@launch
-            jellyseerrRepository.getUsers().onSuccess { users ->
-                _uiState.update {
-                    it.copy(
-                        availableUsers = users,
-                        selectedRequestUser =
-                            it.selectedRequestUser
-                                ?: users.firstOrNull { user -> user.id == current.id }
-                                ?: current,
-                    )
-                }
-            }
-        }
-    }
-
-    fun selectLanguageProfile(profile: LanguageProfile) {
-        _uiState.update { it.copy(selectedLanguageProfile = profile) }
-    }
-
-    fun toggleTag(tagId: Int) {
-        _uiState.update {
-            it.copy(
-                selectedTagIds =
-                    if (tagId in it.selectedTagIds) it.selectedTagIds - tagId
-                    else it.selectedTagIds + tagId,
-            )
-        }
-    }
-
-    fun selectRequestUser(user: JellyseerrUser) {
-        _uiState.update { it.copy(selectedRequestUser = user) }
-    }
-
-    fun selectTvdbCandidate(candidate: SonarrSeries) {
-        _uiState.update { it.copy(selectedTvdbId = candidate.tvdbId) }
-    }
-
     fun selectFilter(filter: SearchFilter) {
         if (_uiState.value.selectedFilter == filter) return
 
@@ -772,7 +668,7 @@ constructor(
         }
 
         when (filter) {
-            SearchFilter.REQUEST -> loadCurrentUser()
+            SearchFilter.REQUEST -> Unit
             SearchFilter.AUDIOBOOKS -> loadAudiobookshelfGenres()
             else -> loadGenres()
         }
@@ -957,443 +853,6 @@ constructor(
         }
     }
 
-    fun showRequestDialog(
-        tmdbId: Int,
-        mediaType: MediaType,
-        title: String,
-        posterUrl: String?,
-        availableSeasons: Int = 0,
-        existingStatus: MediaStatus? = null,
-    ) {
-        _uiState.update {
-            it.copy(
-                showRequestDialog = true,
-                isFetchingTvDetails = true,
-                pendingRequest =
-                    PendingRequestSearch(
-                        tmdbId = tmdbId,
-                        mediaType = mediaType,
-                        title = title,
-                        posterUrl = posterUrl,
-                        availableSeasons = availableSeasons,
-                        existingStatus = existingStatus,
-                    ),
-                selectedSeasons = emptyList(),
-                disabledSeasons = emptyList(),
-                tvdbCandidates = emptyList(),
-                selectedTvdbId = null,
-                availableUsers = emptyList(),
-                selectedRequestUser = null,
-                isAnimeRequest = false,
-                requestDialogError = null,
-            )
-        }
-        lastServiceDetails = null
-        loadPublicSettings()
-        refreshUserQuota()
-        loadRequestableUsers()
-        loadServiceSettings(mediaType)
-
-        viewModelScope.launch {
-            try {
-                val detailsResult =
-                    if (mediaType == MediaType.TV) {
-                        jellyseerrRepository.getTvDetails(tmdbId)
-                    } else {
-                        jellyseerrRepository.getMovieDetails(tmdbId)
-                    }
-
-                val isStillCurrent = { state: SearchUiState ->
-                    state.showRequestDialog && state.pendingRequest?.tmdbId == tmdbId
-                }
-
-                detailsResult.fold(
-                    onSuccess = { details ->
-                        val seasonCount =
-                            if (mediaType == MediaType.TV) details.getSeasonCount() else 0
-                        val alreadyAvailableSeasons =
-                            details.mediaInfo?.getAvailableSeasons() ?: emptyList()
-                        val selectableSeasons =
-                            if (mediaType == MediaType.TV) {
-                                (1..seasonCount).filter { it !in alreadyAvailableSeasons }
-                            } else emptyList()
-
-                        _uiState.update { state ->
-                            if (!isStillCurrent(state)) state
-                            else
-                                state.copy(
-                                    isFetchingTvDetails = false,
-                                    pendingRequest =
-                                        PendingRequestSearch(
-                                            tmdbId = tmdbId,
-                                            mediaType = mediaType,
-                                            title = details.title ?: details.name ?: title,
-                                            posterUrl = details.getPosterUrl(),
-                                            availableSeasons = seasonCount,
-                                            existingStatus = existingStatus,
-                                            backdropUrl = details.getBackdropUrl(),
-                                            tagline = details.tagline,
-                                            overview = details.overview,
-                                            releaseDate =
-                                                details.releaseDate ?: details.firstAirDate,
-                                            runtime = details.runtime,
-                                            voteAverage = details.voteAverage,
-                                            certification = details.getCertification(),
-                                            originalLanguage = details.originalLanguage,
-                                            director = details.getDirector(),
-                                            genres = details.getGenreNames(),
-                                            ratingsCombined = details.ratingsCombined,
-                                        ),
-                                    selectedSeasons = selectableSeasons,
-                                    disabledSeasons = alreadyAvailableSeasons,
-                                    isAnimeRequest = mediaType == MediaType.TV && details.isAnime(),
-                                )
-                        }
-                        if (mediaType == MediaType.TV && details.isAnime()) {
-                            lastServiceDetails?.let { cached ->
-                                if (isStillCurrent(_uiState.value)) applyServiceDefaults(cached)
-                            }
-                        }
-                        if (mediaType == MediaType.TV && details.externalIds?.tvdbId == null) {
-                            viewModelScope.launch {
-                                jellyseerrRepository.sonarrLookup(tmdbId).onSuccess { results ->
-                                    val candidates = results.filter { it.tvdbId > 0 }.take(6)
-                                    _uiState.update { state ->
-                                        if (!isStillCurrent(state)) state
-                                        else
-                                            state.copy(
-                                                tvdbCandidates = candidates,
-                                                selectedTvdbId = candidates.firstOrNull()?.tvdbId,
-                                            )
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    onFailure = { error ->
-                        Timber.w(error, "Failed to fetch details, using fallback")
-                        _uiState.update { state ->
-                            if (!isStillCurrent(state)) state
-                            else
-                                state.copy(
-                                    isFetchingTvDetails = false,
-                                    selectedSeasons =
-                                        if (mediaType == MediaType.TV && availableSeasons > 0) {
-                                            (1..availableSeasons).toList()
-                                        } else emptyList(),
-                                    disabledSeasons = emptyList(),
-                                )
-                        }
-                    },
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error showing request dialog")
-                _uiState.update { state ->
-                    if (!state.showRequestDialog || state.pendingRequest?.tmdbId != tmdbId) state
-                    else
-                        state.copy(
-                            isFetchingTvDetails = false,
-                            selectedSeasons =
-                                if (mediaType == MediaType.TV && availableSeasons > 0) {
-                                    (1..availableSeasons).toList()
-                                } else emptyList(),
-                            disabledSeasons = emptyList(),
-                        )
-                }
-            }
-        }
-    }
-
-    fun confirmRequest() {
-        val pending = _uiState.value.pendingRequest ?: return
-        val state = _uiState.value
-        if (pending.mediaType == MediaType.TV && state.isFetchingTvDetails) return
-        val seasons =
-            if (pending.mediaType == MediaType.TV) {
-                state.selectedSeasons.takeIf { it.isNotEmpty() }
-            } else null
-        if (isOverQuota(pending.mediaType, seasons?.size ?: 0, state.userQuota)) return
-
-        viewModelScope.launch {
-            try {
-                _uiState.update { it.copy(isCreatingRequest = true, requestDialogError = null) }
-
-                jellyseerrRepository
-                    .createRequest(
-                        mediaId = pending.tmdbId,
-                        mediaType = pending.mediaType,
-                        seasons = seasons,
-                        is4k = state.is4kRequested,
-                        serverId = state.selectedServer?.id,
-                        profileId = state.selectedProfile?.id,
-                        rootFolder = state.selectedRootFolder,
-                        tvdbId = state.selectedTvdbId.takeIf { pending.mediaType == MediaType.TV },
-                        languageProfileId =
-                            state.selectedLanguageProfile?.id.takeIf {
-                                pending.mediaType == MediaType.TV
-                            },
-                        tags = state.selectedTagIds.takeIf { state.availableTags.isNotEmpty() },
-                        userId =
-                            state.selectedRequestUser?.id?.takeIf { it != _currentUser.value?.id },
-                    )
-                    .fold(
-                        onSuccess = { newRequest ->
-                            val updatedResults =
-                                _uiState.value.jellyseerrSearchResults.map { item ->
-                                    if (
-                                        item.id == pending.tmdbId &&
-                                            item.getMediaType() == pending.mediaType
-                                    ) {
-                                        val updatedMediaInfo =
-                                            newRequest.media.copy(
-                                                requests = listOfNotNull(newRequest),
-                                            )
-                                        item.copy(mediaInfo = updatedMediaInfo)
-                                    } else {
-                                        item
-                                    }
-                                }
-
-                            _uiState.update {
-                                it.copy(
-                                    isCreatingRequest = false,
-                                    showRequestDialog = false,
-                                    pendingRequest = null,
-                                    isAnimeRequest = false,
-                                    requestDialogError = null,
-                                    selectedSeasons = emptyList(),
-                                    is4kRequested = false,
-                                    availableServers = emptyList(),
-                                    selectedServer = null,
-                                    availableProfiles = emptyList(),
-                                    availableRootFolders = emptyList(),
-                                    selectedProfile = null,
-                                    selectedRootFolder = null,
-                                    jellyseerrSearchResults = updatedResults,
-                                    userQuota = null,
-                                    availableLanguageProfiles = emptyList(),
-                                    selectedLanguageProfile = null,
-                                    availableTags = emptyList(),
-                                    selectedTagIds = emptyList(),
-                                    availableUsers = emptyList(),
-                                    selectedRequestUser = null,
-                                    tvdbCandidates = emptyList(),
-                                    selectedTvdbId = null,
-                                )
-                            }
-                            Timber.d("Request created successfully: ${newRequest.id}")
-                        },
-                        onFailure = { error ->
-                            _uiState.update {
-                                it.copy(
-                                    isCreatingRequest = false,
-                                    requestDialogError =
-                                        context.getString(
-                                            R.string.error_request_create_failed_fmt,
-                                            error.message.orEmpty(),
-                                        ),
-                                )
-                            }
-                            Timber.e(error, "Failed to create request")
-                        },
-                    )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isCreatingRequest = false) }
-                Timber.e(e, "Error creating request")
-            }
-        }
-    }
-
-    fun dismissRequestDialog() {
-        lastServiceDetails = null
-        _uiState.update {
-            it.copy(
-                showRequestDialog = false,
-                pendingRequest = null,
-                isAnimeRequest = false,
-                requestDialogError = null,
-                isFetchingTvDetails = false,
-                selectedSeasons = emptyList(),
-                is4kRequested = false,
-                availableServers = emptyList(),
-                selectedServer = null,
-                availableProfiles = emptyList(),
-                availableRootFolders = emptyList(),
-                selectedProfile = null,
-                selectedRootFolder = null,
-                isLoadingServers = false,
-                isLoadingProfiles = false,
-                userQuota = null,
-                availableLanguageProfiles = emptyList(),
-                selectedLanguageProfile = null,
-                availableTags = emptyList(),
-                selectedTagIds = emptyList(),
-                availableUsers = emptyList(),
-                selectedRequestUser = null,
-                tvdbCandidates = emptyList(),
-                selectedTvdbId = null,
-            )
-        }
-    }
-
-    fun setSelectedSeasons(seasons: List<Int>) {
-        _uiState.update { state ->
-            val tvQuota = state.userQuota?.tv
-            val expanding = seasons.size > state.selectedSeasons.size
-            val blocked =
-                tvQuota != null &&
-                    tvQuota.hasLimit() &&
-                    expanding &&
-                    seasons.size > (tvQuota.remaining ?: 0)
-            if (blocked) state else state.copy(selectedSeasons = seasons)
-        }
-    }
-
-    private fun isOverQuota(
-        mediaType: MediaType,
-        seasonCount: Int,
-        quota: UserQuotaResponse?,
-    ): Boolean {
-        quota ?: return false
-        return when (mediaType) {
-            MediaType.MOVIE -> quota.movie.hasLimit() && (quota.movie.remaining ?: 0) <= 0
-            MediaType.TV -> quota.tv.hasLimit() && seasonCount > (quota.tv.remaining ?: 0)
-        }
-    }
-
-    fun setIs4kRequested(is4k: Boolean) {
-        _uiState.update {
-            it.copy(
-                is4kRequested = is4k,
-                selectedServer = null,
-                availableProfiles = emptyList(),
-                availableRootFolders = emptyList(),
-                selectedProfile = null,
-                selectedRootFolder = null,
-                availableLanguageProfiles = emptyList(),
-                selectedLanguageProfile = null,
-                availableTags = emptyList(),
-                selectedTagIds = emptyList(),
-            )
-        }
-        val mediaType = _uiState.value.pendingRequest?.mediaType ?: return
-        loadServiceSettings(mediaType)
-    }
-
-    fun selectServer(server: ServiceSettings) {
-        _uiState.update {
-            it.copy(
-                selectedServer = server,
-                selectedRootFolder = null,
-                selectedProfile = null,
-                availableProfiles = emptyList(),
-                availableRootFolders = emptyList(),
-                availableLanguageProfiles = emptyList(),
-                selectedLanguageProfile = null,
-                availableTags = emptyList(),
-                selectedTagIds = emptyList(),
-            )
-        }
-        val mediaType = _uiState.value.pendingRequest?.mediaType ?: return
-        loadQualityProfiles(mediaType, server.id)
-    }
-
-    fun selectProfile(profile: QualityProfile) {
-        _uiState.update { it.copy(selectedProfile = profile) }
-    }
-
-    fun selectRootFolder(path: String) {
-        _uiState.update { it.copy(selectedRootFolder = path) }
-    }
-
-    private fun loadServiceSettings(mediaType: MediaType) {
-        viewModelScope.launch {
-            val user =
-                _currentUser.value
-                    ?: jellyseerrRepository.getCurrentUser().getOrNull()?.also {
-                        _currentUser.value = it
-                    }
-                    ?: return@launch
-            if (
-                !user.hasPermission(Permissions.REQUEST_ADVANCED) &&
-                    !user.hasPermission(Permissions.REQUEST_4K) &&
-                    !user.hasPermission(Permissions.MANAGE_REQUESTS)
-            )
-                return@launch
-            _uiState.update { it.copy(isLoadingServers = true) }
-            jellyseerrRepository
-                .getServiceSettings(mediaType)
-                .fold(
-                    onSuccess = { servers ->
-                        val is4k = _uiState.value.is4kRequested
-                        val finalServers = servers.filter { it.is4k == is4k }
-                        val defaultServer =
-                            finalServers.firstOrNull { it.isDefault } ?: finalServers.firstOrNull()
-                        _uiState.update {
-                            it.copy(
-                                availableServers = finalServers,
-                                selectedServer = defaultServer,
-                                isLoadingServers = false,
-                            )
-                        }
-                        if (defaultServer != null) loadQualityProfiles(mediaType, defaultServer.id)
-                    },
-                    onFailure = { error ->
-                        Timber.e(error, "Failed to load service settings")
-                        _uiState.update { it.copy(isLoadingServers = false) }
-                    },
-                )
-        }
-    }
-
-    private fun applyServiceDefaults(details: ServiceDetailsResponse) {
-        val isAnime = _uiState.value.isAnimeRequest
-        val server = details.server
-        val preselected = details.profiles.find { it.id == server?.defaultProfileId(isAnime) }
-        val rootFolder =
-            server?.defaultDirectory(isAnime) ?: details.rootFolders.firstOrNull()?.path
-        val languageProfile =
-            details.languageProfiles.find { it.id == server?.defaultLanguageProfileId(isAnime) }
-        _uiState.update {
-            it.copy(
-                availableProfiles = details.profiles,
-                availableRootFolders = details.rootFolders,
-                selectedProfile = preselected,
-                selectedRootFolder = rootFolder,
-                availableLanguageProfiles = details.languageProfiles,
-                selectedLanguageProfile = languageProfile,
-                availableTags = details.tags,
-                selectedTagIds =
-                    server?.defaultTags(isAnime)?.filter { tagId ->
-                        details.tags.any { tag -> tag.id == tagId }
-                    } ?: emptyList(),
-                isLoadingProfiles = false,
-            )
-        }
-    }
-
-    private fun loadQualityProfiles(mediaType: MediaType, serviceId: Int) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingProfiles = true) }
-            jellyseerrRepository
-                .getServiceDetails(mediaType, serviceId)
-                .fold(
-                    onSuccess = { details ->
-                        lastServiceDetails = details
-                        applyServiceDefaults(details)
-                    },
-                    onFailure = { error ->
-                        Timber.e(error, "Failed to load quality profiles")
-                        _uiState.update { it.copy(isLoadingProfiles = false) }
-                    },
-                )
-        }
-    }
-
     fun toggleTrackFavorite(trackId: UUID) {
         val musicResults = _uiState.value.musicSearchResults ?: return
         val tracks = musicResults.tracks
@@ -1423,9 +882,6 @@ data class SearchUiState(
     val searchResults: List<AfinityItem> = emptyList(),
     val isSearching: Boolean = false,
     val searchError: String? = null,
-    val isAnimeRequest: Boolean = false,
-    val requestDialogError: String? = null,
-    val availableRootFolders: List<RootFolder> = emptyList(),
     val episodeResults: List<AfinityEpisode> = emptyList(),
     val isEpisodeSearching: Boolean = false,
     val libraries: List<AfinityCollection> = emptyList(),
@@ -1440,32 +896,8 @@ data class SearchUiState(
     val audiobookshelfSearchResults: List<LibraryItem> = emptyList(),
     val isAudiobookshelfSearching: Boolean = false,
     val audiobookshelfServerUrl: String? = null,
-    val showRequestDialog: Boolean = false,
-    val pendingRequest: PendingRequestSearch? = null,
-    val selectedSeasons: List<Int> = emptyList(),
-    val disabledSeasons: List<Int> = emptyList(),
-    val isCreatingRequest: Boolean = false,
-    val isFetchingTvDetails: Boolean = false,
-    val is4kRequested: Boolean = false,
-    val availableServers: List<ServiceSettings> = emptyList(),
-    val selectedServer: ServiceSettings? = null,
-    val availableProfiles: List<QualityProfile> = emptyList(),
-    val selectedProfile: QualityProfile? = null,
-    val selectedRootFolder: String? = null,
-    val isLoadingServers: Boolean = false,
-    val isLoadingProfiles: Boolean = false,
     val musicSearchResults: MusicSearchResults? = null,
     val isMusicSearching: Boolean = false,
-    val publicSettings: PublicSettings? = null,
-    val userQuota: UserQuotaResponse? = null,
-    val availableLanguageProfiles: List<LanguageProfile> = emptyList(),
-    val selectedLanguageProfile: LanguageProfile? = null,
-    val availableTags: List<ServiceTag> = emptyList(),
-    val selectedTagIds: List<Int> = emptyList(),
-    val availableUsers: List<JellyseerrUser> = emptyList(),
-    val selectedRequestUser: JellyseerrUser? = null,
-    val tvdbCandidates: List<SonarrSeries> = emptyList(),
-    val selectedTvdbId: Int? = null,
 ) {
     val isJellyseerrSearchMode: Boolean
         get() = selectedFilter == SearchFilter.REQUEST
@@ -1486,23 +918,3 @@ enum class SearchFilter {
     REQUEST,
     AUDIOBOOKS,
 }
-
-data class PendingRequestSearch(
-    val tmdbId: Int,
-    val mediaType: MediaType,
-    val title: String,
-    val posterUrl: String?,
-    val availableSeasons: Int = 0,
-    val existingStatus: MediaStatus? = null,
-    val backdropUrl: String? = null,
-    val tagline: String? = null,
-    val overview: String? = null,
-    val releaseDate: String? = null,
-    val runtime: Int? = null,
-    val voteAverage: Double? = null,
-    val certification: String? = null,
-    val originalLanguage: String? = null,
-    val director: String? = null,
-    val genres: List<String> = emptyList(),
-    val ratingsCombined: RatingsCombined? = null,
-)
