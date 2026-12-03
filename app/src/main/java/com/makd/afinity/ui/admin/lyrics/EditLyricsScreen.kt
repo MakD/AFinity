@@ -29,7 +29,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +66,7 @@ import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
+import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
@@ -142,12 +142,11 @@ fun EditLyricsScreen(onNavigateUp: () -> Unit, viewModel: EditLyricsViewModel = 
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.lyrics_editor_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
-                        Icon(
-                            painterResource(R.drawable.ic_close),
-                            contentDescription = stringResource(R.string.action_close),
-                        )
-                    }
+                    AfinityTopBarButton(
+                        onClick = onNavigateUp,
+                        iconRes = R.drawable.ic_close,
+                        contentDescription = stringResource(R.string.action_close),
+                    )
                 },
                 backgroundOpacity = backgroundOpacity,
             )

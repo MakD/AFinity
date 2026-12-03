@@ -90,6 +90,7 @@ import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
+import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.DateFieldPickerDialog
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.SegmentedTab
@@ -310,12 +311,11 @@ fun EditMetadataScreen(
                     AfinityTopAppBarTitle(stringResource(R.string.admin_edit_metadata_title))
                 },
                 navigationIcon = {
-                    IconButton(onClick = requestClose) {
-                        Icon(
-                            painterResource(R.drawable.ic_close),
-                            contentDescription = stringResource(R.string.action_close),
-                        )
-                    }
+                    AfinityTopBarButton(
+                        onClick = requestClose,
+                        iconRes = R.drawable.ic_close,
+                        contentDescription = stringResource(R.string.action_close),
+                    )
                 },
                 backgroundOpacity = backgroundOpacity,
             )

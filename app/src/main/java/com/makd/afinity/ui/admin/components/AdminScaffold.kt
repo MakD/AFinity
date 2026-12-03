@@ -67,11 +67,12 @@ fun AdminScaffold(
                     }
                 },
                 actions = actions,
-                navigationIcon = {
+                navigationIcon =
                     if (onBackClick != null) {
-                        AfinityBackButton(onClick = onBackClick)
-                    }
-                },
+                        { AfinityBackButton(onClick = onBackClick) }
+                    } else {
+                        null
+                    },
                 backgroundOpacity = backgroundOpacity,
             )
         },

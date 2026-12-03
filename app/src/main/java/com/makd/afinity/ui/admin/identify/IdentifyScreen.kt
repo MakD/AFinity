@@ -30,7 +30,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -75,6 +74,7 @@ import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
+import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 
@@ -157,12 +157,11 @@ fun IdentifyScreen(
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.admin_identify_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
-                        Icon(
-                            painterResource(R.drawable.ic_close),
-                            contentDescription = stringResource(R.string.action_close),
-                        )
-                    }
+                    AfinityTopBarButton(
+                        onClick = onNavigateUp,
+                        iconRes = R.drawable.ic_close,
+                        contentDescription = stringResource(R.string.action_close),
+                    )
                 },
                 backgroundOpacity = backgroundOpacity,
             )

@@ -126,37 +126,38 @@ fun AfinityTopAppBar(
 
     AfinityTopBar(
         title = title,
-        navigationIcon = {
-            if (onMenuClick != null) {
-                TopBarLeadingButton(
-                    onClick = onMenuClick,
-                    iconRes = R.drawable.ic_menu,
-                    contentDescription = stringResource(R.string.cd_open_navigation_menu),
-                    modifier = Modifier.padding(start = TopBarEdgeInset),
-                )
-            } else if (onBackClick != null || onHomeClick != null) {
-                Row(
-                    modifier = Modifier.padding(start = TopBarEdgeInset),
-                    horizontalArrangement = Arrangement.spacedBy(TopBarLeadingGap),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (onBackClick != null) {
-                        TopBarLeadingButton(
-                            onClick = onBackClick,
-                            iconRes = R.drawable.ic_chevron_left,
-                            contentDescription = stringResource(R.string.cd_back),
-                        )
-                    }
-                    if (onHomeClick != null) {
-                        TopBarLeadingButton(
-                            onClick = onHomeClick,
-                            iconRes = R.drawable.ic_home,
-                            contentDescription = stringResource(R.string.cd_go_to_home),
+        navigationIcon =
+            when {
+                onMenuClick != null -> {
+                    {
+                        AfinityTopBarButton(
+                            onClick = onMenuClick,
+                            iconRes = R.drawable.ic_menu,
+                            contentDescription = stringResource(R.string.cd_open_navigation_menu),
                         )
                     }
                 }
-            }
-        },
+                onBackClick != null || onHomeClick != null -> {
+                    {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(TopBarLeadingGap),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (onBackClick != null) {
+                                AfinityBackButton(onClick = onBackClick)
+                            }
+                            if (onHomeClick != null) {
+                                AfinityTopBarButton(
+                                    onClick = onHomeClick,
+                                    iconRes = R.drawable.ic_home,
+                                    contentDescription = stringResource(R.string.cd_go_to_home),
+                                )
+                            }
+                        }
+                    }
+                }
+                else -> null
+            },
         actions = {
             if (connectionType == ConnectionType.OFFLINE) {
                 Row(
@@ -288,14 +289,18 @@ fun AfinityTopAppBar(
 fun AfinityTopBar(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    navigationIcon: @Composable () -> Unit = {},
+    navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable (RowScope.() -> Unit) = {},
     backgroundOpacity: () -> Float = { 0f },
 ) {
     val fillColor = MaterialTheme.colorScheme.surface
     TopAppBar(
         title = title,
-        navigationIcon = navigationIcon,
+        navigationIcon = {
+            if (navigationIcon != null) {
+                Box(modifier = Modifier.padding(start = TopBarEdgeInset)) { navigationIcon() }
+            }
+        },
         actions = actions,
         expandedHeight = afinityTopAppBarHeight(),
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -304,7 +309,7 @@ fun AfinityTopBar(
 }
 
 @Composable
-private fun TopBarLeadingButton(
+fun AfinityTopBarButton(
     onClick: () -> Unit,
     @DrawableRes iconRes: Int,
     contentDescription: String,
@@ -330,12 +335,12 @@ private fun TopBarLeadingButton(
 
 @Composable
 fun AfinityBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClick, modifier = modifier) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_chevron_left),
-            contentDescription = stringResource(R.string.cd_back),
-        )
-    }
+    AfinityTopBarButton(
+        onClick = onClick,
+        iconRes = R.drawable.ic_back,
+        contentDescription = stringResource(R.string.cd_back),
+        modifier = modifier,
+    )
 }
 
 @Composable

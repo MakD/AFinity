@@ -21,8 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +57,7 @@ import com.makd.afinity.ui.components.AfinitySegmentedTabs
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
+import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.SegmentedTab
 import com.makd.afinity.ui.components.SettingsDivider
@@ -97,12 +96,11 @@ fun AudioWidgetConfigScreen(
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.widget_settings_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_close),
-                            contentDescription = stringResource(R.string.cd_close),
-                        )
-                    }
+                    AfinityTopBarButton(
+                        onClick = onClose,
+                        iconRes = R.drawable.ic_close,
+                        contentDescription = stringResource(R.string.cd_close),
+                    )
                 },
                 backgroundOpacity = backgroundOpacity,
             )

@@ -107,6 +107,7 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MusicSearchResults
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.book.seriesLine
+import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenError
@@ -474,13 +475,7 @@ private fun SearchTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconButton(onClick = onBackClick) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_chevron_left),
-                contentDescription = stringResource(R.string.cd_back),
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
+        AfinityBackButton(onClick = onBackClick)
 
         TextField(
             value = searchQuery,

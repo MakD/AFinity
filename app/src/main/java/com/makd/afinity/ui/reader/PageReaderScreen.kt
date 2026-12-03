@@ -34,12 +34,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -87,6 +85,7 @@ import coil3.compose.rememberAsyncImagePainter
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.ui.book.seriesLine
+import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
 import java.io.File
@@ -716,20 +715,11 @@ private fun ScrubPreview(page: Int, loadThumbnail: suspend (Int) -> File?) {
 
 @Composable
 internal fun ReaderBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(
+    AfinityBackButton(
         onClick = onBack,
         modifier =
-            modifier
-                .windowInsetsPadding(ReaderTopInsets)
-                .padding(8.dp)
-                .background(Color.Black.copy(alpha = 0.5f), CircleShape),
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_chevron_left),
-            contentDescription = stringResource(R.string.cd_back),
-            tint = Color.White,
-        )
-    }
+            modifier.windowInsetsPadding(ReaderTopInsets).padding(start = 16.dp, top = 10.dp),
+    )
 }
 
 @Composable

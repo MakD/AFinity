@@ -89,6 +89,7 @@ import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
+import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
@@ -318,13 +319,12 @@ fun DownloadSettingsScreen(
                     },
                     modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     navigationIcon = {
-                        IconButton(onClick = { exitSelection() }) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_close),
-                                contentDescription =
-                                    stringResource(R.string.cd_downloads_exit_selection),
-                            )
-                        }
+                        AfinityTopBarButton(
+                            onClick = { exitSelection() },
+                            iconRes = R.drawable.ic_close,
+                            contentDescription =
+                                stringResource(R.string.cd_downloads_exit_selection),
+                        )
                     },
                     actions = {
                         TextButton(

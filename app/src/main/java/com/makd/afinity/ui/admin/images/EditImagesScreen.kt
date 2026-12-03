@@ -83,6 +83,7 @@ import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
+import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.MediaCountBadge
@@ -252,12 +253,11 @@ fun EditImagesScreen(
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.admin_edit_images_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
-                        Icon(
-                            painterResource(R.drawable.ic_close),
-                            contentDescription = stringResource(R.string.action_close),
-                        )
-                    }
+                    AfinityTopBarButton(
+                        onClick = onNavigateUp,
+                        iconRes = R.drawable.ic_close,
+                        contentDescription = stringResource(R.string.action_close),
+                    )
                 },
                 backgroundOpacity = backgroundOpacity,
             )

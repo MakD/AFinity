@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.theme.LocalDarkColorScheme
 import kotlin.math.roundToInt
 
@@ -107,15 +108,10 @@ internal fun BoxScope.ReaderTopBar(
                     )
                     .pointerInput(Unit) { detectTapGestures {} }
                     .windowInsetsPadding(ReaderTopInsets)
-                    .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 28.dp),
+                    .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 28.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_left),
-                    contentDescription = stringResource(R.string.cd_back),
-                )
-            }
+            AfinityBackButton(onClick = onBack)
             Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(
                     text = title,
