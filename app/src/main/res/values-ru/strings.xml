@@ -3997,4 +3997,41 @@
     <string name="section_playlists">Плейлисты</string>
     <string name="section_other_items">Прочие элементы</string>
     <string name="collection_items_load_failed">Не удалось загрузить содержимое этой коллекции</string>
+    <string name="discover_filter_studio">Студия</string>
+    <string name="discover_filter_studio_hint">Поиск по студиям…</string>
+    <string name="discover_filter_original_language">Язык оригинала</string>
+    <string name="discover_filter_language_hint">Поиск по языкам…</string>
+    <string name="status_stalled">Простаивает</string>
+    <string name="status_importing">Импортируется</string>
+    <string name="seerr_download_season_time_left_fmt">S%1$s · Осталось: %2$s</string>
+    <string name="seerr_download_paused_fmt">Приостановлено · %1$d%%</string>
+    <string name="cd_seerr_download_progress_fmt">%1$s, %2$d%</string>
+    <string name="seerr_download_ready_in_fmt">Завершение через %1$s</string>
+    <string name="seerr_download_paused_at_fmt">Приостановлено на %1$d%%</string>
+    <string name="seerr_download_stalled_at_fmt">Простаивает на %1$d%%</string>
+    <string name="seerr_download_4k_fmt">4K · %1$s</string>
+    <string name="seerr_download_no_eta">Время завершения неизвестно</string>
+    <string name="seerr_download_waiting">Ожидание клиента для скачивания</string>
+    <string name="seerr_download_importing_sub">Добавление в вашу библиотеку</string>
+    <string name="seerr_download_size_left_fmt">Осталось: %1$s из %2$s</string>
+    <string name="seerr_download_episode_fmt">S%1$d E%2$d</string>
+    <string name="seerr_download_episode_range_fmt">S%1$d E%2$d–%3$d</string>
+    <string name="seerr_download_seasons_fmt">Сезоны %1$s</string>
+    <plurals name="seerr_download_season_episode_count_fmt">
+        <item quantity="one">S%1$d · %2$d эпизод</item>
+        <item quantity="few">S%1$d · %2$d эпизода</item>
+        <item quantity="many">S%1$d · %2$d эпизодов</item>
+        <item quantity="other">S%1$d · %2$d episodes</item>
+    </plurals>
+    <string name="seerr_download_open_in_radarr">Открыть в Radarr</string>
+    <string name="seerr_download_open_in_sonarr">Открыть в Sonarr</string>
+    <string name="seerr_download_sheet_season_fmt">%1$s · Сезон %2$d</string>
+    <string name="cd_seerr_download_button_fmt">%1$s, %2$d%. Показать информацию о загрузке</string>
+    <string name="seerr_season_fmt">Сезон %1$d</string>
+    <plurals name="seerr_season_episodes_fmt">
+        <item quantity="one">%d эпизод</item>
+        <item quantity="few">%d эпизода</item>
+        <item quantity="many">%d эпизодов</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
 </resources>
