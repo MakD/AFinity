@@ -3837,4 +3837,37 @@
     <string name="abs_filter_abridged">Förkortad</string>
     <string name="abs_filter_explicit">Explicit</string>
     <string name="collection_items_load_failed">Det gick inte att läsa in innehållet i den här samlingen</string>
+    <string name="discover_filter_studio">Studio</string>
+    <string name="discover_filter_studio_hint">Sök studior…</string>
+    <string name="discover_filter_original_language">Original språk</string>
+    <string name="discover_filter_language_hint">Sök språk…</string>
+    <string name="status_stalled">Stannat av</string>
+    <string name="status_importing">Importerar</string>
+    <string name="seerr_download_season_time_left_fmt">S%1$s · %2$s kvar</string>
+    <string name="seerr_download_paused_fmt">Pausad · %1$d%%</string>
+    <string name="cd_seerr_download_progress_fmt">%1$s,%2$d procent</string>
+    <string name="seerr_download_ready_in_fmt">Redo om cirka %1$s</string>
+    <string name="seerr_download_paused_at_fmt">Pausad vid %1$d%%</string>
+    <string name="seerr_download_stalled_at_fmt">Stannade av vid %1$d%%</string>
+    <string name="seerr_download_4k_fmt">4K · %1$s</string>
+    <string name="seerr_download_no_eta">Ingen beräknad tid ännu</string>
+    <string name="seerr_download_waiting">Väntar på nedladdningsklienten</string>
+    <string name="seerr_download_importing_sub">Lägger till i ditt bibliotek</string>
+    <string name="seerr_download_size_left_fmt">%1$s av %2$s kvar</string>
+    <string name="seerr_download_episode_fmt">S%1$d A%2$d</string>
+    <string name="seerr_download_episode_range_fmt">S%1$d A%2$d–%3$d</string>
+    <string name="seerr_download_seasons_fmt">Säsonger %1$s</string>
+    <plurals name="seerr_download_season_episode_count_fmt">
+        <item quantity="one">S%1$d · %2$d avsnitt</item>
+        <item quantity="other">S%1$d · %2$d flera avsnitt</item>
+    </plurals>
+    <string name="seerr_download_open_in_radarr">Öppna i Radarr</string>
+    <string name="seerr_download_open_in_sonarr">Öppna i Sonarr</string>
+    <string name="seerr_download_sheet_season_fmt">%1$s · Säsong %2$d</string>
+    <string name="cd_seerr_download_button_fmt">%1$s, %2$d procent. Visa nedladdningsdetaljer</string>
+    <string name="seerr_season_fmt">Säsong %1$d</string>
+    <plurals name="seerr_season_episodes_fmt">
+        <item quantity="one">%d avsnitt</item>
+        <item quantity="other">%d flera avsnitt</item>
+    </plurals>
 </resources>
