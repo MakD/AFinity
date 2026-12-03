@@ -18,7 +18,7 @@
 
 ## Overview
 
-AFinity is a native Android client for Jellyfin. It plays your movies, shows, music and live TV, and goes past playback: it can request new titles through Seerr, play audiobooks and podcasts from Audiobookshelf, show ratings and awards from outside sources, find missing subtitles, and run your Jellyfin server from your phone.
+AFinity is a native Android client for Jellyfin. It plays your movies, shows, music and live TV, and opens your books, comics and photos. It can also request new titles through Seerr, play audiobooks and podcasts from Audiobookshelf, show ratings and awards from outside sources, find missing subtitles, and run your Jellyfin server from your phone.
 
 Everything beyond Jellyfin is optional and switched on per server and profile under **Settings > Connect Services**.
 
@@ -98,15 +98,49 @@ The music player has:
 - Radio and Instant Mix.
 - Normalization gain and an equalizer.
 - Separate Album Artists and Artists views.
+- Music videos, linked to their artist and album.
 
 A resizable home screen widget controls music, audiobooks and podcasts, with a Continue listening list. Playback resumes from Bluetooth headphones and from Android's media resume card.
 
 <p align="center">
-  <img src="screenshots/music_player.webp" width="30%" alt="Music player with lyrics">
+  <img src="screenshots/music_player.webp" width="23%" alt="Music player with lyrics">
   &nbsp;
-  <img src="screenshots/artist.webp" width="30%" alt="Artist page with popular tracks">
+  <img src="screenshots/artist.webp" width="23%" alt="Artist page with popular tracks">
   &nbsp;
-  <img src="screenshots/widget.webp" width="30%" alt="Audio widget on the home screen">
+  <img src="screenshots/music_video_page.webp" width="23%" alt="Music video page">
+  &nbsp;
+  <img src="screenshots/widget.webp" width="23%" alt="Audio widget on the home screen">
+</p>
+
+### Books and comics
+
+Jellyfin Books libraries open in AFinity, with readers built in for EPUB, PDF and comic archives:
+
+- EPUBs in pages or as one long scroll, with your choice of theme, text size and layout.
+- Comics and PDFs by swiping or scrolling, left to right or right to left.
+- Bookmarks, highlights, search inside a book, time left in the chapter and the book, and a page grid.
+- Your reading position is saved to your server, so the Jellyfin web reader picks up where you left off.
+
+When you finish a book, the next one in the series is a tap away. Books download for reading offline.
+
+<p align="center">
+  <img src="screenshots/book_page.webp" width="30%" alt="Book page">
+  &nbsp;
+  <img src="screenshots/epub_reader.webp" width="30%" alt="EPUB reader">
+  &nbsp;
+  <img src="screenshots/comic_reader.webp" width="30%" alt="Comic reader">
+</p>
+
+### Photos and home videos
+
+Home Videos & Photos libraries open as a gallery, with folders and albums. Swipe through an album, zoom in with a pinch or a double tap, play a slideshow, or share a photo and save it to your phone. The info panel shows when and where a photo was taken, with the camera and exposure. Home videos play like any other video and can be downloaded.
+
+<p align="center">
+  <img src="screenshots/photo_album_optic.webp" width="30%" alt="Photo album">
+  &nbsp;
+  <img src="screenshots/photo_viewer.webp" width="30%" alt="Photo viewer">
+  &nbsp;
+  <img src="screenshots/photo_info.webp" width="30%" alt="Photo info panel">
 </p>
 
 ### Requests through Seerr
@@ -128,9 +162,11 @@ Seerr results also show up in the app's search.
   <img src="screenshots/seerr_watchlist.webp" width="30%" alt="Seerr watchlist">
 </p>
 
-### Audiobooks and podcasts from Audiobookshelf
+### Audiobooks and podcasts
 
 Browse your Audiobookshelf libraries by series and genre. Book pages show narrators, an author card, your listening stats and Audible ratings. The player has chapters, bookmarks, a sleep timer, skip silence, volume boost and an equalizer. Podcasts play continuously in the episode order you choose. Downloads work offline, and progress syncs back when you reconnect.
+
+Audiobooks in your Jellyfin libraries get their own pages and player too. A book made of several files plays as one, and your progress is saved to your server.
 
 <p align="center">
   <img src="screenshots/audiobookshelf_screen.webp" width="30%" alt="Audiobookshelf home">
@@ -181,7 +217,7 @@ Live TV includes:
 
 ### Offline when you need it
 
-Download movies, episodes, whole series, collections, music and audiobooks. You can download the original file or a transcoded copy at a lower quality. When there's no connection, AFinity switches to an offline home screen built from your downloads.
+Download movies, episodes, whole series, collections, music, music videos, home videos, books and audiobooks. You can download the original file or a transcoded copy at a lower quality. When there's no connection, AFinity switches to an offline home screen built from your downloads.
 
 ## Works with
 
@@ -200,7 +236,7 @@ AFinity also uses these Jellyfin features when your server has them: media segme
 
 AFinity's watchlist follows the one [KefinTweaks](https://github.com/ranaldsgift/KefinTweaks) introduced: it uses the same Jellyfin "Likes" flag, so if KefinTweaks is installed, your watchlist is the same in AFinity and the Jellyfin web app.
 
-**Libraries:** movies, shows, music, Live TV, collections, playlists, mixed movie & show libraries, plus audiobooks and podcasts through Audiobookshelf. *Not yet:* home videos & photos, books, music videos.
+**Libraries:** movies, shows, music, music videos, home videos & photos, books (EPUB, PDF and comics), audiobooks, collections, mixed libraries, playlists and Live TV. That's every Jellyfin library type, plus audiobooks and podcasts through Audiobookshelf.
 
 ## All features
 
@@ -262,6 +298,17 @@ Tap a section to expand it.
 
 </details>
 
+<details>
+<summary><b>Photos & home videos</b></summary>
+
+- Gallery with folders and albums, search and Favorites
+- Swipe through an album, pinch or double-tap to zoom, slideshow, share or save to your phone
+- Screen-size first, full quality loaded in the background so zooming stays sharp
+- Info panel: date taken, camera and exposure, resolution, location with Open in Maps
+- Home videos play like any other video, download, and get their own Home row
+
+</details>
+
 ### Listen
 
 <details>
@@ -273,8 +320,19 @@ Tap a section to expand it.
 - Radio, Instant Mix, queue management, normalization gain, equalizer and sleep timer
 - More from this artist, More like this, MusicBrainz and AudioDB links
 - Playlists: create and add from anywhere
+- Music videos with the artist on every card, linked from artist and album pages, with a Home row and downloads
 - Home screen widget with Continue listening, per-widget styling, and cast control
 - Resume from the widget, Bluetooth headphones and Android's media resume card
+
+</details>
+
+<details>
+<summary><b>Jellyfin audiobooks</b></summary>
+
+- Own book pages and player for audiobooks in Jellyfin libraries
+- A book split into several files shows as one and plays its parts in order
+- Progress saved to your server; Continue Listening and Latest Audiobooks on Home
+- Download a whole book; a partly downloaded one shows how many parts are saved
 
 </details>
 
@@ -291,6 +349,22 @@ Tap a section to expand it.
 
 </details>
 
+### Read
+
+<details>
+<summary><b>Books & comics</b></summary>
+
+- Built-in readers for EPUB, PDF and comic archives
+- EPUB: pages or one long scroll, themes, text size and layout, highlights
+- Comics and PDFs: swipe or scroll, left to right or right to left
+- Bookmarks, search inside a book, time left in the chapter and the book, page grid
+- Next book in the series when you finish
+- Reading position saved to your server and shared with the Jellyfin web reader; books marked read when you finish
+- Book pages with series, authors and credits; Continue Reading and Latest Books on Home
+- Downloads for offline reading, with a choice of where to save
+
+</details>
+
 ### Discover
 
 <details>
@@ -299,6 +373,7 @@ Tap a section to expand it.
 - Reorder, hide and add rows; custom rows from a source with extra filters; seasonal rows
 - Universes & Sagas, All-Time Greats, Legendary Series, Popular Right Now, What Everyone's Bingeing
 - Watch Again, Because You Liked, highest rated, popular studios, box set highlights
+- Continue Reading, Continue Listening, Latest Books and Latest Audiobooks, plus rows for new home videos and music videos
 - Spotlight carousel: Random, Recommended, Recently added, Collection or playlist, or Custom filter; Full-bleed, Peek or Inset style
 - Merge Continue Watching and Next Up, with a Next Up age limit
 - View All for every row; export, import, backup and restore of layout and settings
@@ -314,7 +389,8 @@ Tap a section to expand it.
 - Starring..., More in..., similar items, special features, additional parts and collection membership
 - Not in your library rows for collections and people
 - Theme music on detail pages from your server's theme songs (Themerr and similar plugins): crossfades between titles, volume control, Wi-Fi only by default; off unless you turn it on
-- Play, shuffle and download whole collections
+- Collections show everything in them, like Jellyfin web: movies, shows, episodes, videos, albums, artists, songs, books, photos, audiobooks, playlists and nested collections
+- Play, shuffle and download whole collections; songs in a collection play as a queue
 - Unified search across Jellyfin, Seerr and Audiobookshelf with type filters and library scoping
 - Genre, studio, network and collection browsing; full filmographies
 - Favourites, watchlist and a random picker
@@ -338,7 +414,7 @@ Tap a section to expand it.
 <details>
 <summary><b>Downloads & offline</b></summary>
 
-- Movies, episodes, seasons, series, collections, music and audiobooks
+- Movies, episodes, seasons, series, collections, music, music videos, home videos, books and audiobooks
 - Original or transcoded quality, with audio track choice and subtitle burn-in
 - Poster grid by show, album and podcast, multi-select delete and a storage breakdown
 - Wi-Fi-only downloads, automatic offline mode and an offline home screen
@@ -541,7 +617,7 @@ If you've spent hours enjoying your library through AFinity and want to show som
 [![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white&labelColor=000000)](https://ko-fi.com/m0rph3us)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=white&labelColor=000000)](https://buymeacoffee.com/m0rphi)
 
-*Every contribution, whether it's code, a bug report, or a coffee, helps make AFinity better.*
+*Every contribution, whether it's code, a bug report, a GitHub star, or a coffee, helps make AFinity better.*
 
 ---
 
