@@ -144,7 +144,7 @@ constructor(
                                 val daysAsync = async {
                                     repository.getListeningStats().getOrNull()?.days
                                 }
-                                val itemsAsync = async { repository.getCachedItems(coverIds) }
+                                val itemsAsync = async { coverItems(coverIds) }
                                 daysAsync.await() to itemsAsync.await()
                             }
                         val rewind = stats.toRewind(year, config.serverUrl, coverIds, days, items)
@@ -154,6 +154,20 @@ constructor(
                 }
                 .onFailure { _state.value = AbsRewindUiState.Error }
         }
+    }
+
+    private suspend fun coverItems(coverIds: List<String>): List<LibraryItem> {
+        val cached = repository.getCachedItems(coverIds)
+        val cachedIds = cached.map { it.id }.toSet()
+        val missing = coverIds.filterNot { it in cachedIds }
+        if (missing.isEmpty()) return cached
+        val fetched = coroutineScope {
+            missing
+                .map { id -> async { repository.getItemDetails(id).getOrNull() } }
+                .awaitAll()
+                .filterNotNull()
+        }
+        return cached + fetched
     }
 
     private fun preloadShareCovers(rewind: AbsRewind) {
@@ -256,17 +270,12 @@ constructor(
             rhythm = rhythm,
             authorCovers =
                 authors.associate { author ->
-                    author.name to
-                        urlsWhere {
-                            it.media.metadata.authorName.orEmpty().contains(author.name, true)
-                        }
+                    author.name to urlsWhere { item -> item.hasAuthor(author.name) }
                 },
             narratorCovers =
                 narrator
                     ?.let { voice ->
-                        urlsWhere {
-                            it.media.metadata.narratorName.orEmpty().contains(voice.name, true)
-                        }
+                        urlsWhere { item -> item.hasNarrator(voice.name) }
                     }
                     .orEmpty(),
             genreCovers =
@@ -331,6 +340,22 @@ constructor(
             biggestDay = biggest?.key,
             biggestDaySeconds = biggest?.value ?: 0.0,
         )
+    }
+
+    private fun LibraryItem.hasAuthor(name: String): Boolean {
+        val metadata = media.metadata
+        return metadata.authors.orEmpty().any { it.name.equals(name, ignoreCase = true) } ||
+            metadata.authorName.orEmpty().split(",").any {
+                it.trim().equals(name, ignoreCase = true)
+            }
+    }
+
+    private fun LibraryItem.hasNarrator(name: String): Boolean {
+        val metadata = media.metadata
+        return metadata.narrators.orEmpty().any { it.equals(name, ignoreCase = true) } ||
+            metadata.narratorName.orEmpty().split(",").any {
+                it.trim().equals(name, ignoreCase = true)
+            }
     }
 
     private fun parseDate(value: String): LocalDate? =

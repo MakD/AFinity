@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -210,7 +211,7 @@ private fun RewindStory(
                     onTap = { offset ->
                         if (index == 0) return@detectTapGestures
                         if (offset.x < size.width * BACK_ZONE_FRACTION) {
-                            goTo(index - 1)
+                            goTo(maxOf(index - 1, 1))
                         } else if (index < lastIndex) {
                             goTo(index + 1)
                         }
@@ -227,7 +228,7 @@ private fun RewindStory(
                 card = cards[cardIndex],
                 rewind = rewind,
                 onStart = { goTo(1) },
-                onWatchAgain = { goTo(0) },
+                onWatchAgain = { goTo(1) },
                 shareCovers = shareCovers,
                 onShare = { layer ->
                     scope.launch {
@@ -244,8 +245,8 @@ private fun RewindStory(
             )
         }
         RewindChrome(
-            count = cards.size,
-            index = index,
+            count = cards.size - 1,
+            index = index - 1,
             progress = { progress.value },
             year = rewind.year,
             onClose = onClose,
@@ -278,7 +279,10 @@ private fun RewindChrome(
                     .padding(start = 12.dp, end = 12.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.alpha(if (index < 0) 0f else 1f),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 repeat(count) { segment ->
                     Box(
                         modifier =
