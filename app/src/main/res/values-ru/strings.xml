@@ -4034,4 +4034,23 @@
         <item quantity="many">%d эпизодов</item>
         <item quantity="other">%d episodes</item>
     </plurals>
+    <string name="abs_more_section_controls">УПРАВЛЕНИЕ</string>
+    <string name="abs_more_skip_back">Перемотка назад</string>
+    <string name="abs_more_skip_forward">Перемотка вперед</string>
+    <string name="abs_smart_rewind_title">Отматывать после паузы</string>
+    <string name="abs_shake_sleep_timer_title">Встряхнуть для продления таймера сна</string>
+    <string name="pref_bedtime_timer_title">Запуск таймера перед сном</string>
+    <string name="pref_bedtime_timer_summary">Автоматически запускать таймер сна при воспроизведении аудиокниги в указанные часы</string>
+    <string name="pref_bedtime_start_title">С</string>
+    <string name="pref_bedtime_end_title">По</string>
+    <string name="pref_bedtime_length_title">Продолжительность таймера</string>
+    <string name="pref_bedtime_rewind_title">Отмотать на 1 минуту после остановки</string>
+    <string name="pref_bedtime_rewind_summary">Чтобы вы смогли продолжить с места до вашего сна</string>
+    <string name="abs_minutes_fmt">%1$d мин</string>
+    <string name="abs_sleep_timer_adjust_chapter">1 глава</string>
+    <string name="abs_sleep_timer_adjust_episode">1 эпизод</string>
+    <string name="cd_sleep_timer_less_minutes_fmt">Убрать %1$d мин.</string>
+    <string name="cd_sleep_timer_more_minutes_fmt">Добавить %1$d мин.</string>
+    <string name="cd_sleep_timer_chapter_earlier">Остановиться на главу раньше</string>
+    <string name="cd_sleep_timer_chapter_later">Остановиться на главу позже</string>
 </resources>
