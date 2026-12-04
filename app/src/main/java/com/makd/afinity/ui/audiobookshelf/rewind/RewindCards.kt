@@ -1781,7 +1781,7 @@ private fun FinaleCard(
                     .heightIn(min = 48.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_history),
+                painter = painterResource(R.drawable.ic_rotate),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
