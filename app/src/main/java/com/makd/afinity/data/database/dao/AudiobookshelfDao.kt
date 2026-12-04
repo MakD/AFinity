@@ -90,6 +90,15 @@ interface AudiobookshelfDao {
     suspend fun getItem(itemId: String, serverId: String, userId: String): AudiobookshelfItemEntity?
 
     @Query(
+        "SELECT * FROM audiobookshelf_items WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId AND id IN (:itemIds)",
+    )
+    suspend fun getItemsByIds(
+        serverId: String,
+        userId: String,
+        itemIds: List<String>,
+    ): List<AudiobookshelfItemEntity>
+
+    @Query(
         "SELECT id FROM audiobookshelf_items WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId AND id IN (:itemIds)",
     )
     suspend fun getExistingItemIds(
@@ -300,6 +309,17 @@ interface AudiobookshelfDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertProgressList(progressList: List<AudiobookshelfProgressEntity>)
+
+    @Query(
+        "UPDATE audiobookshelf_progress SET hideFromContinueListening = :hidden WHERE libraryItemId = :itemId AND jellyfinServerId = :serverId AND jellyfinUserId = :userId AND ((:episodeId IS NULL AND (episodeId IS NULL OR episodeId = '')) OR episodeId = :episodeId)",
+    )
+    suspend fun setHideFromContinueListening(
+        itemId: String,
+        episodeId: String?,
+        serverId: String,
+        userId: String,
+        hidden: Boolean,
+    )
 
     @Query(
         "UPDATE audiobookshelf_progress SET pendingSync = 0, pendingTimeListened = 0, localSessionId = NULL WHERE id = :progressId AND jellyfinServerId = :serverId AND jellyfinUserId = :userId AND lastUpdate = :lastUpdate",

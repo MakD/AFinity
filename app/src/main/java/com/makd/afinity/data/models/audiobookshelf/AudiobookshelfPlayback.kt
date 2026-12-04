@@ -188,6 +188,11 @@ data class ProgressUpdateRequest(
 )
 
 @Serializable
+data class ContinueListeningVisibilityRequest(
+    @SerialName("hideFromContinueListening") val hideFromContinueListening: Boolean,
+)
+
+@Serializable
 data class BatchLocalSessionRequest(
     @SerialName("deviceInfo") val deviceInfo: DeviceInfo? = null,
     @SerialName("sessions") val sessions: List<LocalSessionData>,

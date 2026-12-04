@@ -1910,6 +1910,15 @@ object DatabaseMigrations {
             }
         }
 
+    val MIGRATION_92_93 =
+        object : Migration(92, 93) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `audiobookshelf_progress` ADD COLUMN `hideFromContinueListening` INTEGER NOT NULL DEFAULT 0",
+                )
+            }
+        }
+
     val ALL_MIGRATIONS =
         arrayOf(
             MIGRATION_1_2,
@@ -2003,5 +2012,6 @@ object DatabaseMigrations {
             MIGRATION_89_90,
             MIGRATION_90_91,
             MIGRATION_91_92,
+            MIGRATION_92_93,
         )
 }

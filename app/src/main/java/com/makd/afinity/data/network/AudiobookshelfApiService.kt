@@ -1,6 +1,7 @@
 package com.makd.afinity.data.network
 
 import com.makd.afinity.data.models.audiobookshelf.AbsBookSearchResult
+import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfUser
 import com.makd.afinity.data.models.audiobookshelf.Author
 import com.makd.afinity.data.models.audiobookshelf.AuthorizeResponse
@@ -9,6 +10,7 @@ import com.makd.afinity.data.models.audiobookshelf.BatchSyncResponse
 import com.makd.afinity.data.models.audiobookshelf.Bookmark
 import com.makd.afinity.data.models.audiobookshelf.BookmarkRequest
 import com.makd.afinity.data.models.audiobookshelf.BookmarksResponse
+import com.makd.afinity.data.models.audiobookshelf.ContinueListeningVisibilityRequest
 import com.makd.afinity.data.models.audiobookshelf.FilterDataResponse
 import com.makd.afinity.data.models.audiobookshelf.ItemResponse
 import com.makd.afinity.data.models.audiobookshelf.ItemsInProgressResponse
@@ -127,6 +129,9 @@ interface AudiobookshelfApiService {
 
     @GET("api/me/listening-stats") suspend fun getListeningStats(): Response<ListeningStats>
 
+    @GET("api/me/stats/year/{year}")
+    suspend fun getYearStats(@Path("year") year: Int): Response<AbsYearStats>
+
     @GET("api/me/listening-sessions")
     suspend fun getListeningSessions(
         @Query("itemsPerPage") itemsPerPage: Int = 15,
@@ -169,6 +174,25 @@ interface AudiobookshelfApiService {
         @Path("episodeId") episodeId: String,
         @Body progress: ProgressUpdateRequest,
     ): Response<ResponseBody>
+
+    @PATCH("api/me/progress/{itemId}")
+    suspend fun setContinueListeningVisibility(
+        @Path("itemId") itemId: String,
+        @Body body: ContinueListeningVisibilityRequest,
+    ): Response<Unit>
+
+    @PATCH("api/me/progress/{itemId}/{episodeId}")
+    suspend fun setEpisodeContinueListeningVisibility(
+        @Path("itemId") itemId: String,
+        @Path("episodeId") episodeId: String,
+        @Body body: ContinueListeningVisibilityRequest,
+    ): Response<Unit>
+
+    @GET("api/me/series/{seriesId}/remove-from-continue-listening")
+    suspend fun hideSeriesFromContinueListening(@Path("seriesId") seriesId: String): Response<Unit>
+
+    @GET("api/me/series/{seriesId}/readd-to-continue-listening")
+    suspend fun showSeriesInContinueListening(@Path("seriesId") seriesId: String): Response<Unit>
 
     @POST("api/me/item/{itemId}/bookmark")
     suspend fun createBookmark(

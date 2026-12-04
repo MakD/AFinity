@@ -231,6 +231,8 @@ enum class Destination(
         const val AUDIOBOOKSHELF_SERIES_LIST_ROUTE = "audiobookshelf/series-browse"
         const val AUDIOBOOKSHELF_LIBRARY_ROUTE = "audiobookshelf/library/{libraryId}/{libraryName}"
 
+        const val AUDIOBOOKSHELF_REWIND_ROUTE = "audiobookshelf/rewind/{year}"
+
         const val AUDIOBOOKSHELF_ITEM_ROUTE = "audiobookshelf/item/{itemId}"
         const val AUDIOBOOKSHELF_SERIES_ROUTE =
             "audiobookshelf/series/{seriesId}/{libraryId}/{seriesName}"
@@ -255,6 +257,8 @@ enum class Destination(
         fun createAudiobookshelfLibraryRoute(libraryId: String, libraryName: String): String {
             return "audiobookshelf/library/$libraryId/${libraryName.replace("/", "%2F")}"
         }
+
+        fun createAudiobookshelfRewindRoute(year: Int): String = "audiobookshelf/rewind/$year"
 
         fun createAudiobookshelfItemRoute(itemId: String): String {
             return "audiobookshelf/item/$itemId"

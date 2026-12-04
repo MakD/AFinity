@@ -1,5 +1,6 @@
 package com.makd.afinity.data.repository
 
+import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.models.audiobookshelf.AudibleRating
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfSeries
@@ -143,6 +144,14 @@ interface AudiobookshelfRepository {
         timeListened: Double = 0.0,
     ): Result<MediaProgress>
 
+    suspend fun setContinueListeningHidden(
+        itemId: String,
+        episodeId: String?,
+        hidden: Boolean,
+    ): Result<Unit>
+
+    suspend fun setSeriesContinueListeningHidden(seriesId: String, hidden: Boolean): Result<Unit>
+
     suspend fun applyRemoteProgress(progressList: List<MediaProgress>): Int
 
     suspend fun applyRemoteItem(item: LibraryItem)
@@ -199,6 +208,10 @@ interface AudiobookshelfRepository {
     ): Result<List<LibraryItem>>
 
     suspend fun getListeningStats(): Result<ListeningStats>
+
+    suspend fun getYearStats(year: Int): Result<AbsYearStats>
+
+    suspend fun getCachedItems(itemIds: List<String>): List<LibraryItem>
 
     suspend fun getListeningSessions(itemsPerPage: Int = 15): Result<ListeningSessionsResponse>
 

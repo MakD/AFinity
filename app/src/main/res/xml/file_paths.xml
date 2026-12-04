@@ -16,4 +16,8 @@
         name="shared_photos"
         path="shared_photos/" />
 
+    <cache-path
+        name="shared_images"
+        path="shared_images/" />
+
 </paths>

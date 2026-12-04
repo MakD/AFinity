@@ -18,9 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,13 +56,34 @@ fun AudiobookshelfLibrariesScreen(
     widthSizeClass: WindowWidthSizeClass,
     viewModel: AudiobookshelfLibrariesViewModel = hiltViewModel(),
     onMenuClick: (() -> Unit)? = null,
+    onShowSnackbar: (message: String, actionLabel: String?, onAction: () -> Unit) -> Unit =
+        { _, _, _ ->
+        },
+    onNavigateToRewind: (year: Int) -> Unit = {},
 ) {
+    val removedMessage = stringResource(R.string.abs_removed_from_continue_listening)
+    val seriesHiddenMessage = stringResource(R.string.abs_series_hidden_from_continue)
+    val updateFailedMessage = stringResource(R.string.abs_continue_listening_update_failed)
+    val undoLabel = stringResource(R.string.action_undo)
+    val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is AbsHomeEvent.RemovedFromContinueListening ->
+                    currentOnShowSnackbar(removedMessage, undoLabel, event.undo)
+                is AbsHomeEvent.SeriesHidden ->
+                    currentOnShowSnackbar(seriesHiddenMessage, undoLabel, event.undo)
+                AbsHomeEvent.UpdateFailed -> currentOnShowSnackbar(updateFailedMessage, null) {}
+            }
+        }
+    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val libraries by viewModel.libraries.collectAsStateWithLifecycle()
     val isAuthenticated by viewModel.isAuthenticated.collectAsStateWithLifecycle()
     val isReachable by viewModel.isReachable.collectAsStateWithLifecycle()
     val personalizedSections by viewModel.personalizedSections.collectAsStateWithLifecycle()
     val config by viewModel.currentConfig.collectAsStateWithLifecycle()
+    val rewindBanner by viewModel.rewindBanner.collectAsStateWithLifecycle()
     val playerClearance = playerClearance()
 
     if (!isAuthenticated) {
@@ -174,6 +197,11 @@ fun AudiobookshelfLibrariesScreen(
                             isLoading = uiState.isRefreshing && personalizedSections.isEmpty(),
                             widthSizeClass = widthSizeClass,
                             onSectionVisible = viewModel::onGenreRowVisible,
+                            onRemoveFromContinueListening = viewModel::removeFromContinueListening,
+                            onHideSeries = viewModel::hideSeriesFromContinueSeries,
+                            rewindBanner = rewindBanner,
+                            onOpenRewind = onNavigateToRewind,
+                            onDismissRewind = viewModel::dismissRewindBanner,
                         )
                     }
                 }

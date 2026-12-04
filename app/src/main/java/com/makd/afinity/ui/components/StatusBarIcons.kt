@@ -13,6 +13,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 @Stable
 class StatusBarIconsState {
     var darkStatusBarRequests by mutableIntStateOf(0)
+    var darkNavigationBarRequests by mutableIntStateOf(0)
 }
 
 val LocalStatusBarIcons = staticCompositionLocalOf { StatusBarIconsState() }
@@ -27,11 +28,24 @@ fun RequestDarkStatusBar(enabled: Boolean) {
 }
 
 @Composable
+fun RequestDarkNavigationBar(enabled: Boolean) {
+    val state = LocalStatusBarIcons.current
+    DisposableEffect(state, enabled) {
+        if (enabled) state.darkNavigationBarRequests++
+        onDispose { if (enabled) state.darkNavigationBarRequests-- }
+    }
+}
+
+@Composable
 fun StatusBarIconsEffect(
     controller: WindowInsetsControllerCompat,
     isLightTheme: Boolean,
     state: StatusBarIconsState,
 ) {
     val darkStatusBar = state.darkStatusBarRequests > 0
-    SideEffect { controller.isAppearanceLightStatusBars = isLightTheme && !darkStatusBar }
+    val darkNavigationBar = state.darkNavigationBarRequests > 0
+    SideEffect {
+        controller.isAppearanceLightStatusBars = isLightTheme && !darkStatusBar
+        controller.isAppearanceLightNavigationBars = isLightTheme && !darkNavigationBar
+    }
 }

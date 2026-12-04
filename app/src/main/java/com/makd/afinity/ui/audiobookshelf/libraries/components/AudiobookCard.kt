@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.audiobookshelf.libraries.components
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ fun AudiobookCard(
     serverUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val screenWidthPx = LocalWindowInfo.current.containerSize.width
     val coverUrl =
@@ -45,14 +48,21 @@ fun AudiobookCard(
 
     Column(modifier = modifier) {
         Card(
-            onClick = onClick,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             shape = MaterialTheme.shapes.medium,
             colors =
                 CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .combinedClickable(
+                            role = Role.Button,
+                            onClick = onClick,
+                            onLongClick = onLongClick,
+                        ),
+            ) {
                 if (coverUrl != null) {
                     AsyncImage(
                         imageUrl = coverUrl,

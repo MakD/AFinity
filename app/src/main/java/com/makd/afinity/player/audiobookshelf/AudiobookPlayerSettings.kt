@@ -22,7 +22,7 @@ data class BedtimeTimerSettings(
         when {
             startMinutes == endMinutes -> true
             startMinutes < endMinutes -> minuteOfDay in startMinutes until endMinutes
-            else -> minuteOfDay >= startMinutes || minuteOfDay < endMinutes
+            else -> minuteOfDay !in endMinutes..<startMinutes
         }
 
     companion object {
@@ -31,7 +31,7 @@ data class BedtimeTimerSettings(
 }
 
 @Singleton
-class AudiobookPlayerSettings @Inject constructor(@param:ApplicationContext context: Context) {
+class AudiobookPlayerSettings @Inject constructor(@ApplicationContext context: Context) {
     private val prefs = preferences(context)
 
     private val _seekBack = MutableStateFlow(readStep(prefs, KEY_SEEK_BACK))
