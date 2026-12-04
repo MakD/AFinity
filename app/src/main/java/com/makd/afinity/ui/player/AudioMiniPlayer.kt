@@ -60,6 +60,7 @@ sealed class AudioMiniPlayerState {
         val author: String?,
         val currentChapter: BookChapter?,
         override val coverUrl: String?,
+        val coverImageUrl: String?,
         val currentTime: Double,
         val duration: Double,
         override val isPlaying: Boolean,
@@ -185,7 +186,11 @@ fun SharedTransitionScope.AudioMiniPlayer(
                                 is AudioMiniPlayerState.Music -> state.title
                             }
                         AsyncImage(
-                            imageUrl = state.coverUrl,
+                            imageUrl =
+                                when (state) {
+                                    is AudioMiniPlayerState.Abs -> state.coverImageUrl
+                                    is AudioMiniPlayerState.Music -> state.coverUrl
+                                },
                             contentDescription = title,
                             blurHash = (state as? AudioMiniPlayerState.Music)?.blurHash,
                             contentScale = ContentScale.Crop,

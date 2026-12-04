@@ -8,6 +8,7 @@ import com.makd.afinity.data.models.audiobookshelf.BatchLocalSessionRequest
 import com.makd.afinity.data.models.audiobookshelf.BatchSyncResponse
 import com.makd.afinity.data.models.audiobookshelf.Bookmark
 import com.makd.afinity.data.models.audiobookshelf.BookmarkRequest
+import com.makd.afinity.data.models.audiobookshelf.BookmarksResponse
 import com.makd.afinity.data.models.audiobookshelf.FilterDataResponse
 import com.makd.afinity.data.models.audiobookshelf.ItemResponse
 import com.makd.afinity.data.models.audiobookshelf.ItemsInProgressResponse
@@ -20,6 +21,7 @@ import com.makd.afinity.data.models.audiobookshelf.ListeningStats
 import com.makd.afinity.data.models.audiobookshelf.LoginRequest
 import com.makd.afinity.data.models.audiobookshelf.LoginResponse
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
+import com.makd.afinity.data.models.audiobookshelf.MediaProgressListResponse
 import com.makd.afinity.data.models.audiobookshelf.MediaProgressSyncData
 import com.makd.afinity.data.models.audiobookshelf.PersonalizedView
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
@@ -118,6 +120,10 @@ interface AudiobookshelfApiService {
     suspend fun getFilterData(@Path("libraryId") libraryId: String): Response<FilterDataResponse>
 
     @GET("api/me") suspend fun getMe(): Response<AudiobookshelfUser>
+
+    @GET("api/me/progress") suspend fun getMyProgress(): Response<MediaProgressListResponse>
+
+    @GET("api/me/bookmarks") suspend fun getMyBookmarks(): Response<BookmarksResponse>
 
     @GET("api/me/listening-stats") suspend fun getListeningStats(): Response<ListeningStats>
 

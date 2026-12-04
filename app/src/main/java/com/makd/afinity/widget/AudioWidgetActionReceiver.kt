@@ -17,6 +17,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.player.AudioService
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.concurrent.ExecutionException
@@ -28,6 +29,7 @@ class AudioWidgetActionReceiver : BroadcastReceiver() {
 
     @Inject lateinit var castManager: CastManager
     @Inject lateinit var absPlaybackManager: AudiobookshelfPlaybackManager
+    @Inject lateinit var audiobookPlayerSettings: AudiobookPlayerSettings
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
@@ -62,14 +64,16 @@ class AudioWidgetActionReceiver : BroadcastReceiver() {
             AudioWidgetIntents.ACTION_REWIND ->
                 if (cast.isAbsCasting) {
                     castManager.seekAbsGlobalPosition(
-                        (cast.currentPosition - CAST_SEEK_STEP_MS).coerceAtLeast(0L),
+                        (cast.currentPosition - audiobookPlayerSettings.seekBack.value.millis)
+                            .coerceAtLeast(0L),
                     )
                 }
             AudioWidgetIntents.ACTION_FORWARD ->
                 if (cast.isAbsCasting) {
                     val durationMs =
                         (absPlaybackManager.playbackState.value.duration * 1000).toLong()
-                    val target = cast.currentPosition + CAST_SEEK_STEP_MS
+                    val target =
+                        cast.currentPosition + audiobookPlayerSettings.seekForward.value.millis
                     castManager.seekAbsGlobalPosition(
                         if (durationMs > 0) target.coerceAtMost(durationMs) else target,
                     )
@@ -102,10 +106,6 @@ class AudioWidgetActionReceiver : BroadcastReceiver() {
         args: Bundle = Bundle.EMPTY,
     ) {
         controller.sendCustomCommand(SessionCommand(command, Bundle.EMPTY), args)
-    }
-
-    private companion object {
-        const val CAST_SEEK_STEP_MS = 30_000L
     }
 }
 

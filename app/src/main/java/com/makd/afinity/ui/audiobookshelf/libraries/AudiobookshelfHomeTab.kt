@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ import com.makd.afinity.ui.components.LibraryShortcutCard
 import com.makd.afinity.ui.components.LibraryShortcutsRow
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 
@@ -52,6 +54,7 @@ fun AudiobookshelfHomeTab(
     onBrowseLibrary: (Library) -> Unit,
     isLoading: Boolean,
     widthSizeClass: WindowWidthSizeClass,
+    onSectionVisible: (String) -> Unit = {},
 ) {
     when {
         isLoading -> {
@@ -115,9 +118,35 @@ fun AudiobookshelfHomeTab(
                     items = sections,
                     key = { it.id },
                     contentType = { section ->
-                        if (section.series.isNotEmpty()) "series_section" else "item_section"
+                        when {
+                            section.isPending -> "pending_section"
+                            section.series.isNotEmpty() -> "series_section"
+                            else -> "item_section"
+                        }
                     },
                 ) { section ->
+                    if (section.isPending) {
+                        LaunchedEffect(section.id) { onSectionVisible(section.id) }
+                        Column {
+                            Spacer(modifier = Modifier.height(24.dp))
+                            Column(
+                                modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
+                            ) {
+                                Text(
+                                    text = section.label,
+                                    style = afinitySectionTitleStyle(),
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.padding(bottom = 16.dp),
+                                )
+                                MediaRowSkeleton(
+                                    cardWidth = cardWidth,
+                                    height = fixedRowHeight,
+                                    aspectRatio = CardDimensions.ASPECT_RATIO_SQUARE,
+                                )
+                            }
+                        }
+                        return@items
+                    }
                     val rowListState = rememberLazyListState()
                     val currentFirstItemId =
                         section.items.firstOrNull()?.id ?: section.series.firstOrNull()?.id

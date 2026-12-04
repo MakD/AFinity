@@ -32,7 +32,6 @@ import com.makd.afinity.data.models.audiobookshelf.LocalSessionData
 import com.makd.afinity.data.models.audiobookshelf.LoginRequest
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.data.models.audiobookshelf.MediaProgressSyncData
-import com.makd.afinity.data.models.audiobookshelf.PersonalizedSection
 import com.makd.afinity.data.models.audiobookshelf.PersonalizedView
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSessionRequest
@@ -165,6 +164,7 @@ constructor(
     override val currentConfig: StateFlow<AudiobookshelfConfig?> = _currentConfig.asStateFlow()
 
     @Volatile private var cachedBookmarksSignature: Int? = null
+    @Volatile private var lastUnresolvedInProgressIds: Set<String> = emptySet()
 
     private val _activeContextFlow = MutableStateFlow<Pair<String, UUID>?>(null)
     private var activeContext: Pair<String, UUID>?
@@ -246,6 +246,7 @@ constructor(
         private const val ENRICHMENT_TTL_MS = 15 * 60 * 1000L
         private const val ENRICHMENT_CACHE_MAX_ENTRIES = 64
         private const val LOGOUT_SERVER_TIMEOUT_MS = 5_000L
+        private const val HTTP_NOT_FOUND = 404
     }
 
     private data class EnrichmentEntry(val fetchedAt: Long, val value: Any)
@@ -406,16 +407,14 @@ constructor(
         Timber.d("Audiobookshelf Context Switched. Authenticated: ${_isAuthenticated.value}")
     }
 
-    @Volatile override var cachedGenreSections: List<PersonalizedSection> = emptyList()
-
     override fun clearPersonalizedCache() {
         _personalizedCache.value = emptyMap()
-        cachedGenreSections = emptyList()
     }
 
     override fun clearActiveSession() {
         activeContext = null
         cachedBookmarksSignature = null
+        lastUnresolvedInProgressIds = emptySet()
         _currentSessionId.value = null
         securePreferencesRepository.clearActiveAudiobookshelfCache()
         _isAuthenticated.value = false
@@ -1350,12 +1349,11 @@ constructor(
                 if (!canReachServer()) {
                     return@withContext Result.failure(Exception("No network connection"))
                 }
-                val response = apiService.get().getMe()
-                val body = response.body()
-                if (!response.isSuccessful || body == null) {
-                    return@withContext Result.failure(Exception("Failed to load bookmarks"))
-                }
-                val bookmarks = body.bookmarks.orEmpty()
+                val bookmarks =
+                    fetchBookmarkList()
+                        ?: return@withContext Result.failure(
+                            Exception("Failed to load bookmarks"),
+                        )
                 cacheBookmarks(bookmarks)
                 Result.success(bookmarks)
             } catch (e: CancellationException) {
@@ -1518,27 +1516,15 @@ constructor(
                     return@withContext Result.failure(Exception("No network connection"))
                 }
 
-                val meResponse = apiService.get().getMe()
-                val progressList =
-                    if (meResponse.isSuccessful && meResponse.body() != null) {
-                        val progress = meResponse.body()!!.mediaProgress.orEmpty()
-                        progress.forEach { cacheProgress(it) }
-                        progress
-                    } else {
-                        emptyList()
-                    }
+                val progressList = fetchProgressList().orEmpty()
+                progressList.forEach { cacheProgress(it) }
 
                 try {
-                    val response = apiService.get().getItemsInProgress()
-                    if (response.isSuccessful && response.body() != null) {
-                        response.body()!!.libraryItems.forEach { item ->
-                            upsertItemPreservingEpisodeCount(
-                                item,
-                                currentServerId,
-                                currentUserId.toString(),
-                            )
-                        }
-                    }
+                    refreshMissingInProgressItems(
+                        progressList,
+                        currentServerId,
+                        currentUserId.toString(),
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -1553,6 +1539,40 @@ constructor(
                 Result.failure(e)
             }
         }
+    }
+
+    private suspend fun fetchProgressList(): List<MediaProgress>? {
+        val response = apiService.get().getMyProgress()
+        if (response.isSuccessful) return response.body()?.mediaProgress
+        if (response.code() != HTTP_NOT_FOUND) return null
+        val meResponse = apiService.get().getMe()
+        return if (meResponse.isSuccessful) meResponse.body()?.mediaProgress.orEmpty() else null
+    }
+
+    private suspend fun fetchBookmarkList(): List<Bookmark>? {
+        val response = apiService.get().getMyBookmarks()
+        if (response.isSuccessful) return response.body()?.bookmarks
+        if (response.code() != HTTP_NOT_FOUND) return null
+        val meResponse = apiService.get().getMe()
+        return if (meResponse.isSuccessful) meResponse.body()?.bookmarks.orEmpty() else null
+    }
+
+    private suspend fun refreshMissingInProgressItems(
+        progressList: List<MediaProgress>,
+        serverId: String,
+        userId: String,
+    ) {
+        val inProgressIds =
+            progressList.filterNot { it.isFinished }.map { it.libraryItemId }.distinct()
+        if (inProgressIds.isEmpty()) return
+        val existing = audiobookshelfDao.getExistingItemIds(serverId, userId, inProgressIds).toSet()
+        val missing = inProgressIds.filterNot { it in existing }.toSet()
+        if (missing.isEmpty() || missing == lastUnresolvedInProgressIds) return
+        val response = apiService.get().getItemsInProgress()
+        val items = response.body()?.libraryItems
+        if (!response.isSuccessful || items == null) return
+        items.forEach { item -> upsertItemPreservingEpisodeCount(item, serverId, userId) }
+        lastUnresolvedInProgressIds = missing - items.map { it.id }.toSet()
     }
 
     override suspend fun updateProgress(
@@ -1890,7 +1910,6 @@ constructor(
                         currentTime = currentTime,
                         timeListened = timeListened,
                         duration = duration,
-                        progress = if (duration > 0) currentTime / duration else 0.0,
                     )
 
                 val response = apiService.get().syncPlaybackSession(sessionId, syncData)
@@ -1931,7 +1950,6 @@ constructor(
                         currentTime = currentTime,
                         timeListened = timeListened,
                         duration = duration,
-                        progress = if (duration > 0) currentTime / duration else 0.0,
                     )
 
                 val response = apiService.get().closePlaybackSession(sessionId, syncData)

@@ -173,6 +173,7 @@ fun AudiobookshelfLibrariesScreen(
                             },
                             isLoading = uiState.isRefreshing && personalizedSections.isEmpty(),
                             widthSizeClass = widthSizeClass,
+                            onSectionVisible = viewModel::onGenreRowVisible,
                         )
                     }
                 }

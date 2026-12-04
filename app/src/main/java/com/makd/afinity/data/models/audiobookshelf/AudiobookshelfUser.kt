@@ -46,6 +46,14 @@ data class Bookmark(
 )
 
 @Serializable
+data class BookmarksResponse(@SerialName("bookmarks") val bookmarks: List<Bookmark> = emptyList())
+
+@Serializable
+data class MediaProgressListResponse(
+    @SerialName("mediaProgress") val mediaProgress: List<MediaProgress> = emptyList(),
+)
+
+@Serializable
 data class BookmarkRequest(
     @SerialName("time") val time: Long,
     @SerialName("title") val title: String,

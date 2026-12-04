@@ -5,4 +5,5 @@ data class PersonalizedSection(
     val label: String,
     val items: List<LibraryItem>,
     val series: List<AudiobookshelfSeries> = emptyList(),
+    val isPending: Boolean = false,
 )

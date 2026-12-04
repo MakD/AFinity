@@ -75,6 +75,7 @@ private const val SHAKE_AFTER_SLEEP_MS = 2 * 60_000L
 private const val MIN_SLEEP_REMAINING_MS = 60_000L
 private const val BEDTIME_REWIND_SECONDS = 60
 private const val MIN_SMART_REWIND_SECONDS = 1.0
+const val ARTWORK_WIDTH_PX = 1024
 
 private fun smartRewindSeconds(pausedMs: Long): Int =
     when {
@@ -438,7 +439,7 @@ constructor(
             if (enhancedSession.id.startsWith("local_")) {
                 enhancedSession.coverPath
             } else if (baseUrl.isNotEmpty()) {
-                "$baseUrl/api/items/${enhancedSession.libraryItemId}/cover?raw=1"
+                "$baseUrl/api/items/${enhancedSession.libraryItemId}/cover?width=$ARTWORK_WIDTH_PX"
             } else {
                 enhancedSession.coverPath
             }

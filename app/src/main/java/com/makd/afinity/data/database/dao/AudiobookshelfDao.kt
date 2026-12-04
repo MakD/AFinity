@@ -90,6 +90,15 @@ interface AudiobookshelfDao {
     suspend fun getItem(itemId: String, serverId: String, userId: String): AudiobookshelfItemEntity?
 
     @Query(
+        "SELECT id FROM audiobookshelf_items WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId AND id IN (:itemIds)",
+    )
+    suspend fun getExistingItemIds(
+        serverId: String,
+        userId: String,
+        itemIds: List<String>,
+    ): List<String>
+
+    @Query(
         "SELECT numEpisodesIncomplete FROM audiobookshelf_items WHERE id = :itemId AND jellyfinServerId = :serverId AND jellyfinUserId = :userId",
     )
     suspend fun getNumEpisodesIncomplete(itemId: String, serverId: String, userId: String): Int?

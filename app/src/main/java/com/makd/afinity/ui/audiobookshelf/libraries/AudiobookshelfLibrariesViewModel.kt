@@ -11,6 +11,8 @@ import com.makd.afinity.data.models.audiobookshelf.PersonalizedView
 import com.makd.afinity.data.models.audiobookshelf.mediaProgressKey
 import com.makd.afinity.data.repository.AudiobookshelfConfig
 import com.makd.afinity.data.repository.AudiobookshelfRepository
+import com.makd.afinity.data.repository.audiobookshelf.AbsGenreRowsStore
+import com.makd.afinity.data.repository.audiobookshelf.AbsGenreScope
 import com.makd.afinity.data.websocket.AbsSocketEvent
 import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
 import com.makd.afinity.data.websocket.WebSocketState
@@ -48,6 +50,7 @@ class AudiobookshelfLibrariesViewModel
 constructor(
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val socketManager: AudiobookshelfSocketManager,
+    private val genreRowsStore: AbsGenreRowsStore,
 ) : ViewModel() {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -82,7 +85,34 @@ constructor(
     }
 
     private val _personalizedSections = MutableStateFlow<List<PersonalizedSection>>(emptyList())
-    private val _genreSections = MutableStateFlow<List<PersonalizedSection>>(emptyList())
+    private val genreLayout = MutableStateFlow<List<String>>(emptyList())
+    private val genreItems = MutableStateFlow<Map<String, List<LibraryItem>>>(emptyMap())
+    private val genreLoadsInFlight = mutableSetOf<String>()
+    private var genreScope: AbsGenreScope? = null
+    private var genreLayoutJob: Job? = null
+
+    private val genreSections =
+        combine(genreLayout, genreItems) { layout, items ->
+            layout.mapNotNull { genre ->
+                val loaded = items[genre]
+                when {
+                    loaded == null ->
+                        PersonalizedSection(
+                            id = GENRE_SECTION_PREFIX + genre,
+                            label = genre,
+                            items = emptyList(),
+                            isPending = true,
+                        )
+                    loaded.isEmpty() -> null
+                    else ->
+                        PersonalizedSection(
+                            id = GENRE_SECTION_PREFIX + genre,
+                            label = genre,
+                            items = loaded,
+                        )
+                }
+            }
+        }
 
     private val progressMap: StateFlow<Map<String, MediaProgress>> =
         audiobookshelfRepository
@@ -95,7 +125,7 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     val personalizedSections: StateFlow<List<PersonalizedSection>> =
-        combine(_personalizedSections, _genreSections, progressMap, episodeProgressMap) {
+        combine(_personalizedSections, genreSections, progressMap, episodeProgressMap) {
                 personalized,
                 genres,
                 progress,
@@ -122,8 +152,7 @@ constructor(
             audiobookshelfRepository.currentSessionId.collect { sessionId ->
                 if (sessionId != cachedSessionId) {
                     _personalizedSections.value = emptyList()
-                    _genreSections.value = emptyList()
-                    audiobookshelfRepository.cachedGenreSections = emptyList()
+                    resetGenreRows()
                     lastFullRefreshAt = 0L
                     cachedSessionId = sessionId
                 }
@@ -191,9 +220,6 @@ constructor(
             }
 
             if (activeLibraries.isNotEmpty()) {
-
-                launch(Dispatchers.IO) { audiobookshelfRepository.refreshProgress() }
-
                 val cachedViews = audiobookshelfRepository.personalizedCache.value
                 val hasCachedSections = activeLibraries.all { cachedViews.containsKey(it.id) }
                 if (hasCachedSections) {
@@ -202,10 +228,7 @@ constructor(
                     _uiState.update { it.copy(isRefreshing = false) }
                 }
 
-                val cachedGenres = audiobookshelfRepository.cachedGenreSections
-                if (cachedGenres.isNotEmpty()) {
-                    _genreSections.value = cachedGenres
-                }
+                ensureGenreLayout(activeLibraries)
 
                 val cooldownMs =
                     if (socketManager.connectionState.value == WebSocketState.CONNECTED) {
@@ -219,17 +242,10 @@ constructor(
                     refreshContinueListening(activeLibraries)
                 } else {
                     lastFullRefreshAt = System.currentTimeMillis()
+                    launch(Dispatchers.IO) { audiobookshelfRepository.refreshProgress() }
                     fetchPersonalizedIncrementally(libraryList = activeLibraries)
                 }
                 _uiState.update { it.copy(isRefreshing = false) }
-
-                if (audiobookshelfRepository.cachedGenreSections.isEmpty()) {
-                    launch(Dispatchers.IO) {
-                        val genres = fetchGenreSections(activeLibraries)
-                        audiobookshelfRepository.cachedGenreSections = genres
-                        _genreSections.value = genres
-                    }
-                }
             } else {
                 _uiState.update { it.copy(isRefreshing = false, error = "No libraries found") }
             }
@@ -364,69 +380,75 @@ constructor(
         return allSections.values.toList()
     }
 
-    private suspend fun fetchGenreSections(libraryList: List<Library>): List<PersonalizedSection> =
-        coroutineScope {
+    private fun ensureGenreLayout(libraryList: List<Library>) {
+        val absUserId = currentConfig.value?.absUserId ?: return
+        val scope = AbsGenreScope(absUserId, libraryList.map { it.id })
+        val layoutReady = genreLayout.value.isNotEmpty() || genreLayoutJob?.isActive == true
+        if (scope == genreScope && layoutReady) return
+        resetGenreRows()
+        genreScope = scope
+        genreLayoutJob = viewModelScope.launch {
             try {
-                val libraryIds = libraryList.map { it.id }
-                val genresResult = audiobookshelfRepository.getGenres(libraryIds)
-                val allGenres = genresResult.getOrNull() ?: emptyList()
-
-                if (allGenres.isEmpty()) return@coroutineScope emptyList()
-
-                val selectedGenres = allGenres.shuffled().take(15)
-
-                val sections =
-                    selectedGenres
-                        .map { genre ->
-                            async {
-                                try {
-                                    val items =
-                                        libraryList
-                                            .map { library ->
-                                                async {
-                                                    audiobookshelfRepository
-                                                        .getGenreItemsLimited(library.id, genre, 15)
-                                                        .getOrNull() ?: emptyList()
-                                                }
-                                            }
-                                            .awaitAll()
-                                            .flatten()
-                                            .distinctBy { it.id }
-                                            .shuffled()
-                                            .take(15)
-
-                                    if (items.isNotEmpty()) {
-                                        PersonalizedSection(
-                                            id = "genre_$genre",
-                                            label = genre,
-                                            items = items,
-                                        )
-                                    } else null
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    Timber.e(e, "Failed to load items for genre '$genre'")
-                                    null
-                                }
-                            }
-                        }
-                        .awaitAll()
-                        .filterNotNull()
-
-                return@coroutineScope sections
+                val layout =
+                    withContext(Dispatchers.IO) {
+                        genreRowsStore.cachedLayout(scope)?.shuffled()
+                            ?: genreRowsStore.buildLayout(scope)
+                    }
+                if (layout != null && genreScope == scope) genreLayout.value = layout
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.e(e, "Failed to load genre sections")
-                return@coroutineScope emptyList()
+                Timber.e(e, "Failed to load genre rows")
             }
         }
+    }
+
+    fun onGenreRowVisible(sectionId: String) {
+        if (!sectionId.startsWith(GENRE_SECTION_PREFIX)) return
+        val genre = sectionId.removePrefix(GENRE_SECTION_PREFIX)
+        val scope = genreScope ?: return
+        if (genre in genreItems.value || !genreLoadsInFlight.add(genre)) return
+        viewModelScope.launch {
+            val items =
+                try {
+                    withContext(Dispatchers.IO) { genreRowsStore.items(scope, genre) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load items for genre '$genre'")
+                    null
+                } finally {
+                    genreLoadsInFlight.remove(genre)
+                }
+            if (genreScope != scope) return@launch
+            genreItems.update { it + (genre to items.orEmpty()) }
+            if (items != null && items.isEmpty()) {
+                try {
+                    withContext(Dispatchers.IO) { genreRowsStore.removeGenre(scope, genre) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to drop empty genre '$genre'")
+                }
+            }
+        }
+    }
+
+    private fun resetGenreRows() {
+        genreLayoutJob?.cancel()
+        genreLayoutJob = null
+        genreScope = null
+        genreLoadsInFlight.clear()
+        genreLayout.value = emptyList()
+        genreItems.value = emptyMap()
+    }
 
     fun clearError() {
         _uiState.value = _uiState.value.copy(error = null)
     }
 
     companion object {
+        private const val GENRE_SECTION_PREFIX = "genre_"
         private const val FULL_REFRESH_COOLDOWN_MS = 30_000L
         private const val SOCKET_CONNECTED_COOLDOWN_MS = 5 * 60_000L
         @Volatile private var lastFullRefreshAt = 0L

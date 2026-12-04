@@ -21,9 +21,11 @@ import com.makd.afinity.player.LastPlayback
 import com.makd.afinity.player.LastPlaybackSnapshot
 import com.makd.afinity.player.LastPlaybackStore
 import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
+import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.player.music.MusicQueueManager
+import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
@@ -174,7 +176,14 @@ constructor(
                         author = state.displayAuthor,
                         episodeTitle =
                             state.currentChapter?.title?.takeIf { state.isPodcastPlaylist },
-                        coverUrl = state.coverUrl,
+                        coverUrl =
+                            state.coverUrl?.let { url ->
+                                if (state.source == AudiobookSource.ABS) {
+                                    url.withAbsWidth(COVER_SIZE_PX)
+                                } else {
+                                    url
+                                }
+                            },
                         isPlaying = state.isPlaying,
                     )
                 }

@@ -100,6 +100,7 @@ import com.makd.afinity.ui.audiobookshelf.libraries.AudiobookshelfLibrariesScree
 import com.makd.afinity.ui.audiobookshelf.libraries.AudiobookshelfLibraryScreen
 import com.makd.afinity.ui.audiobookshelf.libraries.AudiobookshelfSeriesListScreen
 import com.makd.afinity.ui.audiobookshelf.player.AudiobookshelfPlayerScreen
+import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.book.BookDetailScreen
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinitySplashScreen
@@ -173,6 +174,8 @@ val LocalBlurUnwatchedEpisodes = compositionLocalOf { false }
 val LocalShowAwards = compositionLocalOf { true }
 
 val LocalHeroStyle = compositionLocalOf { HeroStyle.FULL_BLEED }
+
+private const val MINI_PLAYER_COVER_PX = 144
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -454,6 +457,14 @@ fun MainNavigation(
                             author = audiobookshelfPlaybackState.displayAuthor,
                             currentChapter = audiobookshelfPlaybackState.currentChapter,
                             coverUrl = audiobookshelfPlaybackState.coverUrl,
+                            coverImageUrl =
+                                audiobookshelfPlaybackState.coverUrl?.let { url ->
+                                    if (audiobookshelfPlaybackState.source == AudiobookSource.ABS) {
+                                        url.withAbsWidth(MINI_PLAYER_COVER_PX)
+                                    } else {
+                                        url
+                                    }
+                                },
                             currentTime = audiobookshelfPlaybackState.currentTime,
                             duration = audiobookshelfPlaybackState.duration,
                             isPlaying = audiobookshelfPlaybackState.isPlaying,

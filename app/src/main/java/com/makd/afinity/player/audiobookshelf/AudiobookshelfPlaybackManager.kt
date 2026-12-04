@@ -37,8 +37,7 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
             if (session.id.startsWith("local_") && session.coverPath != null) {
                 session.coverPath
             } else if (serverUrl != null) {
-                val base = "$serverUrl/api/items/${session.libraryItemId}/cover"
-                "$base?raw=1"
+                "$serverUrl/api/items/${session.libraryItemId}/cover"
             } else {
                 session.coverPath
             }

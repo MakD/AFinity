@@ -177,8 +177,6 @@ data class MediaProgressSyncData(
     @SerialName("currentTime") val currentTime: Double,
     @SerialName("timeListened") val timeListened: Double,
     @SerialName("duration") val duration: Double,
-    @SerialName("progress") val progress: Double? = null,
-    @SerialName("isFinished") val isFinished: Boolean? = null,
 )
 
 @Serializable

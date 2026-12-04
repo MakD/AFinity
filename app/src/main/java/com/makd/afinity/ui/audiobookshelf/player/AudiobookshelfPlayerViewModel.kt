@@ -23,6 +23,7 @@ import com.makd.afinity.player.LastPlayback
 import com.makd.afinity.player.LastPlaybackStore
 import com.makd.afinity.player.audiobook.AudiobookNotFoundException
 import com.makd.afinity.player.audiobook.JellyfinAudiobookStarter
+import com.makd.afinity.player.audiobookshelf.ARTWORK_WIDTH_PX
 import com.makd.afinity.player.audiobookshelf.AbsPlaybackStarter
 import com.makd.afinity.player.audiobookshelf.AbsServerUrlUnavailableException
 import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
@@ -32,6 +33,7 @@ import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfSkipSilenceManager
 import com.makd.afinity.player.common.EqualizerPreset
+import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
@@ -162,7 +164,8 @@ constructor(
             startGlobalTimeSeconds = state.currentTime,
             displayTitle = state.displayTitle,
             author = state.displayAuthor,
-            coverUrl = state.coverUrl,
+            coverUrl =
+                if (isJellyfin) state.coverUrl else state.coverUrl?.withAbsWidth(ARTWORK_WIDTH_PX),
             baseUrl = baseUrl,
             token = token,
             playbackSpeed = state.playbackSpeed,
