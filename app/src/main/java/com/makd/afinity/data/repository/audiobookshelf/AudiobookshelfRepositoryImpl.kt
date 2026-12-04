@@ -44,6 +44,7 @@ import com.makd.afinity.data.models.server.AddressCheck
 import com.makd.afinity.data.network.AudiobookshelfApiService
 import com.makd.afinity.data.network.AudnexusApiService
 import com.makd.afinity.data.repository.AbsItemFilter
+import com.makd.afinity.data.repository.AbsSessionNotFoundException
 import com.makd.afinity.data.repository.AudiobookshelfConfig
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.FilteredItemsResult
@@ -81,6 +82,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -243,6 +245,7 @@ constructor(
             setOf("ca", "uk", "au", "fr", "de", "jp", "it", "in", "es")
         private const val ENRICHMENT_TTL_MS = 15 * 60 * 1000L
         private const val ENRICHMENT_CACHE_MAX_ENTRIES = 64
+        private const val LOGOUT_SERVER_TIMEOUT_MS = 5_000L
     }
 
     private data class EnrichmentEntry(val fetchedAt: Long, val value: Any)
@@ -563,6 +566,12 @@ constructor(
                 activeContext ?: return@withContext Result.failure(Exception("No active session"))
 
             try {
+                if (canReachServer()) {
+                    withTimeoutOrNull(LOGOUT_SERVER_TIMEOUT_MS) {
+                        flushBeforeLogout(currentServerId, currentUserId)
+                    }
+                }
+
                 securePreferencesRepository.clearAudiobookshelfAuthForUser(
                     currentServerId,
                     currentUserId,
@@ -571,7 +580,7 @@ constructor(
                 audiobookshelfDao.deleteConfig(currentServerId, currentUserId.toString())
                 audiobookshelfDao.deleteAllLibraries(currentServerId, currentUserId.toString())
                 audiobookshelfDao.deleteAllItems(currentServerId, currentUserId.toString())
-                audiobookshelfDao.deleteAllProgress(currentServerId, currentUserId.toString())
+                audiobookshelfDao.deleteSyncedProgress(currentServerId, currentUserId.toString())
 
                 _isAuthenticated.value = false
                 _currentConfig.value = null
@@ -585,6 +594,26 @@ constructor(
                 Timber.e(e, "Audiobookshelf logout failed")
                 Result.failure(e)
             }
+        }
+    }
+
+    private suspend fun flushBeforeLogout(serverId: String, userId: UUID) {
+        syncPendingProgress(serverId, userId).onFailure {
+            Timber.w(it, "Pending progress not flushed before logout")
+        }
+        syncPendingBookmarks()
+        try {
+            val response =
+                apiService
+                    .get()
+                    .logout(securePreferencesRepository.getCachedAudiobookshelfRefreshToken())
+            if (!response.isSuccessful) {
+                Timber.w("Audiobookshelf server logout returned ${response.code()}")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Audiobookshelf server logout failed")
         }
     }
 
@@ -1866,10 +1895,11 @@ constructor(
 
                 val response = apiService.get().syncPlaybackSession(sessionId, syncData)
 
-                if (response.isSuccessful) {
-                    Result.success(Unit)
-                } else {
-                    Result.failure(Exception("Failed to sync session: ${response.message()}"))
+                when {
+                    response.isSuccessful -> Result.success(Unit)
+                    response.code() == 404 -> Result.failure(AbsSessionNotFoundException(sessionId))
+                    else ->
+                        Result.failure(Exception("Failed to sync session: ${response.message()}"))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -1906,16 +1936,103 @@ constructor(
 
                 val response = apiService.get().closePlaybackSession(sessionId, syncData)
 
-                if (response.isSuccessful) {
-                    Result.success(Unit)
-                } else {
-                    Result.failure(Exception("Failed to close session: ${response.message()}"))
+                when {
+                    response.isSuccessful -> Result.success(Unit)
+                    response.code() == 404 -> Result.failure(AbsSessionNotFoundException(sessionId))
+                    else ->
+                        Result.failure(Exception("Failed to close session: ${response.message()}"))
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to close playback session")
                 Result.failure(e)
+            }
+        }
+    }
+
+    override suspend fun recordSyncedProgress(
+        itemId: String,
+        episodeId: String?,
+        currentTime: Double,
+        duration: Double,
+    ) {
+        withContext(Dispatchers.IO) {
+            val (serverId, userUuid) = activeContext ?: return@withContext
+            val userId = userUuid.toString()
+            try {
+                val existing =
+                    if (episodeId != null) {
+                        audiobookshelfDao.getProgressForEpisode(itemId, episodeId, serverId, userId)
+                    } else {
+                        audiobookshelfDao.getProgressForItem(itemId, serverId, userId)
+                    }
+                val now = System.currentTimeMillis()
+                val rowId = "${itemId}_${episodeId ?: ""}"
+                val base =
+                    existing
+                        ?: AudiobookshelfProgressEntity(
+                            id = rowId,
+                            jellyfinServerId = serverId,
+                            jellyfinUserId = userId,
+                            libraryItemId = itemId,
+                            episodeId = episodeId,
+                            currentTime = currentTime,
+                            duration = duration,
+                            progress = 0.0,
+                            isFinished = false,
+                            lastUpdate = now,
+                            startedAt = now,
+                            finishedAt = null,
+                            pendingSync = false,
+                        )
+                val updated =
+                    base.copy(
+                        id = rowId,
+                        currentTime = currentTime,
+                        duration = duration,
+                        progress = if (duration > 0) currentTime / duration else 0.0,
+                        pendingSync = base.pendingSync && base.pendingTimeListened > 0.0,
+                    )
+                audiobookshelfDao.insertProgress(updated)
+                pruneDuplicateProgress(serverId, userId, itemId, episodeId, rowId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to record synced progress for $itemId")
+            }
+        }
+    }
+
+    override suspend fun pullServerProgress(itemId: String, episodeId: String?): MediaProgress? =
+        withContext(Dispatchers.IO) {
+            if (!canReachServer()) return@withContext null
+            try {
+                val response =
+                    if (episodeId != null) {
+                        apiService.get().getEpisodeMediaProgress(itemId, episodeId)
+                    } else {
+                        apiService.get().getMediaProgress(itemId)
+                    }
+                val remote = response.body()?.takeIf { response.isSuccessful }
+                if (remote != null && applyRemoteProgress(listOf(remote)) > 0) remote else null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to pull server progress for $itemId")
+                null
+            }
+        }
+
+    override suspend fun applyRemoteEpisodeAdded(itemId: String) {
+        withContext(Dispatchers.IO) {
+            val (serverId, userUuid) = activeContext ?: return@withContext
+            try {
+                adjustEpisodesIncomplete(itemId, serverId, userUuid.toString(), 1)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to count new episode for $itemId")
             }
         }
     }

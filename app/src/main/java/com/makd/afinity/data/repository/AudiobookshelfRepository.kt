@@ -176,6 +176,17 @@ interface AudiobookshelfRepository {
         duration: Double,
     ): Result<Unit>
 
+    suspend fun recordSyncedProgress(
+        itemId: String,
+        episodeId: String?,
+        currentTime: Double,
+        duration: Double,
+    )
+
+    suspend fun pullServerProgress(itemId: String, episodeId: String?): MediaProgress?
+
+    suspend fun applyRemoteEpisodeAdded(itemId: String)
+
     val currentActiveContext: Pair<String, UUID>?
 
     suspend fun syncPendingProgress(serverId: String, userId: UUID): Result<Int>
@@ -216,6 +227,9 @@ interface AudiobookshelfRepository {
         allowNetwork: Boolean = true,
     ): Result<AudibleRating?>
 }
+
+class AbsSessionNotFoundException(sessionId: String) :
+    Exception("Playback session $sessionId is no longer open on the server")
 
 data class AudiobookshelfConfig(val serverUrl: String, val absUserId: String, val username: String)
 

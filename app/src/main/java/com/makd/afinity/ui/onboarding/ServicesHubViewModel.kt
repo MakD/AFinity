@@ -92,7 +92,7 @@ constructor(
     fun disconnectAudiobookshelf() {
         viewModelScope.launch {
             runCatching {
-                audiobookshelfPlayer.releaseIfAbs()
+                audiobookshelfPlayer.releaseIfAbsAndAwaitFinalSave()
                 audiobookshelfRepository.logout()
             }
                 .onFailure { Timber.e(it, "Failed to disconnect Audiobookshelf") }

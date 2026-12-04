@@ -308,6 +308,11 @@ interface AudiobookshelfDao {
     suspend fun deleteAllProgress(serverId: String, userId: String)
 
     @Query(
+        "DELETE FROM audiobookshelf_progress WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId AND pendingSync = 0",
+    )
+    suspend fun deleteSyncedProgress(serverId: String, userId: String)
+
+    @Query(
         "SELECT * FROM audiobookshelf_bookmarks WHERE libraryItemId = :itemId AND deleted = 0 " +
             "AND jellyfinServerId = :serverId AND jellyfinUserId = :userId ORDER BY time ASC",
     )

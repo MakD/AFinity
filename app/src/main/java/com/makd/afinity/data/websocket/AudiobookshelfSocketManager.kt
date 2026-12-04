@@ -12,7 +12,9 @@ import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
+import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import dagger.Lazy
 import io.socket.client.IO
 import io.socket.client.Manager
 import io.socket.client.Socket
@@ -41,7 +43,15 @@ import kotlinx.serialization.json.Json
 import timber.log.Timber
 
 @Serializable
-private data class AbsProgressEventPayload(@SerialName("data") val data: MediaProgress? = null)
+private data class AbsProgressEventPayload(
+    @SerialName("sessionId") val sessionId: String? = null,
+    @SerialName("data") val data: MediaProgress? = null,
+)
+
+@Serializable
+private data class AbsEpisodeAddedPayload(
+    @SerialName("libraryItemId") val libraryItemId: String? = null,
+)
 
 @Serializable
 private data class AbsUserUpdatedPayload(
@@ -68,6 +78,7 @@ constructor(
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val playbackManager: AudiobookshelfPlaybackManager,
+    private val audiobookshelfPlayer: Lazy<AudiobookshelfPlayer>,
     private val networkMonitor: NetworkConnectivityMonitor,
     private val preferencesRepository: PreferencesRepository,
     @ApplicationScope private val scope: CoroutineScope,
@@ -247,6 +258,17 @@ constructor(
                 handleItemUpsert(args.firstOrNull(), "item_updated")
             }
             newSocket.on("item_removed") { args -> handleItemRemoved(args.firstOrNull()) }
+            newSocket.on("items_added") { args ->
+                handleItemsUpsert(args.firstOrNull(), "items_added")
+            }
+            newSocket.on("items_updated") { args ->
+                handleItemsUpsert(args.firstOrNull(), "items_updated")
+            }
+            newSocket.on("episode_added") { args -> handleEpisodeAdded(args.firstOrNull()) }
+
+            listOf("library_added", "library_updated", "library_removed").forEach { event ->
+                newSocket.on(event) { handleLibrariesChanged(event) }
+            }
 
             listOf("series_added", "series_updated", "series_removed").forEach { event ->
                 newSocket.on(event) {
@@ -269,9 +291,13 @@ constructor(
         val raw = payload?.toString() ?: return
         scope.launch {
             try {
-                val progress =
-                    json.decodeFromString<AbsProgressEventPayload>(raw).data ?: return@launch
-                mergeRemoteProgress(listOf(progress), source = "user_item_progress_updated")
+                val event = json.decodeFromString<AbsProgressEventPayload>(raw)
+                val progress = event.data ?: return@launch
+                mergeRemoteProgress(
+                    listOf(progress),
+                    source = "user_item_progress_updated",
+                    sessionId = event.sessionId,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -299,17 +325,38 @@ constructor(
         }
     }
 
-    private suspend fun mergeRemoteProgress(progressList: List<MediaProgress>, source: String) {
-        val playing = playbackManager.playbackState.value
-        val filtered = progressList.filterNot {
-            playing.sessionId != null &&
-                it.libraryItemId == playing.itemId &&
-                it.episodeId == playing.episodeId
+    private suspend fun mergeRemoteProgress(
+        progressList: List<MediaProgress>,
+        source: String,
+        sessionId: String? = null,
+    ) {
+        val loaded = playbackManager.playbackState.value
+        val (forLoaded, others) =
+            progressList.partition {
+                loaded.sessionId != null &&
+                    it.libraryItemId == loaded.itemId &&
+                    it.episodeId == loaded.episodeId
+            }
+        var applied =
+            if (others.isNotEmpty()) audiobookshelfRepository.applyRemoteProgress(others) else 0
+
+        val remote = forLoaded.firstOrNull()
+        val fromOtherSession =
+            remote != null &&
+                sessionId != null &&
+                sessionId != loaded.sessionId &&
+                loaded.source == AudiobookSource.ABS &&
+                !loaded.isPlaying
+        if (remote != null && fromOtherSession) {
+            if (audiobookshelfRepository.applyRemoteProgress(listOf(remote)) > 0) {
+                applied++
+                val moved = audiobookshelfPlayer.get().followRemoteProgress(remote)
+                Timber.d("AbsSocket: paused player followed progress from another device=$moved")
+            }
         }
-        if (filtered.isEmpty()) return
-        val applied = audiobookshelfRepository.applyRemoteProgress(filtered)
+
         if (applied > 0) {
-            Timber.d("AbsSocket: $source applied $applied/${filtered.size} progress entries")
+            Timber.d("AbsSocket: $source applied $applied/${progressList.size} progress entries")
             _events.tryEmit(AbsSocketEvent.ProgressChanged)
         }
     }
@@ -326,6 +373,50 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "AbsSocket: failed to parse $source")
+            }
+        }
+    }
+
+    private fun handleItemsUpsert(payload: Any?, source: String) {
+        val raw = payload?.toString() ?: return
+        scope.launch {
+            try {
+                val items = json.decodeFromString<List<LibraryItem>>(raw)
+                if (items.isEmpty()) return@launch
+                items.forEach { audiobookshelfRepository.applyRemoteItem(it) }
+                Timber.d("AbsSocket: $source applied for ${items.size} items")
+                _events.tryEmit(AbsSocketEvent.ItemsChanged)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "AbsSocket: failed to parse $source")
+            }
+        }
+    }
+
+    private fun handleEpisodeAdded(payload: Any?) {
+        val raw = payload?.toString() ?: return
+        scope.launch {
+            try {
+                val itemId =
+                    json.decodeFromString<AbsEpisodeAddedPayload>(raw).libraryItemId
+                        ?: return@launch
+                audiobookshelfRepository.applyRemoteEpisodeAdded(itemId)
+                Timber.d("AbsSocket: episode_added applied for $itemId")
+                _events.tryEmit(AbsSocketEvent.ItemsChanged)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "AbsSocket: failed to parse episode_added")
+            }
+        }
+    }
+
+    private fun handleLibrariesChanged(event: String) {
+        scope.launch {
+            Timber.d("AbsSocket: event=$event")
+            audiobookshelfRepository.refreshLibraries().onFailure {
+                Timber.w(it, "AbsSocket: library refresh after $event failed")
             }
         }
     }

@@ -11,9 +11,11 @@ import com.makd.afinity.data.discovery.LocalServiceDiscovery
 import com.makd.afinity.data.network.UrlCandidates
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.PreferencesRepository
+import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +32,7 @@ constructor(
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val preferencesRepository: PreferencesRepository,
     private val localServiceDiscovery: LocalServiceDiscovery,
+    private val audiobookshelfPlayer: AudiobookshelfPlayer,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AudiobookshelfLoginUiState())
@@ -163,6 +166,14 @@ constructor(
     fun logout() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoggingIn = true)
+
+            try {
+                audiobookshelfPlayer.releaseIfAbsAndAwaitFinalSave()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to stop Audiobookshelf playback before logout")
+            }
 
             val result = audiobookshelfRepository.logout()
 

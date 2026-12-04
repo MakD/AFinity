@@ -3,6 +3,7 @@ package com.makd.afinity.player.audiobookshelf
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.C.TRACK_TYPE_AUDIO
@@ -23,6 +24,7 @@ import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.audiobookshelf.BookChapter
 import com.makd.afinity.data.models.audiobookshelf.EpisodeSort
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
+import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
 import com.makd.afinity.data.models.audiobookshelf.PodcastEpisode
 import com.makd.afinity.data.models.audiobookshelf.PodcastEpisodeOrder
@@ -40,8 +42,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,14 +51,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 private const val RESUME_SNAP_MS = 1_000L
+private const val RESUME_CHECK_AFTER_MS = 2 * 60_000L
+private const val REMOTE_SEEK_THRESHOLD_SECONDS = 2.0
+private const val FINAL_SAVE_TIMEOUT_MS = 5_000L
 
 @Singleton
 class AudiobookshelfPlayer
@@ -150,6 +158,32 @@ constructor(
                 }
                 previousSessionKey = newKey
             }
+        }
+
+        scope.launch {
+            var pausedAt: Long? = null
+            var pausedSessionId: String? = null
+            playbackManager.playbackState
+                .map { state ->
+                    state.sessionId.takeIf { state.source == AudiobookSource.ABS } to
+                        state.isPlaying
+                }
+                .distinctUntilChanged()
+                .collect { (sessionId, playing) ->
+                    val now = SystemClock.elapsedRealtime()
+                    if (sessionId == null) {
+                        pausedAt = null
+                    } else if (!playing) {
+                        pausedAt = now
+                        pausedSessionId = sessionId
+                    } else {
+                        val since = pausedAt.takeIf { pausedSessionId == sessionId }
+                        pausedAt = null
+                        if (since != null && now - since >= RESUME_CHECK_AFTER_MS) {
+                            launch { reconcileAfterPause(sessionId) }
+                        }
+                    }
+                }
         }
 
         scope.launch {
@@ -296,10 +330,6 @@ constructor(
             }
         jellyfinReporter.begin(session, startIndex)
         return PreparedSession(mediaItems, startIndex, startOffsetMs)
-    }
-
-    fun releaseIfAbs() {
-        if (playbackManager.playbackState.value.source == AudiobookSource.ABS) release()
     }
 
     @UnstableApi suspend fun connectController(): Boolean = getConnectedController() != null
@@ -608,6 +638,46 @@ constructor(
         return true
     }
 
+    suspend fun followRemoteProgress(progress: MediaProgress): Boolean =
+        withContext(Dispatchers.Main.immediate) {
+            if (playbackManager.playbackState.value.isPlaying) return@withContext false
+            seekToRemoteProgress(progress)
+        }
+
+    private suspend fun reconcileAfterPause(sessionId: String) {
+        val state = playbackManager.playbackState.value
+        val itemId = state.itemId ?: return
+        val episodeId = state.episodeId
+        val remote = audiobookshelfRepository.pullServerProgress(itemId, episodeId) ?: return
+        val sent = progressSyncer.lastSentPosition(itemId, episodeId)
+        if (sent != null && abs(remote.currentTime - sent) < REMOTE_SEEK_THRESHOLD_SECONDS) return
+        if (playbackManager.playbackState.value.sessionId != sessionId) return
+        if (seekToRemoteProgress(remote)) {
+            Timber.d("Resumed at newer server position ${remote.currentTime}s for $itemId")
+        }
+    }
+
+    private fun seekToRemoteProgress(progress: MediaProgress): Boolean {
+        val state = playbackManager.playbackState.value
+        if (state.source != AudiobookSource.ABS || state.sessionId == null) return false
+        if (castManager.get().castState.value.isAbsCasting) return false
+        if (progress.isFinished) return false
+        if (progress.libraryItemId != state.itemId || progress.episodeId != state.episodeId) {
+            return false
+        }
+        val offset =
+            if (state.isPodcastPlaylist) {
+                val index = state.playlistEpisodeIds.indexOf(progress.episodeId)
+                state.chapters.getOrNull(index)?.start ?: return false
+            } else {
+                0.0
+            }
+        val target = offset + progress.currentTime
+        if (abs(target - state.currentTime) < REMOTE_SEEK_THRESHOLD_SECONDS) return false
+        Timber.d("Moving player from ${state.currentTime}s to remote position ${target}s")
+        return seekToPosition(target)
+    }
+
     fun seekToChapter(chapterIndex: Int) {
         val state = playbackManager.playbackState.value
         if (chapterIndex !in state.chapters.indices) return
@@ -630,15 +700,32 @@ constructor(
             playbackManager.setSleepTimer(null)
             return
         }
-        val endTime = System.currentTimeMillis() + (durationMinutes * 60 * 1000L)
-        playbackManager.setSleepTimer(endTime)
+        var remainingMs = durationMinutes * 60_000L
+        playbackManager.setSleepTimer(System.currentTimeMillis() + remainingMs)
 
         sleepTimerJob = scope.launch {
-            delay(durationMinutes.minutes)
+            var lastTick = SystemClock.elapsedRealtime()
+            while (isActive) {
+                delay(remainingMs.coerceIn(1L, 1_000L).milliseconds)
+                val now = SystemClock.elapsedRealtime()
+                val playing = isPlayingForSleepTimer()
+                if (playing) remainingMs -= now - lastTick
+                lastTick = now
+                if (remainingMs <= 0L) break
+                if (!playing) {
+                    playbackManager.setSleepTimer(System.currentTimeMillis() + remainingMs)
+                }
+            }
             pauseForSleepTimer()
             playbackManager.setSleepTimer(null)
             Timber.d("Sleep timer triggered")
         }
+    }
+
+    private fun isPlayingForSleepTimer(): Boolean {
+        val cast = castManager.get().castState.value
+        return if (cast.isAbsCasting) cast.isPlaying
+        else playbackManager.playbackState.value.isPlaying
     }
 
     fun setChapterSleepTimer(extraChapters: Int = 0) {
@@ -695,7 +782,8 @@ constructor(
     }
 
     @OptIn(UnstableApi::class)
-    fun closeSession(stopService: Boolean = true) {
+    fun closeSession(stopService: Boolean = true): Job? {
+        var finalSaveJob: Job? = null
         cancelSleepTimer()
         val state = playbackManager.playbackState.value
         val sessionId = state.sessionId
@@ -712,7 +800,7 @@ constructor(
         if (sessionId != null && isJellyfin) {
             jellyfinReporter.end(state.currentTime)
         } else if (sessionId != null) {
-            scope.launch {
+            finalSaveJob = scope.launch {
                 withContext(NonCancellable) {
                     try {
                         val currentTime: Double
@@ -767,18 +855,22 @@ constructor(
                             return@withContext
                         }
 
-                        val result =
+                        val itemId = state.itemId
+                        if (itemId != null) {
+                            progressSyncer.closeServerSession(
+                                sessionId = sessionId,
+                                itemId = itemId,
+                                episodeId = state.episodeId,
+                                currentTime = currentTime,
+                                duration = duration,
+                                listened = listened,
+                            )
+                        } else {
                             audiobookshelfRepository.closePlaybackSession(
                                 sessionId = sessionId,
                                 currentTime = currentTime,
                                 timeListened = listened,
                                 duration = duration,
-                            )
-                        if (result.isSuccess) {
-                            Timber.d("Session closed on server: $sessionId")
-                        } else {
-                            Timber.e(
-                                "Failed to close session on server: ${result.exceptionOrNull()?.message}",
                             )
                         }
                     } catch (e: CancellationException) {
@@ -814,10 +906,23 @@ constructor(
                     .setAction(com.makd.afinity.player.AudioService.ACTION_STOP),
             )
         }
+        return finalSaveJob
     }
 
     fun release() {
         closeSession()
+    }
+
+    suspend fun releaseIfAbsAndAwaitFinalSave() {
+        if (playbackManager.playbackState.value.source == AudiobookSource.ABS) {
+            releaseAndAwaitFinalSave()
+        }
+    }
+
+    suspend fun releaseAndAwaitFinalSave() {
+        val finalSaveJob = withContext(Dispatchers.Main.immediate) { closeSession() } ?: return
+        val saved = withTimeoutOrNull(FINAL_SAVE_TIMEOUT_MS) { finalSaveJob.join() } != null
+        if (!saved) Timber.w("Final Audiobookshelf save still running after sign-out wait")
     }
 
     fun releaseForEngineSwitch() {

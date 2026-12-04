@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.SystemClock
+import com.makd.afinity.data.repository.AbsSessionNotFoundException
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsProgressSyncScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -17,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,6 +46,10 @@ constructor(
     private var pendingListenedMs: Long = 0L
     private var accountedSessionId: String? = null
 
+    private class SentPosition(val itemId: String, val episodeId: String?, val time: Double)
+
+    @Volatile private var lastSent: SentPosition? = null
+
     companion object {
         private const val WIFI_SYNC_INTERVAL_MS = 15_000L
         private const val CELLULAR_SYNC_INTERVAL_MS = 60_000L
@@ -53,7 +59,11 @@ constructor(
     fun onSessionLoaded(episodeId: String?) {
         currentPlaylistEpisodeId = episodeId
         lastEpisodeTime = null
+        lastSent = null
     }
+
+    fun lastSentPosition(itemId: String, episodeId: String?): Double? =
+        lastSent?.takeIf { it.itemId == itemId && it.episodeId == episodeId }?.time
 
     fun startSyncing() {
         stopSyncing()
@@ -156,9 +166,9 @@ constructor(
         sessionId: String,
     ) {
         val currentTime = state.currentTime
+        val itemId = state.itemId ?: return
 
         if (sessionId.startsWith("local_")) {
-            val itemId = state.itemId ?: return
             val (serverId, userId) = audiobookshelfRepository.currentActiveContext ?: return
             val listened = takeListenedSeconds()
             Timber.d(
@@ -180,32 +190,7 @@ constructor(
             return
         }
 
-        val listened = takeListenedSeconds()
-        var settled = false
-        try {
-            val result =
-                audiobookshelfRepository.syncPlaybackSession(
-                    sessionId = sessionId,
-                    timeListened = listened,
-                    currentTime = currentTime,
-                    duration = state.duration,
-                )
-            settled = true
-
-            result.fold(
-                onSuccess = { Timber.d("Progress synced: ${currentTime}s / ${state.duration}s") },
-                onFailure = { error ->
-                    returnListenedSeconds(listened)
-                    Timber.w(error, "Failed to sync progress, will retry")
-                },
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Exception syncing progress")
-        } finally {
-            if (!settled) returnListenedSeconds(listened)
-        }
+        syncServerSession(sessionId, itemId, state.episodeId, currentTime, state.duration)
     }
 
     private suspend fun syncPlaylistProgress(
@@ -238,9 +223,9 @@ constructor(
         }
 
         lastEpisodeTime = episodeCurrentTime
+        val itemId = state.itemId ?: return
 
         if (sessionId.startsWith("local_")) {
-            val itemId = state.itemId ?: return
             val (serverId, userId) = audiobookshelfRepository.currentActiveContext ?: return
             val listened = takeListenedSeconds()
             Timber.d(
@@ -263,37 +248,153 @@ constructor(
             return
         }
 
+        syncServerSession(sessionId, itemId, episodeId, episodeCurrentTime, episodeDuration)
+    }
+
+    private suspend fun syncServerSession(
+        sessionId: String,
+        itemId: String,
+        episodeId: String?,
+        currentTime: Double,
+        duration: Double,
+    ) {
         val listened = takeListenedSeconds()
         var settled = false
         try {
-            val result =
+            var result =
                 audiobookshelfRepository.syncPlaybackSession(
                     sessionId = sessionId,
                     timeListened = listened,
-                    currentTime = episodeCurrentTime,
-                    duration = episodeDuration,
+                    currentTime = currentTime,
+                    duration = duration,
                 )
+
+            if (result.exceptionOrNull() is AbsSessionNotFoundException) {
+                Timber.w("Session $sessionId is gone on the server, opening a new one")
+                val reopenedId = reopenSession(itemId, episodeId)
+                if (reopenedId != null && reopenedId.startsWith("local_")) {
+                    settled = true
+                    savePendingProgress(itemId, episodeId, currentTime, duration, listened)
+                    return
+                }
+                if (reopenedId != null) {
+                    result =
+                        audiobookshelfRepository.syncPlaybackSession(
+                            sessionId = reopenedId,
+                            timeListened = listened,
+                            currentTime = currentTime,
+                            duration = duration,
+                        )
+                }
+            }
             settled = true
 
             result.fold(
                 onSuccess = {
+                    markSent(itemId, episodeId, currentTime)
+                    audiobookshelfRepository.recordSyncedProgress(
+                        itemId,
+                        episodeId,
+                        currentTime,
+                        duration,
+                    )
                     Timber.d(
-                        "Playlist progress synced: episode=$episodeId, " +
-                            "${episodeCurrentTime}s / ${episodeDuration}s",
+                        "Progress synced: item=$itemId episode=$episodeId ${currentTime}s / ${duration}s",
                     )
                 },
                 onFailure = { error ->
                     returnListenedSeconds(listened)
-                    Timber.w(error, "Failed to sync playlist progress")
+                    savePendingProgress(itemId, episodeId, currentTime, duration, 0.0)
+                    Timber.w(error, "Failed to sync progress, saved locally and will retry")
                 },
             )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Timber.e(e, "Exception syncing playlist progress")
+            Timber.e(e, "Exception syncing progress")
         } finally {
             if (!settled) returnListenedSeconds(listened)
         }
+    }
+
+    suspend fun closeServerSession(
+        sessionId: String,
+        itemId: String,
+        episodeId: String?,
+        currentTime: Double,
+        duration: Double,
+        listened: Double,
+    ) {
+        val result =
+            audiobookshelfRepository.closePlaybackSession(
+                sessionId = sessionId,
+                currentTime = currentTime,
+                timeListened = listened,
+                duration = duration,
+            )
+        result.fold(
+            onSuccess = {
+                markSent(itemId, episodeId, currentTime)
+                audiobookshelfRepository.recordSyncedProgress(
+                    itemId,
+                    episodeId,
+                    currentTime,
+                    duration,
+                )
+                Timber.d("Session closed on server: $sessionId")
+            },
+            onFailure = { error ->
+                savePendingProgress(itemId, episodeId, currentTime, duration, listened)
+                Timber.w(error, "Failed to close session $sessionId, saved locally")
+            },
+        )
+    }
+
+    private suspend fun reopenSession(itemId: String, episodeId: String?): String? {
+        val session =
+            audiobookshelfRepository
+                .startPlaybackSession(itemId, episodeId)
+                .onFailure { Timber.e(it, "Failed to reopen session for $itemId/$episodeId") }
+                .getOrNull() ?: return null
+        synchronized(listenLock) { accountedSessionId = session.id }
+        playbackManager.updateSessionInfo(session.id, episodeId)
+        Timber.d("Reopened session ${session.id} for $itemId/$episodeId")
+        return session.id
+    }
+
+    private suspend fun savePendingProgress(
+        itemId: String,
+        episodeId: String?,
+        currentTime: Double,
+        duration: Double,
+        listened: Double,
+    ) {
+        val reachedEnd = duration > 0 && currentTime / duration >= FINISHED_RATIO
+        audiobookshelfRepository.updateProgress(
+            itemId = itemId,
+            episodeId = episodeId,
+            currentTime = currentTime,
+            duration = duration,
+            isFinished = reachedEnd || wasFinished(itemId, episodeId),
+            timeListened = listened,
+        )
+        audiobookshelfRepository.currentActiveContext?.let { (serverId, userId) ->
+            absSyncScheduler.scheduleSync(serverId, userId)
+        }
+    }
+
+    private suspend fun wasFinished(itemId: String, episodeId: String?): Boolean =
+        if (episodeId != null) {
+            audiobookshelfRepository
+                .getEpisodeProgressMapFlow(itemId)
+                .first()[episodeId]
+                ?.isFinished == true
+        } else {
+            audiobookshelfRepository.getProgressForItemFlow(itemId).first()?.isFinished == true
+        }
+
+    private fun markSent(itemId: String, episodeId: String?, time: Double) {
+        lastSent = SentPosition(itemId, episodeId, time)
     }
 
     private suspend fun switchPlaylistEpisode(
@@ -369,12 +470,7 @@ constructor(
                 )
                 absSyncScheduler.scheduleSync(serverId, userId)
             } else {
-                audiobookshelfRepository.closePlaybackSession(
-                    sessionId = sessionId,
-                    currentTime = currentTime,
-                    timeListened = listened,
-                    duration = duration,
-                )
+                closeServerSession(sessionId, itemId, episodeId, currentTime, duration, listened)
             }
             Timber.d("Closed episode $episodeId at ${currentTime}s / ${duration}s")
         } catch (e: CancellationException) {

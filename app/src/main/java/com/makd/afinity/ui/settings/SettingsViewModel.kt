@@ -1569,6 +1569,14 @@ constructor(
                 _uiState.value = _uiState.value.copy(isLoggingOut = true)
 
                 withContext(NonCancellable) {
+                    try {
+                        audiobookshelfPlayer.releaseAndAwaitFinalSave()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.w(e, "Failed to stop Audiobookshelf playback before logout")
+                    }
+
                     appDataRepository.clearAllData()
 
                     authRepository.logout()
@@ -1582,7 +1590,6 @@ constructor(
                     }
 
                     try {
-                        audiobookshelfPlayer.release()
                         audiobookshelfRepository.logout()
                     } catch (e: CancellationException) {
                         throw e

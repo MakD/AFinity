@@ -19,6 +19,7 @@ import com.makd.afinity.data.models.audiobookshelf.ListeningSessionsResponse
 import com.makd.afinity.data.models.audiobookshelf.ListeningStats
 import com.makd.afinity.data.models.audiobookshelf.LoginRequest
 import com.makd.afinity.data.models.audiobookshelf.LoginResponse
+import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.data.models.audiobookshelf.MediaProgressSyncData
 import com.makd.afinity.data.models.audiobookshelf.PersonalizedView
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
@@ -31,6 +32,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -41,6 +43,9 @@ interface AudiobookshelfApiService {
     @POST("api/authorize") suspend fun authorize(): Response<AuthorizeResponse>
 
     @POST("login") suspend fun login(@Body credentials: LoginRequest): Response<LoginResponse>
+
+    @POST("logout")
+    suspend fun logout(@Header("x-refresh-token") refreshToken: String?): Response<Unit>
 
     @GET("api/libraries") suspend fun getLibraries(): Response<LibrariesResponse>
 
@@ -136,6 +141,15 @@ interface AudiobookshelfApiService {
     suspend fun getItemsInProgress(
         @Query("limit") limit: Int? = null,
     ): Response<ItemsInProgressResponse>
+
+    @GET("api/me/progress/{itemId}")
+    suspend fun getMediaProgress(@Path("itemId") itemId: String): Response<MediaProgress>
+
+    @GET("api/me/progress/{itemId}/{episodeId}")
+    suspend fun getEpisodeMediaProgress(
+        @Path("itemId") itemId: String,
+        @Path("episodeId") episodeId: String,
+    ): Response<MediaProgress>
 
     @PATCH("api/me/progress/{itemId}")
     suspend fun updateProgress(
