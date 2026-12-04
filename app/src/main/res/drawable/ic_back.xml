@@ -8,5 +8,17 @@
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="2"
-        android:pathData="M16.5,3l-9,9l9,9" />
+        android:pathData="M5,12l14,0" />
+    <path
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2"
+        android:pathData="M5,12l6,6" />
+    <path
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2"
+        android:pathData="M5,12l6,-6" />
 </vector>

@@ -29,8 +29,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,8 +48,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +62,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -114,10 +115,12 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
+import com.makd.afinity.ui.components.rememberSyncedTextFieldState
 import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
@@ -470,56 +473,71 @@ private fun SearchTopBar(
             label = "searchIcon",
         )
 
+    val queryState = rememberSyncedTextFieldState(searchQuery, onSearchQueryChange)
+    val hasText = queryState.text.isNotEmpty()
+    val fieldShape = RoundedCornerShape(24.dp)
+    val textStyle = MaterialTheme.typography.bodyLarge
+
     Row(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(bottom = 16.dp)
+                .height(afinityTopAppBarHeight())
+                .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         AfinityBackButton(onClick = onBackClick)
 
-        TextField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
+        BasicTextField(
+            state = queryState,
             modifier =
-                Modifier.weight(1f)
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { isFocused = it.isFocused }
-                    .border(1.5.dp, borderColor, RoundedCornerShape(28.dp)),
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.search_placeholder),
-                    color = onSurfaceVariant,
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_search),
-                    contentDescription = null,
-                    tint = iconColor,
-                )
-            },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { onSearchQueryChange("") }) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_clear),
-                            contentDescription = stringResource(R.string.cd_clear),
-                            tint = onSurfaceVariant,
-                        )
+                Modifier.weight(1f).fillMaxHeight().focusRequester(focusRequester).onFocusChanged {
+                    isFocused = it.isFocused
+                },
+            textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+            cursorBrush = SolidColor(primary),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            onKeyboardAction = { onSearch() },
+            decorator = { innerTextField ->
+                Row(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceVariant, fieldShape)
+                            .border(1.5.dp, borderColor, fieldShape)
+                            .padding(start = 16.dp, end = if (hasText) 4.dp else 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_search),
+                        contentDescription = null,
+                        tint = iconColor,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (!hasText) {
+                            Text(
+                                text = stringResource(R.string.search_placeholder),
+                                style = textStyle,
+                                color = onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                        innerTextField()
+                    }
+                    if (hasText) {
+                        IconButton(onClick = { queryState.clearText() }) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_clear),
+                                contentDescription = stringResource(R.string.cd_clear),
+                                tint = onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-            singleLine = true,
-            colors =
-                TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-            shape = RoundedCornerShape(28.dp),
         )
     }
 }

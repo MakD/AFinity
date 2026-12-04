@@ -718,7 +718,7 @@ internal fun ReaderBackButton(onBack: () -> Unit, modifier: Modifier = Modifier)
     AfinityBackButton(
         onClick = onBack,
         modifier =
-            modifier.windowInsetsPadding(ReaderTopInsets).padding(start = 16.dp, top = 10.dp),
+            modifier.windowInsetsPadding(ReaderTopInsets).padding(start = 16.dp, top = 12.dp),
     )
 }
 

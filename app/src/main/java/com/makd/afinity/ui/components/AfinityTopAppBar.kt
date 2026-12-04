@@ -101,7 +101,8 @@ constructor(
 data class AppBarProfile(val onClick: () -> Unit, val name: String?, val imageUrl: String?)
 
 private val TopBarEdgeInset = CardDimensions.RowGutter - 4.dp
-private val TopBarLeadingGap = 12.dp
+private val TopBarLeadingGap = 16.dp
+private val TopBarControlSize = 32.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -162,7 +163,7 @@ fun AfinityTopAppBar(
             if (connectionType == ConnectionType.OFFLINE) {
                 Row(
                     modifier =
-                        Modifier.height(36.dp)
+                        Modifier.height(TopBarControlSize)
                             .clip(RoundedCornerShape(24.dp))
                             .background(Color.Black.copy(alpha = 0.3f))
                             .clickable(enabled = !isRetrying, role = Role.Button) {
@@ -211,7 +212,7 @@ fun AfinityTopAppBar(
             if (onSearchClick != null || showDice) {
                 Row(
                     modifier =
-                        Modifier.height(36.dp)
+                        Modifier.height(TopBarControlSize)
                             .clip(RoundedCornerShape(24.dp))
                             .background(Color.Black.copy(alpha = 0.3f)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +221,7 @@ fun AfinityTopAppBar(
                         IconButton(
                             onClick = onRandomClick,
                             enabled = !isFetchingRandom,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(TopBarControlSize),
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_dice5),
@@ -239,7 +240,10 @@ fun AfinityTopAppBar(
                         )
                     }
                     if (onSearchClick != null) {
-                        IconButton(onClick = onSearchClick, modifier = Modifier.size(36.dp)) {
+                        IconButton(
+                            onClick = onSearchClick,
+                            modifier = Modifier.size(TopBarControlSize),
+                        ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_search),
                                 contentDescription = stringResource(R.string.cd_search_icon),
@@ -315,7 +319,7 @@ fun AfinityTopBarButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    IconButton(onClick = onClick, modifier = modifier.size(36.dp)) {
+    IconButton(onClick = onClick, modifier = modifier.size(TopBarControlSize)) {
         Box(
             modifier =
                 Modifier.fillMaxSize()
@@ -363,4 +367,4 @@ fun afinityTopAppBarHeight(): Dp = 48.dp
 
 @Composable
 private fun afinityTopAppBarTitleStyle(): TextStyle =
-    MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+    MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
