@@ -46,6 +46,8 @@ fun AbsCastRemote(
 ) {
     val castState by viewModel.castManager.castState.collectAsStateWithLifecycle()
     val swipeEnabled by viewModel.swipeToSkipEnabled.collectAsStateWithLifecycle()
+    val seekBackStep by viewModel.seekBackStep.collectAsStateWithLifecycle()
+    val seekForwardStep by viewModel.seekForwardStep.collectAsStateWithLifecycle()
     var showDeviceSheet by remember { mutableStateOf(false) }
 
     val windowWidthPx = LocalWindowInfo.current.containerSize.width
@@ -100,11 +102,13 @@ fun AbsCastRemote(
                 isBuffering = playbackState.isBuffering,
                 onSeek = { viewModel.seekTo(it.toDouble()) },
                 onPlayPause = viewModel::togglePlayPause,
-                rewindPainter = painterResource(R.drawable.ic_rewind_backward_30),
-                rewindContentDescription = stringResource(R.string.cd_rewind_30),
+                rewindPainter = painterResource(seekBackStep.backIcon),
+                rewindContentDescription =
+                    stringResource(R.string.cd_rewind_seconds_fmt, seekBackStep.seconds),
                 onRewind = viewModel::skipBackward,
-                forwardPainter = painterResource(R.drawable.ic_rewind_forward_30),
-                forwardContentDescription = stringResource(R.string.cd_forward_30),
+                forwardPainter = painterResource(seekForwardStep.forwardIcon),
+                forwardContentDescription =
+                    stringResource(R.string.cd_forward_seconds_fmt, seekForwardStep.seconds),
                 onForward = viewModel::skipForward,
                 onPrevious =
                     if (chapters.isNotEmpty()) {

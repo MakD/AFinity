@@ -11,6 +11,7 @@ import android.widget.RemoteViews
 import com.makd.afinity.MainActivity
 import com.makd.afinity.R
 import com.makd.afinity.cast.CastRemoteRouterActivity
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 
 internal class AudioWidgetRenderer(private val context: Context) {
 
@@ -218,12 +219,16 @@ internal class AudioWidgetRenderer(private val context: Context) {
         style: Style,
     ) {
         val isAbs = state.engine == AudioWidgetEngine.ABS
+        val (backStep, forwardStep) = AudiobookPlayerSettings.seekSteps(context)
+        val rewindDescription = context.getString(R.string.cd_rewind_seconds_fmt, backStep.seconds)
+        val forwardDescription =
+            context.getString(R.string.cd_forward_seconds_fmt, forwardStep.seconds)
         if (layout.isRow) {
             bindControl(
                 views,
                 R.id.widget_next,
-                if (isAbs) R.drawable.ic_rewind_backward_30 else R.drawable.ic_player_skip_forward,
-                if (isAbs) R.string.cd_rewind_30 else R.string.cd_next,
+                if (isAbs) backStep.backIcon else R.drawable.ic_player_skip_forward,
+                if (isAbs) rewindDescription else context.getString(R.string.cd_next),
                 actionIntent(
                     if (isAbs) AudioWidgetIntents.ACTION_REWIND else AudioWidgetIntents.ACTION_NEXT,
                 ),
@@ -234,8 +239,8 @@ internal class AudioWidgetRenderer(private val context: Context) {
         bindControl(
             views,
             R.id.widget_previous,
-            if (isAbs) R.drawable.ic_rewind_backward_30 else R.drawable.ic_player_skip_back,
-            if (isAbs) R.string.cd_rewind_30 else R.string.cd_previous,
+            if (isAbs) backStep.backIcon else R.drawable.ic_player_skip_back,
+            if (isAbs) rewindDescription else context.getString(R.string.cd_previous),
             actionIntent(
                 if (isAbs) AudioWidgetIntents.ACTION_REWIND else AudioWidgetIntents.ACTION_PREVIOUS,
             ),
@@ -244,8 +249,8 @@ internal class AudioWidgetRenderer(private val context: Context) {
         bindControl(
             views,
             R.id.widget_next,
-            if (isAbs) R.drawable.ic_rewind_forward_30 else R.drawable.ic_player_skip_forward,
-            if (isAbs) R.string.cd_forward_30 else R.string.cd_next,
+            if (isAbs) forwardStep.forwardIcon else R.drawable.ic_player_skip_forward,
+            if (isAbs) forwardDescription else context.getString(R.string.cd_next),
             actionIntent(
                 if (isAbs) AudioWidgetIntents.ACTION_FORWARD else AudioWidgetIntents.ACTION_NEXT,
             ),
@@ -350,7 +355,7 @@ internal class AudioWidgetRenderer(private val context: Context) {
         views: RemoteViews,
         viewId: Int,
         icon: Int,
-        description: Int,
+        description: String,
         intent: PendingIntent,
         style: Style,
     ) {
@@ -360,7 +365,7 @@ internal class AudioWidgetRenderer(private val context: Context) {
             "setImageTintList",
             ColorStateList.valueOf(style.textColor),
         )
-        views.setContentDescription(viewId, context.getString(description))
+        views.setContentDescription(viewId, description)
         views.setOnClickPendingIntent(viewId, intent)
     }
 

@@ -198,6 +198,9 @@ fun MainNavigation(
     val connectionType by offlineModeManager.connectionType.collectAsStateWithLifecycle()
     val audiobookshelfPlaybackState by
         viewModel.audiobookshelfPlaybackManager.playbackState.collectAsStateWithLifecycle()
+    val absSeekBackStep by viewModel.audiobookshelfPlayer.seekBackStep.collectAsStateWithLifecycle()
+    val absSeekForwardStep by
+        viewModel.audiobookshelfPlayer.seekForwardStep.collectAsStateWithLifecycle()
     val musicPlaybackState by viewModel.musicPlaybackManager.state.collectAsStateWithLifecycle()
     val showRatings by viewModel.showRatings.collectAsStateWithLifecycle()
     val blurUnwatchedEpisodes by viewModel.blurUnwatchedEpisodes.collectAsStateWithLifecycle()
@@ -455,6 +458,8 @@ fun MainNavigation(
                             duration = audiobookshelfPlaybackState.duration,
                             isPlaying = audiobookshelfPlaybackState.isPlaying,
                             isBuffering = audiobookshelfPlaybackState.isBuffering,
+                            seekBackStep = absSeekBackStep,
+                            seekForwardStep = absSeekForwardStep,
                         )
                     currentTrack != null ->
                         AudioMiniPlayerState.Music(

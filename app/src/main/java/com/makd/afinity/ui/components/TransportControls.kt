@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +64,8 @@ fun TransportControls(
     nextContentDescription: String? = null,
     seekBackwardContentDescription: String? = null,
     seekForwardContentDescription: String? = null,
+    @DrawableRes seekBackwardIcon: Int = R.drawable.ic_rewind_backward_30,
+    @DrawableRes seekForwardIcon: Int = R.drawable.ic_rewind_forward_30,
     playContentDescription: String? = null,
     pauseContentDescription: String? = null,
     timeRowCenter: (@Composable () -> Unit)? = null,
@@ -193,7 +196,7 @@ fun TransportControls(
 
             IconButton(onClick = onSkipBackward) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_rewind_backward_30),
+                    painter = painterResource(seekBackwardIcon),
                     contentDescription = seekBackwardContentDescription,
                     tint = primaryControlTint,
                     modifier = Modifier.size(34.dp),
@@ -230,7 +233,7 @@ fun TransportControls(
 
             IconButton(onClick = onSkipForward) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_rewind_forward_30),
+                    painter = painterResource(seekForwardIcon),
                     contentDescription = seekForwardContentDescription,
                     tint = primaryControlTint,
                     modifier = Modifier.size(34.dp),

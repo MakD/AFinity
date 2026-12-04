@@ -15,6 +15,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -56,6 +57,7 @@ import com.makd.afinity.cast.CastManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.RepeatMode
+import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
@@ -63,6 +65,7 @@ import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.player.audiobook.JellyfinAudiobookReporter
 import com.makd.afinity.player.audiobook.JellyfinAudiobookStarter
 import com.makd.afinity.player.audiobookshelf.AbsPlaybackStarter
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfEqualizerManager
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
@@ -88,6 +91,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -124,8 +129,6 @@ class AudioService : MediaLibraryService() {
 
         private const val CHANNEL_ID = "afinity_audio_playback"
         private const val MUSIC_POSITION_SAVE_TICKS = 10
-        private const val SEEK_STEP_MS = 30_000L
-        private const val SEEK_STEP_SECONDS = 30
         private const val RESUME_PREVIEW_MEDIA_ID = "afinity_resume_preview"
         private const val RESUMPTION_SHUTDOWN_NOTIFICATION_ID = 4107
         private val RESUMPTION_TIMEOUT = 8.seconds
@@ -148,6 +151,7 @@ class AudioService : MediaLibraryService() {
     @Inject lateinit var absProgressSyncer: AudiobookshelfProgressSyncer
     @Inject lateinit var absEqualizerManager: AudiobookshelfEqualizerManager
     @Inject lateinit var absSkipSilenceManager: AudiobookshelfSkipSilenceManager
+    @Inject lateinit var audiobookPlayerSettings: AudiobookPlayerSettings
     @Inject lateinit var musicPlaybackManager: MusicPlaybackManager
     @Inject lateinit var musicEqualizerManager: MusicEqualizerManager
     @Inject lateinit var musicQueueManager: MusicQueueManager
@@ -186,6 +190,50 @@ class AudioService : MediaLibraryService() {
         createNotificationChannel()
         val bufferSizeMb = runBlocking { preferencesRepository.getBufferSizeMb() }
         initializePlayer(bufferSizeMb)
+        serviceScope.launch {
+            combine(audiobookPlayerSettings.seekBack, audiobookPlayerSettings.seekForward) {
+                    back,
+                    forward ->
+                    back to forward
+                }
+                .drop(1)
+                .collect {
+                    if (activeEngine == ActiveEngine.ABS) {
+                        mediaSession?.setCustomLayout(absCustomLayout())
+                    }
+                }
+        }
+    }
+
+    private inner class AudiobookAwarePlayer(private val exo: ExoPlayer) : ForwardingPlayer(exo) {
+        override fun play() {
+            beforeResume()
+            super.play()
+        }
+
+        override fun setPlayWhenReady(playWhenReady: Boolean) {
+            if (playWhenReady) beforeResume()
+            super.setPlayWhenReady(playWhenReady)
+        }
+
+        override fun seekTo(positionMs: Long) {
+            afterExternalSeek()
+            super.seekTo(positionMs)
+        }
+
+        override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+            afterExternalSeek()
+            super.seekTo(mediaItemIndex, positionMs)
+        }
+
+        private fun beforeResume() {
+            if (activeEngine != ActiveEngine.ABS || exo.playWhenReady) return
+            absPlayer.applySmartRewind(exo)
+        }
+
+        private fun afterExternalSeek() {
+            if (activeEngine == ActiveEngine.ABS) absPlayer.onExternalSeek()
+        }
     }
 
     private fun createNotificationChannel() {
@@ -307,7 +355,11 @@ class AudioService : MediaLibraryService() {
             )
 
         mediaSession =
-            MediaLibrarySession.Builder(this, exoPlayer!!, AudioServiceCallback())
+            MediaLibrarySession.Builder(
+                    this,
+                    AudiobookAwarePlayer(exoPlayer!!),
+                    AudioServiceCallback(),
+                )
                 .setId("afinity_audio")
                 .setSessionActivity(pendingIntent)
                 .build()
@@ -838,19 +890,38 @@ class AudioService : MediaLibraryService() {
         return queue.all { it.albumId == albumId }
     }
 
-    private fun absCustomLayout() =
-        ImmutableList.of(
-            CommandButton.Builder(CommandButton.ICON_REWIND)
+    private fun absCustomLayout(): ImmutableList<CommandButton> {
+        val back = audiobookPlayerSettings.seekBack.value
+        val forward = audiobookPlayerSettings.seekForward.value
+        return ImmutableList.of(
+            CommandButton.Builder(back.notificationBackIcon())
                 .setSessionCommand(SessionCommand(COMMAND_REWIND, Bundle.EMPTY))
-                .setDisplayName("Rewind")
+                .setDisplayName(getString(R.string.cd_rewind_seconds_fmt, back.seconds))
                 .setEnabled(true)
                 .build(),
-            CommandButton.Builder(CommandButton.ICON_FAST_FORWARD)
+            CommandButton.Builder(forward.notificationForwardIcon())
                 .setSessionCommand(SessionCommand(COMMAND_FORWARD, Bundle.EMPTY))
-                .setDisplayName("Forward")
+                .setDisplayName(getString(R.string.cd_forward_seconds_fmt, forward.seconds))
                 .setEnabled(true)
                 .build(),
         )
+    }
+
+    private fun SeekStep.notificationBackIcon(): Int =
+        when (this) {
+            SeekStep.FIVE -> CommandButton.ICON_SKIP_BACK_5
+            SeekStep.TEN -> CommandButton.ICON_SKIP_BACK_10
+            SeekStep.FIFTEEN -> CommandButton.ICON_SKIP_BACK_15
+            SeekStep.THIRTY -> CommandButton.ICON_SKIP_BACK_30
+        }
+
+    private fun SeekStep.notificationForwardIcon(): Int =
+        when (this) {
+            SeekStep.FIVE -> CommandButton.ICON_SKIP_FORWARD_5
+            SeekStep.TEN -> CommandButton.ICON_SKIP_FORWARD_10
+            SeekStep.FIFTEEN -> CommandButton.ICON_SKIP_FORWARD_15
+            SeekStep.THIRTY -> CommandButton.ICON_SKIP_FORWARD_30
+        }
 
     private fun musicCustomLayout(
         shuffled: Boolean = false,
@@ -958,20 +1029,21 @@ class AudioService : MediaLibraryService() {
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 COMMAND_REWIND -> {
+                    val step = audiobookPlayerSettings.seekBack.value
                     val handled =
-                        activeEngine == ActiveEngine.ABS &&
-                            absPlayer.skipBackward(SEEK_STEP_SECONDS)
-                    if (!handled) player.seekTo(maxOf(0, player.currentPosition - SEEK_STEP_MS))
+                        activeEngine == ActiveEngine.ABS && absPlayer.skipBackward(step.seconds)
+                    if (!handled) player.seekTo(maxOf(0, player.currentPosition - step.millis))
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 COMMAND_FORWARD -> {
+                    val step = audiobookPlayerSettings.seekForward.value
                     val handled =
-                        activeEngine == ActiveEngine.ABS && absPlayer.skipForward(SEEK_STEP_SECONDS)
+                        activeEngine == ActiveEngine.ABS && absPlayer.skipForward(step.seconds)
                     if (!handled) {
                         val next =
                             if (player.duration != C.TIME_UNSET)
-                                minOf(player.duration, player.currentPosition + SEEK_STEP_MS)
-                            else player.currentPosition + SEEK_STEP_MS
+                                minOf(player.duration, player.currentPosition + step.millis)
+                            else player.currentPosition + step.millis
                         player.seekTo(next)
                     }
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))

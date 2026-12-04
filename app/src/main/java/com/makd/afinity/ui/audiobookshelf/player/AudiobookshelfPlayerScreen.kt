@@ -64,6 +64,10 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
     val skipSilenceEnabled by viewModel.skipSilenceEnabled.collectAsStateWithLifecycle()
     val isAbsCasting by viewModel.isAbsCasting.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+    val seekBackStep by viewModel.seekBackStep.collectAsStateWithLifecycle()
+    val seekForwardStep by viewModel.seekForwardStep.collectAsStateWithLifecycle()
+    val smartRewindEnabled by viewModel.smartRewindEnabled.collectAsStateWithLifecycle()
+    val shakeToExtendEnabled by viewModel.shakeToExtendEnabled.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val launchCastChooser = rememberCastChooserLauncher()
     var showMoreSheet by rememberSaveable { mutableStateOf(false) }
@@ -175,6 +179,8 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
                     } else null,
                 accentColor = animatedColor,
                 currentChapter = playbackState.currentChapter,
+                seekBackStep = seekBackStep,
+                seekForwardStep = seekForwardStep,
             )
         },
         actions = {
@@ -226,6 +232,39 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
 
         if (showMoreSheet) {
             PlayerMoreSheet(onDismiss = { showMoreSheet = false }) {
+                PlayerMoreSectionHeader(stringResource(R.string.abs_more_section_controls))
+                PlayerMoreRow(
+                    painter = painterResource(id = seekBackStep.backIcon),
+                    title = stringResource(R.string.abs_more_skip_back),
+                    value = stringResource(R.string.seek_step_seconds_fmt, seekBackStep.seconds),
+                    onClick = viewModel::cycleSeekBackStep,
+                )
+                PlayerMoreRow(
+                    painter = painterResource(id = seekForwardStep.forwardIcon),
+                    title = stringResource(R.string.abs_more_skip_forward),
+                    value = stringResource(R.string.seek_step_seconds_fmt, seekForwardStep.seconds),
+                    onClick = viewModel::cycleSeekForwardStep,
+                )
+                PlayerMoreRow(
+                    painter = painterResource(id = R.drawable.ic_history),
+                    title = stringResource(R.string.abs_smart_rewind_title),
+                    value =
+                        stringResource(
+                            if (smartRewindEnabled) R.string.state_toggle_on
+                            else R.string.state_toggle_off,
+                        ),
+                    onClick = { viewModel.setSmartRewind(!smartRewindEnabled) },
+                )
+                PlayerMoreRow(
+                    painter = painterResource(id = R.drawable.ic_device_mobile),
+                    title = stringResource(R.string.abs_shake_sleep_timer_title),
+                    value =
+                        stringResource(
+                            if (shakeToExtendEnabled) R.string.state_toggle_on
+                            else R.string.state_toggle_off,
+                        ),
+                    onClick = { viewModel.setShakeToExtend(!shakeToExtendEnabled) },
+                )
                 PlayerMoreSectionHeader(stringResource(R.string.abs_more_section_audio))
                 PlayerMoreRow(
                     painter = painterResource(id = R.drawable.ic_equalizer),
@@ -324,6 +363,8 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
                 },
                 activeChapterTarget = playbackState.sleepTimerChapterTarget,
                 activeTargetRemainingSeconds = playbackState.sleepTimerRemainingSeconds,
+                onAdjustMinutes = viewModel::adjustSleepTimer,
+                onAdjustChapters = viewModel::adjustChapterSleepTimer,
             )
         }
 

@@ -100,6 +100,9 @@ import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.di.PreferencesEntryPoint
 import com.makd.afinity.navigation.LocalPlayerOffset
+import com.makd.afinity.player.audiobookshelf.BedtimeTimerSettings
+import com.makd.afinity.ui.admin.components.AdminTimeDialog
+import com.makd.afinity.ui.admin.components.rememberAdminTimeFormatter
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySlider
@@ -118,6 +121,7 @@ import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.ui.settings.SettingsViewModel
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
+import java.time.LocalTime
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -157,6 +161,7 @@ fun PlayerOptionsScreen(
     deviceCheckViewModel: MpvDeviceCheckViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val bedtimeTimer by viewModel.bedtimeTimer.collectAsStateWithLifecycle()
     val mpvVulkanVerified by deviceCheckViewModel.vulkanVerified.collectAsStateWithLifecycle()
     val mpvDeviceCheckPending by deviceCheckViewModel.checkPending.collectAsStateWithLifecycle()
     val mpvDeviceCheck by deviceCheckViewModel.check.collectAsStateWithLifecycle()
@@ -658,6 +663,15 @@ fun PlayerOptionsScreen(
                             subtitle = stringResource(R.string.pref_abs_swipe_skip_summary),
                             checked = uiState.absSwipeToSkip,
                             onCheckedChange = viewModel::toggleAbsSwipeToSkip,
+                        )
+                        SettingsDivider()
+                        BedtimeTimerSettingsItems(
+                            bedtime = bedtimeTimer,
+                            onEnabledChange = viewModel::setBedtimeTimerEnabled,
+                            onStartChange = viewModel::setBedtimeStart,
+                            onEndChange = viewModel::setBedtimeEnd,
+                            onLengthChange = viewModel::setBedtimeLength,
+                            onRewindChange = viewModel::setBedtimeRewind,
                         )
                     }
                 }
@@ -1791,6 +1805,85 @@ private fun VideoQualityPickerDialog(
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
+}
+
+@Composable
+private fun BedtimeTimerSettingsItems(
+    bedtime: BedtimeTimerSettings,
+    onEnabledChange: (Boolean) -> Unit,
+    onStartChange: (Int) -> Unit,
+    onEndChange: (Int) -> Unit,
+    onLengthChange: (Int) -> Unit,
+    onRewindChange: (Boolean) -> Unit,
+) {
+    var editingStart by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val timeFormatter = rememberAdminTimeFormatter()
+    val formatMinutes = { minutes: Int ->
+        LocalTime.of(minutes / 60, minutes % 60).format(timeFormatter)
+    }
+
+    SettingsSwitchItem(
+        icon = painterResource(id = R.drawable.ic_moon),
+        title = stringResource(R.string.pref_bedtime_timer_title),
+        subtitle = stringResource(R.string.pref_bedtime_timer_summary),
+        checked = bedtime.enabled,
+        onCheckedChange = onEnabledChange,
+    )
+    AnimatedVisibility(
+        visible = bedtime.enabled,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Column {
+            SettingsDivider()
+            SettingsItem(
+                icon = painterResource(id = R.drawable.ic_clock),
+                title = stringResource(R.string.pref_bedtime_start_title),
+                subtitle = formatMinutes(bedtime.startMinutes),
+                onClick = { editingStart = true },
+            )
+            SettingsDivider()
+            SettingsItem(
+                icon = painterResource(id = R.drawable.ic_clock),
+                title = stringResource(R.string.pref_bedtime_end_title),
+                subtitle = formatMinutes(bedtime.endMinutes),
+                onClick = { editingStart = false },
+            )
+            SettingsDivider()
+            SubtitleDropdownItem(
+                title = stringResource(R.string.pref_bedtime_length_title),
+                selectedOption = bedtime.lengthMinutes,
+                options = BedtimeTimerSettings.LENGTH_OPTIONS,
+                onValueChange = onLengthChange,
+                labelProvider = { stringResource(R.string.abs_minutes_fmt, it) },
+                icon = painterResource(id = R.drawable.ic_timer),
+            )
+            SettingsDivider()
+            SettingsSwitchItem(
+                icon = painterResource(id = R.drawable.ic_history),
+                title = stringResource(R.string.pref_bedtime_rewind_title),
+                subtitle = stringResource(R.string.pref_bedtime_rewind_summary),
+                checked = bedtime.rewind,
+                onCheckedChange = onRewindChange,
+            )
+        }
+    }
+
+    editingStart?.let { isStart ->
+        AdminTimeDialog(
+            title =
+                stringResource(
+                    if (isStart) R.string.pref_bedtime_start_title
+                    else R.string.pref_bedtime_end_title,
+                ),
+            initialMinutes = if (isStart) bedtime.startMinutes else bedtime.endMinutes,
+            onConfirm = { minutes ->
+                if (isStart) onStartChange(minutes) else onEndChange(minutes)
+                editingStart = null
+            },
+            onDismiss = { editingStart = null },
+        )
+    }
 }
 
 @Composable

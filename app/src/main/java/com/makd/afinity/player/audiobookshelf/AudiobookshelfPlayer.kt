@@ -3,6 +3,7 @@ package com.makd.afinity.player.audiobookshelf
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
@@ -29,6 +30,7 @@ import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
 import com.makd.afinity.data.models.audiobookshelf.PodcastEpisode
 import com.makd.afinity.data.models.audiobookshelf.PodcastEpisodeOrder
 import com.makd.afinity.data.models.player.PlaybackStats
+import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
@@ -37,6 +39,8 @@ import com.makd.afinity.player.audiobook.JellyfinAudiobookReporter
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.util.NetworkConnectivityMonitor
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -51,10 +55,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -65,6 +69,21 @@ private const val RESUME_SNAP_MS = 1_000L
 private const val RESUME_CHECK_AFTER_MS = 2 * 60_000L
 private const val REMOTE_SEEK_THRESHOLD_SECONDS = 2.0
 private const val FINAL_SAVE_TIMEOUT_MS = 5_000L
+private const val SLEEP_FADE_MS = 60_000L
+private const val SLEEP_FADE_MIN_VOLUME = 0.1f
+private const val SHAKE_AFTER_SLEEP_MS = 2 * 60_000L
+private const val MIN_SLEEP_REMAINING_MS = 60_000L
+private const val BEDTIME_REWIND_SECONDS = 60
+private const val MIN_SMART_REWIND_SECONDS = 1.0
+
+private fun smartRewindSeconds(pausedMs: Long): Int =
+    when {
+        pausedMs < 10_000L -> 0
+        pausedMs < 60_000L -> 3
+        pausedMs < 5 * 60_000L -> 10
+        pausedMs < 30 * 60_000L -> 20
+        else -> 30
+    }
 
 @Singleton
 class AudiobookshelfPlayer
@@ -82,6 +101,7 @@ constructor(
     private val networkConnectivityMonitor: NetworkConnectivityMonitor,
     private val castManager: dagger.Lazy<CastManager>,
     private val jellyfinReporter: JellyfinAudiobookReporter,
+    private val settings: AudiobookPlayerSettings,
 ) {
     private var mediaController: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -142,8 +162,35 @@ constructor(
             }
         }
 
+    private sealed interface SleepTimerKind {
+        data class Minutes(val minutes: Int) : SleepTimerKind
+
+        data object Chapter : SleepTimerKind
+    }
+
+    private class PauseMark(val sessionId: String, val at: Long)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var sleepTimerJob: Job? = null
+    private var activeSleepTimer: SleepTimerKind? = null
+    private var activeIsBedtime = false
+    private var firedSleepTimer: SleepTimerKind? = null
+    private var firedWasBedtime = false
+    private var sleepRemainingMs = 0L
+    private var shakeWindowJob: Job? = null
+    private var bedtimeSuppressedUntil = 0L
+    private var fadeBaseVolume: Float? = null
+    private var lastPause: PauseMark? = null
+    private var rewoundPause: PauseMark? = null
+    private val shakeDetector = ShakeDetector(context) { onShake() }
+    private val shakeWakeLock =
+        context
+            .getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AFinity:SleepTimerShake")
+            ?.apply { setReferenceCounted(false) }
+
+    val seekBackStep: StateFlow<SeekStep> = settings.seekBack
+    val seekForwardStep: StateFlow<SeekStep> = settings.seekForward
 
     init {
         scope.launch {
@@ -161,27 +208,23 @@ constructor(
         }
 
         scope.launch {
-            var pausedAt: Long? = null
-            var pausedSessionId: String? = null
             playbackManager.playbackState
-                .map { state ->
-                    state.sessionId.takeIf { state.source == AudiobookSource.ABS } to
-                        state.isPlaying
-                }
+                .map { state -> Triple(state.source, state.sessionId, state.isPlaying) }
                 .distinctUntilChanged()
-                .collect { (sessionId, playing) ->
+                .collect { (source, sessionId, playing) ->
                     val now = SystemClock.elapsedRealtime()
-                    if (sessionId == null) {
-                        pausedAt = null
-                    } else if (!playing) {
-                        pausedAt = now
-                        pausedSessionId = sessionId
-                    } else {
-                        val since = pausedAt.takeIf { pausedSessionId == sessionId }
-                        pausedAt = null
-                        if (since != null && now - since >= RESUME_CHECK_AFTER_MS) {
-                            launch { reconcileAfterPause(sessionId) }
-                        }
+                    val previousPause = lastPause
+                    lastPause =
+                        if (sessionId != null && !playing) PauseMark(sessionId, now) else null
+                    if (sessionId == null || !playing) return@collect
+                    maybeStartBedtimeTimer()
+                    val since = previousPause?.takeIf { it.sessionId == sessionId }?.at
+                    if (
+                        source == AudiobookSource.ABS &&
+                            since != null &&
+                            now - since >= RESUME_CHECK_AFTER_MS
+                    ) {
+                        launch { reconcileAfterPause(sessionId) }
                     }
                 }
         }
@@ -684,41 +727,83 @@ constructor(
         seekToPosition(state.chapters[chapterIndex].start)
     }
 
-    fun skipForward(seconds: Int = 30): Boolean {
+    fun skipForward(seconds: Int = settings.seekForward.value.seconds): Boolean {
         val current = playbackManager.playbackState.value.currentTime
         return seekToPosition(current + seconds)
     }
 
-    fun skipBackward(seconds: Int = 30): Boolean {
+    fun skipBackward(seconds: Int = settings.seekBack.value.seconds): Boolean {
         val current = playbackManager.playbackState.value.currentTime
         return seekToPosition((current - seconds).coerceAtLeast(0.0))
     }
 
+    fun applySmartRewind(player: Player) {
+        if (!settings.smartRewind.value) return
+        val pause = lastPause ?: return
+        if (pause === rewoundPause) return
+        val state = playbackManager.playbackState.value
+        if (state.sessionId != pause.sessionId) return
+        if (castManager.get().castState.value.isAbsCasting) return
+        val rewind = smartRewindSeconds(SystemClock.elapsedRealtime() - pause.at)
+        if (rewind <= 0) return
+        val tracks = playbackManager.currentSession.value?.audioTracks ?: state.audioTracks
+        val index = player.currentMediaItemIndex
+        if (tracks.isEmpty() || index !in tracks.indices) return
+        val current = tracks.take(index).sumOf { it.duration } + player.currentPosition / 1000.0
+        val floor = state.chapters.lastOrNull { it.start <= current }?.start ?: 0.0
+        val target = (current - rewind).coerceAtLeast(floor)
+        if (current - target < MIN_SMART_REWIND_SECONDS) return
+        rewoundPause = pause
+        val (trackIndex, offsetMs) = locate(tracks, target)
+        playbackManager.updatePosition(target)
+        player.seekTo(trackIndex, offsetMs)
+        Timber.d("Smart rewind: ${current - target}s after pausing")
+    }
+
+    fun onExternalSeek() {
+        rewoundPause = lastPause
+    }
+
     fun setSleepTimer(durationMinutes: Int) {
-        cancelSleepTimer()
         if (durationMinutes <= 0) {
-            playbackManager.setSleepTimer(null)
+            stopSleepTimer()
             return
         }
-        var remainingMs = durationMinutes * 60_000L
-        playbackManager.setSleepTimer(System.currentTimeMillis() + remainingMs)
+        startDurationTimer(durationMinutes, bedtime = false)
+    }
+
+    fun adjustSleepTimer(deltaMinutes: Int) {
+        if (activeSleepTimer !is SleepTimerKind.Minutes) return
+        sleepRemainingMs =
+            (sleepRemainingMs + deltaMinutes * 60_000L).coerceAtLeast(MIN_SLEEP_REMAINING_MS)
+        playbackManager.setSleepTimer(System.currentTimeMillis() + sleepRemainingMs)
+        if (sleepRemainingMs > SLEEP_FADE_MS) restoreSleepFade()
+        updateShakeListening()
+    }
+
+    private fun startDurationTimer(minutes: Int, bedtime: Boolean) {
+        stopSleepTimer()
+        activeSleepTimer = SleepTimerKind.Minutes(minutes)
+        activeIsBedtime = bedtime
+        sleepRemainingMs = minutes * 60_000L
+        playbackManager.setSleepTimer(System.currentTimeMillis() + sleepRemainingMs)
 
         sleepTimerJob = scope.launch {
             var lastTick = SystemClock.elapsedRealtime()
-            while (isActive) {
-                delay(remainingMs.coerceIn(1L, 1_000L).milliseconds)
+            while (true) {
+                delay(sleepRemainingMs.coerceIn(1L, 1_000L).milliseconds)
                 val now = SystemClock.elapsedRealtime()
                 val playing = isPlayingForSleepTimer()
-                if (playing) remainingMs -= now - lastTick
+                if (playing) sleepRemainingMs -= now - lastTick
                 lastTick = now
-                if (remainingMs <= 0L) break
+                if (sleepRemainingMs <= 0L) break
                 if (!playing) {
-                    playbackManager.setSleepTimer(System.currentTimeMillis() + remainingMs)
+                    playbackManager.setSleepTimer(System.currentTimeMillis() + sleepRemainingMs)
                 }
+                updateSleepFade(sleepRemainingMs, playing)
+                updateShakeListening()
             }
-            pauseForSleepTimer()
-            playbackManager.setSleepTimer(null)
-            Timber.d("Sleep timer triggered")
+            onSleepTimerFired()
         }
     }
 
@@ -729,7 +814,7 @@ constructor(
     }
 
     fun setChapterSleepTimer(extraChapters: Int = 0) {
-        cancelSleepTimer()
+        stopSleepTimer()
         val state = playbackManager.playbackState.value
         val chapters = state.chapters
 
@@ -749,25 +834,168 @@ constructor(
 
         if (targetSeconds <= state.currentTime) return
 
+        startChapterTimer(targetSeconds, chapterIndex)
+    }
+
+    fun adjustChapterSleepTimer(delta: Int) {
+        if (activeSleepTimer != SleepTimerKind.Chapter) return
+        val state = playbackManager.playbackState.value
+        val target = state.sleepTimerChapterTarget ?: return
+        if (state.chapters.isEmpty()) return
+        val current = state.currentChapterIndex.coerceAtLeast(0)
+        val index = (target + delta).coerceIn(current, state.chapters.lastIndex)
+        if (index == target) return
+        startChapterTimer(state.chapters[index].end, index)
+    }
+
+    private fun startChapterTimer(targetSeconds: Double, chapterIndex: Int?) {
+        stopSleepTimer()
+        activeSleepTimer = SleepTimerKind.Chapter
         playbackManager.setSleepTimerTarget(targetSeconds, chapterIndex)
 
         sleepTimerJob = scope.launch {
-            while (isActive) {
+            while (true) {
                 val current = playbackManager.playbackState.value
                 val remainingSeconds = targetSeconds - current.currentTime
                 if (remainingSeconds <= 0.0) break
 
                 val speed = current.playbackSpeed.coerceAtLeast(0.1f)
-                val remainingMs = (remainingSeconds / speed * 1000).toLong()
+                sleepRemainingMs = (remainingSeconds / speed * 1000).toLong()
+                val playing = isPlayingForSleepTimer()
+                updateSleepFade(sleepRemainingMs, playing)
+                updateShakeListening()
                 delay(
-                    (if (current.isPlaying) remainingMs.coerceAtMost(1_000L) else 1_000L)
-                        .milliseconds,
+                    (if (playing) sleepRemainingMs.coerceIn(1L, 1_000L) else 1_000L).milliseconds,
                 )
             }
-            pauseForSleepTimer()
-            playbackManager.setSleepTimerTarget(null, null)
             Timber.d("Chapter sleep timer triggered at ${targetSeconds}s")
+            onSleepTimerFired()
         }
+    }
+
+    private fun onSleepTimerFired() {
+        val fired = activeSleepTimer
+        val wasBedtime = activeIsBedtime
+        sleepTimerJob = null
+        activeSleepTimer = null
+        activeIsBedtime = false
+        pauseForSleepTimer()
+        restoreSleepFade()
+        playbackManager.setSleepTimer(null)
+        if (wasBedtime && settings.bedtime.value.rewind) rewindAfterSleep()
+        Timber.d("Sleep timer triggered")
+
+        if (fired != null && settings.shakeToExtend.value) {
+            firedSleepTimer = fired
+            firedWasBedtime = wasBedtime
+            shakeWakeLock?.acquire(SHAKE_AFTER_SLEEP_MS)
+            shakeWindowJob?.cancel()
+            shakeWindowJob = scope.launch {
+                delay(SHAKE_AFTER_SLEEP_MS.milliseconds)
+                shakeWindowJob = null
+                endShakeWindow()
+            }
+        }
+        updateShakeListening()
+    }
+
+    private fun onShake() {
+        val active = activeSleepTimer
+        if (active != null) {
+            if (sleepRemainingMs > SLEEP_FADE_MS) return
+            Timber.d("Sleep timer reset by shake")
+            when (active) {
+                is SleepTimerKind.Minutes -> startDurationTimer(active.minutes, activeIsBedtime)
+                SleepTimerKind.Chapter -> adjustChapterSleepTimer(1)
+            }
+            return
+        }
+        val fired = firedSleepTimer ?: return
+        val wasBedtime = firedWasBedtime
+        endShakeWindow()
+        Timber.d("Playback resumed by shake after the sleep timer")
+        resumeAfterSleep()
+        when (fired) {
+            is SleepTimerKind.Minutes -> startDurationTimer(fired.minutes, wasBedtime)
+            SleepTimerKind.Chapter -> setChapterSleepTimer()
+        }
+    }
+
+    private fun endShakeWindow() {
+        shakeWindowJob?.cancel()
+        shakeWindowJob = null
+        firedSleepTimer = null
+        firedWasBedtime = false
+        if (shakeWakeLock?.isHeld == true) shakeWakeLock.release()
+        updateShakeListening()
+    }
+
+    private fun updateShakeListening() {
+        val nearEnd =
+            activeSleepTimer != null &&
+                sleepRemainingMs <= SLEEP_FADE_MS &&
+                isPlayingForSleepTimer()
+        val listen = settings.shakeToExtend.value && (nearEnd || firedSleepTimer != null)
+        shakeDetector.setListening(listen)
+    }
+
+    private fun updateSleepFade(remainingMs: Long, playing: Boolean) {
+        val controller = mediaController
+        if (
+            controller == null ||
+                castManager.get().castState.value.isAbsCasting ||
+                remainingMs > SLEEP_FADE_MS
+        ) {
+            restoreSleepFade()
+            return
+        }
+        if (!playing) return
+        val base = fadeBaseVolume ?: controller.volume.also { fadeBaseVolume = it }
+        val fraction = (remainingMs.toFloat() / SLEEP_FADE_MS).coerceIn(0f, 1f)
+        controller.volume = base * (SLEEP_FADE_MIN_VOLUME + (1f - SLEEP_FADE_MIN_VOLUME) * fraction)
+    }
+
+    private fun restoreSleepFade() {
+        val base = fadeBaseVolume ?: return
+        fadeBaseVolume = null
+        mediaController?.volume = base
+    }
+
+    private fun rewindAfterSleep() {
+        val cast = castManager.get()
+        if (cast.castState.value.isAbsCasting) {
+            val position = cast.castState.value.currentPosition - BEDTIME_REWIND_SECONDS * 1000L
+            cast.seekAbsGlobalPosition(position.coerceAtLeast(0L))
+        } else {
+            skipBackward(BEDTIME_REWIND_SECONDS)
+        }
+    }
+
+    private fun resumeAfterSleep() {
+        val cast = castManager.get()
+        if (cast.castState.value.isAbsCasting) cast.play() else play()
+    }
+
+    private fun maybeStartBedtimeTimer() {
+        val bedtime = settings.bedtime.value
+        if (activeSleepTimer != null || !isInBedtimeWindow()) return
+        if (System.currentTimeMillis() < bedtimeSuppressedUntil) return
+        Timber.d("Starting bedtime sleep timer for ${bedtime.lengthMinutes} min")
+        startDurationTimer(bedtime.lengthMinutes, bedtime = true)
+    }
+
+    private fun isInBedtimeWindow(): Boolean {
+        val bedtime = settings.bedtime.value
+        val now = LocalTime.now()
+        return bedtime.enabled && bedtime.isInWindow(now.hour * 60 + now.minute)
+    }
+
+    private fun bedtimeWindowEndMillis(): Long {
+        val end = settings.bedtime.value.endMinutes
+        val now = ZonedDateTime.now()
+        var at = now.with(LocalTime.of(end / 60, end % 60))
+        if (!at.isAfter(now)) at = at.plusDays(1)
+        return at.toInstant().toEpochMilli()
     }
 
     private fun pauseForSleepTimer() {
@@ -776,15 +1004,26 @@ constructor(
     }
 
     fun cancelSleepTimer() {
+        if (activeSleepTimer != null && isInBedtimeWindow()) {
+            bedtimeSuppressedUntil = bedtimeWindowEndMillis()
+        }
+        stopSleepTimer()
+    }
+
+    private fun stopSleepTimer() {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
+        activeSleepTimer = null
+        activeIsBedtime = false
+        restoreSleepFade()
+        endShakeWindow()
         playbackManager.setSleepTimer(null)
     }
 
     @OptIn(UnstableApi::class)
     fun closeSession(stopService: Boolean = true): Job? {
         var finalSaveJob: Job? = null
-        cancelSleepTimer()
+        stopSleepTimer()
         val state = playbackManager.playbackState.value
         val sessionId = state.sessionId
         val isJellyfin = state.source == AudiobookSource.JELLYFIN

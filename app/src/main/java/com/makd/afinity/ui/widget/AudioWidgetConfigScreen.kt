@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
 import com.makd.afinity.ui.components.AfinitySlider
@@ -365,6 +368,9 @@ private fun WidgetPreviewCard(
     isAbs: Boolean,
     materialYou: Boolean,
 ) {
+    val context = LocalContext.current
+    val (seekBackStep, seekForwardStep) =
+        remember(context) { AudiobookPlayerSettings.seekSteps(context) }
     Row(
         modifier =
             Modifier.clip(RoundedCornerShape(20.dp))
@@ -452,13 +458,12 @@ private fun WidgetPreviewCard(
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PreviewIcon(
-                        if (isAbs) R.drawable.ic_rewind_backward_30
-                        else R.drawable.ic_player_skip_back,
+                        if (isAbs) seekBackStep.backIcon else R.drawable.ic_player_skip_back,
                         textColor,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     PreviewIcon(
-                        if (isAbs) R.drawable.ic_rewind_forward_30
+                        if (isAbs) seekForwardStep.forwardIcon
                         else R.drawable.ic_player_skip_forward,
                         textColor,
                     )

@@ -46,6 +46,9 @@ import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.player.components.rememberSleepTimerRemainingMs
 
+private const val SLEEP_TIMER_ADJUST_MINUTES = 5
+private const val MIN_SLEEP_TIMER_REMAINING_MS = 60_000L
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SleepTimerDialog(
@@ -61,6 +64,8 @@ fun SleepTimerDialog(
     onChapterTimerSelected: (Int) -> Unit = {},
     activeChapterTarget: Int? = null,
     activeTargetRemainingSeconds: Double? = null,
+    onAdjustMinutes: (Int) -> Unit = {},
+    onAdjustChapters: (Int) -> Unit = {},
 ) {
     val sheetState = rememberAfinitySheetState()
 
@@ -126,6 +131,46 @@ fun SleepTimerDialog(
                                 ),
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
+                        if (isChapterTimerActive && activeChapterTarget != null) {
+                            SleepTimerAdjustRow(
+                                label =
+                                    stringResource(
+                                        if (isPodcast) R.string.abs_sleep_timer_adjust_episode
+                                        else R.string.abs_sleep_timer_adjust_chapter,
+                                    ),
+                                decreaseDescription =
+                                    stringResource(R.string.cd_sleep_timer_chapter_earlier),
+                                increaseDescription =
+                                    stringResource(R.string.cd_sleep_timer_chapter_later),
+                                canDecrease =
+                                    activeChapterTarget > currentChapterIndex.coerceAtLeast(0),
+                                canIncrease = activeChapterTarget < chapterCount - 1,
+                                onDecrease = { onAdjustChapters(-1) },
+                                onIncrease = { onAdjustChapters(1) },
+                            )
+                        } else if (isDurationTimerActive) {
+                            SleepTimerAdjustRow(
+                                label =
+                                    stringResource(
+                                        R.string.abs_minutes_fmt,
+                                        SLEEP_TIMER_ADJUST_MINUTES,
+                                    ),
+                                decreaseDescription =
+                                    stringResource(
+                                        R.string.cd_sleep_timer_less_minutes_fmt,
+                                        SLEEP_TIMER_ADJUST_MINUTES,
+                                    ),
+                                increaseDescription =
+                                    stringResource(
+                                        R.string.cd_sleep_timer_more_minutes_fmt,
+                                        SLEEP_TIMER_ADJUST_MINUTES,
+                                    ),
+                                canDecrease = durationRemainingMs > MIN_SLEEP_TIMER_REMAINING_MS,
+                                canIncrease = true,
+                                onDecrease = { onAdjustMinutes(-SLEEP_TIMER_ADJUST_MINUTES) },
+                                onIncrease = { onAdjustMinutes(SLEEP_TIMER_ADJUST_MINUTES) },
+                            )
+                        }
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
                             onClick = onCancelTimer,
@@ -188,6 +233,43 @@ fun SleepTimerDialog(
                     TimerTile(minutes = minutes, onClick = { onTimerSelected(minutes) })
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SleepTimerAdjustRow(
+    label: String,
+    decreaseDescription: String,
+    increaseDescription: String,
+    canDecrease: Boolean,
+    canIncrease: Boolean,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconButton(onClick = onDecrease, enabled = canDecrease) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_minus),
+                contentDescription = decreaseDescription,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        IconButton(onClick = onIncrease, enabled = canIncrease) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_plus),
+                contentDescription = increaseDescription,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

@@ -931,6 +931,11 @@
     <string name="abs_more_section_audio">AUDIO</string>
     <string name="state_toggle_on">On</string>
     <string name="state_toggle_off">Off</string>
+    <string name="abs_more_section_controls">CONTROLS</string>
+    <string name="abs_more_skip_back">Skip back</string>
+    <string name="abs_more_skip_forward">Skip forward</string>
+    <string name="abs_smart_rewind_title">Rewind after pause</string>
+    <string name="abs_shake_sleep_timer_title">Shake to extend sleep timer</string>
     <string name="music_quality_short_kbps_fmt">%1$dk</string>
     <string name="pref_music_quality_wifi_title">Music quality on Wi-Fi</string>
     <string name="pref_music_quality_cellular_title">Music quality on mobile data</string>
@@ -1495,6 +1500,13 @@
     <string name="pref_lastfm_popular_sort_summary">Turn off to sort by your play count</string>
     <string name="pref_abs_swipe_skip_title">Swipe to change chapter</string>
     <string name="pref_abs_swipe_skip_summary">Swipe the cover left or right in the audiobook player; podcasts change episode</string>
+    <string name="pref_bedtime_timer_title">Bedtime sleep timer</string>
+    <string name="pref_bedtime_timer_summary">Starts a sleep timer by itself when an audiobook plays during these hours</string>
+    <string name="pref_bedtime_start_title">From</string>
+    <string name="pref_bedtime_end_title">Until</string>
+    <string name="pref_bedtime_length_title">Timer length</string>
+    <string name="pref_bedtime_rewind_title">Rewind 1 minute when it stops</string>
+    <string name="pref_bedtime_rewind_summary">So you can pick up from before you fell asleep</string>
 
     <string name="pref_group_interface">Interface</string>
     <string name="pref_skip_intro_title">Skip Intro</string>
@@ -2849,6 +2861,13 @@
     <string name="abs_sleep_timer_set_new">Set New Timer</string>
     <string name="abs_sleep_timer_end_of_chapter">End of chapter</string>
     <string name="abs_sleep_timer_end_of_episode">End of episode</string>
+    <string name="abs_minutes_fmt">%1$d min</string>
+    <string name="abs_sleep_timer_adjust_chapter">1 chapter</string>
+    <string name="abs_sleep_timer_adjust_episode">1 episode</string>
+    <string name="cd_sleep_timer_less_minutes_fmt">Remove %1$d minutes</string>
+    <string name="cd_sleep_timer_more_minutes_fmt">Add %1$d minutes</string>
+    <string name="cd_sleep_timer_chapter_earlier">Stop one chapter earlier</string>
+    <string name="cd_sleep_timer_chapter_later">Stop one chapter later</string>
     <string name="abs_skip_silence">SKIP SILENCE</string>
     <string name="cd_abs_chapters">Chapters</string>
     <string name="abs_bookmarks_title">Bookmarks</string>

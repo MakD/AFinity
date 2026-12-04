@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.BookChapter
+import com.makd.afinity.data.models.player.SeekStep
+import com.makd.afinity.player.audiobookshelf.AudiobookPlayerSettings
 import com.makd.afinity.ui.components.TransportControls
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.player.components.AudioFormatBadge
@@ -29,6 +31,8 @@ fun PlayerControls(
     currentChapter: BookChapter? = null,
     audioCodec: String? = null,
     isServerTranscode: Boolean = false,
+    seekBackStep: SeekStep = AudiobookPlayerSettings.DEFAULT_SEEK_STEP,
+    seekForwardStep: SeekStep = AudiobookPlayerSettings.DEFAULT_SEEK_STEP,
 ) {
     val rangeStart = currentChapter?.start?.toFloat() ?: 0f
     val rangeEnd =
@@ -58,8 +62,12 @@ fun PlayerControls(
         accentColor = accentColor,
         previousContentDescription = stringResource(R.string.cd_previous),
         nextContentDescription = stringResource(R.string.cd_next),
-        seekBackwardContentDescription = stringResource(R.string.cd_rewind_30),
-        seekForwardContentDescription = stringResource(R.string.cd_forward_30),
+        seekBackwardContentDescription =
+            stringResource(R.string.cd_rewind_seconds_fmt, seekBackStep.seconds),
+        seekForwardContentDescription =
+            stringResource(R.string.cd_forward_seconds_fmt, seekForwardStep.seconds),
+        seekBackwardIcon = seekBackStep.backIcon,
+        seekForwardIcon = seekForwardStep.forwardIcon,
         playContentDescription = stringResource(R.string.cd_play),
         pauseContentDescription = stringResource(R.string.cd_pause),
         timeRowCenter = {
