@@ -159,6 +159,9 @@ constructor(
                     _uiState.update { it.copy(isLoading = false) }
                     secondaryLoadJob?.cancel()
                     secondaryLoadJob = launch {
+                        if (!offlineModeManager.isOffline.first()) {
+                            homeSectionsRepository.restoreCachedLayout()
+                        }
                         withTimeoutOrNull(ESSENTIALS_WAIT_MS.milliseconds) {
                             appDataRepository.homeEssentialsReady.first { it }
                         }

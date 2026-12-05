@@ -884,13 +884,27 @@ constructor(
                 restoreBookShelves(cacheKey)
                 restoreVideoShelves(cacheKey)
 
+                val cachedHero =
+                    homeCacheRepository.getItems(heroCacheKey(cacheKey), currentBaseUrl)
+                if (!cachedHero.isNullOrEmpty()) {
+                    _heroSettings.value =
+                        preferencesRepository.getHeroContentSource(
+                            session.serverId,
+                            session.userId.toString(),
+                        )
+                    _heroCarouselItems.value = cachedHero
+                    _heroLoaded.value = true
+                }
+
                 startLiveDataCollectors()
                 updateProgress(1f, context.getString(R.string.loading_phase_ready))
                 _isInitialDataLoaded.value = true
 
                 scope.launch {
                     try {
-                        _heroCarouselItems.value = loadHeroCarousel()
+                        val fresh = loadHeroCarousel()
+                        if (cachedHero.isNullOrEmpty()) _heroCarouselItems.value = fresh
+                        homeCacheRepository.putItems(heroCacheKey(cacheKey), fresh)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -944,7 +958,9 @@ constructor(
 
                 launch {
                     try {
-                        _heroCarouselItems.value = heroCarouselDeferred.await()
+                        val hero = heroCarouselDeferred.await()
+                        _heroCarouselItems.value = hero
+                        if (hasSession) homeCacheRepository.putItems(heroCacheKey(cacheKey), hero)
                     } finally {
                         _heroLoaded.value = true
                     }
@@ -1296,10 +1312,20 @@ constructor(
         return merged
     }
 
+    private fun heroCacheKey(cacheKey: String) = "hero_carousel_$cacheKey"
+
     fun reloadHeroCarousel() {
+        val session = sessionManager.currentSession.value
         scope.launch {
             try {
-                _heroCarouselItems.value = loadHeroCarousel()
+                val hero = loadHeroCarousel()
+                _heroCarouselItems.value = hero
+                if (session != null) {
+                    homeCacheRepository.putItems(
+                        heroCacheKey("${session.serverId}_${session.userId}"),
+                        hero,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

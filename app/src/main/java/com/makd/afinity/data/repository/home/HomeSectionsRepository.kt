@@ -378,6 +378,7 @@ constructor(
         presentationOrder(key, items).take(size)
 
     private var buildJob: Job? = null
+    private var restoreJob: Job? = null
     private var layoutSessionKey: String? = null
     private var recentWatchedCache: Pair<Long, List<AfinityMovie>>? = null
     private var favoriteMoviesCache: Pair<Long, List<AfinityMovie>>? = null
@@ -593,6 +594,47 @@ constructor(
     private fun contentCacheKey(sessionKey: String, descriptorKey: String) =
         "home_sec_${sessionKey}_$descriptorKey"
 
+    fun restoreCachedLayout() {
+        val sk = sessionKey() ?: return
+        if (sk == layoutSessionKey && _layout.value.isNotEmpty()) return
+        if (buildJob?.isActive == true || restoreJob?.isActive == true) return
+
+        restoreJob =
+            scope.launch(Dispatchers.IO) {
+                try {
+                    restoreLayoutFromCache(sk)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to restore cached home layout")
+                }
+            }
+    }
+
+    private suspend fun restoreLayoutFromCache(sk: String): Boolean {
+        val cachedLayout =
+            homeCacheRepository.getRaw(layoutCacheKey(sk), layoutTTL)?.let {
+                try {
+                    json.decodeFromString<List<HomeSectionDescriptor>>(it)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to decode cached home layout")
+                    null
+                }
+            }
+        if (cachedLayout.isNullOrEmpty()) return false
+        hydrationMutex.withLock {
+            renderedItemIds.clear()
+            spotlightSeenIds.clear()
+        }
+        layoutSessionKey = sk
+        retainPinnedContent()
+        _layout.value = reinterleave(cachedLayout.distinctBy { it.key })
+        Timber.d("Home layout restored from cache (${cachedLayout.size} sections)")
+        return true
+    }
+
     fun ensureLayout(force: Boolean = false) {
         seasonRecheck.update { it + 1 }
         ensureWatchAgain(force)
@@ -604,34 +646,14 @@ constructor(
         if (!force && buildJob?.isActive == true) return
 
         buildJob?.cancel()
+        val pendingRestore = restoreJob
         buildJob =
             scope.launch(Dispatchers.IO) {
                 try {
+                    pendingRestore?.join()
                     if (!force) {
-                        val cachedLayout =
-                            homeCacheRepository.getRaw(layoutCacheKey(sk), layoutTTL)?.let {
-                                try {
-                                    json.decodeFromString<List<HomeSectionDescriptor>>(it)
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    Timber.e(e, "Failed to decode cached home layout")
-                                    null
-                                }
-                            }
-                        if (!cachedLayout.isNullOrEmpty()) {
-                            hydrationMutex.withLock {
-                                renderedItemIds.clear()
-                                spotlightSeenIds.clear()
-                            }
-                            layoutSessionKey = sk
-                            retainPinnedContent()
-                            _layout.value = reinterleave(cachedLayout.distinctBy { it.key })
-                            Timber.d(
-                                "Home layout restored from cache (${cachedLayout.size} sections)",
-                            )
-                            return@launch
-                        }
+                        if (sk == layoutSessionKey && _layout.value.isNotEmpty()) return@launch
+                        if (restoreLayoutFromCache(sk)) return@launch
                     }
 
                     val oldKeys = _layout.value.map { it.key }
@@ -797,7 +819,9 @@ constructor(
         val (toggles, others) = DiscoverySection.entries.partition { it.isToggle }
         if (others.any { before.countFor(it) != after.countFor(it) }) return false
         val sk = sessionKey() ?: return false
-        if (sk != layoutSessionKey || buildJob?.isActive == true) return false
+        if (sk != layoutSessionKey || buildJob?.isActive == true || restoreJob?.isActive == true) {
+            return false
+        }
 
         val removedKeys =
             toggles
@@ -1186,6 +1210,7 @@ constructor(
 
     suspend fun clearAllData() {
         buildJob?.cancel()
+        restoreJob?.cancel()
         customRefreshJob?.cancel()
         layoutSessionKey = null
         recentWatchedCache = null

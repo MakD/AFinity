@@ -44,9 +44,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.URLDecoder
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -207,6 +209,7 @@ constructor(
     private var libraryType: CollectionType? = null
 
     private var filterOptionsJob: Job? = null
+    private var libraryChangeRefreshJob: Job? = null
 
     private var currentFilters = LibraryFilters()
 
@@ -277,8 +280,12 @@ constructor(
                     Timber.d("Library content changed (${event.reason}) — removed in $libraryName")
                     return@collect
                 }
-                Timber.d("Library content changed (${event.reason}) — refreshing $libraryName")
-                refreshItems()
+                libraryChangeRefreshJob?.cancel()
+                libraryChangeRefreshJob = launch {
+                    delay(2.seconds)
+                    Timber.d("Library content changed (${event.reason}) — refreshing $libraryName")
+                    refreshItems()
+                }
             }
         }
 
