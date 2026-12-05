@@ -10,7 +10,6 @@ import com.makd.afinity.data.repository.JellyfinRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.syncplay.SyncPlayRepository
 import com.makd.afinity.data.syncplay.SyncPlayGroupEvent
-import com.makd.afinity.data.syncplay.SyncPlayGroupUpdate
 import com.makd.afinity.data.syncplay.SyncPlayRawWebSocket
 import com.makd.afinity.data.syncplay.SyncPlayTimeSyncEngine
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
@@ -33,10 +32,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.UUID
 import org.jellyfin.sdk.model.api.GroupInfoDto
-import org.jellyfin.sdk.model.api.GroupUpdateType
+import org.jellyfin.sdk.model.api.GroupUpdate
 import org.jellyfin.sdk.model.api.PlayQueueUpdate
 import org.jellyfin.sdk.model.api.SendCommand
 import org.jellyfin.sdk.model.api.SendCommandType
+import org.jellyfin.sdk.model.api.SyncPlayGroupDoesNotExistUpdate
+import org.jellyfin.sdk.model.api.SyncPlayGroupJoinedUpdate
+import org.jellyfin.sdk.model.api.SyncPlayGroupLeftUpdate
+import org.jellyfin.sdk.model.api.SyncPlayLibraryAccessDeniedUpdate
+import org.jellyfin.sdk.model.api.SyncPlayNotInGroupUpdate
+import org.jellyfin.sdk.model.api.SyncPlayPlayQueueUpdate
+import org.jellyfin.sdk.model.api.SyncPlayStateUpdate
+import org.jellyfin.sdk.model.api.SyncPlayUserJoinedUpdate
+import org.jellyfin.sdk.model.api.SyncPlayUserLeftUpdate
 import timber.log.Timber
 
 fun interface SyncPlayInterceptor {
@@ -111,10 +119,9 @@ constructor(
     init {
         viewModelScope.launch { collectSyncPlayCommands() }
         viewModelScope.launch { collectRawCommands() }
-        viewModelScope.launch { collectGroupUpdates() }
-        viewModelScope.launch { collectRawGroupEvents() }
+        viewModelScope.launch { collectGroupUpdates(webSocketManager.syncPlayGroupUpdates, "SDK") }
+        viewModelScope.launch { collectGroupUpdates(rawWebSocket.groupUpdates, "raw WS") }
         viewModelScope.launch { collectMemberSessionChanges() }
-        viewModelScope.launch { collectPlayQueueUpdates() }
     }
 
     fun setPlayerActions(actions: SyncPlayPlayerActions) {
@@ -262,52 +269,14 @@ constructor(
         }
     }
 
-    private suspend fun collectGroupUpdates() {
-        webSocketManager.syncPlayGroupUpdates.collect { update ->
+    private suspend fun collectGroupUpdates(updates: Flow<GroupUpdate>, path: String) {
+        updates.collect { update ->
             try {
                 handleGroupUpdate(update)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.e(e, "Error handling SyncPlay group update")
-            }
-        }
-    }
-
-    private suspend fun collectRawGroupEvents() {
-        rawWebSocket.groupEvents.collect { event ->
-            try {
-                syncPlayRepository.updateFromGroupEvent(event)
-                when (event) {
-                    is SyncPlayGroupEvent.GroupStateRefreshed -> {
-                        timeSyncEngine.syncOnJoin()
-                        _uiState.update { it.copy(isJoining = false) }
-                        _effects.emit(SyncPlayEffect.GroupJoined)
-                    }
-                    is SyncPlayGroupEvent.GroupLeft -> {
-                        timeSyncEngine.stop()
-                        rawWebSocket.stop()
-                        currentPlaylistItemId = null
-                        _effects.emit(SyncPlayEffect.GroupLeft)
-                    }
-                    else -> {}
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error handling SyncPlay raw group event")
-            }
-        }
-    }
-
-    private suspend fun collectPlayQueueUpdates() {
-        rawWebSocket.playQueueUpdates.collect { update ->
-            try {
-                handlePlayQueueUpdate(update)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Error handling SyncPlay queue update")
+                Timber.e(e, "Error handling SyncPlay group update ($path path)")
             }
         }
     }
@@ -394,21 +363,33 @@ constructor(
         }
     }
 
-    private suspend fun handleGroupUpdate(update: SyncPlayGroupUpdate) {
-        Timber.d("SyncPlay SDK update: type=${update.type}, groupId=${update.groupId}")
-        when (update.type) {
-            GroupUpdateType.GROUP_JOINED -> {
-                if (_uiState.value.isJoining) {
-                    syncPlayRepository.setGroupJoined(update.groupId)
-                    timeSyncEngine.syncOnJoin()
-                    _uiState.update { it.copy(isJoining = false) }
-                    _effects.emit(SyncPlayEffect.GroupJoined)
-                    Timber.w("SyncPlay: GROUP_JOINED received via SDK fallback (raw WS was late)")
-                }
+    private suspend fun handleGroupUpdate(update: GroupUpdate) {
+        Timber.d("SyncPlay update: type=${update.type}, groupId=${update.groupId}")
+        when (update) {
+            is SyncPlayGroupJoinedUpdate -> {
+                syncPlayRepository.updateFromGroupEvent(
+                    SyncPlayGroupEvent.GroupStateRefreshed(update.data),
+                )
+                timeSyncEngine.syncOnJoin()
+                _uiState.update { it.copy(isJoining = false) }
+                _effects.emit(SyncPlayEffect.GroupJoined)
             }
-            GroupUpdateType.GROUP_LEFT,
-            GroupUpdateType.NOT_IN_GROUP,
-            GroupUpdateType.GROUP_DOES_NOT_EXIST -> {
+            is SyncPlayStateUpdate ->
+                syncPlayRepository.updateFromGroupEvent(
+                    SyncPlayGroupEvent.StateChanged(update.groupId, update.data.state),
+                )
+            is SyncPlayUserJoinedUpdate ->
+                syncPlayRepository.updateFromGroupEvent(
+                    SyncPlayGroupEvent.UserJoined(update.groupId, update.data),
+                )
+            is SyncPlayUserLeftUpdate ->
+                syncPlayRepository.updateFromGroupEvent(
+                    SyncPlayGroupEvent.UserLeft(update.groupId, update.data),
+                )
+            is SyncPlayPlayQueueUpdate -> handlePlayQueueUpdate(update.data)
+            is SyncPlayGroupLeftUpdate,
+            is SyncPlayNotInGroupUpdate,
+            is SyncPlayGroupDoesNotExistUpdate -> {
                 if (syncPlayRepository.syncPlayState.value.isInGroup) {
                     syncPlayRepository.updateFromGroupEvent(
                         SyncPlayGroupEvent.GroupLeft(update.groupId),
@@ -419,7 +400,7 @@ constructor(
                     _effects.emit(SyncPlayEffect.GroupLeft)
                 }
             }
-            GroupUpdateType.LIBRARY_ACCESS_DENIED -> {
+            is SyncPlayLibraryAccessDeniedUpdate -> {
                 val message = "Access denied: ${update.type.serialName}"
                 syncPlayRepository.updateFromGroupEvent(
                     SyncPlayGroupEvent.Error(update.type, message),
@@ -427,7 +408,6 @@ constructor(
                 _uiState.update { it.copy(error = message, isJoining = false) }
                 _effects.emit(SyncPlayEffect.ShowError(message))
             }
-            else -> {}
         }
     }
 

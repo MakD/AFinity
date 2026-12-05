@@ -41,7 +41,5 @@ interface SyncPlayRepository {
 
     fun updateFromGroupEvent(event: com.makd.afinity.data.syncplay.SyncPlayGroupEvent)
 
-    fun setGroupJoined(groupId: UUID)
-
     suspend fun setNewQueue(itemIds: List<UUID>, position: Int, startPositionTicks: Long)
 }

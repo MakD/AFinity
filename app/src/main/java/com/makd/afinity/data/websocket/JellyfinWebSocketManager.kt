@@ -7,7 +7,6 @@ import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.MediaRefreshBus
 import com.makd.afinity.data.manager.RefreshTrigger
 import com.makd.afinity.data.manager.SessionManager
-import com.makd.afinity.data.syncplay.SyncPlayGroupUpdate
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.util.ItemIds
 import java.util.UUID
@@ -38,6 +37,7 @@ import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.sockets.SocketApiState
 import org.jellyfin.sdk.model.api.GeneralCommand
 import org.jellyfin.sdk.model.api.GeneralCommandMessage
+import org.jellyfin.sdk.model.api.GroupUpdate
 import org.jellyfin.sdk.model.api.LibraryChangedMessage
 import org.jellyfin.sdk.model.api.PlayMessage
 import org.jellyfin.sdk.model.api.PlayRequest
@@ -111,9 +111,8 @@ constructor(
     private val _remotePlayCommands = MutableSharedFlow<PlayRequest>(extraBufferCapacity = 16)
     val remotePlayCommands: SharedFlow<PlayRequest> = _remotePlayCommands.asSharedFlow()
 
-    private val _syncPlayGroupUpdates =
-        MutableSharedFlow<SyncPlayGroupUpdate>(extraBufferCapacity = 16)
-    val syncPlayGroupUpdates: SharedFlow<SyncPlayGroupUpdate> = _syncPlayGroupUpdates.asSharedFlow()
+    private val _syncPlayGroupUpdates = MutableSharedFlow<GroupUpdate>(extraBufferCapacity = 16)
+    val syncPlayGroupUpdates: SharedFlow<GroupUpdate> = _syncPlayGroupUpdates.asSharedFlow()
 
     private val _liveTvTimerEvents = MutableSharedFlow<UUID?>(extraBufferCapacity = 64)
     val liveTvTimerEvents: SharedFlow<UUID?> = _liveTvTimerEvents.asSharedFlow()
@@ -528,13 +527,7 @@ constructor(
             "SyncPlay group updates",
             { apiClient.webSocket.subscribe(SyncPlayGroupUpdateMessage::class) },
         ) { message ->
-            val groupUpdate = message.data
-            _syncPlayGroupUpdates.emit(
-                SyncPlayGroupUpdate(
-                    type = groupUpdate.type,
-                    groupId = groupUpdate.groupId,
-                ),
-            )
+            _syncPlayGroupUpdates.emit(message.data)
         }
     }
 }

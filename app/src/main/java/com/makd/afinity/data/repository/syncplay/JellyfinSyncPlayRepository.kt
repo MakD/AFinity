@@ -233,10 +233,6 @@ class JellyfinSyncPlayRepository @Inject constructor(private val sessionManager:
             }
         }
 
-    override fun setGroupJoined(groupId: UUID) {
-        _syncPlayState.value = SyncPlayState(isInGroup = true, groupId = groupId)
-    }
-
     override fun updateFromGroupEvent(event: SyncPlayGroupEvent) {
         val current = _syncPlayState.value
         _syncPlayState.value =

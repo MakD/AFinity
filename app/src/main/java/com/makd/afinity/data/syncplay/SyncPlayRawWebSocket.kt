@@ -8,25 +8,25 @@ import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.jellyfin.sdk.api.client.util.ApiSerializer
-import org.jellyfin.sdk.model.api.GroupInfoDto
-import org.jellyfin.sdk.model.api.GroupStateUpdate
-import org.jellyfin.sdk.model.api.GroupUpdateType
-import org.jellyfin.sdk.model.api.PlayQueueUpdate
+import org.jellyfin.sdk.model.api.ForceKeepAliveMessage
+import org.jellyfin.sdk.model.api.GroupUpdate
+import org.jellyfin.sdk.model.api.InboundKeepAliveMessage
 import org.jellyfin.sdk.model.api.SendCommand
+import org.jellyfin.sdk.model.api.SyncPlayCommandMessage
+import org.jellyfin.sdk.model.api.SyncPlayGroupUpdateMessage
 import timber.log.Timber
 
 @Singleton
@@ -37,33 +37,89 @@ constructor(
     private val okHttpClient: OkHttpClient,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
-    private val _groupEvents = MutableSharedFlow<SyncPlayGroupEvent>(extraBufferCapacity = 16)
-    val groupEvents: SharedFlow<SyncPlayGroupEvent> = _groupEvents.asSharedFlow()
-
-    private val _playQueueUpdates = MutableSharedFlow<PlayQueueUpdate>(extraBufferCapacity = 4)
-    val playQueueUpdates: SharedFlow<PlayQueueUpdate> = _playQueueUpdates.asSharedFlow()
+    private val _groupUpdates = MutableSharedFlow<GroupUpdate>(extraBufferCapacity = 16)
+    val groupUpdates: SharedFlow<GroupUpdate> = _groupUpdates.asSharedFlow()
 
     private val _commands = MutableSharedFlow<SendCommand>(extraBufferCapacity = 16)
     val commands: SharedFlow<SendCommand> = _commands.asSharedFlow()
 
     private val wsClient = okHttpClient.newBuilder().pingInterval(30, TimeUnit.SECONDS).build()
 
+    private val lock = Any()
     @Volatile private var activeSocket: WebSocket? = null
     @Volatile private var started = false
+    private var reconnectJob: Job? = null
+    private var reconnectAttempt = 0
+    private var keepAliveJob: Job? = null
+
+    private val frames = Channel<String>(Channel.UNLIMITED)
+
+    init {
+        scope.launch { for (text in frames) parseMessage(text) }
+    }
 
     fun start() {
-        if (started) return
-        val apiClient = sessionManager.getCurrentApiClient() ?: return
-        val baseUrl = apiClient.baseUrl ?: return
-        val token = apiClient.accessToken ?: return
-        started = true
-        connect(baseUrl, token)
+        synchronized(lock) {
+            if (started) return
+            val apiClient = sessionManager.getCurrentApiClient() ?: return
+            val baseUrl = apiClient.baseUrl ?: return
+            val token = apiClient.accessToken ?: return
+            started = true
+            reconnectAttempt = 0
+            connect(baseUrl, token)
+        }
     }
 
     fun stop() {
-        started = false
-        activeSocket?.close(1000, "SyncPlay session ended")
-        activeSocket = null
+        synchronized(lock) {
+            started = false
+            reconnectJob?.cancel()
+            reconnectJob = null
+            keepAliveJob?.cancel()
+            keepAliveJob = null
+            activeSocket?.close(1000, "SyncPlay session ended")
+            activeSocket = null
+        }
+    }
+
+    private fun startKeepAlive(webSocket: WebSocket, text: String) {
+        val lostTimeoutSeconds =
+            runCatching {
+                    (ApiSerializer.decodeSocketMessage(text) as? ForceKeepAliveMessage)?.data
+                }
+                .onFailure {
+                    Timber.w(it, "SyncPlay: unreadable ForceKeepAlive, using the default timeout")
+                }
+                .getOrNull() ?: DEFAULT_LOST_TIMEOUT_S
+        val intervalSeconds = (lostTimeoutSeconds / 2).coerceAtLeast(1)
+        val keepAlive = ApiSerializer.encodeSocketMessage(InboundKeepAliveMessage())
+        synchronized(lock) {
+            if (webSocket !== activeSocket) return
+            keepAliveJob?.cancel()
+            keepAliveJob = scope.launch {
+                while (webSocket === activeSocket && webSocket.send(keepAlive)) {
+                    delay(intervalSeconds.seconds)
+                }
+            }
+        }
+    }
+
+    private fun scheduleReconnect() {
+        val delaySeconds =
+            (RECONNECT_BASE_DELAY_S shl reconnectAttempt.coerceAtMost(RECONNECT_MAX_SHIFT))
+                .coerceAtMost(RECONNECT_MAX_DELAY_S)
+        reconnectAttempt++
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            delay(delaySeconds.seconds)
+            synchronized(lock) {
+                if (!started || activeSocket != null) return@launch
+                val apiClient = sessionManager.getCurrentApiClient() ?: return@launch
+                val baseUrl = apiClient.baseUrl ?: return@launch
+                val token = apiClient.accessToken ?: return@launch
+                connect(baseUrl, token)
+            }
+        }
     }
 
     private fun connect(baseUrl: String, token: String) {
@@ -81,132 +137,71 @@ constructor(
 
     private inner class Listener : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
+            synchronized(lock) {
+                if (webSocket !== activeSocket) {
+                    webSocket.close(1000, "Superseded")
+                    return
+                }
+                reconnectAttempt = 0
+            }
             Timber.d("SyncPlay: dedicated WebSocket connected")
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
-            scope.launch { parseMessage(text) }
+            if (webSocket !== activeSocket) return
+            if (text.contains("\"ForceKeepAlive\"")) {
+                startKeepAlive(webSocket, text)
+                return
+            }
+            if (!text.contains("SyncPlay")) return
+            frames.trySend(text)
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
             Timber.e(t, "SyncPlay: WebSocket failure")
-            activeSocket = null
-            if (!started) return
-            scope.launch {
-                delay(3.seconds)
-                if (!started) return@launch
-                val apiClient = sessionManager.getCurrentApiClient() ?: return@launch
-                val baseUrl = apiClient.baseUrl ?: return@launch
-                val token = apiClient.accessToken ?: return@launch
-                connect(baseUrl, token)
+            synchronized(lock) {
+                if (webSocket !== activeSocket) return
+                activeSocket = null
+                keepAliveJob?.cancel()
+                keepAliveJob = null
+                if (started) scheduleReconnect()
             }
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
             Timber.d("SyncPlay: dedicated WebSocket closed ($code: $reason)")
-            activeSocket = null
+            synchronized(lock) {
+                if (webSocket !== activeSocket) return
+                activeSocket = null
+                keepAliveJob?.cancel()
+                keepAliveJob = null
+                if (started) scheduleReconnect()
+            }
         }
+    }
+
+    private companion object {
+        const val RECONNECT_BASE_DELAY_S = 3
+        const val RECONNECT_MAX_SHIFT = 5
+        const val RECONNECT_MAX_DELAY_S = 60
+        const val DEFAULT_LOST_TIMEOUT_S = 60
     }
 
     private suspend fun parseMessage(text: String) {
         if (!text.contains("SyncPlay")) return
         try {
-            val root = ApiSerializer.json.parseToJsonElement(text).jsonObject
-            when (root["MessageType"]?.jsonPrimitive?.contentOrNull) {
-                "SyncPlayCommand" -> parseSyncPlayCommand(root)
-                "SyncPlayGroupUpdate" -> parseSyncPlayGroupUpdate(root)
-                else -> {}
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "SyncPlay: failed to parse raw frame")
-        }
-    }
-
-    private suspend fun parseSyncPlayCommand(root: kotlinx.serialization.json.JsonObject) {
-        val data = root["Data"]?.jsonObject ?: return
-        try {
-            val command = ApiSerializer.json.decodeFromJsonElement(SendCommand.serializer(), data)
-            Timber.d("SyncPlay raw command: ${command.command}, ticks=${command.positionTicks}")
-            _commands.emit(command)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "SyncPlay: failed to deserialize SendCommand")
-        }
-    }
-
-    private suspend fun parseSyncPlayGroupUpdate(root: kotlinx.serialization.json.JsonObject) {
-        try {
-            val outerData = root["Data"]?.jsonObject ?: return
-            val typeStr = outerData["Type"]?.jsonPrimitive?.contentOrNull ?: return
-            val groupUpdateType = GroupUpdateType.fromNameOrNull(typeStr) ?: return
-            val innerData = outerData["Data"]
-
-            when (groupUpdateType) {
-                GroupUpdateType.GROUP_JOINED,
-                GroupUpdateType.GROUP_LEFT -> {
-                    if (innerData == null) return
-                    val groupInfo =
-                        ApiSerializer.json.decodeFromJsonElement(
-                            GroupInfoDto.serializer(),
-                            innerData,
-                        )
-                    val event =
-                        if (groupUpdateType == GroupUpdateType.GROUP_JOINED)
-                            SyncPlayGroupEvent.GroupStateRefreshed(groupInfo)
-                        else SyncPlayGroupEvent.GroupLeft(groupInfo.groupId)
-                    _groupEvents.emit(event)
+            when (val message = ApiSerializer.decodeSocketMessage(text)) {
+                is SyncPlayCommandMessage -> {
+                    val command = message.data ?: return
                     Timber.d(
-                        "SyncPlay raw: $groupUpdateType — group=${groupInfo.groupName}, state=${groupInfo.state}",
+                        "SyncPlay raw command: ${command.command}, ticks=${command.positionTicks}",
                     )
+                    _commands.emit(command)
                 }
-                GroupUpdateType.STATE_UPDATE -> {
-                    if (innerData == null) return
-                    val stateUpdate =
-                        ApiSerializer.json.decodeFromJsonElement(
-                            GroupStateUpdate.serializer(),
-                            innerData,
-                        )
-                    val groupId =
-                        outerData["GroupId"]?.let {
-                            ApiSerializer.json.decodeFromJsonElement(
-                                org.jellyfin.sdk.model.serializer.UUIDSerializer(),
-                                it,
-                            )
-                        } ?: return
-                    _groupEvents.emit(SyncPlayGroupEvent.StateChanged(groupId, stateUpdate.state))
-                    Timber.d("SyncPlay raw: STATE_UPDATE → ${stateUpdate.state}")
-                }
-                GroupUpdateType.USER_JOINED,
-                GroupUpdateType.USER_LEFT -> {
-                    val userName = innerData?.jsonPrimitive?.contentOrNull ?: return
-                    val groupId =
-                        outerData["GroupId"]?.let {
-                            ApiSerializer.json.decodeFromJsonElement(
-                                org.jellyfin.sdk.model.serializer.UUIDSerializer(),
-                                it,
-                            )
-                        } ?: return
-                    val event =
-                        if (groupUpdateType == GroupUpdateType.USER_JOINED)
-                            SyncPlayGroupEvent.UserJoined(groupId, userName)
-                        else SyncPlayGroupEvent.UserLeft(groupId, userName)
-                    _groupEvents.emit(event)
-                    Timber.d("SyncPlay raw: $groupUpdateType — user=$userName")
-                }
-                GroupUpdateType.PLAY_QUEUE -> {
-                    if (innerData == null) return
-                    val update =
-                        ApiSerializer.json.decodeFromJsonElement(
-                            PlayQueueUpdate.serializer(),
-                            innerData,
-                        )
-                    _playQueueUpdates.emit(update)
-                    Timber.d(
-                        "SyncPlay raw: PLAY_QUEUE — ${update.playlist.size} items, idx=${update.playingItemIndex}",
-                    )
+                is SyncPlayGroupUpdateMessage -> {
+                    val update = message.data
+                    Timber.d("SyncPlay raw: ${update.type} for group ${update.groupId}")
+                    _groupUpdates.emit(update)
                 }
                 else -> {}
             }
