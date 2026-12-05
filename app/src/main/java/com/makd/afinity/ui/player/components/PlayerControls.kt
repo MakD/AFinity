@@ -2,6 +2,7 @@ package com.makd.afinity.ui.player.components
 
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -229,6 +230,17 @@ fun PlayerControls(
     DisposableEffect(isPanelOpen) {
         onPanelOpenChange(isPanelOpen)
         onDispose { onPanelOpenChange(false) }
+    }
+
+    BackHandler(enabled = isPanelOpen) {
+        showTrackPanel = false
+        showQualityPanel = false
+        showSpeedDialog = false
+        showEpisodeSwitcher = false
+        showChapterSwitcher = false
+        showMembersPopup = false
+        showSleepTimerPanel = false
+        showSubtitleSearchPanel = false
     }
 
     val sleepTimerEndOfItemRemainingMs: () -> Long = {

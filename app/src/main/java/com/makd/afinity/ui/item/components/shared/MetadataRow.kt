@@ -262,7 +262,9 @@ fun MetadataRow(
                 item is AfinityMusicVideo
 
         if (isSingleMediaEndsAt && stableRuntimeTicks > 0) {
-            val endTimeStr = getFormattedEndTime(context, stableRuntimeTicks / 10_000L)
+            val remainingTicks =
+                (stableRuntimeTicks - positionTicks.coerceAtLeast(0L)).coerceAtLeast(0L)
+            val endTimeStr = getFormattedEndTime(context, remainingTicks / 10_000L)
             Text(
                 text = stringResource(R.string.meta_ends_at, endTimeStr),
                 style = MaterialTheme.typography.bodySmall,
