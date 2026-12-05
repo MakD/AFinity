@@ -82,6 +82,7 @@ import com.makd.afinity.data.database.entities.LastFmPopularCacheEntity
 import com.makd.afinity.data.database.entities.MusicAlbumEntity
 import com.makd.afinity.data.database.entities.MusicLyricsEntity
 import com.makd.afinity.data.database.entities.MusicQueueEntity
+import com.makd.afinity.data.database.entities.MusicQueueOriginalEntity
 import com.makd.afinity.data.database.entities.MusicTrackEntity
 import com.makd.afinity.data.database.entities.OfflinePlayEntity
 import com.makd.afinity.data.database.entities.PersonSectionCacheEntity
@@ -101,7 +102,7 @@ import com.makd.afinity.data.models.server.ServerAddressMemory
 import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.models.user.User
 
-const val AFINITY_DB_VERSION = 94
+const val AFINITY_DB_VERSION = 95
 
 @Database(
     entities =
@@ -141,6 +142,7 @@ const val AFINITY_DB_VERSION = 94
             AbsDownloadEntity::class,
             AudibleRatingEntity::class,
             MusicQueueEntity::class,
+            MusicQueueOriginalEntity::class,
             MusicTrackEntity::class,
             MusicAlbumEntity::class,
             MusicLyricsEntity::class,

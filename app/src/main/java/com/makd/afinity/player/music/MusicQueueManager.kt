@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,6 +14,8 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.data.database.dao.MusicQueueDao
 import com.makd.afinity.data.database.entities.MusicQueueEntity
+import com.makd.afinity.data.database.entities.toOriginalEntity
+import com.makd.afinity.data.database.entities.toQueueEntity
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.media.AfinityImages
@@ -55,6 +56,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
@@ -62,6 +65,7 @@ data class LoadQueueEvent(
     val mediaItems: List<MediaItem>,
     val startIndex: Int,
     val startPositionMs: Long,
+    val newContext: Boolean = false,
     val timestamp: Long = System.currentTimeMillis(),
 )
 
@@ -77,7 +81,6 @@ data class ResumptionQueue(
 
 private val KEY_CURRENT_INDEX = intPreferencesKey("music_current_index")
 private val KEY_REPEAT_MODE = stringPreferencesKey("music_repeat_mode")
-private val KEY_SHUFFLED = booleanPreferencesKey("music_shuffled")
 
 private const val MAX_QUEUE_SIZE = 5000
 private const val STREAM_KEY_LOCAL = Int.MIN_VALUE
@@ -154,7 +157,7 @@ constructor(
         )
     val rearrangeQueueEvents: SharedFlow<RearrangeQueueEvent> = _rearrangeQueueEvents.asSharedFlow()
 
-    private var originalQueue: List<AfinityTrack> = emptyList()
+    @Volatile private var originalQueue: List<AfinityTrack> = emptyList()
 
     private val _shuffled = MutableStateFlow(false)
     val shuffled: StateFlow<Boolean> = _shuffled.asStateFlow()
@@ -208,7 +211,10 @@ constructor(
     private val restoreJob: Job
 
     init {
-        restoreJob = scope.launch { restoreFromRoom() }
+        restoreJob = scope.launch {
+            restoreRepeatMode()
+            restoreFromRoom()
+        }
 
         scope.launch {
             preferencesRepository.getMusicQualityWifiFlow().collect { wifiMusicQualityBitrate = it }
@@ -241,6 +247,14 @@ constructor(
             sessionManager.currentSession.collect { session ->
                 val newKey = session?.let { "${it.serverId}/${it.userId}" }
                 val newUrl = session?.serverUrl
+                if (previousKey == null && session != null) {
+                    restoreJob.join()
+                    val restoredFor = restoredServerId
+                    if (!restoredFor.isNullOrBlank() && restoredFor != session.serverId) {
+                        Timber.d("Stored music queue belongs to another server, discarding it")
+                        clearQueue()
+                    }
+                }
                 if (previousKey != null && newKey != previousKey) {
                     Timber.d("Jellyfin session changed, stopping music playback")
                     if (playbackManager.state.value.currentTrack != null) {
@@ -286,21 +300,36 @@ constructor(
         setShuffled(shuffle)
 
         scope.launch {
-            persistQueue(ordered)
-            saveState(index, RepeatMode.OFF.name, shuffle)
+            persistQueue()
+            dataStore.edit { prefs -> prefs[KEY_CURRENT_INDEX] = index }
         }
 
-        emitLoadEvent(ordered, index, startPositionMs)
+        emitLoadEvent(ordered, index, startPositionMs, newContext = true)
+    }
+
+    fun reloadQueue(startPositionMs: Long) {
+        val tracks = _queue.value
+        if (tracks.isEmpty()) return
+        val index = _currentIndex.value
+        scope.launch { dataStore.edit { prefs -> prefs[KEY_CURRENT_INDEX] = index } }
+        emitLoadEvent(tracks, index, startPositionMs)
     }
 
     fun addNext(tracks: List<AfinityTrack>) {
         val wasEmpty = _queue.value.isEmpty()
         val current = _queue.value.toMutableList()
+        val original = originalQueue
+        if (original.isNotEmpty()) {
+            val playingId = current.getOrNull(_currentIndex.value)?.id
+            val anchor = original.indexOfFirst { it.id == playingId }
+            val at = if (anchor >= 0) anchor + 1 else original.size
+            originalQueue = (original.take(at) + tracks + original.drop(at)).take(MAX_QUEUE_SIZE)
+        }
         val insertAt = (_currentIndex.value + 1).coerceAtMost(current.size)
         current.addAll(insertAt, tracks)
         val clamped = current.take(MAX_QUEUE_SIZE)
         _queue.value = clamped
-        scope.launch { persistQueue(clamped) }
+        scope.launch { persistQueue() }
 
         val mediaItems = clamped.map { buildMediaItem(it) }
         scope.launch {
@@ -334,12 +363,15 @@ constructor(
             newIndex = _currentIndex.value
         }
 
+        if (originalQueue.isNotEmpty()) {
+            originalQueue = (originalQueue + tracks).takeLast(MAX_QUEUE_SIZE)
+        }
         _queue.value = trimmed
         if (newIndex != _currentIndex.value) {
             _currentIndex.value = newIndex
             scope.launch { dataStore.edit { prefs -> prefs[KEY_CURRENT_INDEX] = newIndex } }
         }
-        scope.launch { persistQueue(trimmed) }
+        scope.launch { persistQueue() }
         val mediaItems = trimmed.map { buildMediaItem(it) }
         scope.launch { _rearrangeQueueEvents.emit(RearrangeQueueEvent(mediaItems, newIndex)) }
     }
@@ -348,7 +380,14 @@ constructor(
         val current = _queue.value.toMutableList()
         if (index < 0 || index >= current.size) return
         val removingCurrent = index == _currentIndex.value
-        current.removeAt(index)
+        val removed = current.removeAt(index)
+        val original = originalQueue
+        if (original.isNotEmpty()) {
+            val originalIndex = original.indexOfFirst { it.id == removed.id }
+            if (originalIndex >= 0) {
+                originalQueue = original.toMutableList().also { it.removeAt(originalIndex) }
+            }
+        }
         _queue.value = current
         if (index < _currentIndex.value) {
             _currentIndex.value = (_currentIndex.value - 1).coerceAtLeast(0)
@@ -358,7 +397,7 @@ constructor(
         }
         val mediaItems = current.map { buildMediaItem(it) }
         scope.launch {
-            persistQueue(current)
+            persistQueue()
             if (removingCurrent) {
                 _loadQueueEvents.emit(
                     LoadQueueEvent(
@@ -390,13 +429,16 @@ constructor(
             }
         val mediaItems = current.map { buildMediaItem(it) }
         scope.launch {
-            persistQueue(current)
+            persistQueue()
             _rearrangeQueueEvents.emit(RearrangeQueueEvent(mediaItems, _currentIndex.value))
         }
     }
 
     fun updateTrackInQueue(track: AfinityTrack) {
         _queue.value = _queue.value.map { if (it.id == track.id) track else it }
+        if (originalQueue.isNotEmpty()) {
+            originalQueue = originalQueue.map { if (it.id == track.id) track else it }
+        }
     }
 
     fun clearQueue() {
@@ -406,7 +448,7 @@ constructor(
         setShuffled(false)
         streamSessions.clear()
         resolvedStreams.clear()
-        scope.launch { musicQueueDao.clearQueue() }
+        scope.launch { persistQueue() }
     }
 
     fun playSessionIdFor(trackId: UUID): String? = streamSessions[trackId]?.playSessionId
@@ -442,9 +484,14 @@ constructor(
                 }
             newCurrentIndex = 0
         } else {
-            newCurrentIndex =
-                originalQueue.indexOfFirst { it.id == currentTrack?.id }.coerceAtLeast(0)
-            newQueue = originalQueue
+            val restoredIndex = originalQueue.indexOfFirst { it.id == currentTrack?.id }
+            if (restoredIndex >= 0 || currentTrack == null) {
+                newCurrentIndex = restoredIndex.coerceAtLeast(0)
+                newQueue = originalQueue
+            } else {
+                newCurrentIndex = 0
+                newQueue = listOf(currentTrack) + originalQueue
+            }
             originalQueue = emptyList()
         }
 
@@ -455,10 +502,8 @@ constructor(
         val mediaItems = newQueue.map { buildMediaItem(it) }
         scope.launch {
             _rearrangeQueueEvents.emit(RearrangeQueueEvent(mediaItems, newCurrentIndex))
-            dataStore.edit { prefs ->
-                prefs[KEY_SHUFFLED] = willShuffle
-                prefs[KEY_CURRENT_INDEX] = newCurrentIndex
-            }
+            persistQueue()
+            dataStore.edit { prefs -> prefs[KEY_CURRENT_INDEX] = newCurrentIndex }
         }
     }
 
@@ -466,7 +511,12 @@ constructor(
         _currentIndex.value = index.coerceIn(0, (_queue.value.size - 1).coerceAtLeast(0))
     }
 
-    private fun emitLoadEvent(tracks: List<AfinityTrack>, startIndex: Int, startPositionMs: Long) {
+    private fun emitLoadEvent(
+        tracks: List<AfinityTrack>,
+        startIndex: Int,
+        startPositionMs: Long,
+        newContext: Boolean = false,
+    ) {
         scope.launch {
             withTimeoutOrNull(DOWNLOADS_READY_TIMEOUT_MS.milliseconds) {
                 downloadedTrackPaths.filterNotNull().first()
@@ -478,6 +528,7 @@ constructor(
                     mediaItems = mediaItems,
                     startIndex = startIndex,
                     startPositionMs = startPositionMs,
+                    newContext = newContext,
                 ),
             )
         }
@@ -605,22 +656,34 @@ constructor(
         return fresh.playSessionId
     }
 
-    private suspend fun persistQueue(tracks: List<AfinityTrack>) {
-        val serverId = sessionManager.currentSession.value?.serverId ?: ""
-        val entities = tracks.mapIndexed { index, track -> track.toEntity(index, serverId) }
-        runCatching {
-            musicQueueDao.clearQueue()
-            musicQueueDao.insertAll(entities)
+    private val persistMutex = Mutex()
+
+    private suspend fun persistQueue() {
+        persistMutex.withLock {
+            val serverId = sessionManager.currentSession.value?.serverId ?: ""
+            val entities =
+                _queue.value.mapIndexed { index, track -> track.toEntity(index, serverId) }
+            val original = originalQueue.mapIndexed { index, track ->
+                track.toEntity(index, serverId).toOriginalEntity()
+            }
+            runCatching { musicQueueDao.replaceQueueAndOriginal(entities, original) }
+                .onFailure { Timber.w(it, "Failed to persist music queue") }
         }
-            .onFailure { Timber.w(it, "Failed to persist music queue") }
     }
+
+    @Volatile private var restoredServerId: String? = null
 
     private suspend fun restoreFromRoom() {
         runCatching {
             val entities = musicQueueDao.getQueue()
             if (entities.isEmpty()) return@runCatching
+            restoredServerId = entities.first().serverId
             val tracks = entities.map { it.toAfinityTrack() }
+            val original =
+                musicQueueDao.getOriginalQueue().map { it.toQueueEntity().toAfinityTrack() }
             _queue.value = tracks
+            originalQueue = original
+            setShuffled(original.isNotEmpty())
             val prefs = dataStore.data.first()
             _currentIndex.value =
                 (prefs[KEY_CURRENT_INDEX] ?: 0).coerceIn(0, (tracks.size - 1).coerceAtLeast(0))
@@ -628,12 +691,22 @@ constructor(
             .onFailure { Timber.w(it, "Failed to restore music queue") }
     }
 
-    private suspend fun saveState(index: Int, repeatMode: String, shuffled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[KEY_CURRENT_INDEX] = index
-            prefs[KEY_REPEAT_MODE] = repeatMode
-            prefs[KEY_SHUFFLED] = shuffled
+    @Volatile
+    var repeatMode: RepeatMode = RepeatMode.OFF
+        private set
+
+    fun saveRepeatMode(mode: RepeatMode) {
+        if (mode == repeatMode) return
+        repeatMode = mode
+        scope.launch { dataStore.edit { prefs -> prefs[KEY_REPEAT_MODE] = mode.name } }
+    }
+
+    private suspend fun restoreRepeatMode() {
+        runCatching {
+            val stored = dataStore.data.first()[KEY_REPEAT_MODE] ?: return@runCatching
+            repeatMode = RepeatMode.entries.firstOrNull { it.name == stored } ?: RepeatMode.OFF
         }
+            .onFailure { Timber.w(it, "Failed to restore music repeat mode") }
     }
 }
 

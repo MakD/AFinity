@@ -1943,6 +1943,15 @@ object DatabaseMigrations {
             }
         }
 
+    val MIGRATION_94_95 =
+        object : Migration(94, 95) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `music_queue_original` (`position` INTEGER NOT NULL, `trackId` TEXT NOT NULL, `name` TEXT NOT NULL, `artist` TEXT, `albumId` TEXT, `album` TEXT, `durationMs` INTEGER NOT NULL, `imageUrl` TEXT, `normalizationGain` REAL, `albumNormalizationGain` REAL, `indexNumber` INTEGER, `discNumber` INTEGER, `serverId` TEXT NOT NULL, `artistId` TEXT, PRIMARY KEY(`position`))",
+                )
+            }
+        }
+
     val ALL_MIGRATIONS =
         arrayOf(
             MIGRATION_1_2,
@@ -2038,5 +2047,6 @@ object DatabaseMigrations {
             MIGRATION_91_92,
             MIGRATION_92_93,
             MIGRATION_93_94,
+            MIGRATION_94_95,
         )
 }

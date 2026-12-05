@@ -266,10 +266,8 @@ constructor(
 
     @UnstableApi
     private fun resumeFromCast(lastPositionMs: Long) {
-        val tracks = queueManager.queue.value
-        val index = queueManager.currentIndex.value
-        if (tracks.isEmpty()) return
-        queueManager.loadQueue(tracks, index, lastPositionMs)
+        if (queueManager.queue.value.isEmpty()) return
+        queueManager.reloadQueue(lastPositionMs)
         context.startService(
             Intent(context, AudioService::class.java).setAction(AudioService.ACTION_ENGINE_MUSIC),
         )
@@ -412,6 +410,7 @@ constructor(
                 RepeatMode.ONE -> RepeatMode.OFF
             }
         playbackManager.updateRepeatMode(next)
+        queueManager.saveRepeatMode(next)
         playbackManager.getPlayer()?.repeatMode =
             when (next) {
                 RepeatMode.OFF -> Player.REPEAT_MODE_OFF
