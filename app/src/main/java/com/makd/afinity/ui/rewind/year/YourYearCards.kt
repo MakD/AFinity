@@ -73,15 +73,21 @@ import com.makd.afinity.ui.rewind.CoverWall
 import com.makd.afinity.ui.rewind.FlexGap
 import com.makd.afinity.ui.rewind.Headline
 import com.makd.afinity.ui.rewind.Kicker
+import com.makd.afinity.ui.rewind.LandscapeBottomPadding
+import com.makd.afinity.ui.rewind.LandscapeChromeSpace
+import com.makd.afinity.ui.rewind.LandscapeSidePadding
+import com.makd.afinity.ui.rewind.LocalRewindTwoPane
 import com.makd.afinity.ui.rewind.PageSidePadding
 import com.makd.afinity.ui.rewind.PageTopGap
 import com.makd.afinity.ui.rewind.RewindChromeSpace
 import com.makd.afinity.ui.rewind.RewindLinkRow
+import com.makd.afinity.ui.rewind.RewindLockup
 import com.makd.afinity.ui.rewind.RewindMaxWidth
 import com.makd.afinity.ui.rewind.RewindPage
 import com.makd.afinity.ui.rewind.ShareRing
 import com.makd.afinity.ui.rewind.StatChip
 import com.makd.afinity.ui.rewind.heightCappedSize
+import com.makd.afinity.ui.rewind.isRewindLandscape
 import com.makd.afinity.ui.rewind.rememberEntrance
 import java.time.Instant
 import java.time.ZoneId
@@ -97,7 +103,6 @@ internal object YearColors {
     val Hours = Color(0xFF1E3B2C)
     val HoursAccent = Color(0xFFB7F0C8)
     val OnHoursAccent = Color(0xFF00391E)
-    val HoursShadow = Color(0xFF2B5240)
     val Shows = Color(0xFF7A3D10)
     val ShowsAccent = Color(0xFFFFDCC2)
     val OnShowsAccent = Color(0xFF5C2400)
@@ -117,6 +122,7 @@ internal object YearColors {
     val Songs = Color(0xFF5B2333)
     val SongsAccent = Color(0xFFFFB1C1)
     val SongsName = Color(0xFFFFD9E0)
+    val OnSongsAccent = Color(0xFF5B1129)
     val Genres = Color(0xFF33224F)
     val GenresAccent = Color(0xFFE8C6FF)
     val OnGenresAccent = Color(0xFF2E004E)
@@ -135,6 +141,25 @@ private val YearWallTile = 120.dp
 private val MinPreviewHeight = 300.dp
 private val FinaleControlsReserve = 180.dp
 private const val MS_PER_HOUR = 3_600_000L
+
+internal fun YearCard.accent(): Color =
+    when (this) {
+        YearCard.INTRO,
+        YearCard.ACROSS,
+        YearCard.FINALE -> YearColors.IntroAccent
+        YearCard.HOURS,
+        YearCard.FINISHED -> YearColors.HoursAccent
+        YearCard.TOP_SHOW -> YearColors.ShowsAccent
+        YearCard.MOVIES -> YearColors.MoviesAccent
+        YearCard.DECADES -> YearColors.DecadesAccent
+        YearCard.FACE -> YearColors.FaceAccent
+        YearCard.ARTIST -> YearColors.ArtistAccent
+        YearCard.SONGS -> YearColors.SongsAccent
+        YearCard.GENRES -> YearColors.GenresAccent
+        YearCard.FORGOTTEN -> YearColors.ForgottenAccent
+        YearCard.REQUESTS -> YearColors.RequestsAccent
+        YearCard.AUDIOBOOKS -> YearColors.AudiobooksAccent
+    }
 
 @Composable
 internal fun YearCardContent(
@@ -295,9 +320,15 @@ private fun IntroCard(year: YourYear, onStart: () -> Unit) {
             .joinToString(", ")
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(YearColors.Intro)) {
         val pageHeight = maxHeight
-        val wallWidth = maxWidth + YearWallTile * 2
-        val wallHeight = (maxHeight * 0.55f).coerceAtMost(460.dp)
-        Box(modifier = Modifier.fillMaxWidth().height(wallHeight).clipToBounds()) {
+        val landscape = isRewindLandscape(maxWidth, maxHeight)
+        val wallWidth = (if (landscape) maxWidth * 0.55f else maxWidth) + YearWallTile * 2
+        val wallHeight = if (landscape) maxHeight else maxHeight * 0.66f
+        Box(
+            modifier =
+                Modifier.fillMaxWidth(if (landscape) 0.55f else 1f)
+                    .height(wallHeight)
+                    .clipToBounds(),
+        ) {
             CoverWall(
                 urls = year.wall.map { it.url },
                 columns = ceil(wallWidth / YearWallTile).toInt().coerceAtLeast(5),
@@ -313,26 +344,52 @@ private fun IntroCard(year: YourYear, onStart: () -> Unit) {
                 modifier =
                     Modifier.matchParentSize()
                         .background(
-                            Brush.verticalGradient(
-                                0f to YearColors.Intro.copy(alpha = 0.15f),
-                                0.55f to YearColors.Intro.copy(alpha = 0.55f),
-                                1f to YearColors.Intro,
-                            ),
+                            if (landscape) {
+                                Brush.horizontalGradient(
+                                    0f to YearColors.Intro.copy(alpha = 0.1f),
+                                    0.6f to YearColors.Intro.copy(alpha = 0.45f),
+                                    1f to YearColors.Intro,
+                                )
+                            } else {
+                                Brush.verticalGradient(
+                                    0f to YearColors.Intro.copy(alpha = 0.1f),
+                                    0.6f to YearColors.Intro.copy(alpha = 0.45f),
+                                    1f to YearColors.Intro,
+                                )
+                            },
                         ),
             )
         }
         Column(
             modifier =
-                Modifier.align(Alignment.TopCenter)
-                    .widthIn(max = RewindMaxWidth)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = pageHeight)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(start = PageSidePadding, end = PageSidePadding, bottom = 48.dp),
+                if (landscape) {
+                    Modifier.align(Alignment.CenterEnd)
+                        .fillMaxWidth(0.5f)
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = pageHeight)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(
+                            end = LandscapeSidePadding,
+                            top = LandscapeChromeSpace,
+                            bottom = LandscapeBottomPadding,
+                        )
+                } else {
+                    Modifier.align(Alignment.TopCenter)
+                        .widthIn(max = RewindMaxWidth)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = pageHeight)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(start = PageSidePadding, end = PageSidePadding, bottom = 48.dp)
+                },
+            verticalArrangement = if (landscape) Arrangement.Center else Arrangement.Top,
         ) {
-            Spacer(modifier = Modifier.height(RewindChromeSpace + PageTopGap))
-            Spacer(modifier = Modifier.weight(1f))
+            val titleSize = if (landscape) 40.sp else 56.sp
+            if (!landscape) {
+                Spacer(modifier = Modifier.height(RewindChromeSpace + PageTopGap))
+                Spacer(modifier = Modifier.weight(1f))
+            }
+            RewindLockup(modifier = Modifier.padding(bottom = if (landscape) 14.dp else 22.dp))
             Kicker(
                 year.serverName.uppercase(LocalLocale.current.platformLocale),
                 YearColors.IntroAccent,
@@ -340,17 +397,17 @@ private fun IntroCard(year: YourYear, onStart: () -> Unit) {
             Text(
                 text = stringResource(R.string.rewind_intro_title_fmt, recap.year),
                 style = MaterialTheme.typography.displayLarge,
-                fontSize = 56.sp,
+                fontSize = titleSize,
                 lineHeight = 0.98.em,
                 fontWeight = FontWeight.Black,
                 letterSpacing = (-0.03).em,
                 color = Color.White,
-                modifier = Modifier.padding(top = 18.dp),
+                modifier = Modifier.padding(top = if (landscape) 10.dp else 18.dp),
             )
             Text(
                 text = stringResource(R.string.rewind_intro_title_accent),
                 style = MaterialTheme.typography.displayLarge,
-                fontSize = 56.sp,
+                fontSize = titleSize,
                 lineHeight = 0.98.em,
                 fontWeight = FontWeight.Black,
                 letterSpacing = (-0.03).em,
@@ -365,14 +422,14 @@ private fun IntroCard(year: YourYear, onStart: () -> Unit) {
                             counts,
                         ),
                     style = MaterialTheme.typography.bodyLarge,
-                    fontSize = 18.sp,
-                    lineHeight = 26.sp,
+                    fontSize = if (landscape) 15.sp else 18.sp,
+                    lineHeight = if (landscape) 21.sp else 26.sp,
                     color = Color.White.copy(alpha = 0.82f),
-                    modifier = Modifier.padding(top = 18.dp),
+                    modifier = Modifier.padding(top = if (landscape) 10.dp else 18.dp),
                 )
             }
             recap.memorySince?.let { since ->
-                Box(modifier = Modifier.padding(top = 16.dp)) {
+                Box(modifier = Modifier.padding(top = if (landscape) 10.dp else 16.dp)) {
                     StatChip(
                         stringResource(R.string.year_estimated_since_fmt, formatDayMonth(since)),
                     )
@@ -385,7 +442,8 @@ private fun IntroCard(year: YourYear, onStart: () -> Unit) {
                         containerColor = YearColors.IntroAccent,
                         contentColor = YearColors.OnIntroAccent,
                     ),
-                modifier = Modifier.padding(top = 28.dp).heightIn(min = 56.dp),
+                modifier =
+                    Modifier.padding(top = if (landscape) 14.dp else 28.dp).heightIn(min = 56.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_player_play_filled),
@@ -420,74 +478,81 @@ private fun HoursCard(year: YourYear) {
                     .size(420.dp)
                     .border(56.dp, YearColors.HoursAccent.copy(alpha = 0.16f), CircleShape),
         )
-        RewindPage(background = Color.Transparent) { space ->
-            Kicker(stringResource(R.string.year_hours_kicker), YearColors.HoursAccent)
-            Text(
-                text = stringResource(R.string.year_hours_lead),
-                style = MaterialTheme.typography.headlineMedium,
-                fontSize = 30.sp,
-                lineHeight = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                modifier = Modifier.padding(top = 18.dp),
-            )
-            FlexGap(16.dp)
-            BigText(
-                text = (hours * entrance).roundToInt().toString(),
-                color = YearColors.HoursAccent,
-                maxFontSize = heightCappedSize(space.height, 0.26f, 170.sp),
-            )
-            Text(
-                text = pluralStringResource(R.plurals.rewind_hours_unit, hours),
-                style = MaterialTheme.typography.displaySmall,
-                fontSize = 36.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color.White,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-            FlowRow(
-                modifier = Modifier.padding(top = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (days >= 1) {
-                    val daysText = pluralStringResource(R.plurals.rewind_days, days, days)
-                    val span =
-                        if (dayHours > 0) {
-                            stringResource(
-                                R.string.rewind_days_hours_pair_fmt,
-                                daysText,
-                                pluralStringResource(
-                                    R.plurals.rewind_hours_count,
-                                    dayHours,
-                                    dayHours,
-                                ),
+        val since = recap.memorySince
+        RewindPage(
+            background = Color.Transparent,
+            lead = { space ->
+                Kicker(stringResource(R.string.year_hours_kicker), YearColors.HoursAccent)
+                Text(
+                    text = stringResource(R.string.year_hours_lead),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.padding(top = 18.dp),
+                )
+                FlexGap(16.dp)
+                BigText(
+                    text = (hours * entrance).roundToInt().toString(),
+                    color = YearColors.HoursAccent,
+                    maxFontSize = heightCappedSize(space.height, 0.26f, 170.sp),
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.rewind_hours_unit, hours),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+                FlowRow(
+                    modifier = Modifier.padding(top = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (days >= 1) {
+                        val daysText = pluralStringResource(R.plurals.rewind_days, days, days)
+                        val span =
+                            if (dayHours > 0) {
+                                stringResource(
+                                    R.string.rewind_days_hours_pair_fmt,
+                                    daysText,
+                                    pluralStringResource(
+                                        R.plurals.rewind_hours_count,
+                                        dayHours,
+                                        dayHours,
+                                    ),
+                                )
+                            } else {
+                                daysText
+                            }
+                        StatChip(stringResource(R.string.rewind_nonstop_fmt, span))
+                    }
+                    StatChip(pluralStringResource(R.plurals.year_titles, titles, titles))
+                }
+            },
+            detail =
+                if (since == null) null
+                else {
+                    {
+                        YearPanel(title = stringResource(R.string.year_hours_source_title)) {
+                            Text(
+                                text =
+                                    stringResource(
+                                        R.string.year_hours_source_body_fmt,
+                                        year.serverName,
+                                        formatDayMonth(since),
+                                    ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontSize = 15.sp,
+                                lineHeight = 21.sp,
+                                color = Color.White.copy(alpha = 0.85f),
                             )
-                        } else {
-                            daysText
                         }
-                    StatChip(stringResource(R.string.rewind_nonstop_fmt, span))
-                }
-                StatChip(pluralStringResource(R.plurals.year_titles, titles, titles))
-            }
-            recap.memorySince?.let { since ->
-                FlexGap(24.dp)
-                YearPanel(title = stringResource(R.string.year_hours_source_title)) {
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.year_hours_source_body_fmt,
-                                year.serverName,
-                                formatDayMonth(since),
-                            ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontSize = 15.sp,
-                        lineHeight = 21.sp,
-                        color = Color.White.copy(alpha = 0.85f),
-                    )
-                }
-            }
-        }
+                    }
+                },
+        )
     }
 }
 
@@ -495,68 +560,74 @@ private fun HoursCard(year: YourYear) {
 private fun RequestsCard(year: YourYear) {
     val requests = year.recap.requests ?: return
     val share = if (requests.total > 0) requests.arrived.toFloat() / requests.total else 0f
-    RewindPage(background = YearColors.Requests) { space ->
-        Kicker(stringResource(R.string.year_requests_kicker), YearColors.RequestsAccent)
-        Headline(
-            pluralStringResource(R.plurals.year_requests_title, requests.total, requests.total),
-            fontSize = 44.sp,
-        )
-        FlexGap(20.dp)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            ShareRing(
-                share = share,
-                accent = YearColors.RequestsAccent,
-                modifier = Modifier.size(110.dp),
+    RewindPage(
+        background = YearColors.Requests,
+        gap = null,
+        lead = { space ->
+            Kicker(stringResource(R.string.year_requests_kicker), YearColors.RequestsAccent)
+            Headline(
+                pluralStringResource(R.plurals.year_requests_title, requests.total, requests.total),
+                fontSize = 44.sp,
             )
-            Column(modifier = Modifier.weight(1f)) {
-                BigText(
-                    text = requests.arrived.toString(),
-                    color = YearColors.RequestsAccent,
-                    maxFontSize = heightCappedSize(space.height, 0.15f, 96.sp),
+            FlexGap(20.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                ShareRing(
+                    share = share,
+                    accent = YearColors.RequestsAccent,
+                    modifier = Modifier.size(110.dp),
                 )
-                Text(
-                    text = stringResource(R.string.year_requests_arrived_fmt, year.serverName),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    BigText(
+                        text = requests.arrived.toString(),
+                        color = YearColors.RequestsAccent,
+                        maxFontSize = heightCappedSize(space.height, 0.15f, 96.sp),
+                    )
+                    Text(
+                        text = stringResource(R.string.year_requests_arrived_fmt, year.serverName),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
             }
-        }
-        FlowRow(
-            modifier = Modifier.padding(top = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (requests.onTheWay > 0) {
-                StatChip(
-                    pluralStringResource(
-                        R.plurals.year_requests_on_way,
-                        requests.onTheWay,
-                        requests.onTheWay,
-                    ),
-                )
+        },
+        detail = {
+            FlowRow(
+                modifier = Modifier.padding(top = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (requests.onTheWay > 0) {
+                    StatChip(
+                        pluralStringResource(
+                            R.plurals.year_requests_on_way,
+                            requests.onTheWay,
+                            requests.onTheWay,
+                        ),
+                    )
+                }
+                requests.fastestMs?.let {
+                    StatChip(
+                        stringResource(
+                            R.string.year_requests_fastest_fmt,
+                            formatRuntimeSeconds(it / 1000.0),
+                        ),
+                    )
+                }
             }
-            requests.fastestMs?.let {
-                StatChip(
-                    stringResource(
-                        R.string.year_requests_fastest_fmt,
-                        formatRuntimeSeconds(it / 1000.0),
-                    ),
-                )
+            if (requests.arrivedItemIds.isNotEmpty()) {
+                FlexGap(24.dp)
+                YearPanel(title = stringResource(R.string.year_requests_first)) {
+                    PosterRow(ids = requests.arrivedItemIds, images = year.images)
+                }
             }
-        }
-        if (requests.arrivedItemIds.isNotEmpty()) {
-            FlexGap(24.dp)
-            YearPanel(title = stringResource(R.string.year_requests_first)) {
-                PosterRow(ids = requests.arrivedItemIds, images = year.images)
-            }
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -592,80 +663,95 @@ private fun AudiobooksCard(year: YourYear, onOpenAudiobooks: (() -> Unit)?) {
                     .size(420.dp)
                     .border(56.dp, YearColors.AudiobooksAccent.copy(alpha = 0.16f), CircleShape),
         )
-        RewindPage(background = Color.Transparent) { space ->
-            Kicker(stringResource(R.string.year_audiobooks_kicker), YearColors.AudiobooksAccent)
-            Text(
-                text = stringResource(R.string.year_audiobooks_lead),
-                style = MaterialTheme.typography.headlineMedium,
-                fontSize = 30.sp,
-                lineHeight = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                modifier = Modifier.padding(top = 18.dp),
-            )
-            FlexGap(16.dp)
-            BigText(
-                text = (hours * entrance).roundToInt().toString(),
-                color = YearColors.AudiobooksAccent,
-                maxFontSize = heightCappedSize(space.height, 0.22f, 150.sp),
-            )
-            Text(
-                text = pluralStringResource(R.plurals.rewind_hours_unit, hours),
-                style = MaterialTheme.typography.displaySmall,
-                fontSize = 36.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color.White,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-            FlowRow(
-                modifier = Modifier.padding(top = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StatChip(
-                    stringResource(
-                        R.string.rewind_card_books_fmt,
-                        books.booksListened,
-                        books.booksFinished,
-                    ),
+        RewindPage(
+            background = Color.Transparent,
+            lead = { space ->
+                Kicker(stringResource(R.string.year_audiobooks_kicker), YearColors.AudiobooksAccent)
+                Text(
+                    text = stringResource(R.string.year_audiobooks_lead),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.padding(top = 18.dp),
                 )
-                books.topAuthor?.let {
-                    StatChip(stringResource(R.string.year_audiobooks_mostly_fmt, it))
-                }
-            }
-            if (covers.isNotEmpty()) {
-                FlexGap(24.dp)
-                YearPanel(
-                    title = stringResource(R.string.year_audiobooks_covers_fmt, year.recap.year),
+                FlexGap(16.dp)
+                BigText(
+                    text = (hours * entrance).roundToInt().toString(),
+                    color = YearColors.AudiobooksAccent,
+                    maxFontSize = heightCappedSize(space.height, 0.22f, 150.sp),
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.rewind_hours_unit, hours),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+                FlowRow(
+                    modifier = Modifier.padding(top = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        repeat(5) { slot ->
-                            val url = covers.getOrNull(slot)
-                            if (url != null) {
-                                CoverTile(
-                                    url = url,
-                                    index = slot,
-                                    corner = 10.dp,
-                                    modifier = Modifier.weight(1f).aspectRatio(1f),
-                                )
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
+                    StatChip(
+                        stringResource(
+                            R.string.rewind_card_books_fmt,
+                            books.booksListened,
+                            books.booksFinished,
+                        ),
+                    )
+                    books.topAuthor?.let {
+                        StatChip(stringResource(R.string.year_audiobooks_mostly_fmt, it))
                     }
                 }
-            }
-            if (onOpenAudiobooks != null) {
-                FlexGap(24.dp)
-                RewindLinkRow(
-                    title = stringResource(R.string.year_link_audiobooks),
-                    subtitle =
-                        stringResource(R.string.year_link_audiobooks_sub_fmt, year.recap.year),
-                    thumbnails = covers,
-                    onClick = onOpenAudiobooks,
-                )
-            }
-        }
+            },
+            detail =
+                if (covers.isEmpty() && onOpenAudiobooks == null) null
+                else {
+                    {
+                        if (covers.isNotEmpty()) {
+                            YearPanel(
+                                title =
+                                    stringResource(
+                                        R.string.year_audiobooks_covers_fmt,
+                                        year.recap.year,
+                                    ),
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    repeat(5) { slot ->
+                                        val url = covers.getOrNull(slot)
+                                        if (url != null) {
+                                            CoverTile(
+                                                url = url,
+                                                index = slot,
+                                                corner = 10.dp,
+                                                modifier = Modifier.weight(1f).aspectRatio(1f),
+                                            )
+                                        } else {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (onOpenAudiobooks != null) {
+                            if (covers.isNotEmpty()) FlexGap(24.dp)
+                            RewindLinkRow(
+                                title =
+                                    stringResource(
+                                        R.string.rewind_link_title_fmt,
+                                        stringResource(R.string.service_name_audiobookshelf),
+                                    ),
+                                subtitle = stringResource(R.string.year_link_audiobooks_sub),
+                                thumbnails = covers,
+                                onClick = onOpenAudiobooks,
+                            )
+                        }
+                    }
+                },
+        )
     }
 }
 
@@ -730,106 +816,111 @@ private fun AcrossCard(year: YourYear) {
     val largest = parts.maxOfOrNull { it.ms }?.coerceAtLeast(1L) ?: 1L
     val totalHours = hoursOf(total)
     val grow by rememberEntrance(delayMillis = 250L)
-    RewindPage(background = YearColors.Dark) { space ->
-        Kicker(stringResource(R.string.year_across_kicker), YearColors.IntroAccent)
-        Headline(
-            stringResource(
-                R.string.year_across_title_fmt,
-                pluralStringResource(R.plurals.rewind_hours_count, totalHours, totalHours),
-            ),
-            fontSize = 40.sp,
-        )
-        Text(
-            text = stringResource(R.string.year_across_note),
-            style = MaterialTheme.typography.bodyMedium,
-            fontSize = 15.sp,
-            lineHeight = 21.sp,
-            color = Color.White.copy(alpha = 0.72f),
-            modifier = Modifier.padding(top = 14.dp),
-        )
-        FlexGap(24.dp)
-        val barsHeight = (space.height * 0.4f).coerceIn(180.dp, 300.dp)
-        Row(
-            modifier = Modifier.fillMaxWidth().height(barsHeight),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            parts.forEach { part ->
-                val fraction = (part.ms.toFloat() / largest * grow).coerceIn(0.18f, 1f)
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Bottom,
-                ) {
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.rewind_percent_fmt,
-                                (part.ms * 100 / total).toInt(),
-                            ),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Black,
-                        color = part.color,
-                        maxLines = 1,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    Box(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .fillMaxHeight(fraction)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(
-                                    if (part.estimate) part.color.copy(alpha = 0.3f)
-                                    else part.color,
-                                ),
-                        contentAlignment = Alignment.TopCenter,
+    RewindPage(
+        background = YearColors.Dark,
+        lead = {
+            Kicker(stringResource(R.string.year_across_kicker), YearColors.IntroAccent)
+            Headline(
+                stringResource(
+                    R.string.year_across_title_fmt,
+                    pluralStringResource(R.plurals.rewind_hours_count, totalHours, totalHours),
+                ),
+                fontSize = 40.sp,
+            )
+            Text(
+                text = stringResource(R.string.year_across_note),
+                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
+                color = Color.White.copy(alpha = 0.72f),
+                modifier = Modifier.padding(top = 14.dp),
+            )
+        },
+        detail = { space ->
+            val barsHeight = (space.height * 0.4f).coerceIn(150.dp, 300.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth().height(barsHeight),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                parts.forEach { part ->
+                    val fraction = (part.ms.toFloat() / largest * grow).coerceIn(0.18f, 1f)
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom,
                     ) {
-                        Icon(
-                            painter = painterResource(part.icon),
-                            contentDescription = null,
-                            tint = if (part.estimate) part.color else part.onColor,
-                            modifier = Modifier.padding(top = 12.dp).size(24.dp),
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.rewind_percent_fmt,
+                                    (part.ms * 100 / total).toInt(),
+                                ),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Black,
+                            color = part.color,
+                            maxLines = 1,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        Box(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .fillMaxHeight(fraction)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(
+                                        if (part.estimate) part.color.copy(alpha = 0.3f)
+                                        else part.color,
+                                    ),
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            Icon(
+                                painter = painterResource(part.icon),
+                                contentDescription = null,
+                                tint = if (part.estimate) part.color else part.onColor,
+                                modifier = Modifier.padding(top = 12.dp).size(24.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(
+                color = Color.White.copy(alpha = 0.16f),
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                parts.forEach { part ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = part.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text =
+                                stringResource(R.string.rewind_hours_compact_fmt, hoursOf(part.ms)),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
             }
-        }
-        HorizontalDivider(
-            color = Color.White.copy(alpha = 0.16f),
-            modifier = Modifier.padding(top = 10.dp),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            parts.forEach { part ->
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = part.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = stringResource(R.string.rewind_hours_compact_fmt, hoursOf(part.ms)),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.7f),
-                        maxLines = 1,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -842,7 +933,7 @@ private fun FinaleCard(
 ) {
     val layer = rememberGraphicsLayer()
     val ready = covers != null
-    RewindPage(background = YearColors.Dark) { space ->
+    val finaleTitle: @Composable () -> Unit = {
         Text(
             text = stringResource(R.string.rewind_finale_title_fmt, year.recap.year),
             style = MaterialTheme.typography.headlineSmall,
@@ -850,105 +941,123 @@ private fun FinaleCard(
             fontWeight = FontWeight.ExtraBold,
             color = Color.White,
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        val previewCard: @Composable (Dp) -> Unit = { previewWidth ->
-            Box(
-                modifier =
-                    Modifier.shadow(18.dp, RoundedCornerShape(16.dp))
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(YearColors.Intro),
-            ) {
-                if (covers != null) {
-                    YearShareImagePreview(width = previewWidth, year = year, covers = covers)
-                    YearShareImageRecorder(layer = layer, year = year, covers = covers)
-                } else {
-                    Box(
-                        modifier = Modifier.size(previewWidth, previewWidth * (16f / 9f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(color = YearColors.IntroAccent)
+    }
+    RewindPage(
+        background = YearColors.Dark,
+        gap = null,
+        leadWeight = FINALE_LEAD_WEIGHT,
+        lead = { space ->
+            val twoPane = LocalRewindTwoPane.current
+            if (!twoPane) {
+                finaleTitle()
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+            val previewCard: @Composable (Dp) -> Unit = { previewWidth ->
+                Box(
+                    modifier =
+                        Modifier.shadow(18.dp, RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(YearColors.Intro),
+                ) {
+                    if (covers != null) {
+                        YearShareImagePreview(width = previewWidth, year = year, covers = covers)
+                        YearShareImageRecorder(layer = layer, year = year, covers = covers)
+                    } else {
+                        Box(
+                            modifier = Modifier.size(previewWidth, previewWidth * (16f / 9f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(color = YearColors.IntroAccent)
+                        }
                     }
                 }
             }
-        }
-        if (space.height >= MinPreviewHeight + FinaleControlsReserve) {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                previewCard(min(maxHeight * (9f / 16f), maxWidth))
+            if (twoPane || space.height >= MinPreviewHeight + FinaleControlsReserve) {
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = if (twoPane) Alignment.Center else Alignment.TopCenter,
+                ) {
+                    previewCard(min(maxHeight * (9f / 16f), maxWidth))
+                }
+            } else {
+                Box(modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    previewCard(min(MinPreviewHeight * (9f / 16f), space.width))
+                }
             }
-        } else {
-            Box(modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                previewCard(min(MinPreviewHeight * (9f / 16f), space.width))
+        },
+        detail = {
+            if (LocalRewindTwoPane.current) {
+                finaleTitle()
             }
-        }
-        Spacer(modifier = Modifier.height(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = { onShare(layer) },
-                enabled = ready,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = YearColors.IntroAccent,
-                        contentColor = YearColors.OnIntroAccent,
-                    ),
-                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+            Spacer(modifier = Modifier.height(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    onClick = { onShare(layer) },
+                    enabled = ready,
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = YearColors.IntroAccent,
+                            contentColor = YearColors.OnIntroAccent,
+                        ),
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_share),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.rewind_share),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+                Button(
+                    onClick = { onSave(layer) },
+                    enabled = ready,
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = Color.White.copy(alpha = 0.12f),
+                            contentColor = Color.White,
+                        ),
+                    modifier = Modifier.heightIn(min = 56.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_download),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.rewind_save),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+            TextButton(
+                onClick = onWatchAgain,
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                modifier =
+                    Modifier.align(Alignment.CenterHorizontally)
+                        .padding(top = 6.dp)
+                        .heightIn(min = 48.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_share),
+                    painter = painterResource(R.drawable.ic_rotate),
                     contentDescription = null,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = stringResource(R.string.rewind_share),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 10.dp),
-                )
-            }
-            Button(
-                onClick = { onSave(layer) },
-                enabled = ready,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = Color.White.copy(alpha = 0.12f),
-                        contentColor = Color.White,
-                    ),
-                modifier = Modifier.heightIn(min = 56.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_download),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = stringResource(R.string.rewind_save),
-                    fontSize = 16.sp,
+                    text = stringResource(R.string.rewind_watch_again),
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
-        }
-        TextButton(
-            onClick = onWatchAgain,
-            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-            modifier =
-                Modifier.align(Alignment.CenterHorizontally)
-                    .padding(top = 6.dp)
-                    .heightIn(min = 48.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_rotate),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = stringResource(R.string.rewind_watch_again),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
-    }
+        },
+    )
 }
+
+private const val FINALE_LEAD_WEIGHT = 0.35f

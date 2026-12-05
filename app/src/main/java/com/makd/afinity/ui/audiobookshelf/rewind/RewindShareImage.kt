@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.formatRuntimeSeconds
+import com.makd.afinity.ui.rewind.RewindLockup
 import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
 
@@ -289,12 +290,10 @@ private fun RewindShareImage(rewind: AbsRewind, covers: Map<String, ImageBitmap>
                     modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = ShareColors.Accent,
+                    RewindLockup(
+                        fontSize = 14.sp,
+                        logoSize = 16.dp,
+                        year = rewind.year,
                         modifier = Modifier.weight(1f),
                     )
                     Text(

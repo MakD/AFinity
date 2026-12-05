@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,8 +37,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,9 +56,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.makd.afinity.R
@@ -101,6 +98,7 @@ internal fun RewindStoryPager(
     cardCount: Int,
     year: Int,
     onClose: () -> Unit,
+    labelAccent: (cardIndex: Int) -> Color,
     content: @Composable (cardIndex: Int, goTo: (Int) -> Unit) -> Unit,
 ) {
     val lastIndex = cardCount - 1
@@ -172,6 +170,7 @@ internal fun RewindStoryPager(
             index = index - 1,
             progress = { progress.value },
             year = year,
+            yearColor = labelAccent(index),
             onClose = onClose,
         )
     }
@@ -183,11 +182,12 @@ private fun RewindChrome(
     index: Int,
     progress: () -> Float,
     year: Int,
+    yearColor: Color,
     onClose: () -> Unit,
 ) {
-    Box(
+    BoxWithConstraints(
         modifier =
-            Modifier.fillMaxWidth()
+            Modifier.fillMaxSize()
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(
                         WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
@@ -195,12 +195,13 @@ private fun RewindChrome(
                 ),
         contentAlignment = Alignment.TopCenter,
     ) {
+        val landscape = isRewindLandscape(maxWidth, maxHeight)
         Column(
             modifier =
-                Modifier.widthIn(max = RewindMaxWidth)
+                Modifier.widthIn(max = if (landscape) RewindLandscapeMaxWidth else RewindMaxWidth)
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = if (landscape) 6.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (landscape) 6.dp else 14.dp),
         ) {
             Row(
                 modifier = Modifier.alpha(if (index < 0) 0f else 1f),
@@ -235,13 +236,9 @@ private fun RewindChrome(
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.rewind_title_fmt, year).uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp,
-                    color = Color.White.copy(alpha = 0.9f),
+                RewindBrandLabel(
+                    year = year,
+                    yearColor = yearColor,
                     modifier = Modifier.weight(1f),
                 )
                 RewindCloseButton(onClose = onClose)

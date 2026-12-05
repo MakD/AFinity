@@ -2,6 +2,7 @@ package com.makd.afinity.data.repository.audiobookshelf
 
 import android.content.Context
 import androidx.core.content.edit
+import com.makd.afinity.data.models.audiobookshelf.AbsRewindExtras
 import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.home.HomeCacheRepository
@@ -65,6 +66,44 @@ constructor(
             }
         }
     }
+
+    suspend fun extras(
+        absUserId: String,
+        year: Int,
+        coverIds: List<String>,
+        load: suspend () -> AbsRewindExtras,
+    ): AbsRewindExtras {
+        val finishedYear = year < LocalDate.now().year
+        val key = "abs_rewind_extras_v1_${absUserId}_$year" + if (finishedYear) "_final" else ""
+        homeCache.getRaw(key, if (finishedYear) null else CURRENT_YEAR_TTL_MS)?.let { raw ->
+            decodeExtras(raw)
+                ?.takeIf { it.coverIds == coverIds }
+                ?.let {
+                    return it
+                }
+        }
+        val fresh = load()
+        if (fresh.days != null) {
+            try {
+                homeCache.putRaw(key, json.encodeToString(AbsRewindExtras.serializer(), fresh))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to cache Rewind extras")
+            }
+        }
+        return fresh
+    }
+
+    private fun decodeExtras(raw: String): AbsRewindExtras? =
+        try {
+            json.decodeFromString(AbsRewindExtras.serializer(), raw)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Ignoring unreadable Rewind extras entry")
+            null
+        }
 
     private fun decode(raw: String): AbsYearStats? =
         try {

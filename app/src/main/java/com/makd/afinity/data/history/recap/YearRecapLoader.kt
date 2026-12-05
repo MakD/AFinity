@@ -41,7 +41,7 @@ constructor(
     suspend fun load(year: Int): Result<YearRecap> {
         val session =
             sessionManager.currentSession.value ?: return Result.failure(NoActiveSessionException())
-        playHistorySync.download(year)
+        playHistorySync.requestDownload(year)
         return try {
             val estimate = playHistoryDao.estimateFor(session.serverId, session.userId, year)
             val items =

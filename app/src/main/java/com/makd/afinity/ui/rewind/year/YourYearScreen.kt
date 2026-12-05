@@ -24,9 +24,11 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.RequestDarkNavigationBar
 import com.makd.afinity.ui.components.RequestDarkStatusBar
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.rewind.RewindBrandLabel
 import com.makd.afinity.ui.rewind.RewindCloseButton
 import com.makd.afinity.ui.rewind.RewindStoryBackground
 import com.makd.afinity.ui.rewind.RewindStoryPager
+import com.makd.afinity.ui.rewind.rewindFileName
 import com.makd.afinity.ui.rewind.saveRewindImage
 import com.makd.afinity.ui.rewind.shareRewindImage
 import kotlinx.coroutines.launch
@@ -80,6 +82,12 @@ fun YourYearScreen(
                         )
                     else -> FullScreenLoading()
                 }
+                RewindBrandLabel(
+                    year = viewModel.year,
+                    yearColor = YearCard.INTRO.accent(),
+                    modifier =
+                        Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 22.dp),
+                )
                 RewindCloseButton(
                     onClose = onClose,
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 12.dp),
@@ -104,11 +112,14 @@ private fun YearStory(
     val shareFailed = stringResource(R.string.rewind_share_failed)
     val saved = stringResource(R.string.rewind_saved)
     val saveFailed = stringResource(R.string.rewind_save_failed)
-    val fileName = "AFinity-Your-Year-${year.recap.year}.png"
+    val fileName = rewindFileName(year.recap.year, year.serverName)
 
-    RewindStoryPager(cardCount = cards.size, year = year.recap.year, onClose = onClose) {
-        cardIndex,
-        goTo ->
+    RewindStoryPager(
+        cardCount = cards.size,
+        year = year.recap.year,
+        onClose = onClose,
+        labelAccent = { cards[it].accent() },
+    ) { cardIndex, goTo ->
         YearCardContent(
             card = cards[cardIndex],
             year = year,

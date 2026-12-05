@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
+import com.makd.afinity.ui.rewind.RewindLockup
 import com.makd.afinity.ui.rewind.RewindTileColors
 
 private const val SHARE_WIDTH_PX = 1080
@@ -335,12 +336,10 @@ private fun YearShareImage(year: YourYear, covers: Map<String, ImageBitmap>) {
                     modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = YearColors.IntroAccent,
+                    RewindLockup(
+                        fontSize = 14.sp,
+                        logoSize = 16.dp,
+                        year = recap.year,
                         modifier = Modifier.weight(1f),
                     )
                     Text(

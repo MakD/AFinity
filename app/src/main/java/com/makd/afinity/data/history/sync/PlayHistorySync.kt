@@ -9,12 +9,16 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,6 +43,17 @@ constructor(
     private val lock = Mutex()
 
     @Volatile private var lastUploadAt = 0L
+    private val lastDownloadAt = ConcurrentHashMap<String, Long>()
+
+    fun requestDownload(year: Int) {
+        val session = sessionManager.currentSession.value ?: return
+        val key = "${session.serverId}:${session.userId}:$year"
+        val now = System.currentTimeMillis()
+        val previous = lastDownloadAt[key]
+        if (previous != null && now - previous < DOWNLOAD_INTERVAL_MS) return
+        lastDownloadAt[key] = now
+        scope.launch { download(year) }
+    }
 
     fun requestUpload() {
         val now = System.currentTimeMillis()
@@ -153,9 +168,21 @@ constructor(
         for (entry in readIndex(api, userId)) {
             val first = maxOf(entry.firstMonth, yearStart)
             val last = minOf(entry.lastMonth, yearEnd)
-            for (month in PlayHistoryCodec.monthsBetween(first, last)) {
-                val prefs =
-                    read(api, userId, PlayHistoryCodec.preferencesId(month, entry.deviceKey))
+            val fetched = coroutineScope {
+                PlayHistoryCodec.monthsBetween(first, last)
+                    .map { month ->
+                        async {
+                            month to
+                                read(
+                                    api,
+                                    userId,
+                                    PlayHistoryCodec.preferencesId(month, entry.deviceKey),
+                                )
+                        }
+                    }
+                    .awaitAll()
+            }
+            for ((month, prefs) in fetched) {
                 val records = PlayHistoryCodec.decode(prefs[PlayHistoryCodec.KEY_PLAYS])
                 val (from, to) = PlayHistoryCodec.monthRange(month, zone)
                 playHistoryDao.deleteSyncedBetween(entry.deviceKey, serverId, userId, from, to)
@@ -267,6 +294,7 @@ constructor(
 
     private companion object {
         const val UPLOAD_INTERVAL_MS = 15 * 60 * 1000L
+        const val DOWNLOAD_INTERVAL_MS = 6 * 60 * 60 * 1000L
         const val SQL_BATCH = 500
         const val TRANSCODE = "Transcode"
     }

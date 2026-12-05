@@ -946,13 +946,13 @@
     <string name="pref_never_transcode_description">Only play formats this device supports</string>
     <string name="pref_group_play_history">Play history</string>
     <string name="pref_remember_plays_title">Remember what I play</string>
-    <string name="pref_remember_plays_summary">Kept on this device for your yearly Rewind</string>
+    <string name="pref_remember_plays_summary">Kept on this device for your AFinity Rewind</string>
     <string name="pref_sync_plays_title">Sync play history to my account</string>
     <string name="pref_sync_plays_summary">Kept in your Jellyfin account so other devices and reinstalls see it. Server admins can read it.</string>
     <string name="pref_clear_play_history_title">Clear play history</string>
     <string name="pref_clear_play_history_summary">Delete what was recorded for this account on this device</string>
     <string name="dialog_clear_play_history_title">Clear play history?</string>
-    <string name="dialog_clear_play_history_message">Everything recorded for this account on this device will be deleted, and your Rewind won\'t include it.</string>
+    <string name="dialog_clear_play_history_message">Everything recorded for this account will be deleted from this device and from the copy synced to your account, and your AFinity Rewind won\'t include it.</string>
     <string name="error_direct_play_blocked">This device can\'t play this file directly, and transcoding is turned off.</string>
     <string name="error_direct_play_blocked_fmt">This device can\'t play this file directly (%1$s), and transcoding is turned off.</string>
     <string name="player_play_anyway">Play anyway</string>
@@ -2958,9 +2958,9 @@
     <string name="abs_series_hidden_from_continue">Series hidden from Continue Series</string>
     <string name="abs_continue_listening_update_failed">Couldn\'t update Continue Listening</string>
     <string name="action_undo">Undo</string>
-    <string name="rewind_title_fmt">%1$d Rewind</string>
+    <string name="rewind_title_fmt">AFinity Rewind %1$d</string>
     <string name="rewind_word">Rewind</string>
-    <string name="rewind_new_badge">NEW</string>
+    <string name="rewind_link_title_fmt">AFinity Rewind · %1$s</string>    <string name="rewind_new_badge">NEW</string>
     <plurals name="rewind_banner_hours">
         <item quantity="one">%1$d hour. Relive it.</item>
         <item quantity="other">%1$d hours. Relive them.</item>
@@ -3066,9 +3066,9 @@
     <string name="rewind_watch_again">Watch again</string>
     <string name="rewind_share_failed">Couldn\'t create the image</string>
     <string name="rewind_empty_title">Nothing to rewind yet</string>
-    <string name="rewind_empty_body">Listen to something on Audiobookshelf and your %1$d Rewind will fill up.</string>
+    <string name="rewind_empty_body">Listen to something on Audiobookshelf and your AFinity Rewind %1$d will fill up.</string>
     <string name="rewind_error">Couldn\'t load your Rewind</string>
-    <string name="year_empty_body_fmt">Play something on %1$s and your %2$d Rewind will fill up.</string>
+    <string name="year_empty_body_fmt">Play something on %1$s and your AFinity Rewind %2$d will fill up.</string>
     <plurals name="year_intro_episodes">
         <item quantity="one">%1$d episode</item>
         <item quantity="other">%1$d episodes</item>
@@ -3108,6 +3108,7 @@
         <item quantity="other">Caught up on %1$d still airing</item>
     </plurals>
     <string name="year_finished_more">ALSO FINISHED</string>
+    <string name="year_finished_longest">THE LONGEST ONE</string>
     <string name="year_movies_kicker">YOUR MOVIES</string>
     <plurals name="year_movies_title">
         <item quantity="one">%1$d movie.\nIt stuck.</item>
@@ -3165,10 +3166,8 @@
     <string name="year_audiobooks_lead">Between everything else, you also listened for</string>
     <string name="year_audiobooks_mostly_fmt">Mostly %1$s</string>
     <string name="year_audiobooks_covers_fmt">FROM YOUR %1$d REWIND</string>
-    <string name="year_link_audiobooks">Your audiobook year</string>
-    <string name="year_link_audiobooks_sub_fmt">%1$d Rewind · Audiobookshelf</string>
-    <string name="year_link_jellyfin">Your movies &amp; music year</string>
-    <string name="year_link_jellyfin_sub_fmt">Your %1$d · %2$s</string>
+    <string name="year_link_audiobooks_sub">Books and podcasts</string>
+    <string name="year_link_jellyfin_sub">Movies, shows and music</string>
     <string name="year_across_kicker">ACROSS EVERYTHING</string>
     <string name="year_across_title_fmt">At least %1$s, all told.</string>
     <string name="year_across_note">Lighter columns are estimated from what your server remembers. Solid ones were measured.</string>
@@ -3180,7 +3179,6 @@
     <string name="year_card_top_artist">TOP ARTIST</string>
     <string name="year_card_top_movie">TOP MOVIE</string>
     <string name="year_image_sources_fmt">%1$s · Audiobookshelf</string>
-    <string name="year_menu_item">Your year</string>
     <string name="abs_latest_episode_label">Latest episode</string>
     <string name="abs_first_episode_label">First episode</string>
     <string name="abs_next_unplayed_label">Next unplayed</string>

@@ -414,6 +414,7 @@ fun HomeScreen(
                                     ) {
                                         RewindBanner(
                                             state = banner,
+                                            source = banner.serverName.orEmpty(),
                                             onOpen = { onOpenYourYear(banner.year) },
                                             onDismiss = {
                                                 yearEntryViewModel.dismissBanner(banner.year)

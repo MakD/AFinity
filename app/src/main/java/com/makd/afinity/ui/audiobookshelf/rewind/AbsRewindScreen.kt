@@ -23,9 +23,11 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.RequestDarkNavigationBar
 import com.makd.afinity.ui.components.RequestDarkStatusBar
+import com.makd.afinity.ui.rewind.RewindBrandLabel
 import com.makd.afinity.ui.rewind.RewindCloseButton
 import com.makd.afinity.ui.rewind.RewindStoryBackground
 import com.makd.afinity.ui.rewind.RewindStoryPager
+import com.makd.afinity.ui.rewind.rewindFileName
 import com.makd.afinity.ui.rewind.saveRewindImage
 import com.makd.afinity.ui.rewind.shareRewindImage
 import kotlinx.coroutines.launch
@@ -74,6 +76,12 @@ fun AbsRewindScreen(
                         )
                     else -> FullScreenLoading()
                 }
+                RewindBrandLabel(
+                    year = viewModel.year,
+                    yearColor = RewindCard.INTRO.accent(),
+                    modifier =
+                        Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 22.dp),
+                )
                 RewindCloseButton(
                     onClose = onClose,
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 12.dp),
@@ -98,11 +106,14 @@ private fun RewindStory(
     val shareFailed = stringResource(R.string.rewind_share_failed)
     val saved = stringResource(R.string.rewind_saved)
     val saveFailed = stringResource(R.string.rewind_save_failed)
-    val fileName = "AFinity-Rewind-${rewind.year}.png"
+    val fileName = rewindFileName(rewind.year, stringResource(R.string.service_name_audiobookshelf))
 
-    RewindStoryPager(cardCount = cards.size, year = rewind.year, onClose = onClose) {
-        cardIndex,
-        goTo ->
+    RewindStoryPager(
+        cardCount = cards.size,
+        year = rewind.year,
+        onClose = onClose,
+        labelAccent = { cards[it].accent() },
+    ) { cardIndex, goTo ->
         RewindCardContent(
             card = cards[cardIndex],
             rewind = rewind,

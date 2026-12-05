@@ -85,6 +85,7 @@ fun AudiobookshelfHomeTab(
             item(key = "rewind_banner") {
                 RewindBanner(
                     state = rewindBanner,
+                    source = stringResource(R.string.service_name_audiobookshelf),
                     onOpen = { onOpenRewind(rewindBanner.year) },
                     onDismiss = onDismissRewind,
                     modifier =

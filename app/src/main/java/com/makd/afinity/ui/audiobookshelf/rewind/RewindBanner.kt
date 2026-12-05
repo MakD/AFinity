@@ -36,11 +36,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.rewind.RewindLockup
 import kotlin.math.ceil
 
 data class RewindBannerState(
@@ -48,6 +50,7 @@ data class RewindBannerState(
     val hours: Int,
     val coverUrls: List<String>,
     val dismissed: Boolean,
+    val serverName: String? = null,
 )
 
 private val BannerMinHeight = 196.dp
@@ -70,6 +73,7 @@ private val BannerTiles =
 @Composable
 fun RewindBanner(
     state: RewindBannerState,
+    source: String,
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -156,29 +160,34 @@ fun RewindBanner(
                         .background(BannerAccent)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
             )
+            RewindLockup(
+                fontSize = 20.sp,
+                logoSize = 22.dp,
+                modifier = Modifier.padding(top = 12.dp),
+            )
             Text(
                 text = state.year.toString(),
                 style = MaterialTheme.typography.headlineLarge,
                 fontSize = 30.sp,
                 lineHeight = 1.em,
                 fontWeight = FontWeight.Black,
-                color = Color.White,
-                modifier = Modifier.padding(top = 12.dp),
+                color = BannerAccent,
+                modifier = Modifier.padding(top = 2.dp),
             )
             Text(
-                text = stringResource(R.string.rewind_word),
-                style = MaterialTheme.typography.headlineLarge,
-                fontSize = 30.sp,
-                lineHeight = 1.em,
-                fontWeight = FontWeight.Black,
-                color = BannerAccent,
+                text = source,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp),
             )
             Text(
                 text =
                     pluralStringResource(R.plurals.rewind_banner_hours, state.hours, state.hours),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.padding(top = 8.dp),
             )
             Spacer(modifier = Modifier.height(16.dp))
             Spacer(modifier = Modifier.weight(1f))

@@ -417,9 +417,8 @@ fun SettingsScreen(
                                         SettingsItem(
                                             icon =
                                                 painterResource(id = R.drawable.ic_tabler_history),
-                                            title = stringResource(R.string.year_menu_item),
-                                            subtitle =
-                                                stringResource(R.string.rewind_title_fmt, year),
+                                            title = stringResource(R.string.rewind_title_fmt, year),
+                                            subtitle = uiState.serverName,
                                             onClick = { onOpenYourYear(year) },
                                         )
                                     }

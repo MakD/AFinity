@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -36,10 +37,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -71,6 +75,11 @@ import kotlinx.coroutines.delay
 
 internal val RewindMaxWidth = 520.dp
 internal val RewindChromeSpace = 72.dp
+internal val RewindLandscapeMaxWidth = 1040.dp
+internal val LandscapeChromeSpace = 68.dp
+internal val LandscapeSidePadding = 32.dp
+internal val LandscapeBottomPadding = 16.dp
+internal val LandscapePaneGap = 36.dp
 internal val PageSidePadding = 28.dp
 internal val PageTopGap = 24.dp
 private val PageBottomPadding = 40.dp
@@ -128,10 +137,25 @@ internal val WaveHeights =
 
 internal data class RewindSpace(val width: Dp, val height: Dp)
 
+internal val LocalRewindTwoPane = staticCompositionLocalOf { false }
+
+internal fun isRewindLandscape(width: Dp, height: Dp): Boolean = width > height
+
 @Composable
 internal fun RewindPage(
     background: Color,
     content: @Composable ColumnScope.(RewindSpace) -> Unit,
+) {
+    RewindPage(background = background, lead = content, detail = null)
+}
+
+@Composable
+internal fun RewindPage(
+    background: Color,
+    lead: @Composable ColumnScope.(RewindSpace) -> Unit,
+    detail: (@Composable ColumnScope.(RewindSpace) -> Unit)?,
+    gap: Dp? = 24.dp,
+    leadWeight: Float = 1f,
 ) {
     BoxWithConstraints(
         modifier =
@@ -141,28 +165,125 @@ internal fun RewindPage(
         contentAlignment = Alignment.TopCenter,
     ) {
         val pageHeight = maxHeight
-        val space =
-            RewindSpace(
-                width = min(maxWidth, RewindMaxWidth) - PageSidePadding * 2,
-                height =
-                    (pageHeight - RewindChromeSpace - PageTopGap - PageBottomPadding).coerceAtLeast(
-                        0.dp,
-                    ),
+        if (isRewindLandscape(maxWidth, maxHeight)) {
+            RewindPanes(
+                pageWidth = maxWidth,
+                pageHeight = pageHeight,
+                lead = lead,
+                detail = detail,
+                leadWeight = leadWeight,
             )
+        } else {
+            RewindPortraitColumn(maxWidth, pageHeight, lead, detail, gap)
+        }
+    }
+}
+
+@Composable
+private fun RewindPortraitColumn(
+    pageWidth: Dp,
+    pageHeight: Dp,
+    lead: @Composable ColumnScope.(RewindSpace) -> Unit,
+    detail: (@Composable ColumnScope.(RewindSpace) -> Unit)?,
+    gap: Dp?,
+) {
+    val space =
+        RewindSpace(
+            width = min(pageWidth, RewindMaxWidth) - PageSidePadding * 2,
+            height =
+                (pageHeight - RewindChromeSpace - PageTopGap - PageBottomPadding).coerceAtLeast(
+                    0.dp,
+                ),
+        )
+    Column(
+        modifier =
+            Modifier.widthIn(max = RewindMaxWidth)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = pageHeight)
+                .padding(
+                    start = PageSidePadding,
+                    end = PageSidePadding,
+                    top = RewindChromeSpace + PageTopGap,
+                    bottom = PageBottomPadding,
+                ),
+    ) {
+        lead(space)
+        if (detail != null) {
+            if (gap != null) FlexGap(gap)
+            detail(space)
+        }
+    }
+}
+
+@Composable
+internal fun RewindPanes(
+    pageWidth: Dp,
+    pageHeight: Dp,
+    lead: @Composable ColumnScope.(RewindSpace) -> Unit,
+    detail: (@Composable ColumnScope.(RewindSpace) -> Unit)?,
+    leadWeight: Float = 1f,
+    modifier: Modifier = Modifier,
+) {
+    val paneHeight =
+        (pageHeight - LandscapeChromeSpace - LandscapeBottomPadding).coerceAtLeast(0.dp)
+    val rowWidth = min(pageWidth, RewindLandscapeMaxWidth) - LandscapeSidePadding * 2
+    CompositionLocalProvider(LocalRewindTwoPane provides true) {
+        Row(
+            modifier =
+                modifier
+                    .widthIn(max = RewindLandscapeMaxWidth)
+                    .fillMaxSize()
+                    .padding(
+                        start = LandscapeSidePadding,
+                        end = LandscapeSidePadding,
+                        top = LandscapeChromeSpace,
+                        bottom = LandscapeBottomPadding,
+                    ),
+            horizontalArrangement =
+                Arrangement.spacedBy(LandscapePaneGap, Alignment.CenterHorizontally),
+        ) {
+            if (detail == null) {
+                val width = min(rowWidth, RewindMaxWidth - PageSidePadding * 2)
+                RewindPane(
+                    space = RewindSpace(width, paneHeight),
+                    modifier = Modifier.widthIn(max = width).fillMaxWidth(),
+                    content = lead,
+                )
+            } else {
+                val shared = rowWidth - LandscapePaneGap
+                val leadWidth = shared * (leadWeight / (leadWeight + 1f))
+                RewindPane(
+                    space = RewindSpace(leadWidth, paneHeight),
+                    modifier = Modifier.weight(leadWeight),
+                    content = lead,
+                )
+                RewindPane(
+                    space = RewindSpace(shared - leadWidth, paneHeight),
+                    modifier = Modifier.weight(1f),
+                    content = detail,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RewindPane(
+    space: RewindSpace,
+    modifier: Modifier,
+    content: @Composable ColumnScope.(RewindSpace) -> Unit,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxHeight()) {
+        val height = maxHeight
         Column(
             modifier =
-                Modifier.widthIn(max = RewindMaxWidth)
-                    .fillMaxWidth()
+                Modifier.fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .heightIn(min = pageHeight)
-                    .padding(
-                        start = PageSidePadding,
-                        end = PageSidePadding,
-                        top = RewindChromeSpace + PageTopGap,
-                        bottom = PageBottomPadding,
-                    ),
+                    .heightIn(min = height),
+            verticalArrangement = Arrangement.Center,
         ) {
-            content(this, space)
+            content(space)
         }
     }
 }
@@ -175,6 +296,10 @@ internal fun heightCappedSize(available: Dp, fraction: Float, max: TextUnit): Te
 
 @Composable
 internal fun ColumnScope.FlexGap(minHeight: Dp) {
+    if (LocalRewindTwoPane.current) {
+        Spacer(modifier = Modifier.height(minHeight * 0.6f))
+        return
+    }
     Spacer(modifier = Modifier.height(minHeight))
     Spacer(modifier = Modifier.weight(1f))
 }
@@ -193,17 +318,20 @@ internal fun Kicker(text: String, color: Color) {
 
 @Composable
 internal fun Headline(text: String, fontSize: TextUnit = 44.sp) {
+    val twoPane = LocalRewindTwoPane.current
     Text(
         text = text,
         style = MaterialTheme.typography.displaySmall,
-        fontSize = fontSize,
+        fontSize = if (twoPane) fontSize * LANDSCAPE_TEXT_SCALE else fontSize,
         lineHeight = 1.04.em,
         fontWeight = FontWeight.Black,
         letterSpacing = (-0.03).em,
         color = Color.White,
-        modifier = Modifier.padding(top = 18.dp),
+        modifier = Modifier.padding(top = if (twoPane) 10.dp else 18.dp),
     )
 }
+
+internal const val LANDSCAPE_TEXT_SCALE = 0.78f
 
 @Composable
 internal fun BigText(
@@ -212,6 +340,7 @@ internal fun BigText(
     maxFontSize: TextUnit,
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
+    textAlign: TextAlign = TextAlign.Unspecified,
 ) {
     BasicText(
         text = text,
@@ -221,6 +350,7 @@ internal fun BigText(
                 fontWeight = FontWeight.Black,
                 lineHeight = 0.95.em,
                 letterSpacing = (-0.04).em,
+                textAlign = textAlign,
             ),
         maxLines = maxLines,
         autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = maxFontSize),
@@ -429,6 +559,20 @@ internal fun MixColumn(
     }
 }
 
+private val FadedSideEffect by lazy {
+    val matrix =
+        android.graphics.ColorMatrix().apply {
+            setSaturation(0f)
+            postConcat(
+                android.graphics.ColorMatrix().apply { setScale(0.75f, 0.75f, 0.75f, 1f) },
+            )
+        }
+    android.graphics.RenderEffect.createColorFilterEffect(
+            android.graphics.ColorMatrixColorFilter(matrix),
+        )
+        .asComposeRenderEffect()
+}
+
 private data class FanSlot(val x: Float, val y: Float, val rotation: Float, val scale: Float)
 
 private val FanSlots =
@@ -440,10 +584,17 @@ private val FanSlots =
     )
 
 @Composable
-internal fun CoverFan(urls: List<String>, height: Dp) {
+internal fun CoverFan(
+    urls: List<String>,
+    height: Dp,
+    aspectRatio: Float = 1f,
+    fadedSides: Boolean = false,
+    frontOverlay: @Composable BoxScope.() -> Unit = {},
+) {
+    val sideEffect = if (fadedSides) FadedSideEffect else null
     val fan by rememberEntrance(delayMillis = 200L)
     val center = height * 0.8f
-    val sides = urls.drop(1).take(FanSlots.size)
+    val sides = urls.drop(1).take(FanSlots.size).let { it.take(it.size / 2 * 2) }
     Box(
         modifier = Modifier.fillMaxWidth().height(height),
         contentAlignment = Alignment.TopCenter,
@@ -455,28 +606,35 @@ internal fun CoverFan(urls: List<String>, height: Dp) {
                 index = index + 1,
                 corner = 12.dp,
                 modifier =
-                    Modifier.size(center * slot.scale)
+                    Modifier.size(
+                            width = center * aspectRatio * slot.scale,
+                            height = center * slot.scale,
+                        )
                         .graphicsLayer {
                             translationX = slot.x * center.toPx() * 0.62f * fan
                             translationY = slot.y * center.toPx() * fan
                             rotationZ = slot.rotation * fan
                             alpha = fan
+                            renderEffect = sideEffect
                         }
                         .shadow(12.dp, RoundedCornerShape(12.dp)),
             )
         }
-        CoverTile(
-            url = urls.first(),
-            index = 0,
-            corner = 14.dp,
+        Box(
             modifier =
-                Modifier.size(center)
-                    .graphicsLayer {
-                        scaleX = 0.9f + 0.1f * fan
-                        scaleY = 0.9f + 0.1f * fan
-                    }
-                    .shadow(16.dp, RoundedCornerShape(14.dp)),
-        )
+                Modifier.size(width = center * aspectRatio, height = center).graphicsLayer {
+                    scaleX = 0.9f + 0.1f * fan
+                    scaleY = 0.9f + 0.1f * fan
+                },
+        ) {
+            CoverTile(
+                url = urls.first(),
+                index = 0,
+                corner = 14.dp,
+                modifier = Modifier.fillMaxSize().shadow(16.dp, RoundedCornerShape(14.dp)),
+            )
+            frontOverlay()
+        }
     }
 }
 

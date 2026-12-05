@@ -69,6 +69,7 @@ constructor(
                                         )
                                     },
                                 dismissed = key in hidden,
+                                serverName = session.server?.name,
                             )
                         }
                     }

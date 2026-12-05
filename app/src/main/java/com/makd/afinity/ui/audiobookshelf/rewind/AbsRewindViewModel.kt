@@ -16,6 +16,8 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import com.makd.afinity.data.database.dao.PlayHistoryDao
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.models.audiobookshelf.AbsRewindExtras
+import com.makd.afinity.data.models.audiobookshelf.AbsRewindItemFacts
 import com.makd.afinity.data.models.audiobookshelf.AbsYearAuthor
 import com.makd.afinity.data.models.audiobookshelf.AbsYearGenre
 import com.makd.afinity.data.models.audiobookshelf.AbsYearLongestBook
@@ -23,6 +25,7 @@ import com.makd.afinity.data.models.audiobookshelf.AbsYearMonth
 import com.makd.afinity.data.models.audiobookshelf.AbsYearNarrator
 import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
+import com.makd.afinity.data.models.audiobookshelf.toRewindFacts
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsRewindStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -88,6 +91,7 @@ data class AbsRewind(
     val monthDailySeconds: Double,
     val longest: AbsYearLongestBook?,
     val longestCoverUrl: String?,
+    val finishedCoverUrls: List<String>,
     val genres: List<AbsYearGenre>,
     val wallCoverUrls: List<String>,
     val rhythm: RewindRhythm?,
@@ -119,8 +123,7 @@ constructor(
     playHistoryDao: PlayHistoryDao,
 ) : ViewModel() {
 
-    private val year: Int =
-        savedStateHandle.get<String>(ARG_YEAR)?.toIntOrNull() ?: LocalDate.now().year
+    val year: Int = savedStateHandle.get<String>(ARG_YEAR)?.toIntOrNull() ?: LocalDate.now().year
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val yourYearServerName: StateFlow<String?> =
@@ -163,15 +166,34 @@ constructor(
                     } else {
                         val coverIds =
                             (stats.booksWithCovers + stats.finishedBooksWithCovers).distinct()
-                        val (days, items) =
-                            coroutineScope {
-                                val daysAsync = async {
-                                    repository.getListeningStats().getOrNull()?.days
+                        val extras =
+                            store.extras(config.absUserId, year, coverIds) {
+                                coroutineScope {
+                                    val daysAsync = async {
+                                        repository
+                                            .getListeningStats()
+                                            .getOrNull()
+                                            ?.days
+                                            ?.filterKeys { it.startsWith("$year-") }
+                                    }
+                                    val itemsAsync = async {
+                                        coverItems(coverIds).map { it.toRewindFacts() }
+                                    }
+                                    AbsRewindExtras(
+                                        coverIds = coverIds,
+                                        days = daysAsync.await(),
+                                        items = itemsAsync.await(),
+                                    )
                                 }
-                                val itemsAsync = async { coverItems(coverIds) }
-                                daysAsync.await() to itemsAsync.await()
                             }
-                        val rewind = stats.toRewind(year, config.serverUrl, coverIds, days, items)
+                        val rewind =
+                            stats.toRewind(
+                                year,
+                                config.serverUrl,
+                                coverIds,
+                                extras.days,
+                                extras.items,
+                            )
                         _state.value = AbsRewindUiState.Ready(rewind)
                         preloadShareCovers(rewind)
                     }
@@ -234,6 +256,7 @@ constructor(
         private const val MIN_LISTENING_SECONDS = 60.0
         private const val WALL_COVER_PX = 240
         private const val LONGEST_COVER_PX = 720
+        private const val FAN_SIDE_COVERS = 4
         private const val SHARE_COVER_PX = 240
         private const val MIN_ACTIVE_DAYS = 2
         private const val WEEKS = 52
@@ -248,7 +271,7 @@ constructor(
         serverUrl: String,
         coverIds: List<String>,
         days: Map<String, JsonElement>?,
-        items: List<LibraryItem>,
+        items: List<AbsRewindItemFacts>,
     ): AbsRewind {
         val books = totalBookListeningTime ?: 0.0
         val podcasts = totalPodcastListeningTime ?: 0.0
@@ -260,7 +283,7 @@ constructor(
             month?.let { it.time / YearMonth.of(year, it.month + 1).lengthOfMonth() } ?: 0.0
         val rhythm = rhythmFor(year, days)
         val orderedItems = coverIds.mapNotNull { id -> items.firstOrNull { it.id == id } }
-        fun urlsWhere(match: (LibraryItem) -> Boolean): List<String> =
+        fun urlsWhere(match: (AbsRewindItemFacts) -> Boolean): List<String> =
             orderedItems.filter(match).map { coverUrl(serverUrl, it.id, WALL_COVER_PX) }
         val cards = buildList {
             add(RewindCard.INTRO)
@@ -289,6 +312,11 @@ constructor(
             longest = longestAudiobookFinished,
             longestCoverUrl =
                 longestAudiobookFinished?.let { coverUrl(serverUrl, it.id, LONGEST_COVER_PX) },
+            finishedCoverUrls =
+                finishedBooksWithCovers
+                    .filter { it != longestAudiobookFinished?.id }
+                    .take(FAN_SIDE_COVERS)
+                    .map { coverUrl(serverUrl, it, WALL_COVER_PX) },
             genres = genres,
             wallCoverUrls = coverIds.map { coverUrl(serverUrl, it, WALL_COVER_PX) },
             rhythm = rhythm,
@@ -306,9 +334,7 @@ constructor(
                 genres.associate { genre ->
                     genre.genre to
                         urlsWhere { item ->
-                            item.media.metadata.genres.orEmpty().any {
-                                it.equals(genre.genre, ignoreCase = true)
-                            }
+                            item.genres.any { it.equals(genre.genre, ignoreCase = true) }
                         }
                 },
             cards = cards,
@@ -366,20 +392,12 @@ constructor(
         )
     }
 
-    private fun LibraryItem.hasAuthor(name: String): Boolean {
-        val metadata = media.metadata
-        return metadata.authors.orEmpty().any { it.name.equals(name, ignoreCase = true) } ||
-            metadata.authorName.orEmpty().split(",").any {
-                it.trim().equals(name, ignoreCase = true)
-            }
+    private fun AbsRewindItemFacts.hasAuthor(name: String): Boolean = authors.any {
+        it.equals(name, ignoreCase = true)
     }
 
-    private fun LibraryItem.hasNarrator(name: String): Boolean {
-        val metadata = media.metadata
-        return metadata.narrators.orEmpty().any { it.equals(name, ignoreCase = true) } ||
-            metadata.narratorName.orEmpty().split(",").any {
-                it.trim().equals(name, ignoreCase = true)
-            }
+    private fun AbsRewindItemFacts.hasNarrator(name: String): Boolean = narrators.any {
+        it.equals(name, ignoreCase = true)
     }
 
     private fun parseDate(value: String): LocalDate? =

@@ -109,8 +109,7 @@ constructor(
     private val imageUrlBuilder: JellyfinImageUrlBuilder,
 ) : ViewModel() {
 
-    private val year: Int =
-        savedStateHandle.get<String>(ARG_YEAR)?.toIntOrNull() ?: LocalDate.now().year
+    val year: Int = savedStateHandle.get<String>(ARG_YEAR)?.toIntOrNull() ?: LocalDate.now().year
 
     private val _state = MutableStateFlow<YourYearUiState>(YourYearUiState.Loading)
     val state: StateFlow<YourYearUiState> = _state.asStateFlow()
