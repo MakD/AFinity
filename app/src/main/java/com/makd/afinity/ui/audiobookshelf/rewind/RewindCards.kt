@@ -80,6 +80,7 @@ import com.makd.afinity.ui.rewind.CoverWall
 import com.makd.afinity.ui.rewind.FinishedBadge
 import com.makd.afinity.ui.rewind.FlexGap
 import com.makd.afinity.ui.rewind.Headline
+import com.makd.afinity.ui.rewind.HeroSlot
 import com.makd.afinity.ui.rewind.InfoPill
 import com.makd.afinity.ui.rewind.Kicker
 import com.makd.afinity.ui.rewind.LANDSCAPE_TEXT_SCALE
@@ -203,6 +204,8 @@ internal fun RewindCardContent(
 private val MinPreviewHeight = 300.dp
 private val FinaleControlsReserve = 180.dp
 private val LinkRowReserve = 80.dp
+private val MonthBarsLabelReserve = 48.dp
+private val MaxWaveHeight = 140.dp
 
 @Composable
 private fun IntroCard(rewind: AbsRewind, onStart: () -> Unit) {
@@ -497,31 +500,33 @@ private fun MixCard(rewind: AbsRewind) {
             )
         },
         detail = { space ->
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth().height((space.height * 0.55f).coerceIn(140.dp, 420.dp)),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                MixColumn(
-                    percent = booksPct,
-                    label = stringResource(R.string.rewind_mix_audiobooks),
-                    seconds = rewind.bookSeconds,
-                    fraction = (rewind.bookSeconds / larger).toFloat(),
-                    color = RewindColors.Books,
-                    iconRes = R.drawable.ic_book_audio,
-                    iconTint = RewindColors.OnIntroAccent,
-                    modifier = Modifier.weight(1f),
-                )
-                MixColumn(
-                    percent = podcastPct,
-                    label = stringResource(R.string.rewind_mix_podcasts),
-                    seconds = rewind.podcastSeconds,
-                    fraction = (rewind.podcastSeconds / larger).toFloat(),
-                    color = RewindColors.Podcasts,
-                    iconRes = R.drawable.ic_apple_podcast,
-                    iconTint = RewindColors.OnPodcasts,
-                    modifier = Modifier.weight(1f),
-                )
+            HeroSlot(portraitHeight = (space.height * 0.55f).coerceIn(140.dp, 420.dp)) {
+                columnsHeight ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(columnsHeight),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    MixColumn(
+                        percent = booksPct,
+                        label = stringResource(R.string.rewind_mix_audiobooks),
+                        seconds = rewind.bookSeconds,
+                        fraction = (rewind.bookSeconds / larger).toFloat(),
+                        color = RewindColors.Books,
+                        iconRes = R.drawable.ic_book_audio,
+                        iconTint = RewindColors.OnIntroAccent,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MixColumn(
+                        percent = podcastPct,
+                        label = stringResource(R.string.rewind_mix_podcasts),
+                        seconds = rewind.podcastSeconds,
+                        fraction = (rewind.podcastSeconds / larger).toFloat(),
+                        color = RewindColors.Podcasts,
+                        iconRes = R.drawable.ic_apple_podcast,
+                        iconTint = RewindColors.OnPodcasts,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         },
     )
@@ -547,10 +552,10 @@ private fun AuthorCard(rewind: AbsRewind) {
             Headline(stringResource(headline), fontSize = 36.sp)
             if (covers.isNotEmpty()) {
                 FlexGap(20.dp)
-                CoverFan(
-                    urls = covers,
-                    height = (space.height * 0.24f).coerceIn(140.dp, 200.dp),
-                )
+                HeroSlot(portraitHeight = (space.height * 0.24f).coerceIn(140.dp, 200.dp)) { height
+                    ->
+                    CoverFan(urls = covers, height = height)
+                }
             }
         },
         detail = { space ->
@@ -641,62 +646,67 @@ private fun NarratorCard(rewind: AbsRewind) {
                 color = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.padding(top = 8.dp),
             )
-        },
-        detail = { space ->
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth().height((space.height * 0.14f).coerceIn(64.dp, 110.dp)),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WaveHeights.forEachIndexed { index, height ->
-                    val wobble = 0.78f + 0.22f * sin(phase + index * 0.45f)
-                    Box(
-                        modifier =
-                            Modifier.weight(1f)
-                                .fillMaxHeight((height / 140f * wobble).coerceIn(0.06f, 1f))
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(RewindColors.NarratorAccent.copy(alpha = 0.85f)),
-                    )
-                }
-            }
             FlexGap(24.dp)
-            if (covers.isNotEmpty()) {
-                Column(
+            HeroSlot(portraitHeight = (space.height * 0.14f).coerceIn(64.dp, 110.dp)) { waveHeight
+                ->
+                Row(
                     modifier =
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Color.Black.copy(alpha = 0.22f))
-                            .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp),
+                        Modifier.fillMaxWidth().height(waveHeight.coerceAtMost(MaxWaveHeight)),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.rewind_narrator_books),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp,
-                        color = Color.White.copy(alpha = 0.65f),
-                    )
-                    Row(
-                        modifier = Modifier.padding(top = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        repeat(4) { slot ->
-                            val url = covers.getOrNull(slot)
-                            if (url != null) {
-                                CoverTile(
-                                    url = url,
-                                    index = slot,
-                                    corner = 10.dp,
-                                    modifier = Modifier.weight(1f).aspectRatio(1f),
-                                )
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
+                    WaveHeights.forEachIndexed { index, height ->
+                        val wobble = 0.78f + 0.22f * sin(phase + index * 0.45f)
+                        Box(
+                            modifier =
+                                Modifier.weight(1f)
+                                    .fillMaxHeight((height / 140f * wobble).coerceIn(0.06f, 1f))
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(RewindColors.NarratorAccent.copy(alpha = 0.85f)),
+                        )
                     }
                 }
             }
         },
+        detail =
+            if (covers.isEmpty()) null
+            else {
+                {
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(Color.Black.copy(alpha = 0.22f))
+                                .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.rewind_narrator_books),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp,
+                            color = Color.White.copy(alpha = 0.65f),
+                        )
+                        Row(
+                            modifier = Modifier.padding(top = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            repeat(4) { slot ->
+                                val url = covers.getOrNull(slot)
+                                if (url != null) {
+                                    CoverTile(
+                                        url = url,
+                                        index = slot,
+                                        corner = 10.dp,
+                                        modifier = Modifier.weight(1f).aspectRatio(1f),
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
     )
 }
 
@@ -810,19 +820,24 @@ private fun MonthChartCard(
             Kicker(stringResource(R.string.rewind_month_kicker), RewindColors.MonthAccent)
             Headline(stringResource(R.string.rewind_month_title_fmt, monthName), fontSize = 44.sp)
             FlexGap(24.dp)
-            MonthBars(
-                monthSeconds = rhythm.monthSeconds,
-                highlight = monthIndex,
-                barColor = Color.Black.copy(alpha = 0.24f),
-                highlightColor = RewindColors.MonthAccent,
-                labelColor = Color.White.copy(alpha = 0.6f),
-                barsHeight = (space.height * 0.36f).coerceIn(110.dp, 260.dp),
-                peakLabel =
-                    stringResource(
-                        R.string.rewind_hours_compact_fmt,
-                        (rhythm.monthSeconds[monthIndex] / 3600).roundToInt(),
-                    ),
-            )
+            HeroSlot(
+                portraitHeight = (space.height * 0.36f).coerceIn(110.dp, 260.dp),
+                reserve = MonthBarsLabelReserve,
+            ) { barsHeight ->
+                MonthBars(
+                    monthSeconds = rhythm.monthSeconds,
+                    highlight = monthIndex,
+                    barColor = Color.Black.copy(alpha = 0.24f),
+                    highlightColor = RewindColors.MonthAccent,
+                    labelColor = Color.White.copy(alpha = 0.6f),
+                    barsHeight = barsHeight,
+                    peakLabel =
+                        stringResource(
+                            R.string.rewind_hours_compact_fmt,
+                            (rhythm.monthSeconds[monthIndex] / 3600).roundToInt(),
+                        ),
+                )
+            }
         },
         detail = {
             Text(
@@ -986,15 +1001,20 @@ private fun LongestCard(rewind: AbsRewind) {
             Kicker(stringResource(R.string.rewind_longest_kicker), RewindColors.LongestAccent)
             Headline(stringResource(R.string.rewind_longest_title), fontSize = 46.sp)
             FlexGap(32.dp)
-            CoverFan(
-                urls = listOfNotNull(rewind.longestCoverUrl) + rewind.finishedCoverUrls,
-                height = (space.height * 0.34f).coerceIn(140.dp, 260.dp),
-            ) {
-                FinishedBadge(
-                    background = RewindColors.LongestAccent,
-                    contentColor = RewindColors.OnLongestAccent,
-                    modifier = Modifier.align(Alignment.BottomEnd).offset(14.dp, 14.dp),
-                )
+            HeroSlot(
+                portraitHeight = (space.height * 0.34f).coerceIn(140.dp, 260.dp),
+                reserve = 16.dp,
+            ) { height ->
+                CoverFan(
+                    urls = listOfNotNull(rewind.longestCoverUrl) + rewind.finishedCoverUrls,
+                    height = height,
+                ) {
+                    FinishedBadge(
+                        background = RewindColors.LongestAccent,
+                        contentColor = RewindColors.OnLongestAccent,
+                        modifier = Modifier.align(Alignment.BottomEnd).offset(14.dp, 14.dp),
+                    )
+                }
             }
         },
         detail = {

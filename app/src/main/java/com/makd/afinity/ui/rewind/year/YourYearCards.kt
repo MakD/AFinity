@@ -72,6 +72,7 @@ import com.makd.afinity.ui.rewind.CoverTile
 import com.makd.afinity.ui.rewind.CoverWall
 import com.makd.afinity.ui.rewind.FlexGap
 import com.makd.afinity.ui.rewind.Headline
+import com.makd.afinity.ui.rewind.HeroSlot
 import com.makd.afinity.ui.rewind.Kicker
 import com.makd.afinity.ui.rewind.LandscapeBottomPadding
 import com.makd.afinity.ui.rewind.LandscapeChromeSpace
@@ -837,49 +838,52 @@ private fun AcrossCard(year: YourYear) {
             )
         },
         detail = { space ->
-            val barsHeight = (space.height * 0.4f).coerceIn(150.dp, 300.dp)
-            Row(
-                modifier = Modifier.fillMaxWidth().height(barsHeight),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                parts.forEach { part ->
-                    val fraction = (part.ms.toFloat() / largest * grow).coerceIn(0.18f, 1f)
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom,
-                    ) {
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.rewind_percent_fmt,
-                                    (part.ms * 100 / total).toInt(),
-                                ),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Black,
-                            color = part.color,
-                            maxLines = 1,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                        Box(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .fillMaxHeight(fraction)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(
-                                        if (part.estimate) part.color.copy(alpha = 0.3f)
-                                        else part.color,
-                                    ),
-                            contentAlignment = Alignment.TopCenter,
+            HeroSlot(portraitHeight = (space.height * 0.4f).coerceIn(150.dp, 300.dp)) { barsHeight
+                ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(barsHeight),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    parts.forEach { part ->
+                        val fraction = (part.ms.toFloat() / largest * grow).coerceIn(0.18f, 1f)
+                        Column(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Bottom,
                         ) {
-                            Icon(
-                                painter = painterResource(part.icon),
-                                contentDescription = null,
-                                tint = if (part.estimate) part.color else part.onColor,
-                                modifier = Modifier.padding(top = 12.dp).size(24.dp),
+                            Text(
+                                text =
+                                    stringResource(
+                                        R.string.rewind_percent_fmt,
+                                        (part.ms * 100 / total).toInt(),
+                                    ),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Black,
+                                color = part.color,
+                                maxLines = 1,
+                                modifier = Modifier.padding(bottom = 8.dp),
                             )
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .fillMaxHeight(fraction)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(
+                                            if (part.estimate) part.color.copy(alpha = 0.3f)
+                                            else part.color,
+                                        ),
+                                contentAlignment = Alignment.TopCenter,
+                            ) {
+                                Icon(
+                                    painter = painterResource(part.icon),
+                                    contentDescription = null,
+                                    tint = if (part.estimate) part.color else part.onColor,
+                                    modifier = Modifier.padding(top = 12.dp).size(24.dp),
+                                )
+                            }
                         }
                     }
                 }

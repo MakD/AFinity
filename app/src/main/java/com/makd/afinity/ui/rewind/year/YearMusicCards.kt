@@ -53,12 +53,15 @@ import com.makd.afinity.ui.rewind.CoverFan
 import com.makd.afinity.ui.rewind.CoverTile
 import com.makd.afinity.ui.rewind.FlexGap
 import com.makd.afinity.ui.rewind.Headline
+import com.makd.afinity.ui.rewind.HeroSlot
 import com.makd.afinity.ui.rewind.Kicker
 import com.makd.afinity.ui.rewind.RewindPage
 import com.makd.afinity.ui.rewind.WaveHeights
 import com.makd.afinity.ui.rewind.heightCappedSize
 import kotlin.math.PI
 import kotlin.math.sin
+
+private val MaxWaveHeight = 140.dp
 
 private fun YourYear.songCover(song: RecapSong): String =
     images.item(song.albumId ?: song.itemId, if (song.albumId == null) song.imageTag else null)
@@ -109,46 +112,51 @@ internal fun ArtistCard(year: YourYear) {
                 color = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.padding(top = 8.dp),
             )
-        },
-        detail = { space ->
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth().height((space.height * 0.14f).coerceIn(64.dp, 110.dp)),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WaveHeights.forEachIndexed { index, height ->
-                    val wobble = 0.78f + 0.22f * sin(phase + index * 0.45f)
-                    Box(
-                        modifier =
-                            Modifier.weight(1f)
-                                .fillMaxHeight((height / 140f * wobble).coerceIn(0.06f, 1f))
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(YearColors.ArtistAccent.copy(alpha = 0.85f)),
-                    )
-                }
-            }
-            if (artist.albumIds.isNotEmpty()) {
-                FlexGap(24.dp)
-                YearPanel(title = stringResource(R.string.year_artist_albums)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        repeat(4) { slot ->
-                            val id = artist.albumIds.getOrNull(slot)
-                            if (id != null) {
-                                CoverTile(
-                                    url = year.images.item(id),
-                                    index = slot,
-                                    corner = 10.dp,
-                                    modifier = Modifier.weight(1f).aspectRatio(1f),
-                                )
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
+            FlexGap(24.dp)
+            HeroSlot(portraitHeight = (space.height * 0.14f).coerceIn(64.dp, 110.dp)) { waveHeight
+                ->
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth().height(waveHeight.coerceAtMost(MaxWaveHeight)),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    WaveHeights.forEachIndexed { index, height ->
+                        val wobble = 0.78f + 0.22f * sin(phase + index * 0.45f)
+                        Box(
+                            modifier =
+                                Modifier.weight(1f)
+                                    .fillMaxHeight((height / 140f * wobble).coerceIn(0.06f, 1f))
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(YearColors.ArtistAccent.copy(alpha = 0.85f)),
+                        )
                     }
                 }
             }
         },
+        detail =
+            if (artist.albumIds.isEmpty()) null
+            else {
+                {
+                    YearPanel(title = stringResource(R.string.year_artist_albums)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            repeat(4) { slot ->
+                                val id = artist.albumIds.getOrNull(slot)
+                                if (id != null) {
+                                    CoverTile(
+                                        url = year.images.item(id),
+                                        index = slot,
+                                        corner = 10.dp,
+                                        modifier = Modifier.weight(1f).aspectRatio(1f),
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
     )
 }
 
@@ -163,33 +171,35 @@ internal fun SongsCard(year: YourYear) {
         lead = { space ->
             Kicker(stringResource(R.string.year_songs_kicker), YearColors.SongsAccent)
             Headline(stringResource(R.string.year_songs_title), fontSize = 44.sp)
-            val artSize = (space.height * 0.25f).coerceIn(110.dp, 220.dp)
-            Box(
-                modifier =
-                    Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp).size(artSize),
-            ) {
-                CoverTile(
-                    url = year.songCover(top),
-                    index = 4,
-                    corner = 18.dp,
-                    modifier = Modifier.fillMaxSize().shadow(18.dp, RoundedCornerShape(18.dp)),
-                )
-                Box(
-                    modifier =
-                        Modifier.align(Alignment.BottomStart)
-                            .offset((-14).dp, 14.dp)
-                            .size(56.dp)
-                            .graphicsLayer { rotationZ = -6f }
-                            .clip(CircleShape)
-                            .background(YearColors.SongsAccent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "1",
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Black,
-                        color = YearColors.OnSongsAccent,
+            HeroSlot(
+                portraitHeight = (space.height * 0.25f).coerceIn(110.dp, 220.dp),
+                reserve = 40.dp,
+            ) { height ->
+                val artSize = height.coerceAtMost(space.width * 0.8f)
+                Box(modifier = Modifier.padding(top = 24.dp).size(artSize)) {
+                    CoverTile(
+                        url = year.songCover(top),
+                        index = 4,
+                        corner = 18.dp,
+                        modifier = Modifier.fillMaxSize().shadow(18.dp, RoundedCornerShape(18.dp)),
                     )
+                    Box(
+                        modifier =
+                            Modifier.align(Alignment.BottomStart)
+                                .offset((-14).dp, 14.dp)
+                                .size(56.dp)
+                                .graphicsLayer { rotationZ = -6f }
+                                .clip(CircleShape)
+                                .background(YearColors.SongsAccent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "1",
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Black,
+                            color = YearColors.OnSongsAccent,
+                        )
+                    }
                 }
             }
             BigText(
@@ -375,11 +385,13 @@ internal fun ForgottenCard(year: YourYear, onPlay: (() -> Unit)?) {
                 modifier = Modifier.padding(top = 12.dp),
             )
             Spacer(modifier = Modifier.height(20.dp))
-            CoverFan(
-                urls = songs.map { year.songCover(it) },
-                height = (space.height * 0.21f).coerceIn(120.dp, 190.dp),
-                fadedSides = true,
-            )
+            HeroSlot(portraitHeight = (space.height * 0.21f).coerceIn(120.dp, 190.dp)) { height ->
+                CoverFan(
+                    urls = songs.map { year.songCover(it) },
+                    height = height,
+                    fadedSides = true,
+                )
+            }
         },
         detail = {
             Column(

@@ -295,6 +295,28 @@ internal fun heightCappedSize(available: Dp, fraction: Float, max: TextUnit): Te
 }
 
 @Composable
+internal fun ColumnScope.HeroSlot(
+    portraitHeight: Dp,
+    reserve: Dp = 0.dp,
+    content: @Composable (height: Dp) -> Unit,
+) {
+    if (LocalRewindTwoPane.current) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            content((maxHeight - reserve).coerceAtLeast(MinLandscapeHero))
+        }
+    } else {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            content(portraitHeight)
+        }
+    }
+}
+
+private val MinLandscapeHero = 96.dp
+
+@Composable
 internal fun ColumnScope.FlexGap(minHeight: Dp) {
     if (LocalRewindTwoPane.current) {
         Spacer(modifier = Modifier.height(minHeight * 0.6f))
@@ -545,6 +567,7 @@ internal fun MixColumn(
         Box(
             modifier =
                 Modifier.fillMaxWidth()
+                    .heightIn(min = 66.dp)
                     .fillMaxHeight(fraction.coerceIn(0.08f, 1f))
                     .clip(RoundedCornerShape(28.dp))
                     .background(color),
@@ -856,6 +879,8 @@ internal fun FinishedBadge(background: Color, contentColor: Color, modifier: Mod
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.ExtraBold,
             color = contentColor,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -62,6 +63,8 @@ import com.makd.afinity.navigation.Destination
 import com.makd.afinity.ui.settings.ServerSessionGroupItem
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
 import com.makd.afinity.ui.settings.UserSession
+
+private val RailItemEndPadding = 20.dp
 
 @Composable
 fun AppNavigationDrawerContent(
@@ -106,7 +109,32 @@ fun AppNavigationDrawerContent(
         )
 
     Box(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier =
+            modifier
+                .layout { measurable, constraints ->
+                    if (!constraints.hasBoundedWidth) {
+                        val placeable = measurable.measure(constraints)
+                        return@layout layout(placeable.width, placeable.height) {
+                            placeable.placeRelative(0, 0)
+                        }
+                    }
+                    val extra = RailItemEndPadding.roundToPx()
+                    val placeable =
+                        measurable.measure(
+                            constraints.copy(
+                                minWidth = constraints.minWidth + extra,
+                                maxWidth = constraints.maxWidth + extra,
+                            ),
+                        )
+                    val reported =
+                        (placeable.width - extra).coerceIn(
+                            constraints.minWidth,
+                            constraints.maxWidth,
+                        )
+                    layout(reported, placeable.height) { placeable.placeRelative(0, 0) }
+                }
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -125,7 +153,7 @@ fun AppNavigationDrawerContent(
                         .windowInsetsPadding(
                             WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
                         )
-                        .padding(bottom = 16.dp),
+                        .padding(end = RailItemEndPadding, bottom = 16.dp),
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -216,7 +244,11 @@ fun AppNavigationDrawerContent(
             }
 
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .padding(end = RailItemEndPadding)
+                        .verticalScroll(rememberScrollState()),
             ) {
                 AnimatedVisibility(
                     visible = accountSwitcherExpanded,

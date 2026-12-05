@@ -37,12 +37,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
+import com.makd.afinity.data.history.recap.RecapTitle
 import com.makd.afinity.ui.rewind.BigText
 import com.makd.afinity.ui.rewind.CoverFan
 import com.makd.afinity.ui.rewind.CoverTile
 import com.makd.afinity.ui.rewind.FinishedBadge
 import com.makd.afinity.ui.rewind.FlexGap
 import com.makd.afinity.ui.rewind.Headline
+import com.makd.afinity.ui.rewind.HeroSlot
 import com.makd.afinity.ui.rewind.Kicker
 import com.makd.afinity.ui.rewind.RewindPage
 import com.makd.afinity.ui.rewind.RhythmStat
@@ -64,38 +66,42 @@ internal fun TopShowCard(year: YourYear) {
             Kicker(stringResource(R.string.year_show_kicker), YearColors.ShowsAccent)
             Headline(stringResource(R.string.year_show_title), fontSize = 36.sp)
             FlexGap(20.dp)
-            val posterHeight = (space.height * 0.26f).coerceIn(100.dp, 200.dp)
-            Box(
-                modifier = Modifier.fillMaxWidth().height(posterHeight),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                recap.topShows.drop(1).take(2).forEachIndexed { index, show ->
-                    val side = if (index == 0) -1f else 1f
+            HeroSlot(
+                portraitHeight = (space.height * 0.26f).coerceIn(100.dp, 200.dp),
+                reserve = 12.dp,
+            ) { posterHeight ->
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(posterHeight),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    recap.topShows.drop(1).take(2).forEachIndexed { index, show ->
+                        val side = if (index == 0) -1f else 1f
+                        CoverTile(
+                            url = year.images.item(show.seriesId),
+                            index = index + 2,
+                            corner = 10.dp,
+                            modifier =
+                                Modifier.height(posterHeight * 0.85f)
+                                    .aspectRatio(2f / 3f)
+                                    .graphicsLayer {
+                                        translationX = side * posterHeight.toPx() * 0.42f * fan
+                                        translationY = posterHeight.toPx() * 0.06f * fan
+                                        rotationZ = side * 7f * fan
+                                        alpha = fan
+                                    }
+                                    .shadow(12.dp, RoundedCornerShape(10.dp)),
+                        )
+                    }
                     CoverTile(
-                        url = year.images.item(show.seriesId),
-                        index = index + 2,
-                        corner = 10.dp,
+                        url = year.images.item(top.seriesId),
+                        index = 1,
+                        corner = 12.dp,
                         modifier =
-                            Modifier.height(posterHeight * 0.85f)
+                            Modifier.height(posterHeight)
                                 .aspectRatio(2f / 3f)
-                                .graphicsLayer {
-                                    translationX = side * posterHeight.toPx() * 0.42f * fan
-                                    translationY = posterHeight.toPx() * 0.06f * fan
-                                    rotationZ = side * 7f * fan
-                                    alpha = fan
-                                }
-                                .shadow(12.dp, RoundedCornerShape(10.dp)),
+                                .shadow(16.dp, RoundedCornerShape(12.dp)),
                     )
                 }
-                CoverTile(
-                    url = year.images.item(top.seriesId),
-                    index = 1,
-                    corner = 12.dp,
-                    modifier =
-                        Modifier.height(posterHeight)
-                            .aspectRatio(2f / 3f)
-                            .shadow(16.dp, RoundedCornerShape(12.dp)),
-                )
             }
             Row(
                 modifier = Modifier.padding(top = 24.dp),
@@ -183,16 +189,22 @@ internal fun FinishedCard(year: YourYear) {
             )
             if (first != null) {
                 FlexGap(24.dp)
-                CoverFan(
-                    urls = finished.ended.take(FAN_COVERS).map { year.images.item(it.seriesId) },
-                    height = (space.height * 0.32f).coerceIn(150.dp, 260.dp),
-                    aspectRatio = 2f / 3f,
-                ) {
-                    FinishedBadge(
-                        background = YearColors.HoursAccent,
-                        contentColor = YearColors.OnHoursAccent,
-                        modifier = Modifier.align(Alignment.BottomEnd).offset(26.dp, 14.dp),
-                    )
+                HeroSlot(
+                    portraitHeight = (space.height * 0.32f).coerceIn(150.dp, 260.dp),
+                    reserve = 16.dp,
+                ) { height ->
+                    CoverFan(
+                        urls =
+                            finished.ended.take(FAN_COVERS).map { year.images.item(it.seriesId) },
+                        height = height,
+                        aspectRatio = 2f / 3f,
+                    ) {
+                        FinishedBadge(
+                            background = YearColors.HoursAccent,
+                            contentColor = YearColors.OnHoursAccent,
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(26.dp, 14.dp),
+                        )
+                    }
                 }
             }
         },
@@ -290,73 +302,83 @@ internal fun MoviesCard(year: YourYear) {
                 color = Color.White.copy(alpha = 0.72f),
                 modifier = Modifier.padding(top = 12.dp),
             )
-        },
-        detail = {
-            Column(
-                modifier = Modifier.padding(top = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                recap.topMovies.forEachIndexed { position, movie ->
-                    val first = position == 0
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(
-                                    if (first) YearColors.MoviesAccent
-                                    else Color.White.copy(alpha = 0.1f),
-                                )
-                                .padding(
-                                    horizontal = 20.dp,
-                                    vertical = if (first) 18.dp else 14.dp,
-                                ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
-                        Text(
-                            text = (position + 1).toString(),
-                            style = MaterialTheme.typography.displayMedium,
-                            fontSize = if (first) 60.sp else 40.sp,
-                            fontWeight = FontWeight.Black,
-                            color =
-                                if (first) YearColors.OnMoviesAccent else YearColors.MoviesAccent,
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = movie.name,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontSize = if (first) 22.sp else 19.sp,
-                                fontWeight = if (first) FontWeight.ExtraBold else FontWeight.Bold,
-                                color = if (first) YearColors.OnMoviesAccent else Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text =
-                                    pluralStringResource(
-                                        R.plurals.year_plays_ever,
-                                        movie.plays,
-                                        movie.plays,
-                                    ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color =
-                                    if (first) YearColors.OnMoviesAccent.copy(alpha = 0.8f)
-                                    else Color.White.copy(alpha = 0.75f),
-                                modifier = Modifier.padding(top = 2.dp),
-                            )
-                        }
-                        CoverTile(
-                            url = year.images.item(movie.itemId, movie.imageTag),
-                            index = position,
-                            corner = if (first) 10.dp else 6.dp,
-                            modifier =
-                                Modifier.width(if (first) 66.dp else 34.dp).aspectRatio(2f / 3f),
-                        )
-                    }
-                }
+            recap.topMovies.firstOrNull()?.let {
+                MovieRow(year, 0, it, Modifier.padding(top = 28.dp))
             }
         },
+        detail =
+            if (recap.topMovies.size < 2) null
+            else {
+                {
+                    Column(
+                        modifier = Modifier.padding(top = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        recap.topMovies.drop(1).forEachIndexed { index, movie ->
+                            MovieRow(year, index + 1, movie, Modifier)
+                        }
+                    }
+                }
+            },
     )
+}
+
+@Composable
+private fun MovieRow(year: YourYear, position: Int, movie: RecapTitle, modifier: Modifier) {
+    val first = position == 0
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(
+                    if (first) YearColors.MoviesAccent else Color.White.copy(alpha = 0.1f),
+                )
+                .padding(
+                    horizontal = 20.dp,
+                    vertical = if (first) 18.dp else 14.dp,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Text(
+            text = (position + 1).toString(),
+            style = MaterialTheme.typography.displayMedium,
+            fontSize = if (first) 60.sp else 40.sp,
+            fontWeight = FontWeight.Black,
+            color = if (first) YearColors.OnMoviesAccent else YearColors.MoviesAccent,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = movie.name,
+                style = MaterialTheme.typography.titleLarge,
+                fontSize = if (first) 22.sp else 19.sp,
+                fontWeight = if (first) FontWeight.ExtraBold else FontWeight.Bold,
+                color = if (first) YearColors.OnMoviesAccent else Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text =
+                    pluralStringResource(
+                        R.plurals.year_plays_ever,
+                        movie.plays,
+                        movie.plays,
+                    ),
+                style = MaterialTheme.typography.bodyMedium,
+                color =
+                    if (first) YearColors.OnMoviesAccent.copy(alpha = 0.8f)
+                    else Color.White.copy(alpha = 0.75f),
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        CoverTile(
+            url = year.images.item(movie.itemId, movie.imageTag),
+            index = position,
+            corner = if (first) 10.dp else 6.dp,
+            modifier = Modifier.width(if (first) 66.dp else 34.dp).aspectRatio(2f / 3f),
+        )
+    }
 }
 
 @Composable
@@ -377,51 +399,53 @@ internal fun DecadesCard(year: YourYear) {
                 fontSize = 44.sp,
             )
             FlexGap(24.dp)
-            val barsHeight = (space.height * 0.34f).coerceIn(110.dp, 250.dp)
-            Row(
-                modifier = Modifier.fillMaxWidth().height(barsHeight),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                recap.decades.forEachIndexed { index, decade ->
-                    val selected = index == highlight
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom,
-                    ) {
-                        if (selected) {
-                            Text(
-                                text = decade.count.toString(),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Black,
-                                color = YearColors.DecadesAccent,
-                                maxLines = 1,
-                                modifier = Modifier.padding(bottom = 6.dp),
+            HeroSlot(portraitHeight = (space.height * 0.34f).coerceIn(110.dp, 250.dp)) { barsHeight
+                ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(barsHeight),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    recap.decades.forEachIndexed { index, decade ->
+                        val selected = index == highlight
+                        Column(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Bottom,
+                        ) {
+                            if (selected) {
+                                Text(
+                                    text = decade.count.toString(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Black,
+                                    color = YearColors.DecadesAccent,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(bottom = 6.dp),
+                                )
+                            }
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .fillMaxHeight(
+                                            (decade.count.toFloat() / peak.count * grow).coerceIn(
+                                                0.04f,
+                                                1f,
+                                            ),
+                                        )
+                                        .clip(
+                                            RoundedCornerShape(
+                                                topStart = 8.dp,
+                                                topEnd = 8.dp,
+                                                bottomStart = 3.dp,
+                                                bottomEnd = 3.dp,
+                                            ),
+                                        )
+                                        .background(
+                                            if (selected) YearColors.DecadesAccent
+                                            else Color.Black.copy(alpha = 0.24f),
+                                        ),
                             )
                         }
-                        Box(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .fillMaxHeight(
-                                        (decade.count.toFloat() / peak.count * grow).coerceIn(
-                                            0.04f,
-                                            1f,
-                                        ),
-                                    )
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topStart = 8.dp,
-                                            topEnd = 8.dp,
-                                            bottomStart = 3.dp,
-                                            bottomEnd = 3.dp,
-                                        ),
-                                    )
-                                    .background(
-                                        if (selected) YearColors.DecadesAccent
-                                        else Color.Black.copy(alpha = 0.24f),
-                                    ),
-                        )
                     }
                 }
             }
@@ -487,21 +511,25 @@ internal fun FaceCard(year: YourYear) {
         lead = { space ->
             Kicker(stringResource(R.string.year_face_kicker), YearColors.FaceAccent)
             Headline(stringResource(R.string.year_face_title), fontSize = 32.sp)
-            val portrait = (space.height * 0.2f).coerceIn(88.dp, 176.dp)
-            Box(
-                modifier =
-                    Modifier.align(Alignment.CenterHorizontally)
-                        .padding(top = 24.dp)
-                        .size(portrait + 16.dp)
-                        .border(4.dp, YearColors.FaceAccent, CircleShape)
-                        .padding(8.dp),
-            ) {
-                CoverTile(
-                    url = year.images.item(face.top.id, face.top.imageTag),
-                    index = 3,
-                    corner = portrait / 2,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                )
+            HeroSlot(
+                portraitHeight = (space.height * 0.2f).coerceIn(88.dp, 176.dp),
+                reserve = 40.dp,
+            ) { height ->
+                val portrait = height.coerceAtMost(space.width * 0.6f)
+                Box(
+                    modifier =
+                        Modifier.padding(top = 24.dp)
+                            .size(portrait + 16.dp)
+                            .border(4.dp, YearColors.FaceAccent, CircleShape)
+                            .padding(8.dp),
+                ) {
+                    CoverTile(
+                        url = year.images.item(face.top.id, face.top.imageTag),
+                        index = 3,
+                        corner = portrait / 2,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    )
+                }
             }
             BigText(
                 text = face.top.name,
