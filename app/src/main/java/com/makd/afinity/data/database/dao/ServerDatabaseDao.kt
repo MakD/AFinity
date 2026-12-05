@@ -316,6 +316,23 @@ abstract class ServerDatabaseDao {
     @Query("DELETE FROM userdata WHERE userId = :userId AND serverId = :serverId")
     abstract suspend fun deleteUserDataForUser(userId: UUID, serverId: String)
 
+    @Query("DELETE FROM play_history WHERE userId = :userId AND serverId = :serverId")
+    abstract suspend fun deletePlayHistoryForUser(userId: UUID, serverId: String)
+
+    @Query("DELETE FROM play_history WHERE serverId = :serverId")
+    abstract suspend fun deletePlayHistoryByServerId(serverId: String)
+
+    @Query("DELETE FROM year_estimate WHERE userId = :userId AND serverId = :serverId")
+    abstract suspend fun deleteYearEstimateForUser(userId: UUID, serverId: String)
+
+    @Query("DELETE FROM year_estimate WHERE serverId = :serverId")
+    abstract suspend fun deleteYearEstimateByServerId(serverId: String)
+
+    @Query(
+        "DELETE FROM played_items WHERE serverId = :serverId AND itemId NOT IN (SELECT itemId FROM play_history WHERE serverId = :serverId) AND itemId NOT IN (SELECT itemId FROM year_estimate WHERE serverId = :serverId)",
+    )
+    abstract suspend fun deleteOrphanedPlayedItems(serverId: String)
+
     @Query("DELETE FROM downloads WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun deleteDownloadsForUser(serverId: String, userId: UUID)
 
@@ -367,6 +384,9 @@ abstract class ServerDatabaseDao {
     open suspend fun clearAllDataForUser(serverId: String, userId: UUID) {
         val userIdText = userId.toString()
         deleteUserDataForUser(userId, serverId)
+        deletePlayHistoryForUser(userId, serverId)
+        deleteYearEstimateForUser(userId, serverId)
+        deleteOrphanedPlayedItems(serverId)
         deleteDownloadsForUser(serverId, userId)
         deleteAbsDownloadsForUser(serverId, userIdText)
         deleteJellyseerrConfigForUser(serverId, userIdText)
@@ -395,6 +415,9 @@ abstract class ServerDatabaseDao {
         deleteEpisodesByServerId(serverId)
         deleteUserDataByServerId(serverId)
         deleteOfflinePlaysByServerId(serverId)
+        deletePlayHistoryByServerId(serverId)
+        deleteYearEstimateByServerId(serverId)
+        deleteOrphanedPlayedItems(serverId)
         deleteDownloadsByServerId(serverId)
         deleteOrphanedSources()
         deleteOrphanedMediaStreams()

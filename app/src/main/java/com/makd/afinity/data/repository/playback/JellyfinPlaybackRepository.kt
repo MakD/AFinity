@@ -1,5 +1,6 @@
 package com.makd.afinity.data.repository.playback
 
+import com.makd.afinity.data.history.PlayHistoryRecorder
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.player.StreamDecision
 import com.makd.afinity.data.models.player.VideoQuality
@@ -40,6 +41,7 @@ constructor(
     private val databaseRepository: DatabaseRepository,
     private val preferencesRepository: PreferencesRepository,
     private val deviceProfileFactory: AndroidDeviceProfileFactory,
+    private val playHistoryRecorder: PlayHistoryRecorder,
 ) : PlaybackRepository {
 
     private fun getCurrentUserId(): UUID? {
@@ -369,6 +371,7 @@ constructor(
         liveStreamId: String?,
         canSeek: Boolean,
     ): Boolean {
+        playHistoryRecorder.onStart(itemId, sessionId, liveStreamId, playMethod)
         return withContext(Dispatchers.IO) {
             try {
                 if (preferencesRepository.getOfflineMode()) return@withContext false
@@ -419,6 +422,14 @@ constructor(
         isMusic: Boolean,
         mediaSourceId: String?,
     ): Boolean {
+        playHistoryRecorder.onProgress(
+            itemId,
+            sessionId,
+            positionTicks,
+            isPaused,
+            liveStreamId,
+            playMethod,
+        )
         return withContext(Dispatchers.IO) {
             try {
                 if (preferencesRepository.getOfflineMode()) {
@@ -510,6 +521,7 @@ constructor(
         isAudiobook: Boolean,
         isBook: Boolean,
     ): Boolean {
+        playHistoryRecorder.onStop(itemId, sessionId, positionTicks, runtimeTicks, isEnded)
         return withContext(Dispatchers.IO) {
             try {
                 if (preferencesRepository.getOfflineMode()) {
@@ -604,6 +616,7 @@ constructor(
         runtimeTicks: Long,
         isEnded: Boolean,
     ) {
+        playHistoryRecorder.onStopWithoutSession(itemId, positionTicks, runtimeTicks, isEnded)
         withContext(Dispatchers.IO) {
             savePlaybackProgressLocally(
                 itemId = itemId,

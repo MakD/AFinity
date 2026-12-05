@@ -19,6 +19,9 @@ import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import com.makd.afinity.cast.CastManager
 import com.makd.afinity.cast.CastPlaybackBridge
+import com.makd.afinity.data.history.PlayedItemResolver
+import com.makd.afinity.data.history.YearEstimateCapturer
+import com.makd.afinity.data.history.sync.PlayHistorySync
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.repository.CacheMaintenance
 import com.makd.afinity.data.repository.PreferencesRepository
@@ -66,6 +69,12 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
     @Inject lateinit var sessionManager: SessionManager
 
     @Inject lateinit var serverRepository: dagger.Lazy<ServerRepository>
+
+    @Inject lateinit var playedItemResolver: dagger.Lazy<PlayedItemResolver>
+
+    @Inject lateinit var yearEstimateCapturer: dagger.Lazy<YearEstimateCapturer>
+
+    @Inject lateinit var playHistorySync: dagger.Lazy<PlayHistorySync>
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     var ringBufferTree: RingBufferTree? = null
@@ -125,6 +134,24 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
         }
 
         observeForegroundReconnect()
+        observeForegroundPlayHistory()
+    }
+
+    private fun observeForegroundPlayHistory() {
+        ProcessLifecycleOwner.get()
+            .lifecycle
+            .addObserver(
+                object : DefaultLifecycleObserver {
+                    override fun onStart(owner: LifecycleOwner) {
+                        playedItemResolver.get().requestSoon()
+                        yearEstimateCapturer.get().requestSoon()
+                    }
+
+                    override fun onStop(owner: LifecycleOwner) {
+                        playHistorySync.get().requestUpload()
+                    }
+                },
+            )
     }
 
     private fun observeForegroundReconnect() {

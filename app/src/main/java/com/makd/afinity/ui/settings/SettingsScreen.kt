@@ -96,6 +96,7 @@ import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.listDetailPaneDirective
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
 import com.makd.afinity.ui.settings.backup.BackupBottomSheet
 import com.makd.afinity.ui.settings.backup.BackupScreen
@@ -130,7 +131,10 @@ fun SettingsScreen(
     onEditServerClick: (serverId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    onOpenYourYear: (Int) -> Unit = {},
+    yearEntryViewModel: YourYearEntryViewModel = hiltViewModel(),
 ) {
+    val yourYearMenuYear by yearEntryViewModel.menuYear.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val effectiveOfflineMode by viewModel.effectiveOfflineMode.collectAsStateWithLifecycle()
     val connectionType by viewModel.connectionType.collectAsStateWithLifecycle()
@@ -402,6 +406,21 @@ fun SettingsScreen(
                                                         )
                                                 },
                                             onClick = onControlPanelClick,
+                                        )
+                                    }
+                                }
+                            }
+
+                            yourYearMenuYear?.let { year ->
+                                item(key = "your_year") {
+                                    SettingsGroup(endPadding = listEndPadding) {
+                                        SettingsItem(
+                                            icon =
+                                                painterResource(id = R.drawable.ic_tabler_history),
+                                            title = stringResource(R.string.year_menu_item),
+                                            subtitle =
+                                                stringResource(R.string.rewind_title_fmt, year),
+                                            onClick = { onOpenYourYear(year) },
                                         )
                                     }
                                 }

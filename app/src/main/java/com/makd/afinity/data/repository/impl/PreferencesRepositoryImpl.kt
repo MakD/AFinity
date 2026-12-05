@@ -79,6 +79,8 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         val MUSIC_QUALITY_WIFI = intPreferencesKey("music_quality_wifi")
         val MUSIC_QUALITY_CELLULAR = intPreferencesKey("music_quality_cellular")
         val MUSIC_NEVER_TRANSCODE = booleanPreferencesKey("music_never_transcode")
+        val REMEMBER_PLAY_HISTORY = booleanPreferencesKey("remember_play_history")
+        val SYNC_PLAY_HISTORY = booleanPreferencesKey("sync_play_history")
         val MUSIC_SWIPE_TO_SKIP = booleanPreferencesKey("music_swipe_to_skip")
         val LASTFM_POPULAR_SORT = booleanPreferencesKey("lastfm_popular_sort")
         val ABS_SWIPE_TO_SKIP = booleanPreferencesKey("abs_swipe_to_skip")
@@ -422,6 +424,30 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
 
     override fun getMusicNeverTranscodeFlow(): Flow<Boolean> {
         return dataStore.data.map { it[Keys.MUSIC_NEVER_TRANSCODE] ?: false }
+    }
+
+    override suspend fun setRememberPlayHistory(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.REMEMBER_PLAY_HISTORY] = enabled }
+    }
+
+    override suspend fun getRememberPlayHistory(): Boolean {
+        return dataStore.data.first()[Keys.REMEMBER_PLAY_HISTORY] ?: true
+    }
+
+    override fun getRememberPlayHistoryFlow(): Flow<Boolean> {
+        return dataStore.data.map { it[Keys.REMEMBER_PLAY_HISTORY] ?: true }
+    }
+
+    override suspend fun setSyncPlayHistory(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SYNC_PLAY_HISTORY] = enabled }
+    }
+
+    override suspend fun getSyncPlayHistory(): Boolean {
+        return dataStore.data.first()[Keys.SYNC_PLAY_HISTORY] ?: true
+    }
+
+    override fun getSyncPlayHistoryFlow(): Flow<Boolean> {
+        return dataStore.data.map { it[Keys.SYNC_PLAY_HISTORY] ?: true }
     }
 
     override suspend fun setMusicSwipeToSkip(enabled: Boolean) {

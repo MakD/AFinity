@@ -48,8 +48,8 @@ constructor(
     }
 
     suspend fun stats(absUserId: String, year: Int): Result<AbsYearStats> {
-        val key = "abs_rewind_v2_${absUserId}_$year"
         val finishedYear = year < LocalDate.now().year
+        val key = "abs_rewind_v2_${absUserId}_$year" + if (finishedYear) "_final" else ""
         homeCache.getRaw(key, if (finishedYear) null else CURRENT_YEAR_TTL_MS)?.let { raw ->
             decode(raw)?.let {
                 return Result.success(it)

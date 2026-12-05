@@ -178,6 +178,19 @@ interface MediaRepository {
 
     suspend fun getItemsByIds(ids: List<UUID>, fields: List<ItemFields>? = null): List<AfinityItem>
 
+    suspend fun getItemsByIdsResult(
+        ids: List<UUID>,
+        fields: List<ItemFields>?,
+        enableUserData: Boolean = false,
+    ): Result<List<BaseItemDto>>
+
+    suspend fun getRecentlyPlayedPageResult(
+        itemTypes: List<BaseItemKind>,
+        fields: List<ItemFields>?,
+        startIndex: Int,
+        limit: Int,
+    ): Result<List<BaseItemDto>>
+
     suspend fun getOwnersByIds(
         ids: List<UUID>,
         fields: List<ItemFields>? = null,

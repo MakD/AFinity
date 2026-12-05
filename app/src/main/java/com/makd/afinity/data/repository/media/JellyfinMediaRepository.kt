@@ -1460,6 +1460,47 @@ constructor(
                 .mapNotNull { it.toAfinityItem(getBaseUrl()) }
         }
 
+    override suspend fun getItemsByIdsResult(
+        ids: List<UUID>,
+        fields: List<ItemFields>?,
+        enableUserData: Boolean,
+    ): Result<List<BaseItemDto>> = apiInvoker.apiResult { apiClient, userId ->
+        if (ids.isEmpty()) return@apiResult emptyList()
+        LibraryApi(apiClient)
+            .getItems(
+                userId = userId,
+                ids = ids,
+                fields = fields,
+                enableUserData = enableUserData,
+                enableTotalRecordCount = false,
+            )
+            .content
+            .items
+    }
+
+    override suspend fun getRecentlyPlayedPageResult(
+        itemTypes: List<BaseItemKind>,
+        fields: List<ItemFields>?,
+        startIndex: Int,
+        limit: Int,
+    ): Result<List<BaseItemDto>> = apiInvoker.apiResult { apiClient, userId ->
+        LibraryApi(apiClient)
+            .getItems(
+                userId = userId,
+                recursive = true,
+                includeItemTypes = itemTypes,
+                sortBy = listOf(ItemSortBy.DATE_PLAYED),
+                sortOrder = listOf(SortOrder.DESCENDING),
+                fields = fields,
+                enableUserData = true,
+                startIndex = startIndex,
+                limit = limit,
+                enableTotalRecordCount = false,
+            )
+            .content
+            .items
+    }
+
     override suspend fun getOwnersByIds(
         ids: List<UUID>,
         fields: List<ItemFields>?,

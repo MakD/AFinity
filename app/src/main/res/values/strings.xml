@@ -944,6 +944,15 @@
     <string name="pref_requires_transcoding">Turn off Never transcode to use this</string>
     <string name="pref_never_transcode_title">Never transcode</string>
     <string name="pref_never_transcode_description">Only play formats this device supports</string>
+    <string name="pref_group_play_history">Play history</string>
+    <string name="pref_remember_plays_title">Remember what I play</string>
+    <string name="pref_remember_plays_summary">Kept on this device for your yearly Rewind</string>
+    <string name="pref_sync_plays_title">Sync play history to my account</string>
+    <string name="pref_sync_plays_summary">Kept in your Jellyfin account so other devices and reinstalls see it. Server admins can read it.</string>
+    <string name="pref_clear_play_history_title">Clear play history</string>
+    <string name="pref_clear_play_history_summary">Delete what was recorded for this account on this device</string>
+    <string name="dialog_clear_play_history_title">Clear play history?</string>
+    <string name="dialog_clear_play_history_message">Everything recorded for this account on this device will be deleted, and your Rewind won\'t include it.</string>
     <string name="error_direct_play_blocked">This device can\'t play this file directly, and transcoding is turned off.</string>
     <string name="error_direct_play_blocked_fmt">This device can\'t play this file directly (%1$s), and transcoding is turned off.</string>
     <string name="player_play_anyway">Play anyway</string>
@@ -3059,6 +3068,119 @@
     <string name="rewind_empty_title">Nothing to rewind yet</string>
     <string name="rewind_empty_body">Listen to something on Audiobookshelf and your %1$d Rewind will fill up.</string>
     <string name="rewind_error">Couldn\'t load your Rewind</string>
+    <string name="year_empty_body_fmt">Play something on %1$s and your %2$d Rewind will fill up.</string>
+    <plurals name="year_intro_episodes">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <plurals name="year_intro_movies">
+        <item quantity="one">%1$d movie</item>
+        <item quantity="other">%1$d movies</item>
+    </plurals>
+    <plurals name="year_intro_songs">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <string name="year_intro_body_fmt">At least %1$s across %2$s. Let\'s press play on the highlights.</string>
+    <string name="year_estimated_since_fmt">Estimated since %1$s</string>
+    <string name="year_hours_kicker">TIME WELL SPENT</string>
+    <string name="year_hours_lead">This year you pressed play for at least</string>
+    <plurals name="year_titles">
+        <item quantity="one">%1$d title</item>
+        <item quantity="other">%1$d titles</item>
+    </plurals>
+    <string name="year_hours_source_title">WHERE THIS COMES FROM</string>
+    <string name="year_hours_source_body_fmt">Estimated from what %1$s remembers since %2$s. From now on, AFinity counts every minute you play.</string>
+    <string name="year_show_kicker">YOUR TOP SHOW</string>
+    <string name="year_show_title">You kept coming back to</string>
+    <plurals name="year_episodes_this_year">
+        <item quantity="one">%1$d episode this year</item>
+        <item quantity="other">%1$d episodes this year</item>
+    </plurals>
+    <string name="year_finished_kicker">SHOWS YOU FINISHED</string>
+    <plurals name="year_finished_title">
+        <item quantity="one">%1$d show. All the way through.</item>
+        <item quantity="other">%1$d shows. All the way through.</item>
+    </plurals>
+    <string name="year_finished_none_title">All caught up.</string>
+    <plurals name="year_caught_up">
+        <item quantity="one">Caught up on %1$d still airing</item>
+        <item quantity="other">Caught up on %1$d still airing</item>
+    </plurals>
+    <string name="year_finished_more">ALSO FINISHED</string>
+    <string name="year_movies_kicker">YOUR MOVIES</string>
+    <plurals name="year_movies_title">
+        <item quantity="one">%1$d movie.\nIt stuck.</item>
+        <item quantity="other">%1$d movies.\nThese stuck.</item>
+    </plurals>
+    <string name="year_movies_note">Ranked by how often you\'ve played them, ever.</string>
+    <plurals name="year_plays_ever">
+        <item quantity="one">%1$d play ever</item>
+        <item quantity="other">%1$d plays ever</item>
+    </plurals>
+    <string name="year_decades_kicker">YOUR DECADES</string>
+    <string name="year_decades_title_fmt">Mostly the %1$s.</string>
+    <string name="year_decade_label_fmt">%1$ds</string>
+    <string name="year_decade_short_fmt">%1$02ds</string>
+    <string name="year_decades_average_fmt">On average, what you played came out in %1$d.</string>
+    <string name="year_oldest_fmt">your oldest: %1$s</string>
+    <string name="year_from_this_year">from this year</string>
+    <string name="year_face_kicker">THE FACE OF YOUR YEAR</string>
+    <string name="year_face_title">No one was on your screen more.</string>
+    <plurals name="year_face_count">
+        <item quantity="one">in %1$d thing you watched</item>
+        <item quantity="other">in %1$d things you watched</item>
+    </plurals>
+    <string name="year_face_more">ALSO ON YOUR SCREEN</string>
+    <string name="year_artist_kicker">YOUR TOP ARTIST</string>
+    <string name="year_artist_title">One sound kept you company more than any other.</string>
+    <plurals name="year_plays">
+        <item quantity="one">%1$d play</item>
+        <item quantity="other">%1$d plays</item>
+    </plurals>
+    <string name="year_artist_plays_fmt">%1$s across %2$s.</string>
+    <string name="year_artist_albums">ALBUMS YOU PLAYED</string>
+    <string name="year_songs_kicker">YOUR TOP SONGS</string>
+    <string name="year_songs_title">On repeat.</string>
+    <string name="year_song_by_fmt">%1$s · %2$s</string>
+    <string name="year_genres_kicker">YOUR TOP GENRES</string>
+    <string name="year_genres_title">What you\ncame back for.</string>
+    <string name="year_forgotten_kicker">FORGOTTEN FAVOURITES</string>
+    <string name="year_forgotten_title">Remember\nthese?</string>
+    <string name="year_forgotten_body">You loved them, then let them go.</string>
+    <string name="year_forgotten_play">Play them again</string>
+    <string name="year_requests_kicker">YOU ASKED, IT ARRIVED</string>
+    <plurals name="year_requests_title">
+        <item quantity="one">You requested\n%1$d title.</item>
+        <item quantity="other">You requested\n%1$d titles.</item>
+    </plurals>
+    <string name="year_requests_arrived_fmt">arrived on %1$s</string>
+    <plurals name="year_requests_on_way">
+        <item quantity="one">%1$d still on the way</item>
+        <item quantity="other">%1$d still on the way</item>
+    </plurals>
+    <string name="year_requests_fastest_fmt">Fastest: %1$s</string>
+    <string name="year_requests_first">FIRST TO ARRIVE</string>
+    <string name="year_audiobooks_kicker">AUDIOBOOKS</string>
+    <string name="year_audiobooks_lead">Between everything else, you also listened for</string>
+    <string name="year_audiobooks_mostly_fmt">Mostly %1$s</string>
+    <string name="year_audiobooks_covers_fmt">FROM YOUR %1$d REWIND</string>
+    <string name="year_link_audiobooks">Your audiobook year</string>
+    <string name="year_link_audiobooks_sub_fmt">%1$d Rewind · Audiobookshelf</string>
+    <string name="year_link_jellyfin">Your movies &amp; music year</string>
+    <string name="year_link_jellyfin_sub_fmt">Your %1$d · %2$s</string>
+    <string name="year_across_kicker">ACROSS EVERYTHING</string>
+    <string name="year_across_title_fmt">At least %1$s, all told.</string>
+    <string name="year_across_note">Lighter columns are estimated from what your server remembers. Solid ones were measured.</string>
+    <string name="year_part_movies">Movies</string>
+    <string name="year_part_shows">Shows</string>
+    <string name="year_part_music">Music</string>
+    <string name="year_image_of_everything">of films, songs and stories</string>
+    <string name="year_card_top_show">TOP SHOW</string>
+    <string name="year_card_top_artist">TOP ARTIST</string>
+    <string name="year_card_top_movie">TOP MOVIE</string>
+    <string name="year_image_sources_fmt">%1$s · Audiobookshelf</string>
+    <string name="year_menu_item">Your year</string>
     <string name="abs_latest_episode_label">Latest episode</string>
     <string name="abs_first_episode_label">First episode</string>
     <string name="abs_next_unplayed_label">Next unplayed</string>

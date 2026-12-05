@@ -23,6 +23,7 @@ import com.makd.afinity.data.database.dao.MusicQueueDao
 import com.makd.afinity.data.database.dao.MusicTrackDao
 import com.makd.afinity.data.database.dao.OfflinePlayDao
 import com.makd.afinity.data.database.dao.PersonSectionDao
+import com.makd.afinity.data.database.dao.PlayHistoryDao
 import com.makd.afinity.data.database.dao.SeasonDao
 import com.makd.afinity.data.database.dao.ServerAddressDao
 import com.makd.afinity.data.database.dao.ServerAddressMemoryDao
@@ -188,6 +189,11 @@ object DatabaseModule {
     @Provides
     fun provideOfflinePlayDao(database: AfinityDatabase): OfflinePlayDao {
         return database.offlinePlayDao()
+    }
+
+    @Provides
+    fun providePlayHistoryDao(database: AfinityDatabase): PlayHistoryDao {
+        return database.playHistoryDao()
     }
 
     @Provides

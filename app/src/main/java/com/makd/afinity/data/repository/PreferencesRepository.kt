@@ -120,6 +120,18 @@ interface PreferencesRepository {
 
     fun getMusicNeverTranscodeFlow(): Flow<Boolean>
 
+    suspend fun setRememberPlayHistory(enabled: Boolean)
+
+    suspend fun getRememberPlayHistory(): Boolean
+
+    fun getRememberPlayHistoryFlow(): Flow<Boolean>
+
+    suspend fun setSyncPlayHistory(enabled: Boolean)
+
+    suspend fun getSyncPlayHistory(): Boolean
+
+    fun getSyncPlayHistoryFlow(): Flow<Boolean>
+
     suspend fun setMusicSwipeToSkip(enabled: Boolean)
 
     fun getMusicSwipeToSkipFlow(): Flow<Boolean>

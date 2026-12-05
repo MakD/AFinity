@@ -87,6 +87,8 @@ object FieldSets {
 
     val PLAYABLE_EPISODE = listOf(ItemFields.MEDIA_SOURCES, ItemFields.MEDIA_STREAMS)
 
+    val PLAY_HISTORY = listOf(ItemFields.GENRES)
+
     val MEDIA_INFO = listOf(ItemFields.MEDIA_SOURCES, ItemFields.MEDIA_STREAMS)
 
     val ITEM_DETAIL =

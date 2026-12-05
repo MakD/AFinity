@@ -145,6 +145,7 @@ import com.makd.afinity.ui.requests.FilterType
 import com.makd.afinity.ui.requests.FilteredMediaScreen
 import com.makd.afinity.ui.requests.RequestsScreen
 import com.makd.afinity.ui.requests.SeerrImages
+import com.makd.afinity.ui.rewind.year.YourYearScreen
 import com.makd.afinity.ui.search.GenreResultsScreen
 import com.makd.afinity.ui.search.SearchScreen
 import com.makd.afinity.ui.settings.LicensesScreen
@@ -446,7 +447,9 @@ fun MainNavigation(
             val isOnMusicPlayer = currentDestination?.route == Destination.MUSIC_PLAYER_ROUTE
             val isOnBookReader = currentDestination?.route == Destination.BOOK_READER_ROUTE
             val isOnPhotoViewer = currentDestination?.route == Destination.PHOTO_VIEWER_ROUTE
-            val isOnRewind = currentDestination?.route == Destination.AUDIOBOOKSHELF_REWIND_ROUTE
+            val isOnRewind =
+                currentDestination?.route == Destination.AUDIOBOOKSHELF_REWIND_ROUTE ||
+                    currentDestination?.route == Destination.YOUR_YEAR_ROUTE
             val isOnAnyPlayer =
                 isOnAudiobookshelfPlayer ||
                     isOnMusicPlayer ||
@@ -643,6 +646,11 @@ fun MainNavigation(
                                         hideLibrariesSection =
                                             navigationDrawerEnabled &&
                                                 drawerLibrariesMode != DrawerLibrariesMode.OFF,
+                                        onOpenYourYear = { year ->
+                                            navController.navigate(
+                                                Destination.createYourYearRoute(year),
+                                            )
+                                        },
                                     )
                                 }
 
@@ -1738,6 +1746,11 @@ fun MainNavigation(
                                                 ),
                                             )
                                         },
+                                        onOpenYourYear = { year ->
+                                            navController.navigate(
+                                                Destination.createYourYearRoute(year),
+                                            )
+                                        },
                                     )
                                 }
 
@@ -2337,6 +2350,41 @@ fun MainNavigation(
                                             coroutineScope.launch {
                                                 snackbarHostState.currentSnackbarData?.dismiss()
                                                 snackbarHostState.showSnackbar(message)
+                                            }
+                                        },
+                                        onOpenYourYear = { year ->
+                                            navController.navigate(
+                                                Destination.createYourYearRoute(year),
+                                            ) {
+                                                popUpTo(Destination.AUDIOBOOKSHELF_REWIND_ROUTE) {
+                                                    inclusive = true
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+
+                                composable(
+                                    route = Destination.YOUR_YEAR_ROUTE,
+                                    arguments =
+                                        listOf(navArgument("year") { type = NavType.StringType }),
+                                ) {
+                                    YourYearScreen(
+                                        onClose =
+                                            dropUnlessResumed { navController.popBackStack() },
+                                        onShowMessage = { message ->
+                                            coroutineScope.launch {
+                                                snackbarHostState.currentSnackbarData?.dismiss()
+                                                snackbarHostState.showSnackbar(message)
+                                            }
+                                        },
+                                        onOpenAudiobooks = { year ->
+                                            navController.navigate(
+                                                Destination.createAudiobookshelfRewindRoute(year),
+                                            ) {
+                                                popUpTo(Destination.YOUR_YEAR_ROUTE) {
+                                                    inclusive = true
+                                                }
                                             }
                                         },
                                     )

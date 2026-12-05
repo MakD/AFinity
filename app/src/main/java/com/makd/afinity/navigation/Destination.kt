@@ -260,6 +260,10 @@ enum class Destination(
 
         fun createAudiobookshelfRewindRoute(year: Int): String = "audiobookshelf/rewind/$year"
 
+        const val YOUR_YEAR_ROUTE = "rewind/year/{year}"
+
+        fun createYourYearRoute(year: Int): String = "rewind/year/$year"
+
         fun createAudiobookshelfItemRoute(itemId: String): String {
             return "audiobookshelf/item/$itemId"
         }

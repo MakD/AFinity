@@ -14,6 +14,8 @@ import coil3.asDrawable
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
+import com.makd.afinity.data.database.dao.PlayHistoryDao
+import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.audiobookshelf.AbsYearAuthor
 import com.makd.afinity.data.models.audiobookshelf.AbsYearGenre
 import com.makd.afinity.data.models.audiobookshelf.AbsYearLongestBook
@@ -29,13 +31,19 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -107,10 +115,26 @@ constructor(
     @ApplicationContext private val appContext: Context,
     private val store: AbsRewindStore,
     private val repository: AudiobookshelfRepository,
+    sessionManager: SessionManager,
+    playHistoryDao: PlayHistoryDao,
 ) : ViewModel() {
 
     private val year: Int =
         savedStateHandle.get<String>(ARG_YEAR)?.toIntOrNull() ?: LocalDate.now().year
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val yourYearServerName: StateFlow<String?> =
+        sessionManager.currentSession
+            .flatMapLatest { session ->
+                if (session == null) {
+                    flowOf(null)
+                } else {
+                    playHistoryDao.estimateFlow(session.serverId, session.userId, year).map {
+                        if (it.isEmpty()) null else session.server?.name.orEmpty()
+                    }
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _state = MutableStateFlow<AbsRewindUiState>(AbsRewindUiState.Loading)
     val state: StateFlow<AbsRewindUiState> = _state.asStateFlow()

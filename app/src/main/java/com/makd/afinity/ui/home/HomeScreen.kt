@@ -73,6 +73,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.navigation.LocalPlayerOffset
+import com.makd.afinity.ui.audiobookshelf.rewind.RewindBanner
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -113,6 +114,7 @@ import com.makd.afinity.ui.home.components.UpcomingEpisodesSection
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
@@ -145,8 +147,11 @@ fun HomeScreen(
     onAbsItemClick: (String) -> Unit = {},
     onMenuClick: (() -> Unit)? = null,
     hideLibrariesSection: Boolean = false,
+    onOpenYourYear: (Int) -> Unit = {},
+    yearEntryViewModel: YourYearEntryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val yearBanner by yearEntryViewModel.banner.collectAsStateWithLifecycle()
     val isFetchingRandom by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val playerOffset = LocalPlayerOffset.current
@@ -397,6 +402,27 @@ fun HomeScreen(
                                         HomeRow.CONTINUE_WATCHING in uiState.loadedPlaybackRows,
                                 )
                             }
+                        yearBanner
+                            ?.takeIf { !it.dismissed }
+                            ?.let { banner ->
+                                item(key = "your_year_banner") {
+                                    Box(
+                                        modifier =
+                                            baseModifier
+                                                .padding(top = 24.dp)
+                                                .padding(horizontal = CardDimensions.RowGutter),
+                                    ) {
+                                        RewindBanner(
+                                            state = banner,
+                                            onOpen = { onOpenYourYear(banner.year) },
+                                            onDismiss = {
+                                                yearEntryViewModel.dismissBanner(banner.year)
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+
                         if (showContinueWatching) {
                             item(key = "continue_watching") {
                                 Box(modifier = baseModifier.padding(top = 24.dp)) {
