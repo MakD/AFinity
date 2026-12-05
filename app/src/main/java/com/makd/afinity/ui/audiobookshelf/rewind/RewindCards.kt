@@ -42,7 +42,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -57,6 +56,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -94,6 +94,7 @@ import com.makd.afinity.ui.rewind.PageSidePadding
 import com.makd.afinity.ui.rewind.PageTopGap
 import com.makd.afinity.ui.rewind.RankedList
 import com.makd.afinity.ui.rewind.RewindChromeSpace
+import com.makd.afinity.ui.rewind.RewindFinaleActions
 import com.makd.afinity.ui.rewind.RewindLinkRow
 import com.makd.afinity.ui.rewind.RewindLockup
 import com.makd.afinity.ui.rewind.RewindMaxWidth
@@ -202,7 +203,7 @@ internal fun RewindCardContent(
 }
 
 private val MinPreviewHeight = 300.dp
-private val FinaleControlsReserve = 180.dp
+private val FinaleControlsReserve = 126.dp
 private val LinkRowReserve = 80.dp
 private val MonthBarsLabelReserve = 48.dp
 private val MaxWaveHeight = 140.dp
@@ -713,7 +714,7 @@ private fun NarratorCard(rewind: AbsRewind) {
 @Composable
 private fun MonthCard(rewind: AbsRewind) {
     val month = rewind.month ?: return
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val monthName =
         java.time.Month.of(month.month + 1).getDisplayName(JavaTextStyle.FULL_STANDALONE, locale)
     val hours = (month.time / 3600).toInt()
@@ -807,7 +808,7 @@ private fun MonthChartCard(
     monthIndex: Int,
     monthName: String,
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val total = rhythm.monthSeconds.sum().coerceAtLeast(1.0)
     val share = (rhythm.monthSeconds[monthIndex] / total * 100).roundToInt()
     val runnerUp =
@@ -878,7 +879,7 @@ private fun MonthChartCard(
 @Composable
 private fun RhythmCard(rewind: AbsRewind) {
     val rhythm = rewind.rhythm ?: return
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val counted by rememberEntrance()
     val daysText =
         pluralStringResource(R.plurals.rewind_rhythm_days, rhythm.activeDays, rhythm.activeDays)
@@ -1249,79 +1250,21 @@ private fun FinaleCard(
                 finaleTitle()
             }
             Spacer(modifier = Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = { onShare(layer) },
-                    enabled = ready,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = RewindColors.IntroAccent,
-                            contentColor = RewindColors.OnIntroAccent,
-                        ),
-                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_share),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.rewind_share),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 10.dp),
-                    )
-                }
-                Button(
-                    onClick = { onSave(layer) },
-                    enabled = ready,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = Color.White.copy(alpha = 0.12f),
-                            contentColor = Color.White,
-                        ),
-                    modifier = Modifier.heightIn(min = 56.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_download),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.rewind_save),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
-            }
-            TextButton(
-                onClick = onWatchAgain,
-                colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                modifier =
-                    Modifier.align(Alignment.CenterHorizontally)
-                        .padding(top = 6.dp)
-                        .heightIn(min = 48.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_rotate),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.rewind_watch_again),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
+            RewindFinaleActions(
+                accent = RewindColors.IntroAccent,
+                onAccent = RewindColors.OnIntroAccent,
+                enabled = ready,
+                onShare = { onShare(layer) },
+                onSave = { onSave(layer) },
+                onWatchAgain = onWatchAgain,
+            )
             if (onOpenYourYear != null && yourYearServerName != null) {
                 RewindLinkRow(
                     title = stringResource(R.string.rewind_link_title_fmt, yourYearServerName),
                     subtitle = stringResource(R.string.year_link_jellyfin_sub),
                     thumbnails = emptyList(),
                     onClick = onOpenYourYear,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 16.dp),
                 )
             }
         },

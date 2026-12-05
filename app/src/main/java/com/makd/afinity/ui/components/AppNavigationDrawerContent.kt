@@ -153,7 +153,7 @@ fun AppNavigationDrawerContent(
                         .windowInsetsPadding(
                             WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
                         )
-                        .padding(end = RailItemEndPadding, bottom = 16.dp),
+                        .padding(bottom = 16.dp),
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -244,11 +244,7 @@ fun AppNavigationDrawerContent(
             }
 
             Column(
-                modifier =
-                    Modifier.weight(1f)
-                        .fillMaxWidth()
-                        .padding(end = RailItemEndPadding)
-                        .verticalScroll(rememberScrollState()),
+                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             ) {
                 AnimatedVisibility(
                     visible = accountSwitcherExpanded,

@@ -39,7 +39,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -81,6 +80,7 @@ import com.makd.afinity.ui.rewind.LocalRewindTwoPane
 import com.makd.afinity.ui.rewind.PageSidePadding
 import com.makd.afinity.ui.rewind.PageTopGap
 import com.makd.afinity.ui.rewind.RewindChromeSpace
+import com.makd.afinity.ui.rewind.RewindFinaleActions
 import com.makd.afinity.ui.rewind.RewindLinkRow
 import com.makd.afinity.ui.rewind.RewindLockup
 import com.makd.afinity.ui.rewind.RewindMaxWidth
@@ -140,7 +140,7 @@ internal object YearColors {
 
 private val YearWallTile = 120.dp
 private val MinPreviewHeight = 300.dp
-private val FinaleControlsReserve = 180.dp
+private val FinaleControlsReserve = 126.dp
 private const val MS_PER_HOUR = 3_600_000L
 
 internal fun YearCard.accent(): Color =
@@ -994,72 +994,14 @@ private fun FinaleCard(
                 finaleTitle()
             }
             Spacer(modifier = Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = { onShare(layer) },
-                    enabled = ready,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = YearColors.IntroAccent,
-                            contentColor = YearColors.OnIntroAccent,
-                        ),
-                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_share),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.rewind_share),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 10.dp),
-                    )
-                }
-                Button(
-                    onClick = { onSave(layer) },
-                    enabled = ready,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = Color.White.copy(alpha = 0.12f),
-                            contentColor = Color.White,
-                        ),
-                    modifier = Modifier.heightIn(min = 56.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_download),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.rewind_save),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
-            }
-            TextButton(
-                onClick = onWatchAgain,
-                colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                modifier =
-                    Modifier.align(Alignment.CenterHorizontally)
-                        .padding(top = 6.dp)
-                        .heightIn(min = 48.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_rotate),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.rewind_watch_again),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
+            RewindFinaleActions(
+                accent = YearColors.IntroAccent,
+                onAccent = YearColors.OnIntroAccent,
+                enabled = ready,
+                onShare = { onShare(layer) },
+                onSave = { onSave(layer) },
+                onWatchAgain = onWatchAgain,
+            )
         },
     )
 }

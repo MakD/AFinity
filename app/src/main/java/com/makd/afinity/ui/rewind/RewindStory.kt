@@ -73,6 +73,7 @@ private const val BACK_ZONE_FRACTION = 0.3f
 private const val SHARE_DIR = "shared_images"
 private const val SAVE_FOLDER = "AFinity"
 internal val RewindStoryBackground = Color(0xFF141218)
+internal val RewindChipColor = Color.Black.copy(alpha = 0.25f)
 
 @Composable
 internal fun RewindCloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
@@ -80,7 +81,7 @@ internal fun RewindCloseButton(onClose: () -> Unit, modifier: Modifier = Modifie
         onClick = onClose,
         colors =
             IconButtonDefaults.iconButtonColors(
-                containerColor = Color.Black.copy(alpha = 0.25f),
+                containerColor = RewindChipColor,
                 contentColor = Color.White,
             ),
         modifier = modifier.size(44.dp),
@@ -236,11 +237,9 @@ private fun RewindChrome(
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RewindBrandLabel(
-                    year = year,
-                    yearColor = yearColor,
-                    modifier = Modifier.weight(1f),
-                )
+                Box(modifier = Modifier.weight(1f)) {
+                    RewindBrandLabel(year = year, yearColor = yearColor, chip = index < 0)
+                }
                 RewindCloseButton(onClose = onClose)
             }
         }
