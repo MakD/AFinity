@@ -234,7 +234,7 @@ constructor(
         userData: AfinityUserDataDto,
     ): UploadResult =
         upload(userData.itemId) {
-            if (userData.played) {
+            if (userData.played && userData.playbackPositionTicks <= 0L) {
                 userDataApi.markPlayedItem(
                     itemId = userData.itemId,
                     userId = userId,
