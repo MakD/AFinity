@@ -2218,7 +2218,7 @@ constructor(
             val subtitles =
                 if (direct.isEmpty() && allowReattach && deviceSubtitleStore.hasAnyFolder(scope)) {
                     val identity =
-                        withTimeoutOrNull(DEVICE_SUBTITLE_IDENTITY_TIMEOUT_MS) {
+                        withTimeoutOrNull(DEVICE_SUBTITLE_IDENTITY_TIMEOUT_MS.milliseconds) {
                             subtitleSearchRepository.identity(item)
                         }
                     if (identity == null) direct
