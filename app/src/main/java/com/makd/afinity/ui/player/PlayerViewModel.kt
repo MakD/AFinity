@@ -1514,7 +1514,12 @@ constructor(
 
                 is PlayerEvent.UndoSkip -> undoSkip()
 
-                is PlayerEvent.Stop -> player.stop()
+                is PlayerEvent.Stop -> {
+                    Timber.d("Stop requested, reporting and closing player")
+                    player.pause()
+                    stopPlayback()
+                    _closePlayerEvent.tryEmit(Unit)
+                }
                 is PlayerEvent.OnSeekBarDragStart -> {
                     val position = player.currentPosition
                     updateUiState { it.copy(isSeeking = true, trickplayPreviewPosition = position) }

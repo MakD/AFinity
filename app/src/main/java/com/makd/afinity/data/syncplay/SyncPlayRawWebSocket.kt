@@ -85,8 +85,8 @@ constructor(
     private fun startKeepAlive(webSocket: WebSocket, text: String) {
         val lostTimeoutSeconds =
             runCatching {
-                    (ApiSerializer.decodeSocketMessage(text) as? ForceKeepAliveMessage)?.data
-                }
+                (ApiSerializer.decodeSocketMessage(text) as? ForceKeepAliveMessage)?.data
+            }
                 .onFailure {
                     Timber.w(it, "SyncPlay: unreadable ForceKeepAlive, using the default timeout")
                 }

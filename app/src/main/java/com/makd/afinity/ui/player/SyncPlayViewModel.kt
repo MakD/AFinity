@@ -13,10 +13,12 @@ import com.makd.afinity.data.syncplay.SyncPlayGroupEvent
 import com.makd.afinity.data.syncplay.SyncPlayRawWebSocket
 import com.makd.afinity.data.syncplay.SyncPlayTimeSyncEngine
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
+import com.makd.afinity.di.ApplicationScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -97,6 +99,7 @@ constructor(
     private val rawWebSocket: SyncPlayRawWebSocket,
     private val mediaRepository: MediaRepository,
     private val jellyfinRepository: JellyfinRepository,
+    @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
     val syncPlayState: StateFlow<SyncPlayState> = syncPlayRepository.syncPlayState
 
@@ -474,5 +477,9 @@ constructor(
     override fun onCleared() {
         rawWebSocket.stop()
         timeSyncEngine.stop()
+        if (syncPlayRepository.syncPlayState.value.isInGroup) {
+            Timber.d("SyncPlay: player closed while in a group, leaving it")
+            appScope.launch { syncPlayRepository.leaveGroup() }
+        }
     }
 }
