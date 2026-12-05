@@ -382,11 +382,9 @@ fun PlaylistScreen(
             }
         }
 
-        itemsIndexed(
-            uiState.entries,
-            key = { _, entry -> entry.playlistItemId ?: entry.id.toString() },
-        ) { _, entry ->
-            val entryKey = entry.playlistItemId ?: entry.id.toString()
+        val entryKeys = uiState.entryKeys
+        itemsIndexed(uiState.entries, key = { index, _ -> entryKeys[index] }) { index, entry ->
+            val entryKey = entryKeys[index]
             ReorderableItem(reorderState, key = entryKey) { isDragging ->
                 val dragModifier =
                     Modifier.longPressDraggableHandle(
@@ -414,9 +412,7 @@ fun PlaylistScreen(
                                 startMusicService(context)
                                 playerViewModel.playQueue(
                                     uiState.tracks,
-                                    uiState.tracks
-                                        .indexOfFirst { it.id == track.id }
-                                        .coerceAtLeast(0),
+                                    uiState.entries.take(index).count { it is PlaylistEntry.Audio },
                                 )
                             },
                             onInstantMix = {

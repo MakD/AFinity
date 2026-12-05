@@ -96,8 +96,20 @@ data class PlaylistUiState(
     val isMixed: Boolean
         get() = !audioOnly && audioCount > 0 && videoCount > 0
 
+    val entryKeys: List<String> =
+        HashMap<String, Int>().let { seen ->
+            entries.map { entry ->
+                val base = entry.playlistItemId ?: entry.id.toString()
+                val occurrence = seen.merge(base, 1, Int::plus)!! - 1
+                if (occurrence == 0) base else "$base#$occurrence"
+            }
+        }
+
     val canReorder: Boolean
-        get() = entries.size == audioCount + videoCount && entries.all { it.playlistItemId != null }
+        get() =
+            entries.size == audioCount + videoCount &&
+                entries.all { it.playlistItemId != null } &&
+                entries.mapTo(HashSet()) { it.playlistItemId }.size == entries.size
 }
 
 @HiltViewModel
