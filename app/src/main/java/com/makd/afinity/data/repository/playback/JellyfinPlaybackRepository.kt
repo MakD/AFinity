@@ -9,12 +9,14 @@ import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.player.profile.AndroidDeviceProfileFactory
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.ApiClientException
 import org.jellyfin.sdk.api.operations.AudioApi
 import org.jellyfin.sdk.api.operations.MediaInfoApi
@@ -33,6 +35,8 @@ import org.jellyfin.sdk.model.api.RepeatMode
 import org.jellyfin.sdk.model.api.TranscodingInfo
 import timber.log.Timber
 
+private const val MAX_TRACKED_PLAYBACKS = 64
+
 @Singleton
 class JellyfinPlaybackRepository
 @Inject
@@ -46,6 +50,58 @@ constructor(
 
     private fun getCurrentUserId(): UUID? {
         return sessionManager.currentSession.value?.userId
+    }
+
+    private data class SessionOwner(val serverId: String, val userId: UUID)
+
+    private class ReportTarget(val apiClient: ApiClient?, val owner: SessionOwner?)
+
+    private val ownersLock = Any()
+
+    private val playbackOwners =
+        object : LinkedHashMap<String, SessionOwner>(16, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, SessionOwner>?,
+            ): Boolean = size > MAX_TRACKED_PLAYBACKS
+        }
+
+    private val detachedClients = ConcurrentHashMap<SessionOwner, ApiClient>()
+
+    private fun currentOwner(): SessionOwner? =
+        sessionManager.currentSession.value?.let { SessionOwner(it.serverId, it.userId) }
+
+    private fun rememberOwner(playSessionId: String) {
+        val owner = currentOwner() ?: return
+        synchronized(ownersLock) { playbackOwners[playSessionId] = owner }
+    }
+
+    private fun takeOwner(playSessionId: String, forget: Boolean): SessionOwner? =
+        synchronized(ownersLock) {
+            if (forget) playbackOwners.remove(playSessionId) else playbackOwners[playSessionId]
+        }
+
+    private suspend fun reportTarget(playSessionId: String, forget: Boolean = false): ReportTarget {
+        val current = currentOwner()
+        val owner = takeOwner(playSessionId, forget) ?: current
+        if (owner == null || owner == current) {
+            if (owner != null) detachedClients.remove(owner)
+            return ReportTarget(sessionManager.getCurrentApiClient(), owner)
+        }
+        Timber.d("Playback $playSessionId was started in another session, reporting as its user")
+        detachedClients[owner]?.let {
+            return ReportTarget(it, owner)
+        }
+        val client =
+            try {
+                sessionManager.getDetachedApiClient(owner.serverId, owner.userId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "No client for the session that started playback $playSessionId")
+                null
+            }
+        if (client != null) detachedClients[owner] = client
+        return ReportTarget(client, owner)
     }
 
     private suspend fun buildDeviceProfile(
@@ -373,6 +429,7 @@ constructor(
     ): Boolean {
         playHistoryRecorder.onStart(itemId, sessionId, liveStreamId, playMethod)
         return withContext(Dispatchers.IO) {
+            rememberOwner(sessionId)
             try {
                 if (preferencesRepository.getOfflineMode()) return@withContext false
                 val apiClient = sessionManager.getCurrentApiClient() ?: return@withContext false
@@ -431,9 +488,11 @@ constructor(
             playMethod,
         )
         return withContext(Dispatchers.IO) {
+            val target = reportTarget(sessionId)
             try {
                 if (preferencesRepository.getOfflineMode()) {
                     savePlaybackProgressLocally(
+                        target.owner,
                         itemId,
                         positionTicks,
                         audioStreamIndex,
@@ -443,12 +502,13 @@ constructor(
                     return@withContext false
                 }
                 val apiClient =
-                    sessionManager.getCurrentApiClient()
+                    target.apiClient
                         ?: run {
                             Timber.w(
                                 "No API client available, saving playback progress locally for item: $itemId",
                             )
                             savePlaybackProgressLocally(
+                                target.owner,
                                 itemId,
                                 positionTicks,
                                 audioStreamIndex,
@@ -480,6 +540,7 @@ constructor(
             } catch (e: ApiClientException) {
                 Timber.e(e, "Failed to report playback progress for item: $itemId, saving locally")
                 savePlaybackProgressLocally(
+                    target.owner,
                     itemId,
                     positionTicks,
                     audioStreamIndex,
@@ -495,6 +556,7 @@ constructor(
                     "Unexpected error reporting playback progress for item: $itemId, saving locally",
                 )
                 savePlaybackProgressLocally(
+                    target.owner,
                     itemId,
                     positionTicks,
                     audioStreamIndex,
@@ -523,9 +585,11 @@ constructor(
     ): Boolean {
         playHistoryRecorder.onStop(itemId, sessionId, positionTicks, runtimeTicks, isEnded)
         return withContext(Dispatchers.IO) {
+            val target = reportTarget(sessionId, forget = true)
             try {
                 if (preferencesRepository.getOfflineMode()) {
                     savePlaybackProgressLocally(
+                        target.owner,
                         itemId = itemId,
                         positionTicks = positionTicks,
                         isStop = true,
@@ -539,12 +603,13 @@ constructor(
                     return@withContext false
                 }
                 val apiClient =
-                    sessionManager.getCurrentApiClient()
+                    target.apiClient
                         ?: run {
                             Timber.w(
                                 "No API client available, saving playback stop locally for item: $itemId",
                             )
                             savePlaybackProgressLocally(
+                                target.owner,
                                 itemId = itemId,
                                 positionTicks = positionTicks,
                                 isStop = true,
@@ -571,11 +636,12 @@ constructor(
                         failed = false,
                     ),
                 )
-                if (!isMusic) clearPendingSync(itemId)
+                if (!isMusic) clearPendingSync(itemId, target.owner)
                 true
             } catch (e: ApiClientException) {
                 Timber.e(e, "Failed to report playback stop for item: $itemId, saving locally")
                 savePlaybackProgressLocally(
+                    target.owner,
                     itemId = itemId,
                     positionTicks = positionTicks,
                     isStop = true,
@@ -595,6 +661,7 @@ constructor(
                     "Unexpected error reporting playback stop for item: $itemId, saving locally",
                 )
                 savePlaybackProgressLocally(
+                    target.owner,
                     itemId = itemId,
                     positionTicks = positionTicks,
                     isStop = true,
@@ -619,6 +686,7 @@ constructor(
         playHistoryRecorder.onStopWithoutSession(itemId, positionTicks, runtimeTicks, isEnded)
         withContext(Dispatchers.IO) {
             savePlaybackProgressLocally(
+                currentOwner(),
                 itemId = itemId,
                 positionTicks = positionTicks,
                 isStop = true,
@@ -629,6 +697,7 @@ constructor(
     }
 
     private suspend fun savePlaybackProgressLocally(
+        owner: SessionOwner?,
         itemId: UUID,
         positionTicks: Long,
         audioStreamIndex: Int? = null,
@@ -643,17 +712,12 @@ constructor(
     ) {
         if (isMusic && (!isStop || playCountedOnServer)) return
         try {
-            val userId =
-                getCurrentUserId()
-                    ?: run {
-                        Timber.w("Cannot save playback progress locally: no active session user ID")
-                        return
-                    }
-            val serverId = sessionManager.currentSession.value?.serverId
-            if (serverId == null) {
-                Timber.w("Cannot save playback progress locally: no active server session")
+            if (owner == null) {
+                Timber.w("Cannot save playback progress locally: no session to save it for")
                 return
             }
+            val userId = owner.userId
+            val serverId = owner.serverId
 
             if (isMusic) {
                 if (isEnded || positionTicks > 0L) {
@@ -717,11 +781,10 @@ constructor(
         }
     }
 
-    private suspend fun clearPendingSync(itemId: UUID) {
+    private suspend fun clearPendingSync(itemId: UUID, owner: SessionOwner?) {
         try {
-            val userId = getCurrentUserId() ?: return
-            val serverId = sessionManager.currentSession.value?.serverId ?: return
-            databaseRepository.markUserDataSynced(userId, itemId, serverId)
+            if (owner == null) return
+            databaseRepository.markUserDataSynced(owner.userId, itemId, owner.serverId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
