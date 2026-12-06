@@ -327,14 +327,17 @@ constructor(
 
     suspend fun removeItem(itemId: String) {
         val normalized = ItemIds.normalize(itemId) ?: return
+        val canonical = ItemIds.canonical(itemId) ?: return
         withContext(Dispatchers.IO) {
             try {
                 val serverId = currentServerId()
                 val userId = currentUserId()
                 val allSections = personSectionDao.getAllCachedSections(serverId, userId)
                 for (section in allSections) {
+                    if (!section.itemsData.contains(canonical, ignoreCase = true)) continue
                     val itemStrings = json.decodeFromString<List<String>>(section.itemsData)
                     val retained = itemStrings.filterNot { itemJson ->
+                        if (!itemJson.contains(canonical, ignoreCase = true)) return@filterNot false
                         val existing = afinityTypeConverters.toAfinityItem(itemJson)
                         existing != null && ItemIds.normalize(existing.id.toString()) == normalized
                     }
@@ -364,11 +367,14 @@ constructor(
                         else -> null
                     }
                 if (updatedJson != null) {
+                    val idString = updatedItem.id.toString()
                     val allSections = personSectionDao.getAllCachedSections(serverId, userId)
                     for (section in allSections) {
+                        if (!section.itemsData.contains(idString, ignoreCase = true)) continue
                         val itemStrings = json.decodeFromString<List<String>>(section.itemsData)
                         var changed = false
                         val newItemStrings = itemStrings.map { itemJson ->
+                            if (!itemJson.contains(idString, ignoreCase = true)) return@map itemJson
                             val existing = afinityTypeConverters.toAfinityItem(itemJson)
                             if (existing?.id == updatedItem.id) {
                                 changed = true

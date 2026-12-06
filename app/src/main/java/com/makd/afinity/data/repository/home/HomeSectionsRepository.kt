@@ -1892,12 +1892,9 @@ constructor(
                 .getPersonItems(
                     personId = person.id,
                     includeItemTypes = listOf("MOVIE"),
-                    fields = listOf(ItemFields.PEOPLE),
+                    personTypes = listOf(personKind.serialName),
                 )
                 .filterIsInstance<AfinityMovie>()
-                .filter { movie ->
-                    movie.people.any { it.id == person.id && it.type == personKind }
-                }
                 .filterNot { it.id == referenceMovie.id || it.id in excluded }
                 .take(PERSON_POOL)
         if (personMovies.size < 5) return HomeSectionContent.Empty
