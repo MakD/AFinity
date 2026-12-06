@@ -126,7 +126,9 @@ import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -163,6 +165,9 @@ private const val TICKS_PER_MILLISECOND = 10_000L
 private const val REMOTE_SEEK_STEP_MS = 30_000L
 private const val REMOTE_VOLUME_STEP = 10
 private const val VERSION_POSITION_TIMEOUT_MS = 3_000L
+private val PAUSE_REPORT_SETTLE = 1.seconds
+private val PAUSED_REPORT_INTERVAL_DIRECT = 2.minutes
+private val PAUSED_REPORT_INTERVAL_SERVER_STREAM = 15.seconds
 
 @UnstableApi
 @HiltViewModel
@@ -266,6 +271,7 @@ constructor(
     private var chapterSkipGestureEnabled: Boolean = false
     private var currentMediaSegments: List<AfinitySegment> = emptyList()
     private var segmentCheckingJob: Job? = null
+    private var segmentMonitorWarm = false
     private var skipButtonHideJob: Job? = null
     private var undoSkipHideJob: Job? = null
     private var lastShownSegmentKey: String? = null
@@ -279,6 +285,8 @@ constructor(
     private var volumeBeforeSleepFade: Float? = null
 
     private var progressReportingJob: Job? = null
+    private var progressReportingEnabled = false
+    private var pausedReportingJob: Job? = null
     private var pendingMainItemOptions: MainItemPlaybackOptions? = null
     private var attachToCastItemId: UUID? = null
     private var queueInitJob: Job? = null
@@ -536,7 +544,7 @@ constructor(
         val startPositionMs = startPositionOverride ?: player.currentPosition
         Timber.d("startCasting: captured position=${startPositionMs}ms for ${item.name}")
 
-        progressReportingJob?.cancel()
+        stopProgressReporting()
         player.pause()
 
         viewModelScope.launch {
@@ -564,7 +572,7 @@ constructor(
 
     fun stopCastPlayback() {
         hasStoppedPlayback = true
-        progressReportingJob?.cancel()
+        stopProgressReporting()
         castManager.stop()
     }
 
@@ -650,60 +658,94 @@ constructor(
     }
 
     private fun startProgressReporting() {
+        progressReportingEnabled = true
+        if (!::player.isInitialized || player.playWhenReady) {
+            startProgressLoop()
+        } else {
+            onLocalPlaybackPaused()
+        }
+    }
+
+    private fun stopProgressReporting() {
+        progressReportingEnabled = false
+        progressReportingJob?.cancel()
+        progressReportingJob = null
+        pausedReportingJob?.cancel()
+        pausedReportingJob = null
+    }
+
+    private fun startProgressLoop() {
+        pausedReportingJob?.cancel()
+        pausedReportingJob = null
         progressReportingJob?.cancel()
         progressReportingJob = viewModelScope.launch {
             while (true) {
                 delay(5.seconds)
-                currentItem?.let { item ->
-                    if (_uiState.value.isPlayingIntro) {
-                        return@let
-                    }
-                    currentSessionId?.let { sessionId ->
-                        try {
-                            val positionTicks = player.currentPosition * 10000
-                            val isPaused = !player.isPlaying
-                            playbackStateManager.updatePlaybackPosition(player.currentPosition)
-                            val sourceId =
-                                _uiState.value.currentMediaSourceId
-                                    ?: item.sources.firstOrNull()?.id
-                                    ?: ""
-                            val source =
-                                item.sources.firstOrNull { it.id == sourceId }
-                                    ?: item.sources.firstOrNull()
-                            val jfAudioIndex = _uiState.value.audioStreamIndex
-                            val jfSubIndex =
-                                TrackMapping.serverSubtitleIndex(_uiState.value.subtitleStreamIndex)
-                                    ?: TrackSelection.NO_SUBTITLE
-
-                            val livePlaybackInfo = currentLivePlaybackInfo
-                            playbackRepository.reportPlaybackProgress(
-                                itemId = item.id,
-                                sessionId = sessionId,
-                                positionTicks = positionTicks,
-                                isPaused = isPaused,
-                                audioStreamIndex = jfAudioIndex,
-                                subtitleStreamIndex = jfSubIndex,
-                                playMethod =
-                                    livePlaybackInfo?.playMethod
-                                        ?: (currentStreamDecision?.playMethod
-                                                ?: PlayMethod.DIRECT_PLAY)
-                                            .serialName,
-                                liveStreamId = livePlaybackInfo?.liveStreamId,
-                                repeatMode = "RepeatNone",
-                                mediaSourceId =
-                                    livePlaybackInfo?.mediaSourceId ?: sourceId.ifEmpty { null },
-                            )
-                            Timber.d(
-                                "Reported progress: ${player.currentPosition}ms, paused: $isPaused, audio: $jfAudioIndex, sub: $jfSubIndex",
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Timber.e(e, "Failed to report periodic progress")
-                        }
-                    }
-                }
+                reportPeriodicProgress()
             }
+        }
+    }
+
+    private fun onLocalPlaybackPaused() {
+        progressReportingJob?.cancel()
+        progressReportingJob = null
+        if (!progressReportingEnabled || hasStoppedPlayback) return
+        pausedReportingJob?.cancel()
+        pausedReportingJob = viewModelScope.launch {
+            delay(PAUSE_REPORT_SETTLE)
+            while (true) {
+                reportPeriodicProgress()
+                delay(pausedReportInterval())
+            }
+        }
+    }
+
+    private fun pausedReportInterval(): Duration {
+        val isDirectPlay =
+            currentLivePlaybackInfo == null &&
+                !_uiState.value.isLiveChannel &&
+                currentStreamDecision?.playMethod == PlayMethod.DIRECT_PLAY
+        return if (isDirectPlay) PAUSED_REPORT_INTERVAL_DIRECT
+        else PAUSED_REPORT_INTERVAL_SERVER_STREAM
+    }
+
+    private suspend fun reportPeriodicProgress() {
+        val item = currentItem ?: return
+        if (_uiState.value.isPlayingIntro) return
+        val sessionId = currentSessionId ?: return
+        try {
+            val positionTicks = player.currentPosition * 10000
+            val isPaused = !player.isPlaying
+            playbackStateManager.updatePlaybackPosition(player.currentPosition)
+            val sourceId =
+                _uiState.value.currentMediaSourceId ?: item.sources.firstOrNull()?.id ?: ""
+            val jfAudioIndex = _uiState.value.audioStreamIndex
+            val jfSubIndex =
+                TrackMapping.serverSubtitleIndex(_uiState.value.subtitleStreamIndex)
+                    ?: TrackSelection.NO_SUBTITLE
+
+            val livePlaybackInfo = currentLivePlaybackInfo
+            playbackRepository.reportPlaybackProgress(
+                itemId = item.id,
+                sessionId = sessionId,
+                positionTicks = positionTicks,
+                isPaused = isPaused,
+                audioStreamIndex = jfAudioIndex,
+                subtitleStreamIndex = jfSubIndex,
+                playMethod =
+                    livePlaybackInfo?.playMethod
+                        ?: (currentStreamDecision?.playMethod ?: PlayMethod.DIRECT_PLAY).serialName,
+                liveStreamId = livePlaybackInfo?.liveStreamId,
+                repeatMode = "RepeatNone",
+                mediaSourceId = livePlaybackInfo?.mediaSourceId ?: sourceId.ifEmpty { null },
+            )
+            Timber.d(
+                "Reported progress: ${player.currentPosition}ms, paused: $isPaused, audio: $jfAudioIndex, sub: $jfSubIndex",
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to report periodic progress")
         }
     }
 
@@ -1183,6 +1225,10 @@ constructor(
                 startControlsAutoHide()
             }
             startPositionUpdateLoop()
+            resumeSegmentMonitoring()
+        } else {
+            segmentCheckingJob?.cancel()
+            segmentCheckingJob = null
         }
         updatePlayerState()
         updatePipParams?.invoke()
@@ -1194,13 +1240,22 @@ constructor(
         reason: Int,
     ) {
         updatePlayerState()
+        if (segmentMonitorWarm && currentMediaSegments.isNotEmpty() && !player.isPlaying) {
+            viewModelScope.launch { updateCurrentSegment() }
+        }
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+            progressReportingJob?.cancel()
+            progressReportingJob = null
             reportCurrentItemStopped(isEnded = true)
             playlistManager.markCurrentItemAsPlayed()
             advanceAfterItemEnd()
+        } else if (!playWhenReady) {
+            onLocalPlaybackPaused()
+        } else if (progressReportingEnabled) {
+            startProgressLoop()
         }
         updatePlayerState()
     }
@@ -2983,7 +3038,7 @@ constructor(
                     player.setMediaItems(listOf(mediaItem), 0, startPositionMs)
                     player.prepare()
                     if (isAttachingToCast) {
-                        progressReportingJob?.cancel()
+                        stopProgressReporting()
                     } else if (castManager.isCasting) {
                         startCasting(startPositionOverride = startPositionMs)
                     } else {
@@ -3581,6 +3636,7 @@ constructor(
 
     private suspend fun loadSegments(itemId: UUID, mediaSourceId: String, isLocalSource: Boolean) {
         segmentCheckingJob?.cancel()
+        segmentMonitorWarm = false
         currentMediaSegments = emptyList()
         lastShownSegmentKey = null
         lastSegmentPollPositionMs = -1L
@@ -3607,12 +3663,18 @@ constructor(
     private fun startSegmentMonitoring() {
         segmentCheckingJob?.cancel()
         segmentCheckingJob = viewModelScope.launch {
-            delay(2.seconds)
-            while (true) {
+            delay(if (segmentMonitorWarm) 250.milliseconds else 2.seconds)
+            segmentMonitorWarm = true
+            do {
                 updateCurrentSegment()
                 delay(250.milliseconds)
-            }
+            } while (player.isPlaying)
         }
+    }
+
+    private fun resumeSegmentMonitoring() {
+        if (currentMediaSegments.isEmpty() || segmentCheckingJob?.isActive == true) return
+        startSegmentMonitoring()
     }
 
     private suspend fun updateCurrentSegment() {
@@ -4260,7 +4322,7 @@ constructor(
         if (hasStoppedPlayback) return
         if (!::player.isInitialized) return
         hasStoppedPlayback = true
-        progressReportingJob?.cancel()
+        stopProgressReporting()
 
         val finalPosition = castOrLocalPositionMs()
         val item = currentItem
@@ -4521,7 +4583,7 @@ constructor(
         if (!(castState.isConnected && castState.currentItem != null)) clearPlaylist()
         stopPlayback()
 
-        progressReportingJob?.cancel()
+        stopProgressReporting()
         segmentCheckingJob?.cancel()
         skipButtonHideJob?.cancel()
         undoSkipHideJob?.cancel()
