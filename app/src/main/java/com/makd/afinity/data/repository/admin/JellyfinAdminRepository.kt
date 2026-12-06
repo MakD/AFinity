@@ -37,6 +37,8 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
@@ -139,11 +141,14 @@ constructor(
                 val itemUpdateApi = ItemUpdateApi(apiClient)
                 val itemUuid = UUID.fromString(itemId)
 
-                val itemResponse = libraryApi.getItem(userId = userId, itemId = itemUuid)
-                val dto = itemResponse.content
-
-                val editorResponse = itemUpdateApi.getMetadataEditorInfo(itemId = itemUuid)
-                val editorInfo = editorResponse.content
+                val (dto, editorInfo) =
+                    coroutineScope {
+                        val item = async { libraryApi.getItem(userId = userId, itemId = itemUuid) }
+                        val editor = async {
+                            itemUpdateApi.getMetadataEditorInfo(itemId = itemUuid)
+                        }
+                        item.await().content to editor.await().content
+                    }
                 val availableRatings = editorInfo.parentalRatingOptions.mapNotNull { it.name }
                 val providers =
                     editorInfo.externalIdInfos
@@ -501,11 +506,17 @@ constructor(
                     getUserId()
                         ?: return@withContext Result.failure(IllegalStateException("No user"))
                 val uuid = UUID.fromString(trackId)
-                val dto = LibraryApi(apiClient).getItem(userId = userId, itemId = uuid).content
-                val lyrics =
-                    fetchServedLyrics(apiClient, uuid)?.let { content ->
-                        TrackLyrics(content = content, sidecarFileName = dto.sidecarLyricFileName())
+                val (dto, served) =
+                    coroutineScope {
+                        val item = async {
+                            LibraryApi(apiClient).getItem(userId = userId, itemId = uuid)
+                        }
+                        val lyrics = async { fetchServedLyrics(apiClient, uuid) }
+                        item.await().content to lyrics.await()
                     }
+                val lyrics = served?.let { content ->
+                    TrackLyrics(content = content, sidecarFileName = dto.sidecarLyricFileName())
+                }
                 Result.success(
                     LyricsTarget(
                         trackName = dto.name.orEmpty(),
