@@ -5,7 +5,8 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -32,6 +33,10 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +53,7 @@ import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.player.components.BufferingIndicator
 import com.makd.afinity.ui.player.components.rememberDominantColor
+import kotlinx.coroutines.flow.collectLatest
 import timber.log.Timber
 
 sealed class AudioMiniPlayerState {
@@ -61,8 +67,6 @@ sealed class AudioMiniPlayerState {
         val currentChapter: BookChapter?,
         override val coverUrl: String?,
         val coverImageUrl: String?,
-        val currentTime: Double,
-        val duration: Double,
         override val isPlaying: Boolean,
         override val isBuffering: Boolean,
         val seekBackStep: SeekStep,
@@ -74,8 +78,6 @@ sealed class AudioMiniPlayerState {
         val artist: String?,
         override val coverUrl: String?,
         val blurHash: String?,
-        val positionMs: Long,
-        val durationMs: Long,
         override val isPlaying: Boolean,
         override val isBuffering: Boolean,
     ) : AudioMiniPlayerState()
@@ -85,6 +87,7 @@ sealed class AudioMiniPlayerState {
 @Composable
 fun SharedTransitionScope.AudioMiniPlayer(
     state: AudioMiniPlayerState,
+    progress: () -> Float,
     animatedVisibilityScope: AnimatedVisibilityScope,
     onPlayPauseClick: () -> Unit,
     onBackward: () -> Unit,
@@ -93,26 +96,16 @@ fun SharedTransitionScope.AudioMiniPlayer(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val progress =
-        when (state) {
-            is AudioMiniPlayerState.Abs -> {
-                val ch = state.currentChapter
-                if (ch != null) {
-                    val dur = ch.end - ch.start
-                    if (dur > 0) ((state.currentTime - ch.start) / dur).toFloat().coerceIn(0f, 1f)
-                    else 0f
-                } else {
-                    if (state.duration > 0)
-                        (state.currentTime / state.duration).toFloat().coerceIn(0f, 1f)
-                    else 0f
-                }
+    val animatedProgress = remember {
+        Animatable(Snapshot.withoutReadObservation(progress), MiniPlayerProgressThreshold)
+    }
+    val currentProgress by rememberUpdatedState(progress)
+    LaunchedEffect(animatedProgress) {
+        snapshotFlow { currentProgress() }
+            .collectLatest { target ->
+                animatedProgress.animateTo(target, MiniPlayerProgressSpring)
             }
-            is AudioMiniPlayerState.Music ->
-                if (state.durationMs > 0)
-                    (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f)
-                else 0f
-        }
-    val animatedProgress by animateFloatAsState(targetValue = progress, label = "progress")
+    }
 
     val defaultColor = MaterialTheme.colorScheme.primaryContainer
     val dominantColor = rememberDominantColor(url = state.coverUrl, defaultColor = defaultColor)
@@ -160,7 +153,7 @@ fun SharedTransitionScope.AudioMiniPlayer(
                                 color = animatedDominantColor.copy(alpha = 0.35f),
                                 size =
                                     Size(
-                                        width = size.width * animatedProgress,
+                                        width = size.width * animatedProgress.value,
                                         height = size.height,
                                     ),
                             )
@@ -358,3 +351,21 @@ private fun MusicTextContent(state: AudioMiniPlayerState.Music) {
         )
     }
 }
+
+private const val MiniPlayerProgressThreshold = 0.01f
+private val MiniPlayerProgressSpring = spring(visibilityThreshold = MiniPlayerProgressThreshold)
+
+fun audiobookMiniPlayerProgress(
+    currentChapter: BookChapter?,
+    currentTime: Double,
+    duration: Double,
+): Float =
+    if (currentChapter != null) {
+        val dur = currentChapter.end - currentChapter.start
+        if (dur > 0) ((currentTime - currentChapter.start) / dur).toFloat().coerceIn(0f, 1f) else 0f
+    } else {
+        if (duration > 0) (currentTime / duration).toFloat().coerceIn(0f, 1f) else 0f
+    }
+
+fun musicMiniPlayerProgress(positionMs: Long, durationMs: Long): Float =
+    if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f

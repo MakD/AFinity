@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,18 +63,44 @@ fun MusicLyricsView(
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
+    MusicLyricsView(
+        lyrics = lyrics,
+        playback = rememberUpdatedState(playback),
+        isLoading = isLoading,
+        onSeek = onSeek,
+        modifier = modifier,
+        accentColor = accentColor,
+    )
+}
+
+@Composable
+fun MusicLyricsView(
+    lyrics: List<AfinityLyricLine>,
+    playback: State<MusicPlaybackState>,
+    isLoading: Boolean,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+) {
     val listState = rememberLazyListState()
     val synced = lyrics.isSynced
-    val playbackState = rememberUpdatedState(playback)
+    val playbackState = playback
     val seekState = rememberUpdatedState(onSeek)
-    val clockMs = remember { mutableLongStateOf(playback.positionAt(SystemClock.uptimeMillis())) }
+    val clockMs = remember {
+        mutableLongStateOf(
+            Snapshot.withoutReadObservation {
+                playback.value.positionAt(SystemClock.uptimeMillis())
+            },
+        )
+    }
+    val isPlaying by remember(playback) { derivedStateOf { playback.value.isPlaying } }
     val currentLineIndex by
         remember(lyrics, synced) {
             derivedStateOf { if (synced) lineIndexAt(lyrics, clockMs.longValue / 1000.0) else -1 }
         }
     val isDark = isDarkSurface()
 
-    KeepScreenOn(keepOn = playback.isPlaying)
+    KeepScreenOn(keepOn = isPlaying)
 
     LaunchedEffect(synced) { if (synced) runLyricsClock(clockMs, playbackState) }
 

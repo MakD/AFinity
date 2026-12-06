@@ -156,8 +156,11 @@ fun RequestsScreen(
 
                         else -> {
                             val activeRequests =
-                                uiState.requests.filter { req ->
-                                    RequestStatus.fromValue(req.status) != RequestStatus.COMPLETED
+                                remember(uiState.requests) {
+                                    uiState.requests.filter { req ->
+                                        RequestStatus.fromValue(req.status) !=
+                                            RequestStatus.COMPLETED
+                                    }
                                 }
                             val availableRequests =
                                 remember(uiState.requests) {

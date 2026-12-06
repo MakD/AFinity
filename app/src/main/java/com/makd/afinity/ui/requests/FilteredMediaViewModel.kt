@@ -49,6 +49,7 @@ constructor(
     private var loadedWatchProvidersKey: Pair<Boolean, String>? = null
     private var keywordSearchJob: Job? = null
     private var studioSearchJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -424,9 +425,11 @@ constructor(
 
     private fun loadPage() {
         val params = currentFilterParams ?: return
+        val page = currentPage
         _uiState.update { it.copy(isLoading = true, error = null) }
 
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             try {
                 val result =
                     when (params.type) {
@@ -435,7 +438,7 @@ constructor(
                             val direction = if (state.movieSortDescending) "desc" else "asc"
                             jellyseerrRepository.getMoviesByGenre(
                                 genreId = params.id,
-                                page = currentPage,
+                                page = page,
                                 sortBy = "${state.movieSortField.apiKey}.$direction",
                                 filterOptions = state.filterOptions,
                             )
@@ -446,27 +449,24 @@ constructor(
                             val direction = if (state.tvSortDescending) "desc" else "asc"
                             jellyseerrRepository.getTvByGenre(
                                 genreId = params.id,
-                                page = currentPage,
+                                page = page,
                                 sortBy = "${state.tvSortField.apiKey}.$direction",
                                 filterOptions = state.filterOptions,
                             )
                         }
-                        FilterType.STUDIO ->
-                            jellyseerrRepository.getMoviesByStudio(params.id, currentPage)
+                        FilterType.STUDIO -> jellyseerrRepository.getMoviesByStudio(params.id, page)
 
-                        FilterType.NETWORK ->
-                            jellyseerrRepository.getTvByNetwork(params.id, currentPage)
+                        FilterType.NETWORK -> jellyseerrRepository.getTvByNetwork(params.id, page)
 
-                        FilterType.TRENDING -> jellyseerrRepository.getTrending(currentPage)
+                        FilterType.TRENDING -> jellyseerrRepository.getTrending(page)
                         FilterType.WATCHLIST,
                         FilterType.WATCHLIST_NOT_IN_LIBRARY ->
-                            jellyseerrRepository.getWatchlist(currentPage)
+                            jellyseerrRepository.getWatchlist(page)
                         FilterType.PERSON ->
                             jellyseerrRepository.getPersonCombinedCredits(params.id).map { credits
                                 ->
                                 val combined =
-                                    if (currentPage == 1) credits.meaningfulCredits()
-                                    else emptyList()
+                                    if (page == 1) credits.meaningfulCredits() else emptyList()
                                 com.makd.afinity.data.models.jellyseerr.JellyseerrSearchResult(
                                     results = combined,
                                 )
@@ -478,7 +478,7 @@ constructor(
                             val state = _uiState.value
                             val direction = if (state.movieSortDescending) "desc" else "asc"
                             jellyseerrRepository.getDiscoverMovies(
-                                page = currentPage,
+                                page = page,
                                 sortBy = "${state.movieSortField.apiKey}.$direction",
                                 filterOptions = state.filterOptions,
                             )
@@ -490,29 +490,26 @@ constructor(
                             val state = _uiState.value
                             val direction = if (state.tvSortDescending) "desc" else "asc"
                             jellyseerrRepository.getDiscoverTv(
-                                page = currentPage,
+                                page = page,
                                 sortBy = "${state.tvSortField.apiKey}.$direction",
                                 filterOptions = state.filterOptions,
                             )
                         }
                         FilterType.SEARCH ->
-                            jellyseerrRepository
-                                .searchMedia(params.data.orEmpty(), currentPage)
-                                .map {
-                                    it.copy(
-                                        results =
-                                            it.results.filter { item ->
-                                                item.getMediaType() != null
-                                            },
-                                    )
-                                }
+                            jellyseerrRepository.searchMedia(params.data.orEmpty(), page).map {
+                                it.copy(
+                                    results =
+                                        it.results.filter { item ->
+                                            item.getMediaType() != null
+                                        },
+                                )
+                            }
                     }
 
                 result.fold(
                     onSuccess = { searchResult ->
                         val rawItems = searchResult.results
-                        val hasReachedEnd =
-                            rawItems.isEmpty() || currentPage >= searchResult.totalPages
+                        val hasReachedEnd = rawItems.isEmpty() || page >= searchResult.totalPages
 
                         val isWatchlist =
                             params.type == FilterType.WATCHLIST ||
@@ -533,8 +530,7 @@ constructor(
                             }
 
                         _uiState.update { state ->
-                            val combinedList =
-                                if (currentPage == 1) newItems else state.items + newItems
+                            val combinedList = if (page == 1) newItems else state.items + newItems
                             val uniqueList = combinedList.distinctBy { it.mediaType to it.id }
 
                             state.copy(
@@ -543,7 +539,7 @@ constructor(
                                 hasReachedEnd = hasReachedEnd,
                             )
                         }
-                        Timber.d("Loaded page $currentPage for ${params.name}")
+                        Timber.d("Loaded page $page for ${params.name}")
                     },
                     onFailure = { error ->
                         _uiState.update {

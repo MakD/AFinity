@@ -18,11 +18,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -31,6 +33,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.music.AfinityTrack
+import com.makd.afinity.data.models.music.MusicPlaybackState
 import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.data.models.music.RepeatMode
 import com.makd.afinity.data.models.player.MusicQuality
@@ -71,7 +74,13 @@ fun SharedTransitionScope.MusicPlayerScreen(
     viewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
 ) {
-    val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
+    val livePlaybackState = viewModel.playbackState.collectAsStateWithLifecycle()
+    val playbackState by
+        remember(livePlaybackState) {
+            derivedStateOf(structuralEqualityPolicy()) {
+                livePlaybackState.value.withoutPosition()
+            }
+        }
     val equalizerState by viewModel.equalizerState.collectAsStateWithLifecycle()
     val musicQuality by viewModel.musicQuality.collectAsStateWithLifecycle()
     val neverTranscode by viewModel.neverTranscode.collectAsStateWithLifecycle()
@@ -150,7 +159,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
                 if (lyricsVisible) {
                     MusicLyricsView(
                         lyrics = lyrics,
-                        playback = playbackState,
+                        playback = livePlaybackState,
                         isLoading = lyricsLoading,
                         onSeek = viewModel::seekTo,
                         accentColor = animatedColor,
@@ -208,10 +217,11 @@ fun SharedTransitionScope.MusicPlayerScreen(
             )
         },
         controls = {
+            val livePlayback = livePlaybackState.value
             MusicPlayerControls(
-                positionMs = playbackState.positionMs,
+                positionMs = livePlayback.positionMs,
                 durationMs = playbackState.durationMs,
-                bufferedPositionMs = playbackState.bufferedPositionMs,
+                bufferedPositionMs = livePlayback.bufferedPositionMs,
                 isPlaying = playbackState.isPlaying,
                 isBuffering = playbackState.isBuffering,
                 onPlayPauseClick = viewModel::togglePlayPause,
@@ -507,3 +517,6 @@ private fun SharedTransitionScope.MusicSwipeableCover(
         )
     }
 }
+
+private fun MusicPlaybackState.withoutPosition(): MusicPlaybackState =
+    copy(positionMs = 0L, bufferedPositionMs = 0L, positionSampledAtMs = 0L)
