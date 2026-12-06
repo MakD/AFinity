@@ -250,19 +250,23 @@ constructor(
                         Timber.d("Session changed before linking services, skipping")
                         return@launch
                     }
-                    try {
-                        jellyseerrRepository.setActiveJellyfinSession(serverId, userId)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.e(e, "Failed to link Jellyseerr session")
+                    launch {
+                        try {
+                            jellyseerrRepository.setActiveJellyfinSession(serverId, userId)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Timber.e(e, "Failed to link Jellyseerr session")
+                        }
                     }
-                    try {
-                        audiobookshelfRepository.setActiveJellyfinSession(serverId, userId)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.e(e, "Failed to link Audiobookshelf session")
+                    launch {
+                        try {
+                            audiobookshelfRepository.setActiveJellyfinSession(serverId, userId)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Timber.e(e, "Failed to link Audiobookshelf session")
+                        }
                     }
                 }
 
