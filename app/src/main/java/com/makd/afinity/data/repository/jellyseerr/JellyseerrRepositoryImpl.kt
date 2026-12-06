@@ -1337,10 +1337,11 @@ constructor(
                     val (currentServerId, currentUserId) =
                         activeContext ?: return@withContext Result.failure(Exception("No session"))
                     val existingEntity =
-                        jellyseerrDao
-                            .getAllRequests(currentServerId, currentUserId.toString())
-                            .first()
-                            .find { it.id == requestId }
+                        jellyseerrDao.getRequestById(
+                            requestId,
+                            currentServerId,
+                            currentUserId.toString(),
+                        )
 
                     req =
                         req.copy(
@@ -1437,10 +1438,11 @@ constructor(
                             responseBody,
                         )
                     val existingEntity =
-                        jellyseerrDao
-                            .getAllRequests(currentServerId, currentUserId.toString())
-                            .first()
-                            .find { it.id == requestId }
+                        jellyseerrDao.getRequestById(
+                            requestId,
+                            currentServerId,
+                            currentUserId.toString(),
+                        )
                     updatedRequest =
                         updatedRequest.copy(
                             media =
@@ -1492,9 +1494,7 @@ constructor(
                     val (serverId, userId) =
                         activeContext ?: return@withContext Result.failure(Exception("No session"))
                     val existingEntity =
-                        jellyseerrDao.getAllRequests(serverId, userId.toString()).first().find {
-                            it.id == requestId
-                        }
+                        jellyseerrDao.getRequestById(requestId, serverId, userId.toString())
                     req =
                         req.copy(
                             status = RequestStatus.DECLINED.value,
