@@ -2067,11 +2067,19 @@ constructor(
         }
     }
 
+    private fun streamAuthToken(): String? =
+        sessionManager.getCurrentApiClient()?.accessToken?.takeIf { it.isNotBlank() }
+            ?: apiClient.accessToken?.takeIf { it.isNotBlank() }
+
+    private fun applyMpvServerAuth() {
+        val mpv = player as? MPVPlayer ?: return
+        val baseUrl = sessionManager.getCurrentApiClient()?.baseUrl ?: apiClient.baseUrl
+        mpv.setServerAuth(baseUrl, streamAuthToken())
+    }
+
     private fun refreshStreamAuthHeader() {
         val factory = httpDataSourceFactory ?: return
-        val token =
-            sessionManager.getCurrentApiClient()?.accessToken?.takeIf { it.isNotBlank() }
-                ?: apiClient.accessToken?.takeIf { it.isNotBlank() }
+        val token = streamAuthToken()
         if (token == null) {
             Timber.w("No access token available for stream requests")
             return
@@ -3042,6 +3050,7 @@ constructor(
 
                 withContext(Dispatchers.Main) {
                     startedItemId = fullItem.id
+                    applyMpvServerAuth()
                     player.setMediaItems(listOf(mediaItem), 0, startPositionMs)
                     player.prepare()
                     if (isAttachingToCast) {
@@ -3147,6 +3156,7 @@ constructor(
                             .setMediaMetadata(MediaMetadata.Builder().setTitle(channelName).build())
                             .build()
 
+                    applyMpvServerAuth()
                     player.setMediaItem(mediaItem)
                     player.prepare()
                     player.play()

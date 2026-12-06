@@ -35,6 +35,7 @@ import androidx.media3.common.util.Clock
 import androidx.media3.common.util.ListenerSet
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.Util
+import com.makd.afinity.BuildConfig
 import dev.jdtech.mpv.MPVLib
 import java.io.File
 import java.io.FileOutputStream
@@ -209,6 +210,7 @@ class MPVPlayer(
         setupDirectories(context, configDir, cacheDir)
 
         mpv = MPVLib.create(context) ?: throw IllegalStateException("MPVLib.create() returned null")
+        mpv.requestLogMessages(if (BuildConfig.DEBUG) "v" else "warn")
 
         val useVulkan = gpuApi == "vulkan"
         val effectiveHwDec = if (useVulkan && hwDec == "mediacodec") "mediacodec-copy" else hwDec
@@ -433,6 +435,8 @@ class MPVPlayer(
     private var isSeekable: Boolean = false
     private var currentMediaItemIndex: Int = 0
     private var currentPositionMs: Long? = null
+    private var serverAuthOrigin: String? = null
+    private var serverAuthToken: String? = null
     private var positionSampledAtMs: Long = 0L
     @Volatile private var lastPostedCacheTime: Double = Double.NEGATIVE_INFINITY
     private var currentDurationMs: Long? = null
@@ -804,6 +808,30 @@ class MPVPlayer(
         videoListeners.remove(listener)
     }
 
+    fun setServerAuth(baseUrl: String?, token: String?) {
+        serverAuthOrigin = baseUrl?.let { originOf(it) }
+        serverAuthToken = token?.takeIf { it.isNotBlank() }
+    }
+
+    private fun isServerUrl(url: String): Boolean {
+        val origin = serverAuthOrigin ?: return false
+        return serverAuthToken != null && originOf(url) == origin
+    }
+
+    private fun playbackUrl(url: String): String =
+        if (isServerUrl(url)) withoutTokenQuery(url) else url
+
+    private fun applyServerAuthFor(url: String?) {
+        val token = serverAuthToken
+        val header =
+            if (token != null && url != null && isServerUrl(url)) {
+                "Authorization: MediaBrowser Token=\"$token\""
+            } else {
+                ""
+            }
+        mpv.setPropertyString("http-header-fields", header)
+    }
+
     override fun setMediaItems(mediaItems: MutableList<MediaItem>, resetPosition: Boolean) {
         mpv.command(arrayOf("playlist-clear"))
         mpv.command(arrayOf("playlist-remove", "current"))
@@ -828,7 +856,7 @@ class MPVPlayer(
             mpv.command(
                 arrayOf(
                     "loadfile",
-                    "${mediaItem.localConfiguration?.uri}",
+                    playbackUrl("${mediaItem.localConfiguration?.uri}"),
                     "insert-at",
                     index.toString(),
                 ),
@@ -847,11 +875,17 @@ class MPVPlayer(
     override fun removeMediaItems(fromIndex: Int, toIndex: Int) {}
 
     override fun prepare() {
+        applyServerAuthFor(
+            (internalMediaItems.getOrNull(initialIndex) ?: internalMediaItems.firstOrNull())
+                ?.localConfiguration
+                ?.uri
+                ?.toString(),
+        )
         internalMediaItems.forEachIndexed { index, mediaItem ->
             mpv.command(
                 arrayOf(
                     "loadfile",
-                    "${mediaItem.localConfiguration?.uri}",
+                    playbackUrl("${mediaItem.localConfiguration?.uri}"),
                     if (index == 0) "replace" else "append",
                 ),
             )
@@ -863,7 +897,7 @@ class MPVPlayer(
                 initialCommands.add(
                     arrayOf(
                         "sub-add",
-                        "${subtitle.uri}",
+                        playbackUrl("${subtitle.uri}"),
                         "auto",
                         "${subtitle.label}",
                         "${subtitle.language}",
@@ -880,11 +914,12 @@ class MPVPlayer(
     private fun prepareMediaItem(index: Int) {
         internalMediaItems.getOrNull(index)?.let { mediaItem ->
             resetInternalState()
+            applyServerAuthFor(mediaItem.localConfiguration?.uri?.toString())
             mediaItem.localConfiguration?.subtitleConfigurations?.forEach { subtitle ->
                 initialCommands.add(
                     arrayOf(
                         "sub-add",
-                        "${subtitle.uri}",
+                        playbackUrl("${subtitle.uri}"),
                         "auto",
                         "${subtitle.label}",
                         "${subtitle.language}",
@@ -1315,6 +1350,34 @@ class MPVPlayer(
         private const val GESTURE_KEYCODE_LONG_PRESS = 0x10004
         private const val MAX_EXTRAPOLATION_MS = 999L
         private const val CACHE_TIME_POST_STEP_S = 0.5
+        private val TOKEN_QUERY_KEYS = setOf("apikey", "api_key")
+
+        private fun originOf(url: String): String? {
+            val uri = android.net.Uri.parse(url)
+            val scheme = uri.scheme?.lowercase() ?: return null
+            if (scheme != "http" && scheme != "https") return null
+            val host = uri.host?.lowercase() ?: return null
+            val port =
+                when {
+                    uri.port != -1 -> uri.port
+                    scheme == "https" -> 443
+                    else -> 80
+                }
+            return "$scheme://$host:$port"
+        }
+
+        private fun withoutTokenQuery(url: String): String {
+            val queryStart = url.indexOf('?')
+            if (queryStart < 0) return url
+            val fragmentStart = url.indexOf('#', queryStart).let { if (it < 0) url.length else it }
+            val kept =
+                url.substring(queryStart + 1, fragmentStart).split('&').filter { parameter ->
+                    parameter.isNotEmpty() &&
+                        parameter.substringBefore('=').lowercase() !in TOKEN_QUERY_KEYS
+                }
+            val query = if (kept.isEmpty()) "" else kept.joinToString("&", prefix = "?")
+            return url.substring(0, queryStart) + query + url.substring(fragmentStart)
+        }
 
         private val permanentAvailableCommands: Player.Commands =
             Player.Commands.Builder()
