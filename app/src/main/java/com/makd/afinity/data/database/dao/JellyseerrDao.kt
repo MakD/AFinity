@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.makd.afinity.data.database.entities.JellyseerrAddressEntity
 import com.makd.afinity.data.database.entities.JellyseerrConfigEntity
 import com.makd.afinity.data.database.entities.JellyseerrDiscoverFilterEntity
@@ -48,6 +49,22 @@ interface JellyseerrDao {
         "DELETE FROM jellyseerr_requests WHERE id = :requestId AND jellyfinServerId = :serverId AND jellyfinUserId = :userId",
     )
     suspend fun deleteRequest(requestId: Int, serverId: String, userId: String)
+
+    @Query(
+        "DELETE FROM jellyseerr_requests WHERE id IN (:requestIds) AND jellyfinServerId = :serverId AND jellyfinUserId = :userId",
+    )
+    suspend fun deleteRequests(requestIds: List<Int>, serverId: String, userId: String)
+
+    @Transaction
+    suspend fun syncRequests(
+        requests: List<JellyseerrRequestEntity>,
+        staleIds: List<Int>,
+        serverId: String,
+        userId: String,
+    ) {
+        insertRequests(requests)
+        staleIds.chunked(500).forEach { deleteRequests(it, serverId, userId) }
+    }
 
     @Query(
         "DELETE FROM jellyseerr_requests WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",

@@ -77,6 +77,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -1001,19 +1002,20 @@ constructor(
                                     )
                             }
 
-                            jellyseerrDao.insertRequests(mergedEntities)
+                            val isCompleteSync = isFullSync && fetched.size >= totalResults
+                            val staleIds =
+                                if (isCompleteSync) {
+                                    val fetchedIds = mergedEntities.map { it.id }.toSet()
+                                    existingById.keys.filterNot { it in fetchedIds }
+                                } else emptyList()
+                            jellyseerrDao.syncRequests(
+                                mergedEntities,
+                                staleIds,
+                                currentServerId,
+                                currentUserId.toString(),
+                            )
 
-                            if (isFullSync && fetched.size >= totalResults) {
-                                val fetchedIds = mergedEntities.map { it.id }.toSet()
-                                existingById.keys
-                                    .filterNot { it in fetchedIds }
-                                    .forEach { staleId ->
-                                        jellyseerrDao.deleteRequest(
-                                            staleId,
-                                            currentServerId,
-                                            currentUserId.toString(),
-                                        )
-                                    }
+                            if (isCompleteSync) {
                                 if (fitsOnePage && etag != null) {
                                     lastSyncedRequestsEtag[contextKey] = etag
                                 } else {
@@ -1123,9 +1125,10 @@ constructor(
 
     override fun observeRequests(): Flow<List<JellyseerrRequest>> {
         val (serverId, userId) = activeContext ?: return flowOf(emptyList())
-        return jellyseerrDao.getAllRequests(serverId, userId.toString()).map { entities ->
-            entities.map { it.toJellyseerrRequest() }
-        }
+        return jellyseerrDao
+            .getAllRequests(serverId, userId.toString())
+            .map { entities -> entities.map { it.toJellyseerrRequest() } }
+            .flowOn(Dispatchers.Default)
     }
 
     override suspend fun getRequestById(requestId: Int): Result<JellyseerrRequest> {
