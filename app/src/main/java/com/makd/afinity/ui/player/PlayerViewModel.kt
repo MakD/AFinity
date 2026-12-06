@@ -28,7 +28,6 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
-import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -102,6 +101,7 @@ import com.makd.afinity.data.repository.subtitles.SubtitleScope
 import com.makd.afinity.data.repository.subtitles.SubtitleSearchRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
+import com.makd.afinity.player.VideoStreamCache
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.player.common.TrackSelection
@@ -176,7 +176,7 @@ class PlayerViewModel
 constructor(
     @param:ApplicationContext private val context: Context,
     private val application: Application,
-    private val exoCache: SimpleCache,
+    private val exoCache: VideoStreamCache,
     private val playbackRepository: PlaybackRepository,
     private val playbackStateManager: PlaybackStateManager,
     val castManager: CastManager,
@@ -818,7 +818,7 @@ constructor(
 
         val cacheDataSourceFactory =
             CacheDataSource.Factory()
-                .setCache(exoCache)
+                .setCache(exoCache.get())
                 .setUpstreamDataSourceFactory(upstreamFactory)
                 .setCacheKeyFactory(cacheKeyFactory)
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
@@ -1828,7 +1828,10 @@ constructor(
                         val uri = currentPlayer.currentMediaItem?.localConfiguration?.uri
                         val cachedBytes =
                             if (uri != null)
-                                exoCache.getCachedBytes(streamCacheKey(uri), 0, currentSource.size)
+                                exoCache
+                                    .getIfOpen()
+                                    ?.getCachedBytes(streamCacheKey(uri), 0, currentSource.size)
+                                    ?: 0L
                             else 0L
                         if (cachedBytes > 0)
                             "${formatSize(cachedBytes)} / ${formatSize(currentSource.size)}"

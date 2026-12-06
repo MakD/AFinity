@@ -98,7 +98,7 @@ data class CacheUsage(
 }
 
 fun interface VideoCacheCleaner {
-    fun clear()
+    suspend fun clear()
 }
 
 @Singleton
