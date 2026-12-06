@@ -67,6 +67,8 @@ constructor(
 
     companion object {
         const val BUFFER_SIZE = 256 * 1024
+        const val PROGRESS_UPDATE_INTERVAL_MS = 2_000L
+        const val NOTIFICATION_REFRESH_MS = 10_000L
         private const val NOTIFICATION_CHANNEL_ID = "abs_downloads"
         private const val AUTHOR_IMAGE_WIDTH = 400
     }
@@ -351,6 +353,8 @@ constructor(
                 var downloadedBytesAllTracks = 0L
                 val localTrackPaths = mutableListOf<String>()
 
+                var lastNotifiedPercent = -1
+                var lastNotifiedAt = 0L
                 for ((index, audioFile) in audioFilesToDownload.withIndex()) {
                     if (isStopped) {
                         markFailed(downloadId, "Cancelled")
@@ -426,7 +430,7 @@ constructor(
                                         downloadedBytesAllTracks += bytes
 
                                         val now = System.currentTimeMillis()
-                                        if (now - lastDbUpdate > 500) {
+                                        if (now - lastDbUpdate > PROGRESS_UPDATE_INTERVAL_MS) {
                                             lastDbUpdate = now
                                             val overallProgress =
                                                 (index.toFloat() +
@@ -443,23 +447,31 @@ constructor(
                                                 serializedSession = null,
                                                 updatedAt = now,
                                             )
-                                            downloadNotificationManager.notify(
-                                                downloadId.hashCode(),
-                                                createForegroundInfo(
-                                                        downloadId,
-                                                        displayTitle,
-                                                        displayAuthor,
-                                                        notificationIcon,
-                                                        overallProgress,
-                                                        progressContentText(
-                                                            index,
-                                                            audioFilesToDownload.size,
-                                                            downloadedBytesAllTracks,
-                                                            totalBytesExpected,
-                                                        ),
-                                                    )
-                                                    .notification,
-                                            )
+                                            val percent = (overallProgress * 100).toInt()
+                                            val notifyDue =
+                                                percent != lastNotifiedPercent ||
+                                                    now - lastNotifiedAt >= NOTIFICATION_REFRESH_MS
+                                            if (notifyDue) {
+                                                lastNotifiedPercent = percent
+                                                lastNotifiedAt = now
+                                                downloadNotificationManager.notify(
+                                                    downloadId.hashCode(),
+                                                    createForegroundInfo(
+                                                            downloadId,
+                                                            displayTitle,
+                                                            displayAuthor,
+                                                            notificationIcon,
+                                                            overallProgress,
+                                                            progressContentText(
+                                                                index,
+                                                                audioFilesToDownload.size,
+                                                                downloadedBytesAllTracks,
+                                                                totalBytesExpected,
+                                                            ),
+                                                        )
+                                                        .notification,
+                                                )
+                                            }
                                         }
                                     }
                                 }

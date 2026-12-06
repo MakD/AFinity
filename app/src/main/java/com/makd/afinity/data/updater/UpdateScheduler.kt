@@ -27,7 +27,10 @@ class UpdateScheduler @Inject constructor(@param:ApplicationContext private val 
         }
 
         val constraints =
-            Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiresBatteryNotLow(true)
+                .build()
 
         val workRequest =
             PeriodicWorkRequestBuilder<UpdateCheckWorker>(frequency.hours.toLong(), TimeUnit.HOURS)

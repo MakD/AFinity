@@ -117,7 +117,8 @@ constructor(
         const val KEY_FILE_PATH = "file_path"
         const val PROGRESS_KEY = "progress"
         const val BUFFER_SIZE = 256 * 1024
-        const val PROGRESS_UPDATE_INTERVAL_MS = 500L
+        const val PROGRESS_UPDATE_INTERVAL_MS = 2_000L
+        const val NOTIFICATION_REFRESH_MS = 10_000L
         const val MAX_PERMISSION_RETRY_ATTEMPTS = 5
         const val ESTIMATED_PROGRESS_CAP = 0.99f
         const val TRANSCODE_END_TOLERANCE_MS = 30_000L
@@ -497,6 +498,8 @@ constructor(
                                         FileOutputStream(outputFile, !serverIgnoredRange).use {
                                             output ->
                                             coroutineScope {
+                                                var lastNotifiedPercent = -1
+                                                var lastNotifiedAt = 0L
                                                 val progressJob =
                                                     if (totalBytes > 0) {
                                                         launch {
@@ -532,6 +535,19 @@ constructor(
                                                                         "totalBytes" to shownTotal,
                                                                     ),
                                                                 )
+                                                                val percent =
+                                                                    (progress * 100).toInt()
+                                                                val now = System.currentTimeMillis()
+                                                                if (
+                                                                    percent ==
+                                                                        lastNotifiedPercent &&
+                                                                        now - lastNotifiedAt <
+                                                                            NOTIFICATION_REFRESH_MS
+                                                                ) {
+                                                                    continue
+                                                                }
+                                                                lastNotifiedPercent = percent
+                                                                lastNotifiedAt = now
                                                                 downloadNotificationManager.notify(
                                                                     downloadId.hashCode(),
                                                                     createForegroundInfo(
