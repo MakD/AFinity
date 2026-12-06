@@ -77,6 +77,7 @@ constructor(
     private var lastSessionKey: String? = null
     private var resyncedForThisConnection = false
     private var pendingResync: Job? = null
+    private val libraryScanWatch = MutableStateFlow(false)
     private val socketDispatcher = Dispatchers.IO.limitedParallelism(1)
 
     private companion object {
@@ -160,17 +161,26 @@ constructor(
                 launch { subscribeToLibraryChanges(currentApiClient) }
                 launch { subscribeToUserDataChanges(currentApiClient) }
                 launch {
-                    sessionManager.currentSession
-                        .map { it?.isAdmin == true }
-                        .distinctUntilChanged()
-                        .collectLatest { isAdmin ->
-                            if (isAdmin) subscribeToSessionChanges(currentApiClient)
+                    val sessionDemand =
+                        combine(
+                            sessionManager.currentSession.map { it?.isAdmin == true },
+                            _liveSessions.subscriptionCount,
+                        ) { isAdmin, listeners ->
+                            isAdmin && listeners > 0
                         }
+                    whileDemanded(sessionDemand) { subscribeToSessionChanges(currentApiClient) }
                 }
                 launch { subscribeToPlayCommands(currentApiClient) }
                 launch { subscribeToGeneralCommands(currentApiClient) }
                 launch { subscribeToServerMessages(currentApiClient) }
-                launch { subscribeToTaskChanges(currentApiClient) }
+                launch {
+                    val taskDemand =
+                        combine(_liveTasks.subscriptionCount, libraryScanWatch) { listeners, watch
+                            ->
+                            listeners > 0 || watch
+                        }
+                    whileDemanded(taskDemand) { subscribeToTaskChanges(currentApiClient) }
+                }
                 launch { subscribeToSyncPlayCommands(currentApiClient) }
                 launch { subscribeToSyncPlayGroupUpdates(currentApiClient) }
                 launch { subscribeToLiveTvTimers(currentApiClient) }
@@ -181,6 +191,10 @@ constructor(
             resyncedForThisConnection = false
             _connectionState.value = WebSocketState.DISCONNECTED
         }
+    }
+
+    private suspend fun whileDemanded(demand: Flow<Boolean>, subscription: suspend () -> Unit) {
+        demand.distinctUntilChanged().collectLatest { wanted -> if (wanted) subscription() }
     }
 
     private fun scheduleResync() {
@@ -347,6 +361,7 @@ constructor(
     }
 
     private fun handleLibraryChanged(message: LibraryChangedMessage) {
+        libraryScanWatch.value = true
         val update = message.data
         Timber.d(
             "Library changed - added=${update?.itemsAdded?.size ?: 0}, updated=${update?.itemsUpdated?.size ?: 0}, removed=${update?.itemsRemoved?.size ?: 0}",
@@ -407,6 +422,7 @@ constructor(
             mediaChangeManager.notifyLibraryContentChanged("library scan completed")
         }
         libraryTaskWasRunning = isRunning
+        if (!isRunning) libraryScanWatch.value = false
     }
 
     private suspend fun handleUserDataChanged(message: UserDataChangedMessage) {
