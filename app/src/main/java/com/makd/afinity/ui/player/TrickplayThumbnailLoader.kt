@@ -123,7 +123,16 @@ class TrickplayThumbnailLoader(
         lastPlayheadTile = -1
         fetchedBytes = 0L
         fetchedCount = 0
-        scope.launch(decodeDispatcher) {
+        recycleDecoders(scope)
+    }
+
+    fun release() {
+        reset()
+        recycleDecoders(CoroutineScope(decodeDispatcher))
+    }
+
+    private fun recycleDecoders(on: CoroutineScope) {
+        on.launch(decodeDispatcher) {
             decoders.values.forEach { it.recycle() }
             decoders.clear()
         }

@@ -4668,6 +4668,7 @@ constructor(
         }
         assHandler?.release()
         assHandler = null
+        trickplayLoader.release()
     }
 
     fun onPipModeChanged(isInPictureInPictureMode: Boolean) {
