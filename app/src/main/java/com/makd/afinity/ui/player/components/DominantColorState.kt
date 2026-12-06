@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.player.components
 
+import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,23 +19,43 @@ import coil3.request.allowHardware
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private const val LOCAL_COVER_SAMPLE_SIZE = 256
+
+private val dominantColorCache = LruCache<String, Color>(64)
+
 @Composable
 fun rememberDominantColor(url: String?, defaultColor: Color): Color {
-    var dominantColor by remember { mutableStateOf(defaultColor) }
+    var dominantColor by remember {
+        mutableStateOf(
+            url?.let { dominantColorCache.get(it) }?.takeIf { it != Color.Unspecified }
+                ?: defaultColor,
+        )
+    }
     val context = LocalPlatformContext.current
 
     LaunchedEffect(url) {
         if (url == null) return@LaunchedEffect
 
+        dominantColorCache.get(url)?.let { cached ->
+            if (cached != Color.Unspecified) dominantColor = cached
+            return@LaunchedEffect
+        }
+
         withContext(Dispatchers.IO) {
             val loader = SingletonImageLoader.get(context)
+            val isLocal = url.startsWith("file://")
             val sizedUrl =
-                if (url.startsWith("file://")) url
+                if (isLocal) url
                 else {
                     val sep = if ('?' in url) "&" else "?"
                     "${url}${sep}width=256"
                 }
-            val request = ImageRequest.Builder(context).data(sizedUrl).allowHardware(false).build()
+            val request =
+                ImageRequest.Builder(context)
+                    .data(sizedUrl)
+                    .allowHardware(false)
+                    .apply { if (isLocal) size(LOCAL_COVER_SAMPLE_SIZE) }
+                    .build()
 
             val result = loader.execute(request)
 
@@ -50,7 +71,9 @@ fun rememberDominantColor(url: String?, defaultColor: Color): Color {
                         ?: palette.mutedSwatch
                         ?: palette.dominantSwatch
 
-                swatch?.let { dominantColor = Color(it.rgb) }
+                val color = swatch?.let { Color(it.rgb) }
+                dominantColorCache.put(url, color ?: Color.Unspecified)
+                color?.let { dominantColor = it }
             }
         }
     }

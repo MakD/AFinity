@@ -102,6 +102,8 @@ private fun CinematicBackdrop(
     )
 }
 
+private const val BLURRED_COVER_SCALE = 0.25f
+
 @Composable
 private fun BlurredCoverBackdrop(
     backdrop: Pair<String, String?>?,
@@ -115,6 +117,9 @@ private fun BlurredCoverBackdrop(
                 contentDescription = contentDescription,
                 onSuccess = LocalHeroImageLoaded.current,
                 onError = onError,
+                targetWidth = windowWidthDp(),
+                targetHeight = windowHeightDp(),
+                scaleFactor = BLURRED_COVER_SCALE,
                 modifier = Modifier.fillMaxSize().blur(radius = 30.dp).background(Color.Black),
                 alpha = 0.6f,
                 contentScale = ContentScale.Crop,

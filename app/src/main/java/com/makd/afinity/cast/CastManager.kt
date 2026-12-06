@@ -427,31 +427,38 @@ constructor(
 
                 val base = serverBaseUrl.trimEnd('/')
 
-                val queueItems = tracks.map { track ->
-                    val streamUrl = "$base/Audio/${track.id}/stream?static=true&api_key=$token"
-                    val durationMs = track.runtimeTicks / 10_000
+                val queueItems =
+                    withContext(Dispatchers.Default) {
+                        tracks.map { track ->
+                            val streamUrl =
+                                "$base/Audio/${track.id}/stream?static=true&api_key=$token"
+                            val durationMs = track.runtimeTicks / 10_000
 
-                    val metadata =
-                        MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
-                            putString(MediaMetadata.KEY_TITLE, track.name)
-                            track.artist?.let { putString(MediaMetadata.KEY_ARTIST, it) }
-                            track.album?.let { putString(MediaMetadata.KEY_ALBUM_TITLE, it) }
-                            track.images.primary?.let { addImage(WebImage(it)) }
+                            val metadata =
+                                MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
+                                    putString(MediaMetadata.KEY_TITLE, track.name)
+                                    track.artist?.let { putString(MediaMetadata.KEY_ARTIST, it) }
+                                    track.album?.let {
+                                        putString(MediaMetadata.KEY_ALBUM_TITLE, it)
+                                    }
+                                    track.images.primary?.let { addImage(WebImage(it)) }
+                                }
+
+                            val mediaInfo =
+                                MediaInfo.Builder(streamUrl)
+                                    .setContentType("audio/mpeg")
+                                    .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
+                                    .setStreamDuration(durationMs)
+                                    .setMetadata(metadata)
+                                    .setCustomData(
+                                        JSONObject().put(MUSIC_TRACK_ID_KEY, track.id.toString()),
+                                    )
+                                    .build()
+
+                            MediaQueueItem.Builder(mediaInfo).build()
                         }
-
-                    val mediaInfo =
-                        MediaInfo.Builder(streamUrl)
-                            .setContentType("audio/mpeg")
-                            .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
-                            .setStreamDuration(durationMs)
-                            .setMetadata(metadata)
-                            .setCustomData(
-                                JSONObject().put(MUSIC_TRACK_ID_KEY, track.id.toString()),
-                            )
-                            .build()
-
-                    MediaQueueItem.Builder(mediaInfo).build()
-                }
+                    }
+                if (remoteMediaClient !== client) return@launch
 
                 val queueData =
                     MediaQueueData.Builder()
