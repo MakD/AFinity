@@ -15,6 +15,7 @@ import com.makd.afinity.data.models.jellyseerr.PersonCombinedCreditsResponse
 import com.makd.afinity.data.models.jellyseerr.PublicSettings
 import com.makd.afinity.data.models.jellyseerr.QuickConnectInitiateResponse
 import com.makd.afinity.data.models.jellyseerr.RatingsCombined
+import com.makd.afinity.data.models.jellyseerr.RequestCounts
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.jellyseerr.SeerrLanguage
 import com.makd.afinity.data.models.jellyseerr.SeerrMediaKey
@@ -132,6 +133,8 @@ interface JellyseerrRepository {
         skip: Int = 0,
         filter: String? = null,
     ): Result<List<JellyseerrRequest>>
+
+    suspend fun getRequestCounts(): Result<RequestCounts>
 
     fun observeRequests(): Flow<List<JellyseerrRequest>>
 

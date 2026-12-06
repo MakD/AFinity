@@ -29,6 +29,7 @@ import com.makd.afinity.data.models.jellyseerr.PublicSettings
 import com.makd.afinity.data.models.jellyseerr.QuickConnectAuthenticateRequest
 import com.makd.afinity.data.models.jellyseerr.QuickConnectInitiateResponse
 import com.makd.afinity.data.models.jellyseerr.RatingsCombined
+import com.makd.afinity.data.models.jellyseerr.RequestCounts
 import com.makd.afinity.data.models.jellyseerr.RequestStatus
 import com.makd.afinity.data.models.jellyseerr.RequestUser
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
@@ -69,6 +70,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -1050,6 +1052,35 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to get Jellyseerr requests")
+                Result.failure(e)
+            }
+        }
+    }
+
+    override suspend fun getRequestCounts(): Result<RequestCounts> {
+        return withContext(Dispatchers.IO) {
+            try {
+                if (!networkConnectivityMonitor.isCurrentlyConnected()) {
+                    return@withContext Result.failure(Exception("No network connection"))
+                }
+                val api = apiService.get()
+                val responses = coroutineScope {
+                    listOf(null, "pending", "approved", "completed")
+                        .map { filter -> async { api.getRequests(take = 1, filter = filter) } }
+                        .awaitAll()
+                }
+                val (total, pending, approved, completed) =
+                    responses.map { response ->
+                        response.body()?.takeIf { response.isSuccessful }?.pageInfo?.results
+                            ?: return@withContext Result.failure(
+                                Exception("Failed to count requests: ${response.message()}"),
+                            )
+                    }
+                Result.success(RequestCounts(total, pending, approved, completed))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to count Jellyseerr requests")
                 Result.failure(e)
             }
         }

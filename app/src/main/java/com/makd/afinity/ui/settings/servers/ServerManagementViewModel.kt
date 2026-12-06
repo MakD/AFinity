@@ -427,16 +427,13 @@ constructor(
         val jellyseerrRepository = jellyseerrRepositoryProvider.get()
         return try {
             val user = jellyseerrRepository.getCurrentUser().getOrNull()
-            val allRequests = jellyseerrRepository.getRequests(take = 100).getOrDefault(emptyList())
-            val pending = allRequests.count { it.status == 1 }
-            val approved = allRequests.count { it.status == 2 }
-            val available = allRequests.count { it.status == 4 || it.status == 5 }
+            val counts = jellyseerrRepository.getRequestCounts().getOrNull()
             JellyseerrStats(
                 user = user,
-                totalRequests = allRequests.size,
-                pendingRequests = pending,
-                approvedRequests = approved,
-                availableRequests = available,
+                totalRequests = counts?.total ?: 0,
+                pendingRequests = counts?.pending ?: 0,
+                approvedRequests = counts?.approved ?: 0,
+                availableRequests = counts?.completed ?: 0,
             )
         } catch (e: CancellationException) {
             throw e
