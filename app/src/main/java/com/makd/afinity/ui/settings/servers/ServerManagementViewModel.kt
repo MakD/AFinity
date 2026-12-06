@@ -116,6 +116,8 @@ data class JellyseerrStats(
     val pendingRequests: Int = 0,
     val approvedRequests: Int = 0,
     val availableRequests: Int = 0,
+    val declinedRequests: Int = 0,
+    val failedRequests: Int = 0,
 )
 
 data class AudiobookshelfStats(
@@ -434,6 +436,8 @@ constructor(
                 pendingRequests = counts?.pending ?: 0,
                 approvedRequests = counts?.approved ?: 0,
                 availableRequests = counts?.completed ?: 0,
+                declinedRequests = counts?.declined ?: 0,
+                failedRequests = counts?.failed ?: 0,
             )
         } catch (e: CancellationException) {
             throw e

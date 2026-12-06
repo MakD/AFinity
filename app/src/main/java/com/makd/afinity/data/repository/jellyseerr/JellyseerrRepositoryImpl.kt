@@ -1065,18 +1065,18 @@ constructor(
                 }
                 val api = apiService.get()
                 val responses = coroutineScope {
-                    listOf(null, "pending", "approved", "completed")
+                    listOf(null, "pending", "approved", "completed", "failed")
                         .map { filter -> async { api.getRequests(take = 1, filter = filter) } }
                         .awaitAll()
                 }
-                val (total, pending, approved, completed) =
+                val (total, pending, approved, completed, failed) =
                     responses.map { response ->
                         response.body()?.takeIf { response.isSuccessful }?.pageInfo?.results
                             ?: return@withContext Result.failure(
                                 Exception("Failed to count requests: ${response.message()}"),
                             )
                     }
-                Result.success(RequestCounts(total, pending, approved, completed))
+                Result.success(RequestCounts(total, pending, approved, completed, failed))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

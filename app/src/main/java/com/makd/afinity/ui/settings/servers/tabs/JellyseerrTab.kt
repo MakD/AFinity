@@ -116,20 +116,26 @@ internal fun JellyseerrTabContent(
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeader(stringResource(R.string.section_request_stats))
+            StatChip(
+                label = stringResource(R.string.stat_total),
+                value = jellyseerrStats.totalRequests.toString(),
+                modifier = Modifier.fillMaxWidth(),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 StatChip(
-                    label = stringResource(R.string.stat_total),
-                    value = jellyseerrStats.totalRequests.toString(),
-                    modifier = Modifier.weight(1f),
-                )
-                StatChip(
                     label = stringResource(R.string.stat_pending),
                     value = jellyseerrStats.pendingRequests.toString(),
                     modifier = Modifier.weight(1f),
                     valueColor = pendingColor,
+                )
+                StatChip(
+                    label = stringResource(R.string.stat_approved),
+                    value = jellyseerrStats.approvedRequests.toString(),
+                    modifier = Modifier.weight(1f),
+                    valueColor = approvedColor,
                 )
             }
             Row(
@@ -137,15 +143,23 @@ internal fun JellyseerrTabContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 StatChip(
-                    label = stringResource(R.string.stat_approved),
-                    value = jellyseerrStats.approvedRequests.toString(),
-                    modifier = Modifier.weight(1f),
-                    valueColor = approvedColor,
-                )
-                StatChip(
                     label = stringResource(R.string.stat_available),
                     value = jellyseerrStats.availableRequests.toString(),
                     modifier = Modifier.weight(1f),
+                )
+                StatChip(
+                    label = stringResource(R.string.status_declined),
+                    value = jellyseerrStats.declinedRequests.toString(),
+                    modifier = Modifier.weight(1f),
+                    valueColor = MaterialTheme.colorScheme.error,
+                )
+            }
+            if (jellyseerrStats.failedRequests > 0) {
+                StatChip(
+                    label = stringResource(R.string.status_failed),
+                    value = jellyseerrStats.failedRequests.toString(),
+                    modifier = Modifier.fillMaxWidth(),
+                    valueColor = MaterialTheme.colorScheme.error,
                 )
             }
         }
