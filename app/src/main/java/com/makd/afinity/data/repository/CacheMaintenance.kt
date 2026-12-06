@@ -237,14 +237,18 @@ constructor(
                     .onFailure { Timber.e(it, "Failed to clear Audiobookshelf shelves") }
             }
 
-            vacuum()
+            val databaseCleared = sections.any {
+                it == CacheSection.JELLYFIN_METADATA ||
+                    it == CacheSection.JELLYSEERR ||
+                    it == CacheSection.AUDIOBOOKSHELF
+            }
+            if (databaseCleared) vacuum()
 
             if (CacheSection.JELLYFIN_METADATA in sections) {
                 runCatching { appDataRepository.reloadHomeData() }
                     .onFailure { Timber.e(it, "Failed to reload home data") }
+                homeSectionsRepository.ensureLayout(force = true)
             }
-
-            homeSectionsRepository.ensureLayout(force = true)
         }
 
     suspend fun pruneExpiredData() =
