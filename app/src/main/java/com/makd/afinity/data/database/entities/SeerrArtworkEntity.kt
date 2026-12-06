@@ -15,4 +15,8 @@ data class SeerrArtworkEntity(
     val firstAirDate: String?,
     val voteAverage: Double?,
     val fetchedAt: Long = System.currentTimeMillis(),
-)
+) {
+    companion object {
+        const val MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
+    }
+}

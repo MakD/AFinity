@@ -134,4 +134,6 @@ interface JellyseerrDao {
 
     @Query("DELETE FROM seerr_artwork WHERE fetchedAt < :cutoff")
     suspend fun deleteArtworkOlderThan(cutoff: Long)
+
+    @Query("DELETE FROM seerr_artwork") suspend fun deleteAllArtwork()
 }

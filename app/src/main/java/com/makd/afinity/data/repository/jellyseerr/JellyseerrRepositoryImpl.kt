@@ -159,7 +159,6 @@ constructor(
     companion object {
         private const val CACHE_VALIDITY_MS = 5 * 60 * 1000L
         private const val MAX_REQUESTS = 1000
-        private const val ARTWORK_MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
         private const val DOWNLOAD_POLL_PARALLELISM = 4
     }
 
@@ -1648,7 +1647,7 @@ constructor(
         val missing = items.map { seerrArtworkKey(it.mediaType, it.id) }.filter { it !in known }
         if (missing.isEmpty()) return
         try {
-            val freshSince = System.currentTimeMillis() - ARTWORK_MAX_AGE_MS
+            val freshSince = System.currentTimeMillis() - SeerrArtworkEntity.MAX_AGE_MS
             val stored =
                 withContext(Dispatchers.IO) { jellyseerrDao.getArtwork(missing, freshSince) }
             if (stored.isEmpty()) return

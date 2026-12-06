@@ -3,6 +3,7 @@ package com.makd.afinity.data.repository
 import android.content.Context
 import coil3.SingletonImageLoader
 import com.makd.afinity.data.database.AfinityDatabase
+import com.makd.afinity.data.database.entities.SeerrArtworkEntity
 import com.makd.afinity.data.repository.home.HomeCacheRepository
 import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -220,6 +221,8 @@ constructor(
             if (CacheSection.JELLYSEERR in sections) {
                 runCatching { database.jellyseerrDao().deleteAllRequests() }
                     .onFailure { Timber.e(it, "Failed to clear Jellyseerr requests") }
+                runCatching { database.jellyseerrDao().deleteAllArtwork() }
+                    .onFailure { Timber.e(it, "Failed to clear Seerr artwork cache") }
                 runCatching { jellyseerrRepository.clearCachedSettings() }
                     .onFailure { Timber.e(it, "Failed to clear Jellyseerr settings cache") }
             }
@@ -262,6 +265,11 @@ constructor(
 
             runCatching { deletedItemsRepository.prune() }
                 .onFailure { Timber.w(it, "Failed to prune deleted item tombstones") }
+
+            runCatching {
+                database.jellyseerrDao().deleteArtworkOlderThan(now - SeerrArtworkEntity.MAX_AGE_MS)
+            }
+                .onFailure { Timber.w(it, "Failed to prune Seerr artwork cache") }
 
             runCatching { pruneCrashFiles() }
                 .onFailure { Timber.w(it, "Failed to prune crash files") }
