@@ -116,7 +116,7 @@ fun PlaylistScreen(
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val playbackState by playerViewModel.playbackState.collectAsStateWithLifecycle()
+    val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val isOffline by playerViewModel.isOffline.collectAsStateWithLifecycle()
     val isDownloadAllowedByServer by
         viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()
@@ -406,7 +406,7 @@ fun PlaylistScreen(
                         val track = entry.track
                         MusicTrackRow(
                             track = track,
-                            isPlaying = track.id == playbackState.currentTrack?.id,
+                            isPlaying = track.id == currentTrackId,
                             showAlbumArt = true,
                             onClick = {
                                 startMusicService(context)

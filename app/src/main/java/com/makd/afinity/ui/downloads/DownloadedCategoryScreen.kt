@@ -370,7 +370,7 @@ fun DownloadedCategoryScreen(
 ) {
     val context = LocalContext.current
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    val playbackState by playerViewModel.playbackState.collectAsStateWithLifecycle()
+    val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val playerClearance = playerClearance()
     val bottomClearance = bottomClearance()
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
@@ -675,7 +675,7 @@ fun DownloadedCategoryScreen(
                     listState = rememberLazyListState(),
                     tracks = lazyTracks,
                     favoriteOverrides = emptyMap(),
-                    currentTrackId = playbackState.currentTrack?.id?.toString(),
+                    currentTrackId = currentTrackId?.toString(),
                     headerTitle =
                         pluralStringResource(
                             R.plurals.download_count_tracks,

@@ -111,7 +111,7 @@ fun FavoritesScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val playbackState by playerViewModel.playbackState.collectAsStateWithLifecycle()
+    val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeWatchlistStatus by
         viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
@@ -381,7 +381,7 @@ fun FavoritesScreen(
                                 item {
                                     FavoriteTracksSection(
                                         tracks = uiState.favoriteTracks,
-                                        currentTrackId = playbackState.currentTrack?.id,
+                                        currentTrackId = currentTrackId,
                                         onViewAllClick = {
                                             onViewAllClick(FavoritesCategory.TRACKS)
                                         },

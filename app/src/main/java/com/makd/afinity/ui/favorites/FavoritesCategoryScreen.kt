@@ -85,7 +85,7 @@ fun FavoritesCategoryScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val playbackState by playerViewModel.playbackState.collectAsStateWithLifecycle()
+    val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeWatchlistStatus by
         viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
@@ -288,7 +288,7 @@ fun FavoritesCategoryScreen(
                     ) { track ->
                         FavoriteTrackCard(
                             track = track,
-                            isPlaying = track.id == playbackState.currentTrack?.id,
+                            isPlaying = track.id == currentTrackId,
                             onClick = {
                                 startMusicService(context)
                                 playerViewModel.playQueue(

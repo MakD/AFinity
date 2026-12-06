@@ -95,7 +95,7 @@ fun MusicGenreScreen(
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val playbackState by playerViewModel.playbackState.collectAsStateWithLifecycle()
+    val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val isOffline by playerViewModel.isOffline.collectAsStateWithLifecycle()
     val isDownloadAllowedByServer by
         viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()
@@ -343,7 +343,7 @@ fun MusicGenreScreen(
                 Box(modifier = Modifier.animateItem().then(rowModifier)) {
                     MusicTrackRow(
                         track = track,
-                        isPlaying = track.id == playbackState.currentTrack?.id,
+                        isPlaying = track.id == currentTrackId,
                         trackNumber = index + 1,
                         showAlbumArt = true,
                         onClick = {
@@ -390,7 +390,7 @@ fun MusicGenreScreen(
                     Box(modifier = Modifier.animateItem()) {
                         MusicTrackRow(
                             track = track,
-                            isPlaying = track.id == playbackState.currentTrack?.id,
+                            isPlaying = track.id == currentTrackId,
                             trackNumber = fixedTracks.size + i + 1,
                             showAlbumArt = true,
                             onClick = {

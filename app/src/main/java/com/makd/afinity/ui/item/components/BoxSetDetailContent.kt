@@ -334,7 +334,7 @@ private fun BoxSetTracksSection(
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val playbackState by playerViewModel.playbackState.collectAsStateWithLifecycle()
+    val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val fixedRowHeight =
         CardDimensions.rowHeight(CardDimensions.posterCardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
 
@@ -345,7 +345,7 @@ private fun BoxSetTracksSection(
             itemsIndexed(tracks, key = { _, track -> track.id.toString() }) { index, track ->
                 FavoriteTrackCard(
                     track = track,
-                    isPlaying = track.id == playbackState.currentTrack?.id,
+                    isPlaying = track.id == currentTrackId,
                     onClick = {
                         startMusicService(context)
                         playerViewModel.playQueue(tracks, index)

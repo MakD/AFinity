@@ -71,7 +71,7 @@ fun MusicBrowseScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val userProfileImageUrl by viewModel.userProfileImageUrl.collectAsStateWithLifecycle()
     val userName by viewModel.userName.collectAsStateWithLifecycle()
-    val playbackState by playerViewModel.playbackState.collectAsStateWithLifecycle()
+    val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val isOffline by playerViewModel.isOffline.collectAsStateWithLifecycle()
     val trackSortField by viewModel.trackSortField.collectAsStateWithLifecycle()
     val trackSortDescending by viewModel.trackSortDescending.collectAsStateWithLifecycle()
@@ -219,7 +219,7 @@ fun MusicBrowseScreen(
                     listState = tracksListState,
                     tracks = lazyTracks,
                     favoriteOverrides = uiState.trackFavoriteOverrides,
-                    currentTrackId = playbackState.currentTrack?.id?.toString(),
+                    currentTrackId = currentTrackId?.toString(),
                     headerTitle = trackHeaderTitle,
                     headerSubtitle = trackHeaderSubtitle,
                     headerActions = {

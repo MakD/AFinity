@@ -40,7 +40,9 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +75,16 @@ constructor(
 ) : ViewModel() {
 
     val playbackState: StateFlow<MusicPlaybackState> = playbackManager.state
+
+    val currentTrackId: StateFlow<UUID?> =
+        playbackState
+            .map { it.currentTrack?.id }
+            .distinctUntilChanged()
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                playbackState.value.currentTrack?.id,
+            )
     val queue: StateFlow<List<AfinityTrack>> = queueManager.queue
     val currentIndex: StateFlow<Int> = queueManager.currentIndex
     val radioState: StateFlow<RadioState> = radioManager.radioState
@@ -226,16 +238,31 @@ constructor(
     private val _showLyrics = MutableStateFlow(false)
     val showLyrics: StateFlow<Boolean> = _showLyrics.asStateFlow()
 
-    private val _lyricsLoading = MutableStateFlow(false)
+    private val _lyricsLoading = MutableStateFlow(playbackState.value.currentTrack != null)
     val lyricsLoading: StateFlow<Boolean> = _lyricsLoading.asStateFlow()
+
+    private var lyricsTrackId: UUID? = null
 
     init {
         viewModelScope.launch {
-            playbackState
-                .map { it.currentTrack?.id }
+            _lyrics.subscriptionCount
+                .map { it > 0 }
                 .distinctUntilChanged()
-                .collectLatest { trackId ->
-                    if (trackId != null) loadLyrics(trackId) else _lyrics.value = emptyList()
+                .collectLatest { observed ->
+                    if (!observed) return@collectLatest
+                    playbackState
+                        .map { it.currentTrack?.id }
+                        .distinctUntilChanged()
+                        .collectLatest { trackId ->
+                            when {
+                                trackId == null -> {
+                                    lyricsTrackId = null
+                                    _lyrics.value = emptyList()
+                                    _lyricsLoading.value = false
+                                }
+                                trackId != lyricsTrackId -> loadLyrics(trackId)
+                            }
+                        }
                 }
         }
         viewModelScope.launch {
@@ -245,7 +272,8 @@ constructor(
                     change.kind != AdminChangeKind.DELETED &&
                         change.itemId.equals(trackId.toString(), ignoreCase = true)
                 ) {
-                    loadLyrics(trackId)
+                    if (_lyrics.subscriptionCount.value > 0) loadLyrics(trackId)
+                    else lyricsTrackId = null
                 }
             }
         }
@@ -302,7 +330,10 @@ constructor(
 
     private suspend fun loadLyrics(trackId: UUID) {
         _lyricsLoading.value = true
-        _lyrics.value = runCatching { musicRepository.getLyrics(trackId) }.getOrDefault(emptyList())
+        val loaded = runCatching { musicRepository.getLyrics(trackId) }.getOrDefault(emptyList())
+        currentCoroutineContext().ensureActive()
+        _lyrics.value = loaded
+        lyricsTrackId = trackId
         _lyricsLoading.value = false
     }
 

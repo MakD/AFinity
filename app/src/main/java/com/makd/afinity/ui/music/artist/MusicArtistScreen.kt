@@ -120,7 +120,7 @@ fun MusicArtistScreen(
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val playbackState by playerViewModel.playbackState.collectAsStateWithLifecycle()
+    val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val isOffline by playerViewModel.isOffline.collectAsStateWithLifecycle()
     val isDownloadAllowedByServer by
         viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()
@@ -362,7 +362,7 @@ fun MusicArtistScreen(
                 Box(modifier = Modifier.animateItem().then(rowModifier)) {
                     MusicTrackRow(
                         track = track,
-                        isPlaying = track.id == playbackState.currentTrack?.id,
+                        isPlaying = track.id == currentTrackId,
                         isHot = track.id in uiState.hotTrackIds,
                         showAlbumArt = true,
                         onClick = {
@@ -425,7 +425,7 @@ fun MusicArtistScreen(
                             extraTracks.forEachIndexed { i, track ->
                                 MusicTrackRow(
                                     track = track,
-                                    isPlaying = track.id == playbackState.currentTrack?.id,
+                                    isPlaying = track.id == currentTrackId,
                                     isHot = track.id in uiState.hotTrackIds,
                                     showAlbumArt = true,
                                     onClick = {
