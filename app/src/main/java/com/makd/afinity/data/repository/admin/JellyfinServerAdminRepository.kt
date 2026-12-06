@@ -149,6 +149,7 @@ import timber.log.Timber
 
 private const val STOP_TIMEOUT_MS = 5_000L
 private const val POLL_INTERVAL_MS = 5_000L
+private const val MAX_POLL_INTERVAL_MS = 60_000L
 private const val ACTIVITY_PAGE_SIZE = 50
 private const val FAILED_SIGN_IN_WINDOW_HOURS = 24L
 private const val FAILED_SIGN_IN_SAMPLE = 50
@@ -298,7 +299,11 @@ constructor(
         }
 
     override val sessions: StateFlow<Result<List<SessionInfoDto>>?> =
-        shared(pushes = webSocketManager.liveSessions, pollWhile = { true }) { api ->
+        shared(
+            pushes = webSocketManager.liveSessions,
+            triggers = reconnects,
+            pollWhile = { webSocketManager.connectionState.value != WebSocketState.CONNECTED },
+        ) { api ->
             SessionApi(api).getSessions().content
         }
 
@@ -1329,10 +1334,11 @@ constructor(
     ): Flow<Result<T>> = channelFlow {
         val latest = AtomicReference<T?>(null)
 
-        suspend fun load() {
+        suspend fun load(): Boolean {
             val result = apiInvoker.apiResult { api, _ -> fetch(api) }
             result.onSuccess { latest.set(it) }
             send(result)
+            return result.isSuccess
         }
 
         launch {
@@ -1343,11 +1349,16 @@ constructor(
         }
         launch { merge(refreshRequests, triggers).collect { load() } }
 
-        load()
+        var failures = if (load()) 0 else 1
         while (isActive) {
-            delay(POLL_INTERVAL_MS.milliseconds)
+            val interval =
+                if (failures == 0) POLL_INTERVAL_MS
+                else (POLL_INTERVAL_MS shl minOf(failures, 4)).coerceAtMost(MAX_POLL_INTERVAL_MS)
+            delay(interval.milliseconds)
             val current = latest.get()
-            if (current == null || pollWhile(current)) load()
+            if (current == null || pollWhile(current)) {
+                failures = if (load()) 0 else failures + 1
+            }
         }
     }
 }

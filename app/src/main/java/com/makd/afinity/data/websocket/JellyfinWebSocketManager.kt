@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -158,8 +159,13 @@ constructor(
                 launch { monitorSocketState(currentApiClient) }
                 launch { subscribeToLibraryChanges(currentApiClient) }
                 launch { subscribeToUserDataChanges(currentApiClient) }
-                if (sessionManager.currentSession.value?.isAdmin == true) {
-                    launch { subscribeToSessionChanges(currentApiClient) }
+                launch {
+                    sessionManager.currentSession
+                        .map { it?.isAdmin == true }
+                        .distinctUntilChanged()
+                        .collectLatest { isAdmin ->
+                            if (isAdmin) subscribeToSessionChanges(currentApiClient)
+                        }
                 }
                 launch { subscribeToPlayCommands(currentApiClient) }
                 launch { subscribeToGeneralCommands(currentApiClient) }
