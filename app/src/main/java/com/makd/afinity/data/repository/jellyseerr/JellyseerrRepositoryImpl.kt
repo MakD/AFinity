@@ -62,11 +62,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -90,6 +92,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
 import retrofit2.Response
 import timber.log.Timber
 
@@ -106,7 +109,16 @@ constructor(
     private val adminChangeBroadcaster: AdminChangeBroadcaster,
     private val seerrImageProxy: SeerrImageProxy,
     @ApplicationScope private val repositoryScope: CoroutineScope,
+    baseOkHttpClient: OkHttpClient,
 ) : JellyseerrRepository {
+
+    private val identityClient =
+        baseOkHttpClient
+            .newBuilder()
+            .cache(null)
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .build()
 
     private val jellyseerrDao = database.jellyseerrDao()
 
@@ -251,7 +263,7 @@ constructor(
         return try {
             val request =
                 okhttp3.Request.Builder().url("$baseUrl/api/v1/settings/public").get().build()
-            identityClient().newCall(request).execute().use { response ->
+            identityClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
                 val body = response.body.string()
                 publicSettingsJson.decodeFromString<PublicSettings>(body)
@@ -263,12 +275,6 @@ constructor(
             null
         }
     }
-
-    private fun identityClient() =
-        okhttp3.OkHttpClient.Builder()
-            .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
-            .readTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
-            .build()
 
     private fun fetchInstanceId(baseUrl: String): String? =
         fetchPublicSettings(baseUrl)?.instanceId?.takeIf { it.isNotBlank() }
@@ -284,8 +290,9 @@ constructor(
                     ?.takeIf { it.isNotBlank() }
 
             if (currentBase != null) {
-                val currentId = fetchInstanceId(currentBase)
+                val currentIdAsync = async { fetchInstanceId(currentBase) }
                 val candidateId = fetchInstanceId(candidateBase)
+                val currentId = currentIdAsync.await()
                 if (currentId != null && candidateId != null) {
                     return@withContext if (currentId == candidateId) AddressCheck.SAME_SERVER
                     else AddressCheck.DIFFERENT_SERVER
@@ -321,7 +328,7 @@ constructor(
                         .get()
                         .build()
 
-                identityClient().newCall(request).execute().use { response ->
+                identityClient.newCall(request).execute().use { response ->
                     if (response.code == 401 || response.code == 403) {
                         return@use AddressCheck.DIFFERENT_SERVER
                     }

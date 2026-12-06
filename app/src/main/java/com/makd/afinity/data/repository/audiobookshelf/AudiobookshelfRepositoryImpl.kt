@@ -61,6 +61,7 @@ import java.io.IOException
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -88,6 +89,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
 import timber.log.Timber
 
 @Singleton
@@ -104,7 +106,16 @@ constructor(
     private val audibleRatingDao: AudibleRatingDao,
     private val preferencesRepository: PreferencesRepository,
     @ApplicationScope private val repositoryScope: CoroutineScope,
+    baseOkHttpClient: OkHttpClient,
 ) : AudiobookshelfRepository {
+
+    private val identityClient =
+        baseOkHttpClient
+            .newBuilder()
+            .cache(null)
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .build()
 
     private suspend fun canReachServer(): Boolean =
         !preferencesRepository.getOfflineMode() && networkConnectivityMonitor.isCurrentlyConnected()
@@ -266,16 +277,9 @@ constructor(
                     cleanUrl = "$cleanUrl/ping"
                 }
 
-                val client =
-                    okhttp3.OkHttpClient.Builder()
-                        .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
-                        .readTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
-                        .build()
-
                 val request = okhttp3.Request.Builder().url(cleanUrl).get().build()
 
-                val response = client.newCall(request).execute()
-                response.isSuccessful
+                identityClient.newCall(request).execute().use { it.isSuccessful }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -300,12 +304,6 @@ constructor(
                     base = base.dropLast(4).removeSuffix("/")
                 }
 
-                val client =
-                    okhttp3.OkHttpClient.Builder()
-                        .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
-                        .readTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
-                        .build()
-
                 val request =
                     okhttp3.Request.Builder()
                         .url("$base/api/me")
@@ -313,7 +311,7 @@ constructor(
                         .get()
                         .build()
 
-                client.newCall(request).execute().use { response ->
+                identityClient.newCall(request).execute().use { response ->
                     if (response.code == 401 || response.code == 403) {
                         return@use AddressCheck.DIFFERENT_SERVER
                     }
