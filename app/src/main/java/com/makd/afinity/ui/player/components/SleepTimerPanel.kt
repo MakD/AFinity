@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -378,7 +379,7 @@ fun SleepTimerEndedOverlay(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = dim.value))
+                .drawBehind { drawRect(Color.Black.copy(alpha = dim.value)) }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

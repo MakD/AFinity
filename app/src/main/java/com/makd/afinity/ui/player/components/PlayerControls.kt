@@ -67,9 +67,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,17 +85,22 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -465,13 +472,13 @@ fun PlayerControls(
         }
 
     val shouldShowControls = uiState.showControls && !uiState.isInPictureInPictureMode
-    val logoStartPadding by
+    val logoStartPadding =
         animateDpAsState(
             targetValue = if (shouldShowControls) 60.dp else 0.dp,
             animationSpec = tween(300),
             label = "logoStartPadding",
         )
-    val overlayBottomPadding by
+    val overlayBottomPadding =
         animateDpAsState(
             targetValue = if (shouldShowControls) 100.dp else 24.dp,
             animationSpec = tween(300),
@@ -540,7 +547,7 @@ fun PlayerControls(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(
-                        modifier = Modifier.padding(start = logoStartPadding),
+                        modifier = Modifier.deferredPadding(start = { logoStartPadding.value }),
                         horizontalAlignment = Alignment.Start,
                     ) {
                         val displayItem =
@@ -744,7 +751,7 @@ fun PlayerControls(
                             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                         ),
                     )
-                    .padding(end = 16.dp, bottom = overlayBottomPadding),
+                    .deferredPadding(end = 16.dp, bottom = { overlayBottomPadding.value }),
             enter =
                 fadeIn(tween(300)) +
                     scaleIn(
@@ -786,7 +793,7 @@ fun PlayerControls(
                             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                         ),
                     )
-                    .padding(end = 16.dp, bottom = overlayBottomPadding),
+                    .deferredPadding(end = 16.dp, bottom = { overlayBottomPadding.value }),
             enter =
                 fadeIn(tween(300)) +
                     scaleIn(
@@ -841,7 +848,7 @@ fun PlayerControls(
                             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                         ),
                     )
-                    .padding(end = 16.dp, bottom = overlayBottomPadding),
+                    .deferredPadding(end = 16.dp, bottom = { overlayBottomPadding.value }),
             enter =
                 fadeIn(tween(300)) +
                     scaleIn(
@@ -1221,6 +1228,23 @@ fun PlayerControls(
                 onResume = { onPlayerEvent(PlayerEvent.ResumeFromSleepTimer) },
             )
         }
+    }
+}
+
+private fun Modifier.deferredPadding(
+    start: () -> Dp = { 0.dp },
+    end: Dp = 0.dp,
+    bottom: () -> Dp = { 0.dp },
+): Modifier = layout { measurable, constraints ->
+    val startPx = start().roundToPx()
+    val horizontal = startPx + end.roundToPx()
+    val vertical = bottom().roundToPx()
+    val placeable = measurable.measure(constraints.offset(-horizontal, -vertical))
+    layout(
+        constraints.constrainWidth(placeable.width + horizontal),
+        constraints.constrainHeight(placeable.height + vertical),
+    ) {
+        placeable.placeRelative(startPx, 0)
     }
 }
 
@@ -1777,8 +1801,9 @@ private fun SeekBar(
     DisposableEffect(seekBarAnchor) { onDispose { seekBarAnchor?.release(anchorOwner) } }
     var draggedPosition by remember { mutableStateOf<Float?>(null) }
     val duration = uiState.duration
-    val position =
+    val position: () -> Long = {
         if (uiState.isSeeking) uiState.seekPosition else playbackProgress.value.currentPosition
+    }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -1796,7 +1821,7 @@ private fun SeekBar(
         } else {
             val seekRange = 0f..duration.toFloat().coerceAtLeast(0f)
             val seekState = remember(seekRange) { SliderState(trackRange = seekRange) }
-            seekState.value = draggedPosition ?: position.toFloat()
+            SyncSliderValue(seekState) { draggedPosition ?: position().toFloat() }
             Slider(
                 state = seekState,
                 onValueChange = { newPosition ->
@@ -1808,7 +1833,7 @@ private fun SeekBar(
                 },
                 onValueChangeFinished = {
                     onPlayerEvent(
-                        PlayerEvent.OnSeekBarDragFinished((draggedPosition ?: position).toLong()),
+                        PlayerEvent.OnSeekBarDragFinished(draggedPosition?.toLong() ?: position()),
                     )
                     draggedPosition = null
                 },
@@ -1913,20 +1938,39 @@ private fun SeekBar(
                     },
                 contentAlignment = Alignment.CenterEnd,
             ) {
-                Text(
-                    text =
-                        if (uiState.showRemainingTime) {
-                            "-${formatClock((duration - position).coerceAtLeast(0L))}"
-                        } else {
-                            formatClock(position)
-                        },
-                    color = Color.White,
+                SeekTimeLabel(
+                    position = position,
+                    duration = duration,
+                    showRemainingTime = uiState.showRemainingTime,
                     style = timeLabelStyle,
-                    maxLines = 1,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun SyncSliderValue(state: SliderState, value: () -> Float) {
+    state.value = value()
+}
+
+@Composable
+private fun SeekTimeLabel(
+    position: () -> Long,
+    duration: Long,
+    showRemainingTime: Boolean,
+    style: TextStyle,
+) {
+    val currentPosition by rememberUpdatedState(position)
+    val text by
+        remember(duration, showRemainingTime) {
+            derivedStateOf {
+                val p = currentPosition()
+                if (showRemainingTime) "-${formatClock((duration - p).coerceAtLeast(0L))}"
+                else formatClock(p)
+            }
+        }
+    Text(text = text, color = Color.White, style = style, maxLines = 1)
 }
 
 @OptIn(UnstableApi::class)

@@ -324,6 +324,7 @@ fun PlayerScreen(
             ) {
                 when (val player = viewModel.player) {
                     is ExoPlayer -> {
+                        val resizeMode = uiState.videoZoomMode.toExoPlayerResizeMode()
                         Box(modifier = Modifier.fillMaxSize()) {
                             AndroidView(
                                 factory = { ctx ->
@@ -342,7 +343,7 @@ fun PlayerScreen(
                                     }
                                 },
                                 update = { view ->
-                                    view.resizeMode = uiState.videoZoomMode.toExoPlayerResizeMode()
+                                    view.resizeMode = resizeMode
                                     view.subtitleView?.applySubtitleStyle(subtitlePrefs)
                                 },
                                 modifier = Modifier.fillMaxSize(),
