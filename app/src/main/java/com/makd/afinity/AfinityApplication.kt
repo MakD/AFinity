@@ -1,6 +1,7 @@
 package com.makd.afinity
 
 import android.app.Application
+import androidx.core.content.edit
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -41,6 +42,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -129,7 +131,12 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
         }
 
         applicationScope.launch(Dispatchers.IO) {
+            val prefs = getSharedPreferences("bg_maintenance", MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            if (now - prefs.getLong("last_prune", 0L) < PRUNE_INTERVAL_MS) return@launch
+            delay(PRUNE_START_DELAY_MS)
             runCatching { cacheMaintenance.get().pruneExpiredData() }
+                .onSuccess { prefs.edit { putLong("last_prune", now) } }
                 .onFailure { Timber.w(it, "Cache pruning failed") }
         }
 
@@ -207,5 +214,10 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
             .networkCachePolicy(CachePolicy.ENABLED)
             .crossfade(IMAGE_CROSSFADE_MILLIS)
             .build()
+    }
+
+    private companion object {
+        const val PRUNE_INTERVAL_MS = 24L * 60 * 60 * 1000
+        const val PRUNE_START_DELAY_MS = 30_000L
     }
 }
