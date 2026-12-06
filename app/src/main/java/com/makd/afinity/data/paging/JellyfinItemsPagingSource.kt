@@ -35,6 +35,7 @@ class JellyfinItemsPagingSource(
 
     companion object {
         private const val PAGE_SIZE = 50
+        private val GRID_IMAGE_TYPES = listOf("Primary", "Backdrop", "Thumb", "Logo")
     }
 
     private val shuffledIdsMutex = Mutex()
@@ -89,6 +90,7 @@ class JellyfinItemsPagingSource(
                         recursive = recursive,
                         criteria = criteria,
                         fields = fields,
+                        enableImageTypes = GRID_IMAGE_TYPES,
                     )
                     .getOrThrow()
 
@@ -132,6 +134,7 @@ class JellyfinItemsPagingSource(
                             recursive = recursive,
                             criteria = criteria.copy(ids = pageIds),
                             fields = fields,
+                            enableImageTypes = GRID_IMAGE_TYPES,
                         )
                         .getOrThrow()
                         .items
