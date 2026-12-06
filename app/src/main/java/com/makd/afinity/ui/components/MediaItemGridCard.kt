@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -58,6 +59,7 @@ import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.shimmerEffect
 import java.util.Locale
 
 enum class AudiobookCardFrame {
@@ -320,6 +322,51 @@ fun MediaItemGridCard(
         }
 
         MetadataOverflowRow(items = metadataItems, spacing = 6.dp, showSeparators = false)
+    }
+}
+
+@Composable
+fun MediaItemGridCardPlaceholder(
+    aspectRatio: Float,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        ) {
+            Box(modifier = Modifier.fillMaxSize().shimmerEffect())
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Box(contentAlignment = Alignment.CenterStart) {
+            Text(
+                text = " ",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+            )
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth(0.8f)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .shimmerEffect(),
+            )
+        }
+
+        Box(contentAlignment = Alignment.CenterStart) {
+            Text(text = " ", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth(0.45f)
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .shimmerEffect(),
+            )
+        }
     }
 }
 

@@ -34,6 +34,7 @@ fun PaginatedMediaGrid(
     state: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     columns: GridCells = CardDimensions.gridCells(),
+    placeholderContent: (@Composable () -> Unit)? = null,
     itemContent: @Composable (AfinityItem) -> Unit,
 ) {
     LazyVerticalGrid(
@@ -45,7 +46,8 @@ fun PaginatedMediaGrid(
         modifier = modifier,
     ) {
         items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
-            items[index]?.let { item -> itemContent(item) }
+            val item = items[index]
+            if (item != null) itemContent(item) else placeholderContent?.invoke()
         }
 
         items.apply {

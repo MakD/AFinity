@@ -11,8 +11,15 @@ import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.data.models.media.toItemFilterCriteria
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.media.MediaRepository
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.UUID
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toJavaDuration
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jellyfin.sdk.model.api.ItemFields
@@ -27,41 +34,54 @@ class JellyfinItemsPagingSource(
     private val filters: LibraryFilters,
     private val baseUrl: String,
     private val nameStartsWith: String? = null,
+    private val nameLessThan: String? = null,
     private val studioNames: List<String> = emptyList(),
     private val includeItemTypes: List<String>? = null,
     private val recursive: Boolean = true,
     private val randomOrder: RandomOrder? = null,
+    private val placeholders: Boolean = false,
 ) : PagingSource<Int, AfinityItem>() {
 
     companion object {
-        private const val PAGE_SIZE = 50
+        const val PAGE_SIZE = 50
+        const val REFRESH_SIZE = 150
+        private val CHANGE_CHECK_MARGIN = 10.minutes
         private val GRID_IMAGE_TYPES = listOf("Primary", "Backdrop", "Thumb", "Logo")
     }
 
     private val shuffledIdsMutex = Mutex()
     private var shuffledIds: List<UUID>? = null
 
+    @Volatile private var loadedAt: Instant? = null
+    @Volatile private var loadedTotal: Int? = null
+
+    override val jumpingSupported: Boolean
+        get() = placeholders
+
+    private fun includeTypes(): List<String> =
+        includeItemTypes?.takeIf { it.isNotEmpty() }
+            ?: when (libraryType) {
+                CollectionType.TvShows -> listOf("SERIES")
+                CollectionType.Movies -> listOf("MOVIE")
+                CollectionType.BoxSets -> listOf("BOX_SET")
+                CollectionType.Playlists -> listOf("PLAYLIST")
+                CollectionType.Books -> listOf("BOOK")
+                CollectionType.MusicVideos -> listOf("MUSIC_VIDEO")
+                CollectionType.HomeVideos,
+                CollectionType.Photos -> listOf("PHOTO", "VIDEO")
+                else -> listOf("MOVIE", "SERIES", "BOX_SET", "FOLDER")
+            }
+
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, AfinityItem> {
         return try {
-            val page = params.key ?: 0
+            val key = params.key ?: 0
+            val isRefresh = params is LoadParams.Refresh
+            val from =
+                if (params is LoadParams.Prepend) (key - params.loadSize).coerceAtLeast(0)
+                else key.coerceAtLeast(0)
+            val limit = if (params is LoadParams.Prepend) key - from else params.loadSize
 
-            Timber.d(
-                "PagingSource load: page=$page, nameStartsWith='$nameStartsWith', libraryType=$libraryType",
-            )
-
-            val includeTypes =
-                includeItemTypes?.takeIf { it.isNotEmpty() }
-                    ?: when (libraryType) {
-                        CollectionType.TvShows -> listOf("SERIES")
-                        CollectionType.Movies -> listOf("MOVIE")
-                        CollectionType.BoxSets -> listOf("BOX_SET")
-                        CollectionType.Playlists -> listOf("PLAYLIST")
-                        CollectionType.Books -> listOf("BOOK")
-                        CollectionType.MusicVideos -> listOf("MUSIC_VIDEO")
-                        CollectionType.HomeVideos,
-                        CollectionType.Photos -> listOf("PHOTO", "VIDEO")
-                        else -> listOf("MOVIE", "SERIES", "BOX_SET", "FOLDER")
-                    }
+            val includeTypes = includeTypes()
             val criteria = filters.toItemFilterCriteria(studioNames)
             val fields =
                 when {
@@ -74,36 +94,43 @@ class JellyfinItemsPagingSource(
                 }
 
             if (randomOrder != null) {
-                return loadShuffledPage(page, randomOrder, includeTypes, criteria, fields)
+                return loadShuffledPage(
+                    from,
+                    limit,
+                    isRefresh,
+                    randomOrder,
+                    includeTypes,
+                    criteria,
+                    fields,
+                )
             }
 
-            val response =
-                mediaRepository
-                    .getItemsResult(
-                        parentId = parentId,
-                        sortBy = sortBy,
-                        sortDescending = sortDescending,
-                        limit = PAGE_SIZE,
-                        startIndex = page * PAGE_SIZE,
-                        includeItemTypes = includeTypes,
-                        nameStartsWith = nameStartsWith,
-                        recursive = recursive,
-                        criteria = criteria,
-                        fields = fields,
-                        enableImageTypes = GRID_IMAGE_TYPES,
-                    )
-                    .getOrThrow()
+            val requestedAt = Instant.now()
+            var start = from
+            var response = fetchPage(start, limit, isRefresh, includeTypes, criteria, fields)
+            if (isRefresh && response.items.isEmpty() && start > 0) {
+                start = (response.totalRecordCount - limit).coerceAtLeast(0)
+                response = fetchPage(start, limit, isRefresh, includeTypes, criteria, fields)
+            }
 
-            val items = response.items.mapNotNull { it.toAfinityItem(baseUrl) }
+            val total = if (isRefresh) response.totalRecordCount else null
+            if (isRefresh) {
+                loadedAt = requestedAt
+                loadedTotal = total
+            }
 
             Timber.d(
-                "PagingSource: Loaded ${items.size} items for nameStartsWith='$nameStartsWith'",
+                "PagingSource load: ${params::class.simpleName} from=$start limit=$limit " +
+                    "got=${response.items.size} total=$total nameStartsWith='$nameStartsWith' " +
+                    "nameLessThan='$nameLessThan'",
             )
 
-            LoadResult.Page(
-                data = items,
-                prevKey = if (page == 0) null else page - 1,
-                nextKey = if (items.isEmpty() || items.size < PAGE_SIZE) null else page + 1,
+            page(
+                items = response.items.mapNotNull { it.toAfinityItem(baseUrl) },
+                from = start,
+                fetched = response.items.size,
+                requested = limit,
+                total = total,
             )
         } catch (e: CancellationException) {
             throw e
@@ -113,15 +140,69 @@ class JellyfinItemsPagingSource(
         }
     }
 
+    private suspend fun fetchPage(
+        from: Int,
+        limit: Int,
+        withTotal: Boolean,
+        includeTypes: List<String>,
+        criteria: ItemFilterCriteria,
+        fields: List<ItemFields>?,
+    ) =
+        mediaRepository
+            .getItemsResult(
+                parentId = parentId,
+                sortBy = sortBy,
+                sortDescending = sortDescending,
+                limit = limit,
+                startIndex = from,
+                includeItemTypes = includeTypes,
+                nameStartsWith = nameStartsWith,
+                nameLessThan = nameLessThan,
+                recursive = recursive,
+                criteria = criteria,
+                fields = fields,
+                enableTotalRecordCount = withTotal,
+                enableImageTypes = GRID_IMAGE_TYPES,
+            )
+            .getOrThrow()
+
+    private fun page(
+        items: List<AfinityItem>,
+        from: Int,
+        fetched: Int,
+        requested: Int,
+        total: Int?,
+    ): LoadResult.Page<Int, AfinityItem> {
+        val end = from + fetched
+        val reachedEnd = fetched < requested || (total != null && end >= total)
+        val prevKey = from.takeIf { it > 0 }
+        val nextKey = end.takeUnless { reachedEnd }
+        return if (total != null) {
+            LoadResult.Page(
+                data = items,
+                prevKey = prevKey,
+                nextKey = nextKey,
+                itemsBefore = from,
+                itemsAfter = (total - end).coerceAtLeast(0),
+            )
+        } else {
+            LoadResult.Page(data = items, prevKey = prevKey, nextKey = nextKey)
+        }
+    }
+
     private suspend fun loadShuffledPage(
-        page: Int,
+        from: Int,
+        limit: Int,
+        isRefresh: Boolean,
         order: RandomOrder,
         includeTypes: List<String>,
         criteria: ItemFilterCriteria,
         fields: List<ItemFields>?,
     ): LoadResult<Int, AfinityItem> {
+        val requestedAt = Instant.now()
         val ids = shuffledIds(order, includeTypes, criteria)
-        val pageIds = ids.drop(page * PAGE_SIZE).take(PAGE_SIZE)
+        val start = if (isRefresh && from >= ids.size) (ids.size - limit).coerceAtLeast(0) else from
+        val pageIds = ids.drop(start).take(limit)
         val items =
             if (pageIds.isEmpty()) {
                 emptyList()
@@ -141,11 +222,16 @@ class JellyfinItemsPagingSource(
                         .associateBy { it.id }
                 pageIds.mapNotNull { id -> loaded[id]?.toAfinityItem(baseUrl) }
             }
-
-        return LoadResult.Page(
-            data = items,
-            prevKey = if (page == 0) null else page - 1,
-            nextKey = if ((page + 1) * PAGE_SIZE < ids.size) page + 1 else null,
+        if (isRefresh) {
+            loadedAt = requestedAt
+            loadedTotal = ids.size
+        }
+        return page(
+            items = items,
+            from = start,
+            fetched = pageIds.size,
+            requested = limit,
+            total = if (isRefresh) ids.size else null,
         )
     }
 
@@ -163,6 +249,7 @@ class JellyfinItemsPagingSource(
                             sortBy = SortBy.RANDOM,
                             includeItemTypes = includeTypes,
                             nameStartsWith = nameStartsWith,
+                            nameLessThan = nameLessThan,
                             recursive = recursive,
                             criteria = criteria,
                             fields = emptyList(),
@@ -176,10 +263,68 @@ class JellyfinItemsPagingSource(
                 .also { shuffledIds = it }
     }
 
-    override fun getRefreshKey(state: PagingState<Int, AfinityItem>): Int? {
-        return state.anchorPosition?.let { anchorPosition ->
-            val anchorPage = state.closestPageToPosition(anchorPosition)
-            anchorPage?.prevKey?.plus(1) ?: anchorPage?.nextKey?.minus(1)
+    suspend fun hasChangedSinceLoad(): Boolean {
+        val since = loadedAt ?: return true
+        val total = loadedTotal ?: return true
+        return try {
+            val savedSince =
+                LocalDateTime.ofInstant(
+                    since.minus(CHANGE_CHECK_MARGIN.toJavaDuration()),
+                    ZoneId.systemDefault(),
+                )
+            coroutineScope {
+                val saved = async {
+                    mediaRepository
+                        .getItemsResult(
+                            parentId = parentId,
+                            limit = 0,
+                            recursive = true,
+                            criteria = ItemFilterCriteria(minDateLastSaved = savedSince),
+                            fields = emptyList(),
+                            enableTotalRecordCount = true,
+                            enableImages = false,
+                            enableUserData = false,
+                        )
+                        .getOrThrow()
+                        .totalRecordCount
+                }
+                val current = async {
+                    mediaRepository
+                        .getItemsResult(
+                            parentId = parentId,
+                            limit = 0,
+                            includeItemTypes = includeTypes(),
+                            nameStartsWith = nameStartsWith,
+                            nameLessThan = nameLessThan,
+                            recursive = recursive,
+                            criteria = filters.toItemFilterCriteria(studioNames),
+                            fields = emptyList(),
+                            enableTotalRecordCount = true,
+                            enableImages = false,
+                            enableUserData = false,
+                        )
+                        .getOrThrow()
+                        .totalRecordCount
+                }
+                val savedCount = saved.await()
+                val currentTotal = current.await()
+                Timber.d(
+                    "PagingSource change check: saved since load=$savedCount, total $total -> $currentTotal",
+                )
+                savedCount > 0 || currentTotal != total
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "PagingSource change check failed, treating as changed")
+            true
         }
+    }
+
+    override fun getRefreshKey(state: PagingState<Int, AfinityItem>): Int? {
+        val anchor = state.anchorPosition ?: return null
+        if (placeholders) return (anchor - REFRESH_SIZE / 2).coerceAtLeast(0)
+        val anchorPage = state.closestPageToPosition(anchor) ?: return null
+        return anchorPage.prevKey ?: 0
     }
 }

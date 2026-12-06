@@ -1,5 +1,6 @@
 package com.makd.afinity.data.models.media
 
+import java.time.LocalDateTime
 import java.util.UUID
 
 data class ItemFilterCriteria(
@@ -27,6 +28,7 @@ data class ItemFilterCriteria(
     val subtitleLanguages: List<String> = emptyList(),
     val maxOfficialRating: String? = null,
     val ids: List<UUID> = emptyList(),
+    val minDateLastSaved: LocalDateTime? = null,
 )
 
 fun LibraryFilters.toItemFilterCriteria(studios: List<String> = emptyList()): ItemFilterCriteria =

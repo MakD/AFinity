@@ -28,6 +28,7 @@ import com.makd.afinity.data.models.media.BookLibraryComposition
 import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.data.models.media.galleryItemTypes
+import com.makd.afinity.data.paging.JellyfinItemsPagingSource
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
@@ -46,8 +47,10 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -148,17 +151,28 @@ constructor(
         )
     val uiState: StateFlow<LibraryContentUiState> = _uiState.asStateFlow()
 
+    private var pagingCacheJob: Job? = null
+
+    private fun newPagingCacheScope(): CoroutineScope {
+        pagingCacheJob?.cancel()
+        val job = SupervisorJob(viewModelScope.coroutineContext[Job])
+        pagingCacheJob = job
+        return CoroutineScope(viewModelScope.coroutineContext + job)
+    }
+
     private fun applyUpdatesToPagingFlow(
         baseFlow: Flow<PagingData<AfinityItem>>,
     ): Flow<PagingData<AfinityItem>> {
+        val cacheScope = newPagingCacheScope()
         return baseFlow
-            .cachedIn(viewModelScope)
+            .cachedIn(cacheScope)
             .withUserDataOverlay(appDataRepository.userDataOverlay, itemStore)
             .combine(removedItemIds) { pagingData, removed ->
                 pagingData.filter { item ->
                     item.id !in removed && matchesStatusFilters(item, currentFilters)
                 }
             }
+            .cachedIn(cacheScope)
     }
 
     private fun refreshItems() {
@@ -203,9 +217,6 @@ constructor(
 
     private var currentSortDescending = false
 
-    private val _scrollToIndex = MutableStateFlow(-1)
-    val scrollToIndex: StateFlow<Int> = _scrollToIndex.asStateFlow()
-
     private var libraryType: CollectionType? = null
 
     private var filterOptionsJob: Job? = null
@@ -230,6 +241,8 @@ constructor(
                             isLoadingFilterOptions = false,
                         )
                     }
+                    pagingCacheJob?.cancel()
+                    pagingCacheJob = null
                     _pagingData.value = emptyFlow()
                 }
             }
@@ -260,6 +273,11 @@ constructor(
 
         viewModelScope.launch {
             appDataRepository.lastResyncAt.drop(1).collect {
+                val source = currentLibraryPagingSource as? JellyfinItemsPagingSource
+                if (source != null && !source.hasChangedSinceLoad()) {
+                    Timber.d("Content resync — $libraryName unchanged, keeping loaded pages")
+                    return@collect
+                }
                 Timber.d("Content resync — refreshing $libraryName")
                 refreshItems()
             }
@@ -337,12 +355,12 @@ constructor(
 
     private fun loadItems() {
         val type = libraryType ?: return
-        _pagingData.value = applyUpdatesToPagingFlow(itemsFlow(type, nameStartsWith = null))
+        _pagingData.value = applyUpdatesToPagingFlow(itemsFlow(type, letter = null))
     }
 
     private fun itemsFlow(
         type: CollectionType,
-        nameStartsWith: String?,
+        letter: String?,
     ): Flow<PagingData<AfinityItem>> {
         val composition = bookComposition
         if (composition != null && composition != BookLibraryComposition.BOOKS) {
@@ -352,7 +370,7 @@ constructor(
                 sortBy = currentSortBy,
                 sortDescending = currentSortDescending,
                 filters = currentFilters,
-                nameStartsWith = nameStartsWith,
+                nameStartsWith = if (letter == "#") "0" else letter,
                 onSourceCreated = { source -> currentLibraryPagingSource = source },
             )
         }
@@ -362,10 +380,12 @@ constructor(
             sortBy = currentSortBy,
             sortDescending = currentSortDescending,
             filters = currentFilters,
-            nameStartsWith = nameStartsWith,
+            nameStartsWith = letter.takeUnless { it == "#" },
+            nameLessThan = "A".takeIf { letter == "#" },
             studioNames = sectionStudios.ifEmpty { listOfNotNull(studioName) },
             includeItemTypes = browseItemTypes(),
             recursive = !isFolderBrowse(),
+            placeholders = !isGallery(),
             onSourceCreated = { source -> currentLibraryPagingSource = source },
         )
     }
@@ -603,10 +623,6 @@ constructor(
         }
     }
 
-    fun resetScrollIndex() {
-        _scrollToIndex.value = -1
-    }
-
     fun scrollToLetter(letter: String) {
         if (_uiState.value.selectedLetter == letter) {
             clearLetterFilter()
@@ -620,16 +636,9 @@ constructor(
             try {
                 val type = libraryType ?: return@launch
 
-                val letterFilter =
-                    when (letter) {
-                        "#" -> "0"
-                        else -> letter
-                    }
-
                 _uiState.value = _uiState.value.copy(selectedLetter = letter)
 
-                _pagingData.value =
-                    applyUpdatesToPagingFlow(itemsFlow(type, nameStartsWith = letterFilter))
+                _pagingData.value = applyUpdatesToPagingFlow(itemsFlow(type, letter = letter))
 
                 Timber.d("Alphabet scroll: Created new paging source for letter '$letter'")
             } catch (e: CancellationException) {

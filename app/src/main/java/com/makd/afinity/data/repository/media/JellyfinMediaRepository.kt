@@ -766,15 +766,24 @@ constructor(
         sortDescending: Boolean,
         filters: LibraryFilters,
         nameStartsWith: String?,
+        nameLessThan: String?,
         studioNames: List<String>,
         includeItemTypes: List<String>?,
         recursive: Boolean,
+        placeholders: Boolean,
         onSourceCreated: ((PagingSource<Int, AfinityItem>) -> Unit)?,
     ): Flow<PagingData<AfinityItem>> {
         val randomOrder = if (sortBy == SortBy.RANDOM) RandomOrder() else null
         return Pager(
                 config =
-                    PagingConfig(pageSize = 50, enablePlaceholders = false, initialLoadSize = 50),
+                    PagingConfig(
+                        pageSize = JellyfinItemsPagingSource.PAGE_SIZE,
+                        initialLoadSize = JellyfinItemsPagingSource.REFRESH_SIZE,
+                        enablePlaceholders = placeholders,
+                        jumpThreshold =
+                            if (placeholders) JellyfinItemsPagingSource.REFRESH_SIZE
+                            else PagingSource.LoadResult.Page.COUNT_UNDEFINED,
+                    ),
             ) {
                 JellyfinItemsPagingSource(
                         mediaRepository = this,
@@ -785,10 +794,12 @@ constructor(
                         filters = filters,
                         baseUrl = getBaseUrl(),
                         nameStartsWith = nameStartsWith,
+                        nameLessThan = nameLessThan,
                         studioNames = studioNames,
                         includeItemTypes = includeItemTypes,
                         recursive = recursive,
                         randomOrder = randomOrder,
+                        placeholders = placeholders,
                     )
                     .also { source -> onSourceCreated?.invoke(source) }
             }
@@ -1226,6 +1237,7 @@ constructor(
         enableImageTypes: List<String>,
         enableImages: Boolean,
         enableUserData: Boolean,
+        nameLessThan: String?,
     ): Result<BaseItemDtoQueryResult> = apiInvoker.apiResult { apiClient, userId ->
         val filters = buildList {
             if (criteria.isLiked == true) add(ItemFilter.LIKES)
@@ -1273,10 +1285,12 @@ constructor(
                 isMissing = false,
                 filters = filters.ifEmpty { null },
                 nameStartsWith = nameStartsWith,
+                nameLessThan = nameLessThan,
                 studios = criteria.studios.ifEmpty { null },
                 officialRatings = criteria.officialRatings.ifEmpty { null },
                 maxOfficialRating = criteria.maxOfficialRating,
                 ids = criteria.ids.ifEmpty { null },
+                minDateLastSaved = criteria.minDateLastSaved,
                 tags = criteria.tags.ifEmpty { null },
                 audioLanguages = criteria.audioLanguages.ifEmpty { null },
                 subtitleLanguages = criteria.subtitleLanguages.ifEmpty { null },

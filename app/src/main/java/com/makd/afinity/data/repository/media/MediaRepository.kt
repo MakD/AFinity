@@ -141,6 +141,7 @@ interface MediaRepository {
         enableImageTypes: List<String> = emptyList(),
         enableImages: Boolean = true,
         enableUserData: Boolean = true,
+        nameLessThan: String? = null,
     ): Result<BaseItemDtoQueryResult>
 
     suspend fun getAudiobooksResult(
@@ -424,9 +425,11 @@ interface MediaRepository {
         sortDescending: Boolean,
         filters: LibraryFilters,
         nameStartsWith: String? = null,
+        nameLessThan: String? = null,
         studioNames: List<String> = emptyList(),
         includeItemTypes: List<String>? = null,
         recursive: Boolean = true,
+        placeholders: Boolean = false,
         onSourceCreated: ((PagingSource<Int, AfinityItem>) -> Unit)? = null,
     ): Flow<PagingData<AfinityItem>>
 
