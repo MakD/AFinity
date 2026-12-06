@@ -371,93 +371,96 @@ fun PlayerControls(
                 ),
             )
             var embeddedOrdinal = 0
-            player.currentTracks.groups
-                .filter { it.type == C.TRACK_TYPE_TEXT }
-                .forEachIndexed { index, trackGroup ->
-                    val format = trackGroup.mediaTrackGroup.getFormat(0)
-                    val sideLoadedIndex =
-                        TrackMapping.streamIndexFromSideLoadedId(format.id)
-                            ?: (format.customData as? String)?.let { external ->
-                                uiState.sideLoadedSubtitleUris.entries
-                                    .firstOrNull { it.value == external }
-                                    ?.key
-                            }
-                    val serverStream =
-                        if (sideLoadedIndex != null) {
-                            serverSubtitleStreams.firstOrNull { it.index == sideLoadedIndex }
-                        } else {
-                            embeddedSubtitleStreams.getOrNull(embeddedOrdinal++)
-                        }
-                    if (!trackGroup.isSupported) return@forEachIndexed
-                    val streamIndex =
-                        serverStream?.index ?: sideLoadedIndex ?: return@forEachIndexed
+            val textTrackGroups =
+                player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+            val externalUris = textTrackGroups.mapNotNull {
+                it.mediaTrackGroup.getFormat(0).customData as? String
+            }
+            textTrackGroups.forEachIndexed { index, trackGroup ->
+                val format = trackGroup.mediaTrackGroup.getFormat(0)
+                val sideLoadedIndex =
+                    TrackMapping.streamIndexFromSideLoadedId(format.id)
+                        ?: TrackMapping.streamIndexFromExternalUri(
+                            format.customData as? String,
+                            uiState.sideLoadedSubtitleUris,
+                            externalUris,
+                        )
+                val serverStream =
+                    if (sideLoadedIndex != null) {
+                        serverSubtitleStreams.firstOrNull { it.index == sideLoadedIndex }
+                    } else if (format.customData == null) {
+                        embeddedSubtitleStreams.getOrNull(embeddedOrdinal++)
+                    } else {
+                        null
+                    }
+                if (!trackGroup.isSupported) return@forEachIndexed
+                val streamIndex = serverStream?.index ?: sideLoadedIndex ?: return@forEachIndexed
 
-                    val displayName =
-                        if (serverStream != null) {
-                            val langCode =
-                                serverStream.language.ifEmpty { format.language.orEmpty() }
-                            val localizedLang =
-                                serverStream.localizedLanguage?.takeIf { it.isNotBlank() }
-                                    ?: if (langCode.isNotEmpty() && langCode != "und") {
-                                        langCode.toLocalizedLanguageName() ?: langCode.uppercase()
-                                    } else {
-                                        String.format(trackFmt, index + 1)
-                                    }
-                            buildString {
-                                append(localizedLang)
-                                if (serverStream.isOriginal) {
-                                    append(
-                                        " [${serverStream.localizedOriginal ?: trackTags.original}]",
-                                    )
-                                }
-                                if (serverStream.isForced) {
-                                    append(" [${serverStream.localizedForced ?: trackTags.forced}]")
-                                }
-                                if (serverStream.isHearingImpaired) {
-                                    append(
-                                        " [${serverStream.localizedHearingImpaired ?: trackTags.hearingImpaired}]",
-                                    )
-                                }
-                                if (serverStream.isExternal) {
-                                    append(
-                                        " [${serverStream.localizedExternal ?: trackTags.external}]",
-                                    )
-                                }
-                            }
-                        } else {
-                            val langCode = format.language.orEmpty()
-                            format.label?.takeIf { it.isNotBlank() }
+                val displayName =
+                    if (serverStream != null) {
+                        val langCode = serverStream.language.ifEmpty { format.language.orEmpty() }
+                        val localizedLang =
+                            serverStream.localizedLanguage?.takeIf { it.isNotBlank() }
                                 ?: if (langCode.isNotEmpty() && langCode != "und") {
                                     langCode.toLocalizedLanguageName() ?: langCode.uppercase()
                                 } else {
                                     String.format(trackFmt, index + 1)
                                 }
+                        buildString {
+                            append(localizedLang)
+                            if (serverStream.isOriginal) {
+                                append(
+                                    " [${serverStream.localizedOriginal ?: trackTags.original}]",
+                                )
+                            }
+                            if (serverStream.isForced) {
+                                append(" [${serverStream.localizedForced ?: trackTags.forced}]")
+                            }
+                            if (serverStream.isHearingImpaired) {
+                                append(
+                                    " [${serverStream.localizedHearingImpaired ?: trackTags.hearingImpaired}]",
+                                )
+                            }
+                            if (serverStream.isExternal) {
+                                append(
+                                    " [${serverStream.localizedExternal ?: trackTags.external}]",
+                                )
+                            }
                         }
+                    } else {
+                        val langCode = format.language.orEmpty()
+                        format.label?.takeIf { it.isNotBlank() }
+                            ?: if (langCode.isNotEmpty() && langCode != "und") {
+                                langCode.toLocalizedLanguageName() ?: langCode.uppercase()
+                            } else {
+                                String.format(trackFmt, index + 1)
+                            }
+                    }
 
-                    val localTrack = uiState.localSubtitleTracks[streamIndex]
-                    options.add(
-                        SubtitleStreamOption(
-                            stream = serverStream,
-                            displayName = localTrack?.label ?: displayName,
-                            isDefault = trackGroup.isSelected,
-                            index = streamIndex,
-                            isNone = false,
-                            secondaryName =
-                                when (localTrack?.origin) {
-                                    LocalSubtitleOrigin.DEVICE -> onDeviceText
-                                    LocalSubtitleOrigin.DEVICE_OUT_OF_SYNC -> outOfSyncText
-                                    LocalSubtitleOrigin.SERVER_ADDED -> onServerText
-                                    null ->
-                                        subtitleSecondaryLabel(
-                                            stream = serverStream,
-                                            formatLabel = format.label,
-                                            formatMimeType = format.sampleMimeType,
-                                            primaryLabel = displayName,
-                                        )
-                                },
-                        ),
-                    )
-                }
+                val localTrack = uiState.localSubtitleTracks[streamIndex]
+                options.add(
+                    SubtitleStreamOption(
+                        stream = serverStream,
+                        displayName = localTrack?.label ?: displayName,
+                        isDefault = trackGroup.isSelected,
+                        index = streamIndex,
+                        isNone = false,
+                        secondaryName =
+                            when (localTrack?.origin) {
+                                LocalSubtitleOrigin.DEVICE -> onDeviceText
+                                LocalSubtitleOrigin.DEVICE_OUT_OF_SYNC -> outOfSyncText
+                                LocalSubtitleOrigin.SERVER_ADDED -> onServerText
+                                null ->
+                                    subtitleSecondaryLabel(
+                                        stream = serverStream,
+                                        formatLabel = format.label,
+                                        formatMimeType = format.sampleMimeType,
+                                        primaryLabel = displayName,
+                                    )
+                            },
+                    ),
+                )
+            }
             assertSubtitleOptions(options, trackFmt)
         }
 

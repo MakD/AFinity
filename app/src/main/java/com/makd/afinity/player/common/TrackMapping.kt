@@ -60,8 +60,25 @@ object TrackMapping {
         return if (source >= 0) formatId.substring(separator + 1) else formatId
     }
 
-    fun streamIndexFromExternalUri(uri: String?, sideLoadedUris: Map<Int, String>): Int? {
+    fun streamIndexFromExternalUri(
+        uri: String?,
+        sideLoadedUris: Map<Int, String>,
+        externalUrisInTrackOrder: List<String> = emptyList(),
+    ): Int? {
         if (uri == null) return null
-        return sideLoadedUris.entries.firstOrNull { it.value == uri }?.key
+        sideLoadedUris.entries
+            .firstOrNull { it.value == uri }
+            ?.let {
+                return it.key
+            }
+        val known = sideLoadedUris.values.toSet()
+        val unmatchedTracks = externalUrisInTrackOrder.filter { it !in known }
+        val reported = externalUrisInTrackOrder.toSet()
+        val unmatchedStreams = sideLoadedUris.filterValues { it !in reported }.keys.toList()
+        val position = unmatchedTracks.indexOf(uri).takeIf { it >= 0 } ?: return null
+        return unmatchedStreams.getOrNull(position)
     }
+
+    fun isEmbeddedTrack(formatId: String?, customData: Any?): Boolean =
+        customData == null && streamIndexFromSideLoadedId(formatId) == null
 }

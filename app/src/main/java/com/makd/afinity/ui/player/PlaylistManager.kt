@@ -51,6 +51,7 @@ constructor(
     private var contentStartIndex: Int = 0
     private var isJumpOnlyQueue: Boolean = false
     private var collectionName: String? = null
+    private var queueGeneration = 0
 
     suspend fun initializePlaylist(
         startingItem: AfinityItem,
@@ -188,6 +189,30 @@ constructor(
         seasonId: UUID? = null,
         intros: List<AfinityItem> = emptyList(),
     ): Boolean {
+        val built = buildEpisodeQueue(startingEpisode, seasonId, intros)
+        setQueue(built.items, built.startIndex, contentStart = built.contentStart)
+        return true
+    }
+
+    private class EpisodeQueue(
+        val items: List<AfinityItem>,
+        val startIndex: Int,
+        val contentStart: Int,
+        val introsInserted: Boolean,
+    )
+
+    private suspend fun buildEpisodeQueue(
+        startingEpisode: AfinityEpisode,
+        seasonId: UUID?,
+        intros: List<AfinityItem>,
+    ): EpisodeQueue {
+        fun fallback() =
+            EpisodeQueue(
+                items = intros + startingEpisode,
+                startIndex = 0,
+                contentStart = intros.size,
+                introsInserted = true,
+            )
         return try {
             if (seasonId != null) {
                 Timber.d("Loading episodes for season $seasonId only")
@@ -198,11 +223,7 @@ constructor(
                         },
                     )
 
-                if (episodes.isEmpty()) {
-                    val fallbackQueue = intros.toMutableList().apply { add(startingEpisode) }
-                    setQueue(fallbackQueue, 0, contentStart = intros.size)
-                    return true
-                }
+                if (episodes.isEmpty()) return fallback()
 
                 val orderedEpisodes = episodes.toMutableList()
                 var startIndex = orderedEpisodes.indexOfFirst { it.id == startingEpisode.id }
@@ -219,8 +240,7 @@ constructor(
                     finalQueue.addAll(startIndex, intros)
                 }
 
-                setQueue(finalQueue, startIndex, contentStart = startIndex + intros.size)
-                return true
+                return EpisodeQueue(finalQueue, startIndex, startIndex + intros.size, true)
             }
 
             Timber.d("Loading episodes for entire series")
@@ -232,11 +252,7 @@ constructor(
                     )
                     .toMutableList()
 
-            if (allEpisodes.isEmpty()) {
-                val fallbackQueue = intros.toMutableList().apply { add(startingEpisode) }
-                setQueue(fallbackQueue, 0, contentStart = intros.size)
-                return true
-            }
+            if (allEpisodes.isEmpty()) return fallback()
 
             var startIndex = allEpisodes.indexOfFirst { it.id == startingEpisode.id }
 
@@ -249,23 +265,88 @@ constructor(
 
             val finalQueue = allEpisodes.map { it as AfinityItem }.toMutableList()
             var actualContentStart = startIndex
+            var introsInserted = intros.isEmpty()
             if (intros.isNotEmpty()) {
                 if (!finalQueue.any { intro -> intros.any { it.id == intro.id } }) {
                     finalQueue.addAll(startIndex, intros)
                     actualContentStart = startIndex + intros.size
+                    introsInserted = true
                 }
             }
 
-            setQueue(finalQueue, startIndex, contentStart = actualContentStart)
-            true
+            EpisodeQueue(finalQueue, startIndex, actualContentStart, introsInserted)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize episode queue")
-            val fallbackQueue = intros.toMutableList().apply { add(startingEpisode) }
-            setQueue(fallbackQueue, 0, contentStart = intros.size)
-            true
+            fallback()
         }
+    }
+
+    suspend fun initializeProvisionalPlaylist(
+        startingItem: AfinityItem,
+        startPositionMs: Long,
+    ): Boolean {
+        if (
+            startingItem is AfinityEpisode &&
+                currentSeriesId == startingItem.seriesId &&
+                currentQueue.isNotEmpty()
+        ) {
+            val existingIndex = currentQueue.indexOfFirst { it.id == startingItem.id }
+            if (existingIndex != -1) {
+                currentIndex = existingIndex
+                updatePlaylistState()
+                return false
+            }
+        }
+
+        val intros =
+            try {
+                if (startPositionMs == 0L) {
+                    mediaRepository.getIntros(startingItem.id)
+                } else {
+                    Timber.d("Resuming media at ${startPositionMs}ms, skipping intros")
+                    emptyList()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to fetch intros")
+                emptyList()
+            }
+
+        isJellyfinPlaylistQueue = false
+        currentSeriesId = (startingItem as? AfinityEpisode)?.seriesId
+        initializeSingleItemQueue(startingItem, intros)
+        return startingItem is AfinityEpisode
+    }
+
+    suspend fun completeEpisodeQueue(startingEpisode: AfinityEpisode, seasonId: UUID?) {
+        val generation = queueGeneration
+        val provisional = currentQueue.toList()
+        val introCount = contentStartIndex
+        if (provisional.lastOrNull()?.id != startingEpisode.id) return
+        val intros = provisional.take(introCount)
+
+        val built = buildEpisodeQueue(startingEpisode, seasonId, intros)
+        if (generation != queueGeneration) {
+            Timber.d("Queue changed while the episode queue was loading, keeping it")
+            return
+        }
+        if (built.items.size <= provisional.size) return
+
+        val playingIndex = currentIndex
+        val items = built.items.toMutableList()
+        val newIndex =
+            if (built.introsInserted) {
+                provisional.forEachIndexed { i, item -> items[built.startIndex + i] = item }
+                built.startIndex + playingIndex
+            } else {
+                if (playingIndex < introCount) return
+                items[built.startIndex] = provisional[introCount]
+                built.startIndex
+            }
+        setQueue(items, newIndex, contentStart = built.contentStart)
     }
 
     suspend fun enrichWithCollectionQueue(item: AfinityItem): Boolean {
@@ -389,6 +470,7 @@ constructor(
     }
 
     fun setQueue(queue: List<AfinityItem>, startIndex: Int = 0, contentStart: Int = 0) {
+        queueGeneration++
         currentQueue.clear()
         currentQueue.addAll(queue)
         currentIndex = startIndex.coerceIn(0, queue.size - 1)
@@ -475,6 +557,7 @@ constructor(
     fun insertAfterCurrent(items: List<AfinityItem>) {
         if (items.isEmpty()) return
         val insertIndex = currentIndex + 1
+        queueGeneration++
         currentQueue.addAll(insertIndex, items)
         updatePlaylistState()
         Timber.d("Inserted ${items.size} additional parts at index $insertIndex")
@@ -491,6 +574,7 @@ constructor(
     }
 
     fun clearQueue() {
+        queueGeneration++
         currentQueue.clear()
         currentIndex = -1
         currentSeriesId = null
@@ -508,6 +592,7 @@ constructor(
     }
 
     fun shuffleQueue() {
+        queueGeneration++
         if (currentQueue.size <= 1) {
             Timber.d("Queue has ${currentQueue.size} items, no shuffle needed")
             return

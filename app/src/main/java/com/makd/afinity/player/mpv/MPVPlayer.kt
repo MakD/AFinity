@@ -5,6 +5,7 @@ import android.content.res.AssetManager
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -39,6 +40,12 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -70,6 +77,11 @@ class MPVPlayer(
     private var audioFocusCallback: () -> Unit = {}
     private lateinit var audioFocusRequest: AudioFocusRequestCompat
     private val handler = Handler(context.mainLooper)
+    private val subtitleExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "mpv-subtitles").apply { isDaemon = true }
+    }
+    private val nativeLock = ReentrantReadWriteLock()
+    private val subtitleGeneration = AtomicInteger()
     private val effectiveVideoOutput: String
     private val boundInputKeys: Set<String>
 
@@ -421,6 +433,8 @@ class MPVPlayer(
     private var isSeekable: Boolean = false
     private var currentMediaItemIndex: Int = 0
     private var currentPositionMs: Long? = null
+    private var positionSampledAtMs: Long = 0L
+    @Volatile private var lastPostedCacheTime: Double = Double.NEGATIVE_INFINITY
     private var currentDurationMs: Long? = null
     private var currentCacheDurationMs: Long? = null
     private var initialCommands = mutableListOf<Array<String>>()
@@ -433,11 +447,12 @@ class MPVPlayer(
     override fun eventProperty(property: String) {}
 
     override fun eventProperty(property: String, value: String) {
+        val parsedTracks = if (property == "track-list") getTracks(value) else null
         handler.post {
             if (isReleased) return@post
             when (property) {
                 "track-list" -> {
-                    val newTracks = getTracks(value)
+                    val newTracks = parsedTracks ?: return@post
                     currentTracks = newTracks
                     listeners.sendEvent(EVENT_TRACKS_CHANGED) { listener ->
                         listener.onTracksChanged(currentTracks)
@@ -510,6 +525,7 @@ class MPVPlayer(
                 "time-pos" -> {
                     if (playbackState != STATE_BUFFERING) {
                         currentPositionMs = value * 1000
+                        positionSampledAtMs = SystemClock.elapsedRealtime()
                     }
                 }
 
@@ -569,6 +585,10 @@ class MPVPlayer(
     }
 
     override fun eventProperty(property: String, value: Double) {
+        if (property == "demuxer-cache-time") {
+            if (kotlin.math.abs(value - lastPostedCacheTime) < CACHE_TIME_POST_STEP_S) return
+            lastPostedCacheTime = value
+        }
         handler.post {
             if (isReleased) return@post
             when (property) {
@@ -601,9 +621,7 @@ class MPVPlayer(
             when (eventId) {
                 MPVLib.MpvEvent.MPV_EVENT_START_FILE -> {
                     if (!isPlayerReady) {
-                        for (command in initialCommands) {
-                            mpv.command(command)
-                        }
+                        runSubtitleCommandsInBackground(initialCommands.toList())
                     }
                 }
 
@@ -630,6 +648,19 @@ class MPVPlayer(
                     } else {
                         setPlayerStateAndNotifyIfChanged(playbackState = STATE_READY)
                     }
+                }
+            }
+        }
+    }
+
+    private fun runSubtitleCommandsInBackground(commands: List<Array<String>>) {
+        if (commands.isEmpty()) return
+        val generation = subtitleGeneration.get()
+        subtitleExecutor.execute {
+            for (command in commands) {
+                nativeLock.read {
+                    if (isReleased || generation != subtitleGeneration.get()) return@execute
+                    mpv.command(command)
                 }
             }
         }
@@ -681,6 +712,7 @@ class MPVPlayer(
     ) {
         var playerStateChanged = false
         val wasPlaying = isPlaying
+        val positionWhilePlaying = if (wasPlaying) getCurrentPosition() else null
         if (playbackState != getPlaybackState()) {
             this.playbackState = playbackState
             listeners.queueEvent(EVENT_PLAYBACK_STATE_CHANGED) { listener ->
@@ -701,6 +733,10 @@ class MPVPlayer(
             }
         }
         if (wasPlaying != isPlaying) {
+            if (positionWhilePlaying != null && positionWhilePlaying != C.TIME_UNSET) {
+                currentPositionMs = positionWhilePlaying
+            }
+            positionSampledAtMs = SystemClock.elapsedRealtime()
             listeners.queueEvent(EVENT_IS_PLAYING_CHANGED) { listener ->
                 listener.onIsPlayingChanged(isPlaying)
             }
@@ -929,6 +965,7 @@ class MPVPlayer(
                     )
 
                     currentPositionMs = targetMs
+                    positionSampledAtMs = SystemClock.elapsedRealtime()
 
                     Timber.d("MPV seeking to $seekTo seconds")
                     0L
@@ -966,7 +1003,10 @@ class MPVPlayer(
             AudioManagerCompat.abandonAudioFocusRequest(audioManager, audioFocusRequest)
         }
         mpv.removeObserver(this)
-        mpv.destroy()
+        subtitleGeneration.incrementAndGet()
+        subtitleExecutor.shutdown()
+        runCatching { mpv.command(arrayOf("stop")) }
+        nativeLock.write { mpv.destroy() }
     }
 
     override fun getCurrentTracks(): Tracks = currentTracks
@@ -1007,7 +1047,9 @@ class MPVPlayer(
 
     fun addExternalSubtitle(uri: String, label: String?, language: String?) {
         if (isReleased) return
-        mpv.command(arrayOf("sub-add", uri, "auto", label.orEmpty(), language.orEmpty()))
+        runSubtitleCommandsInBackground(
+            listOf(arrayOf("sub-add", uri, "auto", label.orEmpty(), language.orEmpty())),
+        )
     }
 
     override fun getMediaMetadata(): MediaMetadata =
@@ -1025,7 +1067,19 @@ class MPVPlayer(
 
     override fun getDuration(): Long = currentDurationMs ?: C.TIME_UNSET
 
-    override fun getCurrentPosition(): Long = currentPositionMs ?: C.TIME_UNSET
+    override fun getCurrentPosition(): Long {
+        val reported = currentPositionMs ?: return C.TIME_UNSET
+        if (!isPlaying) return reported
+        val elapsed = SystemClock.elapsedRealtime() - positionSampledAtMs
+        val advanced =
+            (elapsed * playbackParameters.speed).toLong().coerceIn(0L, MAX_EXTRAPOLATION_MS)
+        val duration = currentDurationMs
+        return if (duration != null && duration > 0) {
+            (reported + advanced).coerceAtMost(duration)
+        } else {
+            reported + advanced
+        }
+    }
 
     override fun getBufferedPosition(): Long =
         (currentCacheDurationMs ?: getCurrentPosition()).coerceAtMost(duration)
@@ -1184,9 +1238,11 @@ class MPVPlayer(
         currentPositionMs = null
         currentDurationMs = null
         currentCacheDurationMs = null
+        lastPostedCacheTime = Double.NEGATIVE_INFINITY
         currentTracks = Tracks.EMPTY
         playbackParameters = PlaybackParameters.DEFAULT
         initialCommands.clear()
+        subtitleGeneration.incrementAndGet()
     }
 
     override fun onAudioFocusChange(focusChange: Int) {
@@ -1257,6 +1313,8 @@ class MPVPlayer(
         private const val AUDIO_FOCUS_DUCKING = 0.5f
         private const val GESTURE_KEYCODE_CENTER = 0x10002
         private const val GESTURE_KEYCODE_LONG_PRESS = 0x10004
+        private const val MAX_EXTRAPOLATION_MS = 999L
+        private const val CACHE_TIME_POST_STEP_S = 0.5
 
         private val permanentAvailableCommands: Player.Commands =
             Player.Commands.Builder()

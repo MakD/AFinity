@@ -290,6 +290,7 @@ constructor(
     private var pendingMainItemOptions: MainItemPlaybackOptions? = null
     private var attachToCastItemId: UUID? = null
     private var queueInitJob: Job? = null
+    private var playStartGeneration = 0
     private var pendingAudioStreamIndex: Int? = null
     private var pendingSubtitleStreamIndex: Int? = null
     private var sideLoadedSubtitleUris: Map<Int, String> = emptyMap()
@@ -1260,8 +1261,14 @@ constructor(
         updatePlayerState()
     }
 
+    private suspend fun awaitQueue(needed: Boolean) {
+        val job = queueInitJob ?: return
+        if (needed && job.isActive) job.join()
+    }
+
     private fun advanceAfterItemEnd() {
         viewModelScope.launch {
+            awaitQueue(needed = !playlistManager.hasNext())
             val isIntro = _uiState.value.isPlayingIntro
             val autoPlay = preferencesRepository.getAutoPlay()
             val stopAtItemEnd =
@@ -3060,8 +3067,14 @@ constructor(
                             Timber.d(
                                 "[MultiPart] getAdditionalParts returned ${parts.size} item(s): ${parts.map { "'${it.name}' (${it.id})" }}",
                             )
-                            if (parts.isNotEmpty()) {
-                                playlistManager.insertAfterCurrent(parts)
+                            val inserted =
+                                parts.isNotEmpty() &&
+                                    withContext(Dispatchers.Main) {
+                                        if (currentItem?.id != fullItem.id) return@withContext false
+                                        playlistManager.insertAfterCurrent(parts)
+                                        true
+                                    }
+                            if (inserted) {
                                 Timber.d(
                                     "[MultiPart] Inserted ${parts.size} parts into queue after '${fullItem.name}'",
                                 )
@@ -3324,11 +3337,22 @@ constructor(
 
     private fun orderedAudioGroups(): List<Tracks.Group> =
         player.currentTracks.groups
-            .filter { it.type == C.TRACK_TYPE_AUDIO }
+            .filter {
+                it.type == C.TRACK_TYPE_AUDIO && it.mediaTrackGroup.getFormat(0).customData == null
+            }
             .sortedBy { TrackMapping.audioSortKey(it.mediaTrackGroup.getFormat(0).id) }
 
     private fun textGroups(): List<Tracks.Group> =
         player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+
+    private fun embeddedTextGroups(): List<Tracks.Group> =
+        textGroups().filter {
+            val format = it.mediaTrackGroup.getFormat(0)
+            TrackMapping.isEmbeddedTrack(format.id, format.customData)
+        }
+
+    private fun externalSubtitleUris(): List<String> =
+        textGroups().mapNotNull { it.mediaTrackGroup.getFormat(0).customData as? String }
 
     private fun audioGroupForStreamIndex(streamIndex: Int): Tracks.Group? {
         val ordinal =
@@ -3337,20 +3361,23 @@ constructor(
     }
 
     private fun subtitleGroupForStreamIndex(streamIndex: Int): Tracks.Group? {
-        val sideLoadedUri = sideLoadedSubtitleUris[streamIndex]
-        val groups = textGroups()
-        groups
+        val externalUris = externalSubtitleUris()
+        textGroups()
             .firstOrNull { group ->
                 val format = group.mediaTrackGroup.getFormat(0)
                 TrackMapping.streamIndexFromSideLoadedId(format.id) == streamIndex ||
-                    (sideLoadedUri != null && format.customData == sideLoadedUri)
+                    TrackMapping.streamIndexFromExternalUri(
+                        format.customData as? String,
+                        sideLoadedSubtitleUris,
+                        externalUris,
+                    ) == streamIndex
             }
             ?.let {
                 return it.takeIf { group -> group.isSupported }
             }
         val ordinal =
             TrackMapping.embeddedOrdinal(currentMediaStreams(MediaStreamType.SUBTITLE), streamIndex)
-        return ordinal?.let { groups.getOrNull(it) }?.takeIf { it.isSupported }
+        return ordinal?.let { embeddedTextGroups().getOrNull(it) }?.takeIf { it.isSupported }
     }
 
     private fun streamIndexForAudioGroup(group: Tracks.Group): Int? {
@@ -3369,11 +3396,13 @@ constructor(
         TrackMapping.streamIndexFromExternalUri(
                 format.customData as? String,
                 sideLoadedSubtitleUris,
+                externalSubtitleUris(),
             )
             ?.let {
                 return it
             }
-        val ordinal = textGroups().indexOf(group).takeIf { it >= 0 } ?: return null
+        if (format.customData != null) return null
+        val ordinal = embeddedTextGroups().indexOf(group).takeIf { it >= 0 } ?: return null
         return TrackMapping.streamIndexAtEmbeddedOrdinal(
             currentMediaStreams(MediaStreamType.SUBTITLE),
             ordinal,
@@ -3821,6 +3850,9 @@ constructor(
         explicitStart: Boolean = false,
     ) {
         attachToCastItemId = if (attachToCast) item.id else null
+        queueInitJob?.cancel()
+        queueInitJob = null
+        val startToken = ++playStartGeneration
 
         val targetSource =
             item.sources.firstOrNull { it.id == mediaSourceId } ?: item.sources.firstOrNull()
@@ -3877,16 +3909,29 @@ constructor(
             val startMs =
                 if (explicitStart || shuffle || attachToCast) startPositionMs
                 else versionStartPositionMs(item, mediaSourceId, startPositionMs)
-            playlistManager.initializePlaylist(
-                item,
-                seasonId,
-                startMs,
-                playlistId,
-                collectionId,
-            )
-            if (shuffle) {
-                playlistManager.shuffleQueue()
+            val plainStart = playlistId == null && collectionId == null && !shuffle
+            if (plainStart) {
+                val needsEpisodeQueue = playlistManager.initializeProvisionalPlaylist(item, startMs)
+                if (
+                    needsEpisodeQueue && item is AfinityEpisode && startToken == playStartGeneration
+                ) {
+                    queueInitJob = viewModelScope.launch {
+                        playlistManager.completeEpisodeQueue(item, seasonId)
+                    }
+                }
+            } else {
+                playlistManager.initializePlaylist(
+                    item,
+                    seasonId,
+                    startMs,
+                    playlistId,
+                    collectionId,
+                )
+                if (shuffle) {
+                    playlistManager.shuffleQueue()
+                }
             }
+            if (startToken != playStartGeneration) return@launch
             val firstItem = playlistManager.getCurrentItem() ?: item
             val queueState = playlistManager.playlistState.value
             val isOnIntro = queueState.contentStartIndex > queueState.currentIndex
@@ -4131,6 +4176,7 @@ constructor(
     fun onNextEpisode() {
         reportCurrentItemStopped()
         viewModelScope.launch {
+            awaitQueue(needed = !playlistManager.hasNext())
             playlistManager.getNextItem()?.let { nextItem ->
                 playQueueItem(nextItem)
                 playlistManager.next()
@@ -4141,6 +4187,7 @@ constructor(
     fun onPreviousEpisode() {
         reportCurrentItemStopped()
         viewModelScope.launch {
+            awaitQueue(needed = !playlistManager.hasPrevious())
             playlistManager.getPreviousItem()?.let { prevItem ->
                 playQueueItem(prevItem)
                 playlistManager.previous()
@@ -4151,6 +4198,7 @@ constructor(
     fun jumpToEpisode(episodeId: UUID) {
         reportCurrentItemStopped()
         viewModelScope.launch {
+            awaitQueue(needed = true)
             playlistManager.jumpToItem(episodeId)?.let { targetItem -> playQueueItem(targetItem) }
         }
     }
