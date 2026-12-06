@@ -1353,16 +1353,26 @@ constructor(
         _playbackProgress.value =
             PlaybackProgress(currentPosition = position, bufferedPosition = bufferedPosition)
 
-        _uiState.value =
-            _uiState.value.copy(
-                isPlaying = isActuallyPlaying,
-                isPaused = isPausedState,
-                isBuffering = isBuffering,
-                playWhenReady = playWhenReady,
-                duration = duration,
-                showPlayButton =
-                    if (isBuffering && playWhenReady) false else _uiState.value.showPlayButton,
-            )
+        val current = _uiState.value
+        val showPlayButton = if (isBuffering && playWhenReady) false else current.showPlayButton
+        if (
+            current.isPlaying != isActuallyPlaying ||
+                current.isPaused != isPausedState ||
+                current.isBuffering != isBuffering ||
+                current.playWhenReady != playWhenReady ||
+                current.duration != duration ||
+                current.showPlayButton != showPlayButton
+        ) {
+            _uiState.value =
+                current.copy(
+                    isPlaying = isActuallyPlaying,
+                    isPaused = isPausedState,
+                    isBuffering = isBuffering,
+                    playWhenReady = playWhenReady,
+                    duration = duration,
+                    showPlayButton = showPlayButton,
+                )
+        }
     }
 
     private suspend fun observeRemotePlaystateCommands() {
