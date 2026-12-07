@@ -144,6 +144,11 @@ constructor(
             getPlaylists(libraryId)
         }
 
+    override fun getPlaylistsResultFlow(libraryId: UUID?): Flow<Result<List<AfinityPlaylist>>> =
+        playlistsRefreshTrigger.map {
+            getPlaylistsResult(libraryId)
+        }
+
     private fun getBaseUrlInternal(): String =
         sessionManager.currentSession.value?.serverUrl?.trimEnd('/') ?: ""
 
@@ -721,7 +726,13 @@ constructor(
             }
 
     override suspend fun getPlaylists(libraryId: UUID?): List<AfinityPlaylist> =
-        apiCall(emptyList(), "Failed to fetch playlists") { apiClient, userId ->
+        getPlaylistsResult(libraryId).getOrElse { e ->
+            if (e !is NoActiveSessionException) Timber.e(e, "Failed to fetch playlists")
+            emptyList()
+        }
+
+    private suspend fun getPlaylistsResult(libraryId: UUID?): Result<List<AfinityPlaylist>> =
+        apiInvoker.apiResult { apiClient, userId ->
             val baseUrl = getBaseUrlInternal()
 
             val response =

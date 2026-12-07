@@ -39,6 +39,7 @@ fun AudiobookshelfSeriesListScreen(
     viewModel: AudiobookshelfSeriesListViewModel = hiltViewModel(),
 ) {
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val hasError by viewModel.hasError.collectAsStateWithLifecycle()
     val allSeries by viewModel.allSeries.collectAsStateWithLifecycle()
     val display by viewModel.displaySeries.collectAsStateWithLifecycle()
     val config by viewModel.currentConfig.collectAsStateWithLifecycle()
@@ -101,6 +102,8 @@ fun AudiobookshelfSeriesListScreen(
             filtersActive = filters.isActive,
             onClearFilters = viewModel::clearFilters,
             listState = listState,
+            hasError = hasError,
+            onRetry = viewModel::retry,
         )
 
         if (!isLoading && allSeries.isNotEmpty()) {

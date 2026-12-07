@@ -27,6 +27,7 @@ import com.makd.afinity.ui.audiobookshelf.libraries.components.AudiobookCard
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.FAB_CONTENT_BOTTOM_PADDING
 import com.makd.afinity.ui.components.FullScreenEmpty
+import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.playerClearance
@@ -44,10 +45,21 @@ fun AudiobookshelfSeriesTab(
     filtersActive: Boolean = false,
     onClearFilters: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
+    hasError: Boolean = false,
+    onRetry: () -> Unit = {},
 ) {
     when {
         isLoading -> {
             FullScreenLoading(modifier = modifier)
+        }
+
+        seriesList.isEmpty() && hasError -> {
+            FullScreenError(
+                message = stringResource(R.string.error_load_content_generic),
+                actionText = stringResource(R.string.action_retry),
+                onActionClick = onRetry,
+                modifier = modifier,
+            )
         }
 
         seriesList.isEmpty() && filtersActive -> {

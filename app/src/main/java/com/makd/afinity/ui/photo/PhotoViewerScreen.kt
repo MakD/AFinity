@@ -5,7 +5,6 @@ package com.makd.afinity.ui.photo
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.SnapSpec
@@ -668,6 +667,7 @@ private fun PhotoInfo(photo: AfinityPhoto) {
             val lat = exif.latitude ?: 0.0
             val lon = exif.longitude ?: 0.0
             val coordinates = String.format(Locale.US, "%.5f, %.5f", lat, lon)
+            var mapFailed by remember { mutableStateOf(false) }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 InfoLine(stringResource(R.string.photo_info_location), coordinates)
                 TextButton(
@@ -675,13 +675,9 @@ private fun PhotoInfo(photo: AfinityPhoto) {
                         val geo = "geo:$lat,$lon?q=$lat,$lon".toUri()
                         try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, geo))
+                            mapFailed = false
                         } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(
-                                    context,
-                                    R.string.photo_action_failed,
-                                    Toast.LENGTH_SHORT,
-                                )
-                                .show()
+                            mapFailed = true
                         }
                     },
                 ) {
@@ -692,6 +688,13 @@ private fun PhotoInfo(photo: AfinityPhoto) {
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(stringResource(R.string.photo_info_open_map))
+                }
+                if (mapFailed) {
+                    Text(
+                        text = stringResource(R.string.photo_action_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }

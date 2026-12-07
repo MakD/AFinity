@@ -38,6 +38,7 @@ import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.data.models.music.RepeatMode
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.PlaybackStats
+import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberCastChooserLauncher
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
@@ -61,6 +62,7 @@ import com.makd.afinity.ui.player.components.SwipeCoverItem
 import com.makd.afinity.ui.player.components.SwipeableCover
 import com.makd.afinity.ui.player.components.musicQualityShortLabel
 import com.makd.afinity.ui.player.components.rememberDominantColor
+import com.makd.afinity.ui.player.components.rememberSleepTimerRemainingMs
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -126,6 +128,15 @@ fun SharedTransitionScope.MusicPlayerScreen(
 
     val isLandscape = isLandscapeWindow()
 
+    val sleepTimerRemainingMs = rememberSleepTimerRemainingMs(playbackState.sleepTimerEndMs)
+    val sleepTimerLabel =
+        when {
+            playbackState.sleepTimerEndOfTrack ->
+                stringResource(R.string.music_sleep_timer_end_of_track_short)
+            playbackState.sleepTimerEndMs != null -> formatClock(sleepTimerRemainingMs)
+            else -> null
+        }
+
     AudioPlayerScaffold(
         isLandscape = isLandscape,
         isCasting = isMusicCasting,
@@ -134,6 +145,8 @@ fun SharedTransitionScope.MusicPlayerScreen(
         onMinimize = onNavigateBack,
         onCastClick = launchCastChooser,
         onMoreClick = { showMoreSheet = true },
+        sleepTimerLabel = sleepTimerLabel,
+        onSleepTimerClick = { showSleepTimer = true },
         castRemote = {
             MusicCastRemote(
                 viewModel = viewModel,
@@ -276,7 +289,8 @@ fun SharedTransitionScope.MusicPlayerScreen(
         }
 
         if (showMoreSheet) {
-            val sleepTimerActive = playbackState.sleepTimerEndMs != null
+            val sleepTimerActive =
+                playbackState.sleepTimerEndMs != null || playbackState.sleepTimerEndOfTrack
             PlayerMoreSheet(onDismiss = { showMoreSheet = false }) {
                 PlayerMoreSectionHeader(stringResource(R.string.music_more_section_audio))
                 PlayerMoreRow(
@@ -311,8 +325,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
                             if (sleepTimerActive) R.drawable.ic_moon_filled else R.drawable.ic_moon,
                         ),
                     title = stringResource(R.string.cd_music_sleep_timer),
-                    value =
-                        if (sleepTimerActive) null else stringResource(R.string.state_toggle_off),
+                    value = sleepTimerLabel ?: stringResource(R.string.state_toggle_off),
                     onClick = {
                         showMoreSheet = false
                         showSleepTimer = true
@@ -399,6 +412,8 @@ fun SharedTransitionScope.MusicPlayerScreen(
         if (showSleepTimer) {
             MusicSleepTimerSheet(
                 activeTimerEndMs = playbackState.sleepTimerEndMs,
+                endOfTrackActive = playbackState.sleepTimerEndOfTrack,
+                onSetEndOfTrack = viewModel::setSleepTimerEndOfTrack,
                 onSetTimer = viewModel::setSleepTimer,
                 onCancel = viewModel::cancelSleepTimer,
                 onDismiss = { showSleepTimer = false },

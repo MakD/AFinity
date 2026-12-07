@@ -645,7 +645,7 @@
     <string name="tv_status_planned">Planned</string>
     <string name="tv_status_in_production">In Production</string>
     <string name="tv_status_ended">Ended</string>
-    <string name="tv_status_cancelled">Cancelled</string>
+    <string name="tv_status_cancelled">Canceled</string>
     <string name="tv_status_pilot">Pilot</string>
 
     <!--LiveTv-->
@@ -731,10 +731,10 @@
     <string name="livetv_minutes_after">minutes after</string>
     <string name="livetv_cancel_recording">Cancel Recording</string>
     <string name="livetv_recording_scheduled">Recording scheduled.</string>
-    <string name="livetv_recording_cancelled">Recording cancelled.</string>
+    <string name="livetv_recording_cancelled">Recording canceled.</string>
     <string name="livetv_recording_failed">Couldn\'t change the recording. Try again.</string>
     <string name="livetv_series_recording_scheduled">Series recording scheduled.</string>
-    <string name="livetv_series_cancelled">Series cancelled.</string>
+    <string name="livetv_series_cancelled">Series canceled.</string>
     <string name="livetv_confirm_recording_cancellation">Cancel recording?</string>
     <string name="livetv_keep_recording">Keep Recording</string>
     <string name="livetv_stop_recording_header">Stop Recording</string>
@@ -1092,6 +1092,7 @@
     <string name="home_downloaded_tracks">Downloaded Tracks</string>
     <string name="music_action_play_instant_mix">Play Instant Mix</string>
     <string name="music_no_playlists_yet">No playlists yet. Create one below.</string>
+    <string name="music_playlists_empty">No playlists yet</string>
     <string name="cd_lock">Lock</string>
     <string name="cd_unlock">Unlock</string>
     <string name="cd_enter_pip">Enter Picture-in-Picture</string>
@@ -1264,6 +1265,7 @@
     <string name="empty_genre_podcasts">No podcasts found in this genre</string>
 
     <string name="error_search_no_results_fmt">No results found for \'%1$s\'</string>
+    <string name="search_no_results_body_fmt">No results for \'%1$s\'</string>
     <string name="search_no_results">No results found</string>
     <string name="search_placeholder">Search</string>
     <string name="cd_clear">Clear</string>
@@ -1354,7 +1356,7 @@
     <string name="layout_vertical">Vertical</string>
 
     <string name="pref_downloads_and_storage">Downloads &amp; Storage</string>
-    <string name="pref_downloads_and_storage_summary">Download behaviour, storage locations and cache</string>
+    <string name="pref_downloads_and_storage_summary">Download behavior, storage locations and cache</string>
     <string name="pref_offline_media">Offline media</string>
     <string name="pref_offline_media_summary">Browse and free up downloaded media</string>
     <string name="active_downloads_header_fmt">In progress (%1$d)</string>
@@ -1466,7 +1468,7 @@
     <string name="playback_section_advanced">Advanced</string>
     <string name="playback_section_advanced_summary">Playback engine, buffering and MPV config</string>
 
-    <string name="pref_group_engine">Engine &amp; Behavior</string>
+    <string name="pref_group_engine">Engine &amp; behavior</string>
     <string name="pref_use_exoplayer_title">Use ExoPlayer</string>
     <string name="pref_use_exoplayer_summary">Uses LibMPV when disabled</string>
     <string name="pref_group_exoplayer">ExoPlayer Options</string>
@@ -2489,7 +2491,7 @@
     <string name="library_removed">Library removed</string>
     <string name="library_removed_cleaned">Library removed. A leftover entry was cleaned up.</string>
     <string name="library_removal_leftover">A library couldn\'t be fully removed. Users may still see it.</string>
-    <string name="library_removal_cancelled">Removal cancelled</string>
+    <string name="library_removal_cancelled">Removal canceled</string>
     <string name="library_removal_busy">A library is already being removed. Try again when it finishes.</string>
     <string name="library_removal_waiting">Removing \"%1$s\". Waiting for the current scan to finish.</string>
     <string name="library_removal_removing">Removing \"%1$s\"…</string>
@@ -2763,7 +2765,7 @@
     <string name="task_stopping">Stopping…</string>
     <string name="task_status_failed">Failed</string>
     <string name="task_status_failed_reason">Failed · %1$s</string>
-    <string name="task_status_cancelled">Cancelled</string>
+    <string name="task_status_cancelled">Canceled</string>
     <string name="task_status_aborted">Aborted by server shutdown</string>
 
     <string name="section_administration">Administration</string>
@@ -3861,6 +3863,9 @@
     <string name="music_queue_now_playing">Now Playing</string>
     <string name="music_queue_next">Next In Queue</string>
     <!-- Sleep Timer -->
+    <string name="music_sleep_timer_end_of_track">End of track</string>
+    <string name="music_sleep_timer_end_of_track_short">Track end</string>
+    <string name="music_sleep_timer_end_of_track_active">Pauses when this track ends</string>
     <string name="music_sleep_timer_set_new">Set new timer</string>
     <!-- Fallbacks -->
     <string name="music_fallback_album">Album</string>
@@ -4227,13 +4232,13 @@
     <string name="widget_opacity_value_fmt">%1$d%%</string>
     <string name="widget_setting_shadow">Text shadow</string>
     <string name="widget_setting_shadow_desc">Keeps text readable on busy wallpapers</string>
-    <string name="widget_setting_text_colour">Text colour</string>
+    <string name="widget_setting_text_colour">Text color</string>
     <string name="widget_setting_text_colour_desc">Auto follows the wallpaper</string>
     <string name="widget_text_auto">Auto</string>
     <string name="widget_text_light">Light</string>
     <string name="widget_text_dark">Dark</string>
-    <string name="widget_setting_badge">Status badge colour</string>
-    <string name="widget_badge_status">Status colours</string>
+    <string name="widget_setting_badge">Status badge color</string>
+    <string name="widget_badge_status">Status colors</string>
     <string name="widget_badge_you">Material You</string>
 
     <string name="book_series_book_fmt">%1$s · Book %2$d</string>

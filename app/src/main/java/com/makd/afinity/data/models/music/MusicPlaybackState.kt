@@ -10,6 +10,7 @@ data class MusicPlaybackState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val shuffled: Boolean = false,
     val sleepTimerEndMs: Long? = null,
+    val sleepTimerEndOfTrack: Boolean = false,
     val audioCodec: String? = null,
     val isServerTranscode: Boolean = false,
     val positionSampledAtMs: Long = 0L,

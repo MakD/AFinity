@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +49,8 @@ private val TIMER_OPTIONS = listOf(5, 10, 15, 30, 45, 60, 90, 120)
 @Composable
 fun MusicSleepTimerSheet(
     activeTimerEndMs: Long?,
+    endOfTrackActive: Boolean,
+    onSetEndOfTrack: () -> Unit,
     onSetTimer: (Long) -> Unit,
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
@@ -55,7 +58,7 @@ fun MusicSleepTimerSheet(
     val sheetState = rememberAfinitySheetState()
 
     val remainingMs = rememberSleepTimerRemainingMs(activeTimerEndMs)
-    val isTimerActive = activeTimerEndMs != null && remainingMs > 0L
+    val isTimerActive = (activeTimerEndMs != null && remainingMs > 0L) || endOfTrackActive
 
     AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -93,10 +96,14 @@ fun MusicSleepTimerSheet(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text =
-                                stringResource(
-                                    R.string.player_time_left,
-                                    formatClock(remainingMs),
-                                ),
+                                if (endOfTrackActive) {
+                                    stringResource(R.string.music_sleep_timer_end_of_track_active)
+                                } else {
+                                    stringResource(
+                                        R.string.player_time_left,
+                                        formatClock(remainingMs),
+                                    )
+                                },
                             style =
                                 MaterialTheme.typography.headlineSmall.copy(
                                     fontWeight = FontWeight.Bold,
@@ -138,6 +145,33 @@ fun MusicSleepTimerSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "end_of_track") {
+                    Box(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                )
+                                .clickable(
+                                    indication = null,
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    role = Role.Button,
+                                    onClick = {
+                                        onSetEndOfTrack()
+                                        onDismiss()
+                                    },
+                                ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.music_sleep_timer_end_of_track),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
                 items(TIMER_OPTIONS, key = { it }) { minutes ->
                     SleepTimerTile(
                         minutes = minutes,

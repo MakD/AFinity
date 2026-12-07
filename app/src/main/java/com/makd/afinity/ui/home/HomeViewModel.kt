@@ -880,7 +880,7 @@ constructor(
 
     fun toggleEpisodeWatched(episode: AfinityEpisode) = episodeSelection.toggleWatched(episode)
 
-    fun onPlayTrailerClick(context: Context, item: AfinityItem) {
+    fun onPlayTrailerClick(context: Context, item: AfinityItem, onError: (Int) -> Unit) {
         Timber.d("Play trailer clicked: ${item.name}")
         if (trailerJob?.isActive == true) return
         val trailerUrl =
@@ -902,7 +902,7 @@ constructor(
             if (localTrailer != null && PlayerLauncher.launchTrailer(context, localTrailer)) {
                 return@launch
             }
-            IntentUtils.openYouTubeUrl(context, trailerUrl)
+            IntentUtils.openYouTubeUrl(context, trailerUrl, onError)
         }
     }
 

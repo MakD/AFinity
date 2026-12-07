@@ -218,6 +218,9 @@ constructor(
 
     private var currentSortDescending = false
 
+    var savedGridIndex: Int = 0
+    var savedGridOffset: Int = 0
+
     private var libraryType: CollectionType? = null
 
     private var filterOptionsJob: Job? = null

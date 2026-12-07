@@ -31,6 +31,9 @@ import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.FilterSortToolbar
+import com.makd.afinity.ui.components.FullScreenEmpty
+import com.makd.afinity.ui.components.FullScreenError
+import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.bottomClearance
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
@@ -180,12 +183,31 @@ fun MusicBrowseScreen(
 
         when (tab) {
             LibraryFilter.Playlists ->
-                PlaylistsGrid(
-                    gridState = playlistsGridState,
-                    playlists = uiState.playlists,
-                    onPlaylistClick = { playlist -> onMusicPlaylistClick(playlist.id.toString()) },
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                )
+                when {
+                    uiState.isLoadingPlaylists && uiState.playlists.isEmpty() ->
+                        FullScreenLoading(modifier = Modifier.padding(innerPadding))
+                    uiState.playlistsError && uiState.playlists.isEmpty() ->
+                        FullScreenError(
+                            message = stringResource(R.string.error_load_content_generic),
+                            actionText = stringResource(R.string.action_retry),
+                            onActionClick = viewModel::retryPlaylists,
+                            modifier = Modifier.padding(innerPadding),
+                        )
+                    uiState.playlists.isEmpty() ->
+                        FullScreenEmpty(
+                            message = stringResource(R.string.music_playlists_empty),
+                            modifier = Modifier.padding(innerPadding),
+                        )
+                    else ->
+                        PlaylistsGrid(
+                            gridState = playlistsGridState,
+                            playlists = uiState.playlists,
+                            onPlaylistClick = { playlist ->
+                                onMusicPlaylistClick(playlist.id.toString())
+                            },
+                            modifier = Modifier.fillMaxSize().padding(innerPadding),
+                        )
+                }
             LibraryFilter.Albums ->
                 AlbumsGrid(
                     gridState = albumsGridState,

@@ -451,5 +451,7 @@ constructor(
 
     fun setSleepTimer(durationMs: Long) = playbackManager.setSleepTimer(durationMs)
 
+    fun setSleepTimerEndOfTrack() = playbackManager.setSleepTimerEndOfTrack()
+
     fun cancelSleepTimer() = playbackManager.cancelSleepTimer()
 }

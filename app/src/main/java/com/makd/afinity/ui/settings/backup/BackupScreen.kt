@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,7 +14,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,7 +33,6 @@ import com.makd.afinity.data.models.SettingsSection
 import com.makd.afinity.data.repository.settings.SettingsImportFailure
 import com.makd.afinity.data.repository.settings.SettingsImportPreview
 import com.makd.afinity.ui.components.AfinityBackButton
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -78,29 +75,6 @@ fun BackupScreen(
                     bottom = innerPadding.calculateBottomPadding() + playerClearance + 24.dp,
                 ),
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun BackupBottomSheet(
-    onDismiss: () -> Unit,
-    sheetState: SheetState,
-    modifier: Modifier = Modifier,
-    viewModel: BackupViewModel = hiltViewModel(),
-) {
-    AfinityModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        modifier = modifier,
-    ) {
-        Text(
-            text = stringResource(R.string.backup_title),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 8.dp),
-        )
-        BackupBody(viewModel = viewModel, modifier = Modifier.navigationBarsPadding())
     }
 }
 

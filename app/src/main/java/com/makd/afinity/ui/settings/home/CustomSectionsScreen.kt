@@ -839,7 +839,7 @@ private fun HeroCarouselRowItem(
             ) {
                 IconButton(onClick = onSettingsClick) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_settings),
+                        painter = painterResource(R.drawable.ic_edit),
                         contentDescription = stringResource(R.string.hero_content_settings_cd),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

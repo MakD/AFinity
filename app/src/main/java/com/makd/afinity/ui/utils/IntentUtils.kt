@@ -4,21 +4,15 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
 import com.makd.afinity.R
 import timber.log.Timber
 
 object IntentUtils {
 
-    fun openYouTubeUrl(context: Context, youtubeUrl: String?) {
+    fun openYouTubeUrl(context: Context, youtubeUrl: String?, onError: (Int) -> Unit) {
         if (youtubeUrl.isNullOrBlank()) {
-            Toast.makeText(
-                    context,
-                    context.getString(R.string.error_no_trailer),
-                    Toast.LENGTH_SHORT,
-                )
-                .show()
+            onError(R.string.error_no_trailer)
             Timber.w("Attempted to open null or blank YouTube URL")
             return
         }
@@ -44,12 +38,7 @@ object IntentUtils {
                 Timber.d("Opened trailer URL in browser: $youtubeUrl")
             }
         } catch (e: Exception) {
-            Toast.makeText(
-                    context,
-                    context.getString(R.string.error_unable_open_trailer),
-                    Toast.LENGTH_SHORT,
-                )
-                .show()
+            onError(R.string.error_unable_open_trailer)
             Timber.e(e, "Failed to open YouTube URL: $youtubeUrl")
         }
     }
@@ -63,7 +52,7 @@ object IntentUtils {
             false
         }
 
-    fun openMapLocation(context: Context, location: String?) {
+    fun openMapLocation(context: Context, location: String?, onError: (Int) -> Unit) {
         if (location.isNullOrBlank()) return
 
         val encoded = Uri.encode(location)
@@ -82,12 +71,7 @@ object IntentUtils {
                 Timber.d("Opened location in browser: $location")
             }
         } catch (e: Exception) {
-            Toast.makeText(
-                    context,
-                    context.getString(R.string.error_unable_open_location),
-                    Toast.LENGTH_SHORT,
-                )
-                .show()
+            onError(R.string.error_unable_open_location)
             Timber.e(e, "Failed to open location: $location")
         }
     }

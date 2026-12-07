@@ -430,7 +430,12 @@ private fun BookActionRow(
         playContentDescription = stringResource(R.string.cd_read_book),
     ) {
         if (!isOffline) {
-            WatchedToggleButton(isPlayed = book.played, onClick = onToggleRead)
+            WatchedToggleButton(
+                isPlayed = book.played,
+                onClick = onToggleRead,
+                markLabel = stringResource(R.string.book_mark_read),
+                unmarkLabel = stringResource(R.string.book_mark_unread),
+            )
             FavoriteToggleButton(isFavorite = book.favorite, onClick = onToggleFavorite)
         }
         if (readable && (book.canDownload && allowedByServer || downloadInfo != null)) {

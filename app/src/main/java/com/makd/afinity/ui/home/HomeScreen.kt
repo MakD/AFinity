@@ -364,7 +364,13 @@ fun HomeScreen(
                                     isScrolling = isScrolling,
                                     onWatchNowClick = onPlayClick,
                                     onPlayTrailerClick = { item ->
-                                        viewModel.onPlayTrailerClick(context, item)
+                                        viewModel.onPlayTrailerClick(context, item) { messageRes ->
+                                            scrollToTopScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(messageRes),
+                                                )
+                                            }
+                                        }
                                     },
                                     onMoreInformationClick = onItemClick,
                                 )

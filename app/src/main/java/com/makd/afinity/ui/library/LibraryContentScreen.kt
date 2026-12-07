@@ -38,10 +38,12 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -113,6 +115,28 @@ fun LibraryContentScreen(
     val pagingDataFlow by viewModel.pagingData.collectAsStateWithLifecycle()
     val lazyPagingItems = pagingDataFlow.collectAsLazyPagingItems()
     val gridState = rememberLazyGridState()
+    var pendingGridRestore by remember { mutableStateOf(viewModel.savedGridIndex > 0) }
+    LaunchedEffect(pendingGridRestore, lazyPagingItems.itemCount) {
+        if (!pendingGridRestore) return@LaunchedEffect
+        val index = viewModel.savedGridIndex
+        if (lazyPagingItems.itemCount > index) {
+            gridState.scrollToItem(index, viewModel.savedGridOffset)
+            pendingGridRestore = false
+        } else if (
+            lazyPagingItems.itemCount > 0 && lazyPagingItems.loadState.refresh !is LoadState.Loading
+        ) {
+            pendingGridRestore = false
+        }
+    }
+    LaunchedEffect(gridState) {
+        snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                if (!pendingGridRestore) {
+                    viewModel.savedGridIndex = index
+                    viewModel.savedGridOffset = offset
+                }
+            }
+    }
     val galleryState = rememberLazyStaggeredGridState()
     var showSortDialog by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }

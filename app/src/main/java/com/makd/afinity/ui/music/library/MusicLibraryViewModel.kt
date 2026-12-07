@@ -114,7 +114,8 @@ val TRACK_SORT_FIELDS =
 
 data class MusicLibraryUiState(
     val playlists: List<AfinityPlaylist> = emptyList(),
-    val isLoadingPlaylists: Boolean = false,
+    val isLoadingPlaylists: Boolean = true,
+    val playlistsError: Boolean = false,
     val error: String? = null,
     val recentlyPlayedTracks: List<AfinityTrack> = emptyList(),
     val recentlyPlayedAlbums: List<AfinityAlbum> = emptyList(),
@@ -446,10 +447,28 @@ constructor(
 
     private fun observePlaylists() {
         viewModelScope.launch {
-            musicRepository.getPlaylistsFlow().collect { playlists ->
-                _uiState.update { it.copy(playlists = playlists) }
+            musicRepository.getPlaylistsResultFlow().collect { result ->
+                _uiState.update { state ->
+                    result.fold(
+                        onSuccess = {
+                            state.copy(
+                                playlists = it,
+                                playlistsError = false,
+                                isLoadingPlaylists = false,
+                            )
+                        },
+                        onFailure = {
+                            state.copy(playlistsError = true, isLoadingPlaylists = false)
+                        },
+                    )
+                }
             }
         }
+    }
+
+    fun retryPlaylists() {
+        _uiState.update { it.copy(isLoadingPlaylists = true, playlistsError = false) }
+        musicRepository.invalidatePlaylistsCache()
     }
 
     private fun observeDownloads() {

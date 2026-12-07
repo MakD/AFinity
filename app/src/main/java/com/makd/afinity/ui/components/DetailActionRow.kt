@@ -53,8 +53,11 @@ fun DetailActionRow(
     moreActions: List<DetailMenuAction> = emptyList(),
     @DrawableRes playIconRes: Int = R.drawable.ic_player_play_filled,
     playContentDescription: String? = null,
+    isPlaying: Boolean = false,
+    onPause: (() -> Unit)? = null,
     leadingActions: @Composable RowScope.() -> Unit,
 ) {
+    val showPause = isPlaying && onPause != null
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -89,7 +92,11 @@ fun DetailActionRow(
             }
 
             FloatingActionButton(
-                onClick = { if (playbackEnabled) onPlay() },
+                onClick = {
+                    if (playbackEnabled) {
+                        if (showPause) onPause?.invoke() else onPlay()
+                    }
+                },
                 containerColor =
                     if (playbackEnabled) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -100,8 +107,13 @@ fun DetailActionRow(
                 modifier = Modifier.size(56.dp),
             ) {
                 Icon(
-                    painter = painterResource(playIconRes),
-                    contentDescription = playContentDescription ?: stringResource(R.string.cd_play),
+                    painter =
+                        painterResource(
+                            if (showPause) R.drawable.ic_player_pause_filled else playIconRes,
+                        ),
+                    contentDescription =
+                        if (showPause) stringResource(R.string.cd_pause)
+                        else playContentDescription ?: stringResource(R.string.cd_play),
                     modifier = Modifier.size(26.dp),
                 )
             }

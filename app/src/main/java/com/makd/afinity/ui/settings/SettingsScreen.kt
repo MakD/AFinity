@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +50,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
+import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
@@ -98,7 +101,6 @@ import com.makd.afinity.ui.components.listDetailPaneDirective
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
-import com.makd.afinity.ui.settings.backup.BackupBottomSheet
 import com.makd.afinity.ui.settings.backup.BackupScreen
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
@@ -112,6 +114,8 @@ import java.text.Collator
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
+internal val SettingsPaneContentMaxWidth = 560.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -158,11 +162,9 @@ fun SettingsScreen(
 
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
-    var showBackupSheet by remember { mutableStateOf(false) }
     var showQuickConnectDialog by remember { mutableStateOf(false) }
     var showSessionSwitcherSheet by remember { mutableStateOf(false) }
     val sessionSwitcherSheetState = rememberAfinitySheetState()
-    val backupSheetState = rememberAfinitySheetState()
     val playerOffset = LocalPlayerOffset.current
     val customDirective = listDetailPaneDirective()
     val isDualPane = customDirective.maxHorizontalPartitions >= 2
@@ -173,19 +175,21 @@ fun SettingsScreen(
     val navigator =
         key(isDualPane) {
             val initialHistory =
-                mutableListOf<ThreePaneScaffoldDestinationItem<SettingsPaneDestination>>(
-                    ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.List, null),
-                )
-
-            if (isDualPane) {
-                val detailPane = activePane ?: SettingsPaneDestination.Appearance
-                initialHistory.add(
-                    ThreePaneScaffoldDestinationItem(
-                        ListDetailPaneScaffoldRole.Detail,
-                        detailPane,
-                    ),
-                )
-            }
+                if (isDualPane) {
+                    listOf(
+                        ThreePaneScaffoldDestinationItem(
+                            ListDetailPaneScaffoldRole.Detail,
+                            activePane ?: SettingsPaneDestination.Appearance,
+                        ),
+                    )
+                } else {
+                    listOf(
+                        ThreePaneScaffoldDestinationItem<SettingsPaneDestination>(
+                            ListDetailPaneScaffoldRole.List,
+                            null,
+                        ),
+                    )
+                }
 
             rememberListDetailPaneScaffoldNavigator(
                 scaffoldDirective = customDirective,
@@ -225,13 +229,6 @@ fun SettingsScreen(
 
     if (showLanguageDialog) {
         LanguagePickerDialog(onDismiss = { showLanguageDialog = false })
-    }
-
-    if (showBackupSheet) {
-        BackupBottomSheet(
-            onDismiss = { showBackupSheet = false },
-            sheetState = backupSheetState,
-        )
     }
 
     if (showQuickConnectDialog) {
@@ -275,6 +272,7 @@ fun SettingsScreen(
 
     NavigableListDetailPaneScaffold(
         navigator = navigator,
+        defaultBackBehavior = BackNavigationBehavior.PopUntilContentChange,
         modifier = modifier,
         listPane = {
             AnimatedPane(
@@ -482,8 +480,11 @@ fun SettingsScreen(
                                         title = stringResource(R.string.backup_title),
                                         subtitle = stringResource(R.string.backup_settings_summary),
                                         onClick = {
-                                            openSection(SettingsPaneDestination.Backup) {
-                                                showBackupSheet = true
+                                            scope.launch {
+                                                navigator.navigateTo(
+                                                    ListDetailPaneScaffoldRole.Detail,
+                                                    SettingsPaneDestination.Backup,
+                                                )
                                             }
                                         },
                                     )
@@ -732,7 +733,13 @@ fun SettingsScreen(
                 when (navigator.currentDestination?.contentKey) {
                     is SettingsPaneDestination.Appearance ->
                         AppearanceOptionsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                             onCustomSectionsClick = {
                                 scope.launch {
                                     navigator.navigateTo(
@@ -744,26 +751,64 @@ fun SettingsScreen(
                         )
                     is SettingsPaneDestination.CustomSections ->
                         CustomSectionsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                         )
                     is SettingsPaneDestination.Backup ->
-                        BackupScreen(onBackClick = { scope.launch { navigator.navigateBack() } })
+                        BackupScreen(
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
+                        )
                     is SettingsPaneDestination.Player ->
                         PlayerOptionsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                         )
                     is SettingsPaneDestination.Downloads ->
                         DownloadSettingsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                             onNavigateToAbsItem = onAbsItemClick,
                         )
                     is SettingsPaneDestination.StorageSettings ->
                         StorageSettingsScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                         )
                     is SettingsPaneDestination.ServerManagement ->
                         ServerManagementScreen(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                             onAddServerClick = onAddServerClick,
                             onEditServerClick = onEditServerClick,
                             onOpenControlPanel = onControlPanelClick,
@@ -771,20 +816,67 @@ fun SettingsScreen(
                             onLoginToServer = onAddAccountClick,
                         )
                     is SettingsPaneDestination.Licenses ->
-                        LicensesScreen(onBackClick = { scope.launch { navigator.navigateBack() } })
-                    is SettingsPaneDestination.Logs ->
-                        LogViewerScreen(onBackClick = { scope.launch { navigator.navigateBack() } })
-                    is SettingsPaneDestination.SessionSwitcher ->
-                        SessionSwitcherContent(
-                            onDismiss = { scope.launch { navigator.navigateBack() } },
-                            onAddAccountClick = { server ->
-                                scope.launch { navigator.navigateBack() }
-                                onAddAccountClick(server.address)
+                        LicensesScreen(
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
                             },
                         )
+                    is SettingsPaneDestination.Logs ->
+                        LogViewerScreen(
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
+                        )
+                    is SettingsPaneDestination.SessionSwitcher ->
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            SessionSwitcherContent(
+                                modifier =
+                                    Modifier.widthIn(max = SettingsPaneContentMaxWidth)
+                                        .fillMaxHeight(),
+                                onClose = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                                onDismiss = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                                onAddAccountClick = { server ->
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                    onAddAccountClick(server.address)
+                                },
+                            )
+                        }
                     is SettingsPaneDestination.Language ->
                         LanguagePickerPane(
-                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onBackClick = {
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
+                            },
                         )
                     is SettingsPaneDestination.QuickConnect ->
                         QuickConnectPane(
@@ -793,7 +885,11 @@ fun SettingsScreen(
                             errorMessage = uiState.quickConnectAuthError,
                             onAuthorize = { code -> viewModel.authorizeQuickConnect(code) },
                             onBackClick = {
-                                scope.launch { navigator.navigateBack() }
+                                scope.launch {
+                                    navigator.navigateBack(
+                                        BackNavigationBehavior.PopUntilContentChange,
+                                    )
+                                }
                                 viewModel.clearQuickConnectAuthState()
                             },
                         )

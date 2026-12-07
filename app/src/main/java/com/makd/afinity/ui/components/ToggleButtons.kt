@@ -67,15 +67,15 @@ fun WatchedToggleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    markLabel: String = stringResource(R.string.cd_watched_mark),
+    unmarkLabel: String = stringResource(R.string.cd_watched_unmark),
 ) {
     IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
         Icon(
             painter =
                 if (isPlayed) painterResource(id = R.drawable.ic_circle_check)
                 else painterResource(id = R.drawable.ic_circle_check_outline),
-            contentDescription =
-                if (isPlayed) stringResource(R.string.cd_watched_unmark)
-                else stringResource(R.string.cd_watched_mark),
+            contentDescription = if (isPlayed) unmarkLabel else markLabel,
             tint =
                 when {
                     isPlayed -> if (isDarkSurface()) WatchedDark else WatchedLight

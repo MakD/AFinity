@@ -63,8 +63,8 @@ fun FilterDialog(
         ) {
             Surface(
                 modifier =
-                    Modifier.fillMaxWidth()
-                        .widthIn(max = 480.dp)
+                    Modifier.widthIn(max = 480.dp)
+                        .fillMaxWidth()
                         .heightIn(max = maxDialogHeight)
                         .padding(16.dp)
                         .pointerInput(Unit) { detectTapGestures {} },

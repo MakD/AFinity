@@ -54,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -219,9 +220,13 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     LocalFocusManager.current
 
+    var autoFocusDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
+        if (!autoFocusDone && uiState.searchQuery.isEmpty()) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
+        autoFocusDone = true
     }
 
     Column(
@@ -431,7 +436,7 @@ fun SearchScreen(
                     FullScreenEmpty(
                         message =
                             stringResource(
-                                R.string.error_search_no_results_fmt,
+                                R.string.search_no_results_body_fmt,
                                 uiState.searchQuery,
                             ),
                         title = stringResource(R.string.search_no_results),

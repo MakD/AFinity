@@ -32,6 +32,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -83,6 +85,8 @@ fun AudioPlayerScaffold(
     onMinimize: () -> Unit,
     onCastClick: (() -> Unit)?,
     onMoreClick: () -> Unit,
+    sleepTimerLabel: String? = null,
+    onSleepTimerClick: () -> Unit = onMoreClick,
     castRemote: @Composable () -> Unit,
     cover: @Composable (AudioCoverStyle) -> Unit,
     info: @Composable () -> Unit,
@@ -149,6 +153,8 @@ fun AudioPlayerScaffold(
                             onMinimize = onMinimize,
                             onCastClick = onCastClick,
                             onMoreClick = onMoreClick,
+                            sleepTimerLabel = sleepTimerLabel,
+                            onSleepTimerClick = onSleepTimerClick,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         info()
@@ -172,6 +178,8 @@ fun AudioPlayerScaffold(
                         onMinimize = onMinimize,
                         onCastClick = onCastClick,
                         onMoreClick = onMoreClick,
+                        sleepTimerLabel = sleepTimerLabel,
+                        onSleepTimerClick = onSleepTimerClick,
                         modifier = Modifier.padding(top = 16.dp),
                     )
                     Spacer(modifier = Modifier.height(24.dp))
@@ -206,6 +214,8 @@ private fun AudioPlayerTopRow(
     onMinimize: () -> Unit,
     onCastClick: (() -> Unit)?,
     onMoreClick: () -> Unit,
+    sleepTimerLabel: String?,
+    onSleepTimerClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxWidth()) {
@@ -230,6 +240,28 @@ private fun AudioPlayerTopRow(
             modifier = Modifier.align(Alignment.CenterEnd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (sleepTimerLabel != null) {
+                Row(
+                    modifier =
+                        Modifier.clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = onSleepTimerClick)
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_moon_filled),
+                        contentDescription = stringResource(R.string.cd_music_sleep_timer),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = sleepTimerLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
             if (onCastClick != null) {
                 IconButton(onClick = onCastClick) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {

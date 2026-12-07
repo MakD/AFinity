@@ -266,6 +266,7 @@ fun ServicesHubScreen(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
         val expanded = maxWidth >= ExpandedThreshold
+        val sheetPaneModifier = if (expanded) Modifier.padding(start = ListPaneWidth) else Modifier
         val contentInsets =
             if (showAppBar)
                 WindowInsets.safeDrawing.only(
@@ -389,6 +390,7 @@ fun ServicesHubScreen(
                         AfinityModalBottomSheet(
                             onDismissRequest = { selected = null },
                             sheetState = editorSheetState,
+                            modifier = sheetPaneModifier,
                         ) {
                             Column(modifier = Modifier.fillMaxWidth().imePadding()) {
                                 Text(
@@ -453,6 +455,7 @@ fun ServicesHubScreen(
         if (showSubtitleDbConnect) {
             SubtitleDbConnectSheet(
                 sheetState = subtitleDbConnectSheetState,
+                modifier = sheetPaneModifier,
                 onDismiss = { showSubtitleDbConnect = false },
                 onEnable = {
                     settingsViewModel.setSubtitleDbEnabled(true)
@@ -463,6 +466,7 @@ fun ServicesHubScreen(
         if (showSubtitleDbManage) {
             SubtitleDbManageSheet(
                 sheetState = subtitleDbManageSheetState,
+                modifier = sheetPaneModifier,
                 enabled = subtitleDbEnabled,
                 count = subtitleDbStats.count,
                 sizeText = subtitleDbSize,
@@ -526,6 +530,7 @@ fun ServicesHubScreen(
         if (showWikidataSheet) {
             WikidataConnectSheet(
                 sheetState = wikidataSheetState,
+                modifier = sheetPaneModifier,
                 onDismiss = { showWikidataSheet = false },
                 onEnable = {
                     settingsViewModel.setWikidataEnabled(true)
@@ -537,12 +542,14 @@ fun ServicesHubScreen(
             com.makd.afinity.ui.settings.JellyseerrBottomSheet(
                 onDismiss = { showSeerrSheet = false },
                 sheetState = seerrSheetState,
+                modifier = sheetPaneModifier,
             )
         }
         if (showAbsSheet) {
             com.makd.afinity.ui.settings.AudiobookshelfBottomSheet(
                 onDismiss = { showAbsSheet = false },
                 sheetState = absSheetState,
+                modifier = sheetPaneModifier,
             )
         }
         smState.pendingAddress?.let { pending ->
@@ -1429,8 +1436,13 @@ private fun WikidataConnectSheet(
     sheetState: SheetState,
     onDismiss: () -> Unit,
     onEnable: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    AfinityModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = modifier,
+    ) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
@@ -1490,8 +1502,13 @@ private fun SubtitleDbConnectSheet(
     sheetState: SheetState,
     onDismiss: () -> Unit,
     onEnable: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    AfinityModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = modifier,
+    ) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
@@ -1537,8 +1554,13 @@ private fun SubtitleDbManageSheet(
     onRemoveAll: () -> Unit,
     onDisconnect: () -> Unit,
     onEnable: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    AfinityModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = modifier,
+    ) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()

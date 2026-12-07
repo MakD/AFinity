@@ -167,8 +167,22 @@ fun <T> SearchableChipMultiSelect(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val wholeBringIntoViewRequester = remember { BringIntoViewRequester() }
     val coroutineScope = rememberCoroutineScope()
     val isLandscape = isLandscapeWindow()
+
+    val showingSuggestions = expanded && suggestions.isNotEmpty()
+    var suggestionsScrollArmed by remember { mutableStateOf(!showSuggestionsInitially) }
+    LaunchedEffect(showingSuggestions, editing) {
+        if (!showingSuggestions) {
+            suggestionsScrollArmed = true
+            return@LaunchedEffect
+        }
+        if (editing || suggestionsScrollArmed) {
+            delay(300.milliseconds)
+            wholeBringIntoViewRequester.bringIntoView()
+        }
+    }
 
     LaunchedEffect(editing) {
         if (editing) {
@@ -179,7 +193,9 @@ fun <T> SearchableChipMultiSelect(
         }
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(wholeBringIntoViewRequester),
+    ) {
         if (label != null) {
             Text(
                 text = label,

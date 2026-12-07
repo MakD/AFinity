@@ -1159,7 +1159,7 @@ constructor(
         libraryId: String,
         limit: Int,
     ): Flow<List<AudiobookshelfSeries>> = flow {
-        if (!canReachServer()) return@flow
+        if (!canReachServer()) throw IOException("Audiobookshelf server is not reachable")
 
         var currentPage = 0
         var totalFetched = 0
@@ -1173,12 +1173,12 @@ constructor(
                     throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Failed to fetch series page for library $libraryId")
-                    return@flow
+                    throw e
                 }
 
             if (!response.isSuccessful || response.body() == null) {
                 Timber.e("Failed to fetch series: ${response.message()}")
-                return@flow
+                throw IOException("Failed to fetch series: ${response.code()}")
             }
 
             val body = response.body()!!

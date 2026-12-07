@@ -3,9 +3,11 @@
 package com.makd.afinity.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -29,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,80 +59,84 @@ fun <T> SortOptionsDialog(
         },
         properties = afinityDialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .widthIn(max = 480.dp)
-                    .heightIn(max = maxDialogHeight)
-                    .padding(16.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier =
-                        Modifier.weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState())
-                            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.sort_title),
-                        style =
-                            MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Surface(
+                modifier =
+                    Modifier.widthIn(max = 480.dp)
+                        .fillMaxWidth()
+                        .heightIn(max = maxDialogHeight)
+                        .padding(16.dp),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier =
+                            Modifier.weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState())
+                                .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sort_title),
+                            style =
+                                MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            SegmentedButton(
+                                selected = isAscending,
+                                onClick = { isAscending = true },
+                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                            ) {
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.sort_ascending))
+                            }
+                            SegmentedButton(
+                                selected = !isAscending,
+                                onClick = { isAscending = false },
+                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                            ) {
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.sort_descending))
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            options.forEach { option ->
+                                RadioOptionRow(
+                                    label = optionLabel(option),
+                                    selected = selected == option,
+                                    onClick = { selected = option },
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = isAscending,
-                            onClick = { isAscending = true },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        ) {
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.sort_ascending))
-                        }
-                        SegmentedButton(
-                            selected = !isAscending,
-                            onClick = { isAscending = false },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        ) {
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.sort_descending))
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        options.forEach { option ->
-                            RadioOptionRow(
-                                label = optionLabel(option),
-                                selected = selected == option,
-                                onClick = { selected = option },
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                )
-
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 24.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Button(
-                        onClick = {
-                            onSortSelected(selected, !isAscending)
-                            onDismiss()
-                        },
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.End,
                     ) {
-                        Text(stringResource(R.string.action_apply))
+                        Button(
+                            onClick = {
+                                onSortSelected(selected, !isAscending)
+                                onDismiss()
+                            },
+                        ) {
+                            Text(stringResource(R.string.action_apply))
+                        }
                     }
                 }
             }

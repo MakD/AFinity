@@ -1093,6 +1093,11 @@ fun MainNavigation(
                                         },
                                         onBackClick = up.onBack,
                                         onHomeClick = up.onHome,
+                                        onShowSnackbar = { message ->
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar(message)
+                                            }
+                                        },
                                         onEditMetadataClick = { personId ->
                                             navController.navigateToEditMetadata(personId)
                                         },

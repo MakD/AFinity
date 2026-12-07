@@ -91,6 +91,8 @@ import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.util.UUID
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Composable
@@ -112,6 +114,10 @@ fun MusicAlbumScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
+    val isPlayerPlaying by remember {
+        playerViewModel.playbackState.map { it.isPlaying }.distinctUntilChanged()
+    }
+        .collectAsStateWithLifecycle(false)
     val isOffline by playerViewModel.isOffline.collectAsStateWithLifecycle()
     val isDownloadAllowedByServer by
         viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()
@@ -170,6 +176,8 @@ fun MusicAlbumScreen(
         DetailActionRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             playbackEnabled = uiState.tracks.isNotEmpty(),
+            isPlaying = isPlayerPlaying && uiState.tracks.any { it.id == currentTrackId },
+            onPause = playerViewModel::pause,
             onShuffle = {
                 startMusicService(context)
                 playerViewModel.playQueue(uiState.tracks, 0, shuffle = true)

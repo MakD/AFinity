@@ -100,6 +100,8 @@ interface MusicRepository {
 
     fun getPlaylistsFlow(libraryId: UUID? = null): Flow<List<AfinityPlaylist>>
 
+    fun getPlaylistsResultFlow(libraryId: UUID? = null): Flow<Result<List<AfinityPlaylist>>>
+
     fun invalidatePlaylistsCache()
 
     suspend fun getPlaylistById(playlistId: UUID): AfinityPlaylist?

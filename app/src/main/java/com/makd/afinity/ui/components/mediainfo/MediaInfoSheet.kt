@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -78,6 +77,7 @@ import com.makd.afinity.ui.components.ModalSideSheet
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.item.components.shared.MediaStreamBadges
 import com.makd.afinity.ui.item.components.shared.VideoMetadataChip
+import kotlinx.coroutines.delay
 
 @Composable
 fun JellyfinMediaInfoSheet(
@@ -414,7 +414,13 @@ private fun SectionCard(
     onShowAll: () -> Unit,
 ) {
     val context = LocalContext.current
-    val copiedText = stringResource(R.string.media_info_copied)
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1500)
+            copied = false
+        }
+    }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -442,13 +448,22 @@ private fun SectionCard(
                 }
                 Box(modifier = Modifier.weight(1f))
                 IconButton(
-                    onClick = { copy(context, section.title, section.copyText(), copiedText) },
+                    onClick = {
+                        copy(context, section.title, section.copyText())
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) copied = true
+                    },
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_clipboard),
+                        painter =
+                            painterResource(
+                                if (copied) R.drawable.ic_circle_check else R.drawable.ic_clipboard,
+                            ),
                         contentDescription =
-                            stringResource(R.string.media_info_cd_copy_fmt, section.title),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (copied) stringResource(R.string.media_info_copied)
+                            else stringResource(R.string.media_info_cd_copy_fmt, section.title),
+                        tint =
+                            if (copied) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -624,10 +639,7 @@ private fun EntryBadge(badge: MediaInfoBadge) {
     )
 }
 
-private fun copy(context: Context, label: String, text: String, confirmation: String) {
+private fun copy(context: Context, label: String, text: String) {
     val manager = context.getSystemService<ClipboardManager>() ?: return
     manager.setPrimaryClip(ClipData.newPlainText(label, text))
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        Toast.makeText(context, confirmation, Toast.LENGTH_SHORT).show()
-    }
 }

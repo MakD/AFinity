@@ -59,6 +59,9 @@ constructor(
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val _hasError = MutableStateFlow(false)
+    val hasError: StateFlow<Boolean> = _hasError.asStateFlow()
+
     private val _rawSeries = MutableStateFlow<List<AudiobookshelfSeries>>(emptyList())
 
     private val progressMap: StateFlow<Map<String, MediaProgress>> =
@@ -166,9 +169,17 @@ constructor(
         setFilters(AbsFilters())
     }
 
+    fun retry() {
+        if (loadJob?.isActive == true) return
+        _isLoading.value = true
+        loadSeries()
+    }
+
     private fun loadSeries() {
         if (loadJob?.isActive == true) return
         loadJob = viewModelScope.launch {
+            _hasError.value = false
+            var failed = false
             val libraries = audiobookshelfRepository.getLibrariesFlow().first { it.isNotEmpty() }
 
             val seriesById = mutableMapOf<String, AudiobookshelfSeries>()
@@ -177,28 +188,39 @@ constructor(
             coroutineScope {
                 libraries.forEach { library ->
                     launch {
-                        audiobookshelfRepository.getSeriesPages(library.id).collect { page ->
-                            val snapshot = mergeMutex.withLock {
-                                for (series in page) {
-                                    val existing = seriesById[series.id]
-                                    seriesById[series.id] =
-                                        existing?.copy(
-                                            books =
-                                                (existing.books + series.books).distinctBy {
-                                                    it.id
-                                                },
-                                        ) ?: series.copy(books = series.books.distinctBy { it.id })
+                        try {
+                            audiobookshelfRepository.getSeriesPages(library.id).collect { page ->
+                                val snapshot = mergeMutex.withLock {
+                                    for (series in page) {
+                                        val existing = seriesById[series.id]
+                                        seriesById[series.id] =
+                                            existing?.copy(
+                                                books =
+                                                    (existing.books + series.books).distinctBy {
+                                                        it.id
+                                                    },
+                                            )
+                                                ?: series.copy(
+                                                    books = series.books.distinctBy { it.id },
+                                                )
+                                    }
+                                    seriesById.values
+                                        .filter { it.books.isNotEmpty() }
+                                        .sortedBy { it.nameIgnorePrefix ?: it.name }
                                 }
-                                seriesById.values
-                                    .filter { it.books.isNotEmpty() }
-                                    .sortedBy { it.nameIgnorePrefix ?: it.name }
+                                _rawSeries.value = snapshot
+                                _isLoading.value = false
                             }
-                            _rawSeries.value = snapshot
-                            _isLoading.value = false
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Timber.w(e, "Failed to load Audiobookshelf series")
+                            failed = true
                         }
                     }
                 }
             }
+            _hasError.value = failed
             _isLoading.value = false
         }
     }

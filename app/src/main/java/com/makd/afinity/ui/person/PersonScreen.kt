@@ -43,6 +43,7 @@ fun PersonScreen(
     onEditImagesClick: (String) -> Unit,
     onIdentifyClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onShowSnackbar: (String) -> Unit = {},
     viewModel: PersonViewModel = hiltViewModel(),
     widthSizeClass: WindowWidthSizeClass,
 ) {
@@ -122,6 +123,7 @@ fun PersonScreen(
                 PersonDetailContent(
                     person = person,
                     adminActions = adminActions,
+                    onShowSnackbar = onShowSnackbar,
                     movies = uiState.movies,
                     shows = uiState.shows,
                     books = uiState.books,

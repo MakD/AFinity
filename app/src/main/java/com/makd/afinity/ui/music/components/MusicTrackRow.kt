@@ -118,6 +118,13 @@ fun MusicTrackRow(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(
+                    if (isPlaying) {
+                        Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                    } else {
+                        Modifier
+                    },
+                )
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -189,7 +196,10 @@ fun MusicTrackRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = track.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    style =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Medium,
+                        ),
                     color =
                         if (isPlaying) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurface,

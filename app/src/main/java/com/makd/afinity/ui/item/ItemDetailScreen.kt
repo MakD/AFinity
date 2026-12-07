@@ -863,7 +863,13 @@ private fun LandscapeItemDetailContent(
                             hasPlayableItems = hasPlayableItems,
                             canPlayCollection = uiState.canPlayCollection,
                             onPlayTrailer = {
-                                playTrailer(item, uiState.localTrailers, context, viewModel)
+                                playTrailer(
+                                    item,
+                                    uiState.localTrailers,
+                                    context,
+                                    viewModel,
+                                    onShowSnackbar,
+                                )
                             },
                             onToggleWatchlist = { viewModel.toggleWatchlist() },
                             onShufflePlay = {
@@ -1169,7 +1175,7 @@ private fun PortraitItemDetailContent(
                 hasPlayableItems = hasPlayableItems,
                 canPlayCollection = uiState.canPlayCollection,
                 onPlayTrailer = {
-                    playTrailer(item, uiState.localTrailers, context, viewModel)
+                    playTrailer(item, uiState.localTrailers, context, viewModel, onShowSnackbar)
                 },
                 onToggleWatchlist = { viewModel.toggleWatchlist() },
                 onShufflePlay = {
@@ -1646,10 +1652,13 @@ private fun playTrailer(
     localTrailers: List<AfinityVideo>,
     context: Context,
     viewModel: ItemDetailViewModel,
+    onShowSnackbar: (String) -> Unit,
 ) {
     val localTrailer = localTrailers.firstOrNull()
     if (localTrailer != null && PlayerLauncher.launchTrailer(context, localTrailer)) return
-    viewModel.getTrailerUrl(item)?.let { IntentUtils.openYouTubeUrl(context, it) }
+    viewModel.getTrailerUrl(item)?.let { url ->
+        IntentUtils.openYouTubeUrl(context, url) { onShowSnackbar(context.getString(it)) }
+    }
 }
 
 private fun handlePlayRequest(

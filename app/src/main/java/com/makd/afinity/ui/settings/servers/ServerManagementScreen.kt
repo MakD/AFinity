@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +51,7 @@ import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.settings.ServerSessionGroup
 import com.makd.afinity.ui.settings.ServerSessionGroupItem
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
+import com.makd.afinity.ui.settings.SettingsPaneContentMaxWidth
 import com.makd.afinity.ui.settings.servers.components.DeleteServerConfirmationDialog
 import com.makd.afinity.ui.settings.servers.components.EmptyServersState
 import com.makd.afinity.ui.settings.servers.components.UnverifiedAddressDialog
@@ -124,17 +127,19 @@ fun ServerManagementScreen(
         label = "ServerDetailInline",
     ) { inlineServer ->
         if (inlineServer != null) {
-            ServerDetailContent(
-                serverWithCount = inlineServer,
-                stats = state.detailStats,
-                statsLoading = state.statsLoading,
-                serverStorage = state.detailStorage,
-                isAdmin = isAdmin,
-                onDismiss = { viewModel.hideServerDetail() },
-                onControlPanelClick = onOpenControlPanel,
-                modifier = Modifier.fillMaxSize(),
-                accountsSection = { accountsSection(inlineServer) },
-            )
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                ServerDetailContent(
+                    serverWithCount = inlineServer,
+                    stats = state.detailStats,
+                    statsLoading = state.statsLoading,
+                    serverStorage = state.detailStorage,
+                    isAdmin = isAdmin,
+                    onDismiss = { viewModel.hideServerDetail() },
+                    onControlPanelClick = onOpenControlPanel,
+                    modifier = Modifier.widthIn(max = SettingsPaneContentMaxWidth).fillMaxHeight(),
+                    accountsSection = { accountsSection(inlineServer) },
+                )
+            }
         } else {
             ServerListPane(
                 state = state,
