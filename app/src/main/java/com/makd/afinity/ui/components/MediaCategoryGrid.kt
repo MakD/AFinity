@@ -2,23 +2,11 @@ package com.makd.afinity.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,9 +94,11 @@ fun MediaCategoryGrid(
     }
 
     if (showSortDialog) {
-        MediaCategorySortDialog(
-            currentSortBy = sortBy,
+        SortOptionsDialog(
+            options = CategorySortOptions,
+            current = sortBy,
             currentDescending = descending,
+            optionLabel = { stringResource(categorySortLabel(it)) },
             onDismiss = { showSortDialog = false },
             onSortSelected = { selected, isDescending ->
                 sortBy = selected
@@ -158,74 +148,13 @@ private fun releaseYearKey(item: AfinityItem): Int? =
         else -> null
     }
 
-@Composable
-private fun MediaCategorySortDialog(
-    currentSortBy: SortBy,
-    currentDescending: Boolean,
-    onDismiss: () -> Unit,
-    onSortSelected: (SortBy, Boolean) -> Unit,
-) {
-    var isAscending by remember { mutableStateOf(!currentDescending) }
-    var selectedSort by remember { mutableStateOf(currentSortBy) }
+private val CategorySortOptions =
+    listOf(SortBy.NAME, SortBy.IMDB_RATING, SortBy.DATE_ADDED, SortBy.RELEASE_DATE)
 
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.sort_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = isAscending,
-                        onClick = { isAscending = true },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                    ) {
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.sort_ascending))
-                    }
-
-                    SegmentedButton(
-                        selected = !isAscending,
-                        onClick = { isAscending = false },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                    ) {
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.sort_descending))
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(
-                            SortBy.NAME to R.string.sort_option_title,
-                            SortBy.IMDB_RATING to R.string.sort_option_imdb,
-                            SortBy.DATE_ADDED to R.string.sort_option_date_added,
-                            SortBy.RELEASE_DATE to R.string.sort_option_release_date,
-                        )
-                        .forEach { (sortBy, labelRes) ->
-                            RadioOptionRow(
-                                label = stringResource(labelRes),
-                                selected = selectedSort == sortBy,
-                                onClick = { selectedSort = sortBy },
-                            )
-                        }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onSortSelected(selectedSort, !isAscending)
-                    onDismiss()
-                },
-            ) {
-                Text(stringResource(R.string.action_apply))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
-}
+private fun categorySortLabel(sortBy: SortBy): Int =
+    when (sortBy) {
+        SortBy.IMDB_RATING -> R.string.sort_option_imdb
+        SortBy.DATE_ADDED -> R.string.sort_option_date_added
+        SortBy.RELEASE_DATE -> R.string.sort_option_release_date
+        else -> R.string.sort_option_title
+    }

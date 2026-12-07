@@ -22,6 +22,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,7 +38,6 @@ import com.makd.afinity.ui.components.windowHeightDp
 
 @Composable
 fun FilterDialog(
-    onDismiss: () -> Unit,
     onClearAll: () -> Unit,
     onApply: () -> Unit,
     clearAllEnabled: Boolean = true,
@@ -45,9 +46,10 @@ fun FilterDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val maxDialogHeight = windowHeightDp() * 0.92f
+    val currentOnApply by rememberUpdatedState(onApply)
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { currentOnApply() },
         properties =
             afinityDialogProperties(
                 usePlatformDefaultWidth = false,
@@ -57,7 +59,7 @@ fun FilterDialog(
         Box(
             modifier =
                 Modifier.fillMaxSize().imePadding().pointerInput(Unit) {
-                    detectTapGestures { onDismiss() }
+                    detectTapGestures { currentOnApply() }
                 },
             contentAlignment = Alignment.Center,
         ) {

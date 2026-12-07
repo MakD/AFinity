@@ -52,10 +52,6 @@ fun AbsFilterSheet(
     val anyLabel = stringResource(R.string.discover_filter_any)
 
     FilterDialog(
-        onDismiss = {
-            onApply(working)
-            onDismiss()
-        },
         onClearAll = { working = AbsFilters() },
         onApply = {
             onApply(working)

@@ -4,39 +4,22 @@
 package com.makd.afinity.ui.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,9 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -86,12 +67,10 @@ import com.makd.afinity.ui.components.MasonryMediaGrid
 import com.makd.afinity.ui.components.MediaItemGridCard
 import com.makd.afinity.ui.components.MediaItemGridCardPlaceholder
 import com.makd.afinity.ui.components.PaginatedMediaGrid
-import com.makd.afinity.ui.components.RadioOptionRow
-import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.bottomClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
-import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
 
@@ -407,15 +386,16 @@ fun LibraryContentScreen(
     }
 
     if (showSortDialog) {
-        SortDialog(
+        SortOptionsDialog(
             options =
                 if (uiState.isGallery) {
                     gallerySortOptions(uiState.currentFilters.formats)
                 } else {
                     librarySortOptions(uiState.libraryType, uiState.bookComposition)
                 },
-            currentSortBy = uiState.currentSortBy,
-            currentSortDescending = uiState.currentSortDescending,
+            current = uiState.currentSortBy,
+            currentDescending = uiState.currentSortDescending,
+            optionLabel = { stringResource(it.labelRes) },
             onDismiss = { showSortDialog = false },
             onSortSelected = { sortBy, descending ->
                 viewModel.updateSort(sortBy, descending)
@@ -511,104 +491,3 @@ private fun librarySortOptions(
                 SortBy.RELEASE_DATE,
             )
     }
-
-@Composable
-private fun SortDialog(
-    options: List<SortBy>,
-    currentSortBy: SortBy,
-    currentSortDescending: Boolean,
-    onDismiss: () -> Unit,
-    onSortSelected: (SortBy, Boolean) -> Unit,
-) {
-    var isAscending by remember { mutableStateOf(!currentSortDescending) }
-    var selectedSort by remember { mutableStateOf(currentSortBy) }
-    val maxDialogHeight = windowHeightDp() * 0.92f
-
-    Dialog(
-        onDismissRequest = {
-            onSortSelected(selectedSort, !isAscending)
-            onDismiss()
-        },
-        properties = afinityDialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .widthIn(max = 480.dp)
-                    .heightIn(max = maxDialogHeight)
-                    .padding(16.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier =
-                        Modifier.weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState())
-                            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.sort_title),
-                        style =
-                            MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    )
-
-                    Spacer(Modifier.height(16.dp))
-
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = isAscending,
-                            onClick = { isAscending = true },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        ) {
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.sort_ascending))
-                        }
-
-                        SegmentedButton(
-                            selected = !isAscending,
-                            onClick = { isAscending = false },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        ) {
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.sort_descending))
-                        }
-                    }
-
-                    Spacer(Modifier.height(16.dp))
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        options.forEach { sortBy ->
-                            RadioOptionRow(
-                                label = stringResource(sortBy.labelRes),
-                                selected = selectedSort == sortBy,
-                                onClick = { selectedSort = sortBy },
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                )
-
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 24.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Button(
-                        onClick = {
-                            onSortSelected(selectedSort, !isAscending)
-                            onDismiss()
-                        },
-                    ) {
-                        Text(stringResource(R.string.action_apply))
-                    }
-                }
-            }
-        }
-    }
-}

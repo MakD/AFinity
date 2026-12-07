@@ -218,7 +218,6 @@ fun DiscoverFilterBottomSheet(
     LaunchedEffect(Unit) { watchRegion?.let { onRegionSelected(it) } }
 
     FilterDialog(
-        onDismiss = onDismiss,
         onClearAll = {
             releaseDateGte = null
             releaseDateLte = null

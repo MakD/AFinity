@@ -2,6 +2,7 @@
 
 package com.makd.afinity.ui.components
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +31,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -46,25 +49,34 @@ fun <T> SortOptionsDialog(
     optionLabel: @Composable (T) -> String,
     onDismiss: () -> Unit,
     onSortSelected: (T, Boolean) -> Unit,
+    title: String = stringResource(R.string.sort_title),
 ) {
     var isAscending by remember { mutableStateOf(!currentDescending) }
     var selected by remember { mutableStateOf(current) }
     val maxDialogHeight = windowHeightDp() * 0.92f
+    val applyAndClose by rememberUpdatedState {
+        onSortSelected(selected, !isAscending)
+        onDismiss()
+    }
 
     Dialog(
-        onDismissRequest = {
-            onSortSelected(selected, !isAscending)
-            onDismiss()
-        },
+        onDismissRequest = { applyAndClose() },
         properties = afinityDialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier =
+                Modifier.fillMaxSize().pointerInput(Unit) {
+                    detectTapGestures { applyAndClose() }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
             Surface(
                 modifier =
                     Modifier.widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .heightIn(max = maxDialogHeight)
-                        .padding(16.dp),
+                        .padding(16.dp)
+                        .pointerInput(Unit) { detectTapGestures {} },
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
@@ -75,7 +87,7 @@ fun <T> SortOptionsDialog(
                                 .verticalScroll(rememberScrollState())
                                 .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
                     ) {
-                        AfinityDialogTitle(text = stringResource(R.string.sort_title))
+                        AfinityDialogTitle(text = title)
 
                         Spacer(modifier = Modifier.height(16.dp))
 

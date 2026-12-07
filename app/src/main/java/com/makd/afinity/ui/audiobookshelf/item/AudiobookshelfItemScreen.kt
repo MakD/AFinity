@@ -7,29 +7,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -79,8 +69,7 @@ import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
-import com.makd.afinity.ui.components.RadioOptionRow
-import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.isLandscapeWindow
@@ -601,11 +590,15 @@ fun AudiobookshelfItemScreen(
     }
 
     if (showSortDialog) {
-        EpisodeSortDialog(
-            current = episodeSort,
+        SortOptionsDialog(
+            options = EpisodeSortKey.entries,
+            current = episodeSort.key,
+            currentDescending = !episodeSort.ascending,
+            optionLabel = { stringResource(it.labelRes) },
+            title = stringResource(R.string.abs_sort_episodes_title),
             onDismiss = { showSortDialog = false },
-            onSortSelected = { sort ->
-                viewModel.setEpisodeSort(sort)
+            onSortSelected = { key, descending ->
+                viewModel.setEpisodeSort(EpisodeSort(key, !descending))
                 showSortDialog = false
             },
         )
@@ -631,65 +624,4 @@ private fun EpisodesHeader(count: Int, onSortClick: () -> Unit) {
             )
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun EpisodeSortDialog(
-    current: EpisodeSort,
-    onDismiss: () -> Unit,
-    onSortSelected: (EpisodeSort) -> Unit,
-) {
-    var isAscending by remember { mutableStateOf(current.ascending) }
-    var selectedSort by remember { mutableStateOf(current.key) }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.abs_sort_episodes_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = isAscending,
-                        onClick = { isAscending = true },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                    ) {
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.sort_ascending))
-                    }
-
-                    SegmentedButton(
-                        selected = !isAscending,
-                        onClick = { isAscending = false },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                    ) {
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.sort_descending))
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    EpisodeSortKey.entries.forEach { option ->
-                        RadioOptionRow(
-                            label = stringResource(option.labelRes),
-                            selected = selectedSort == option,
-                            onClick = { selectedSort = option },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSortSelected(EpisodeSort(selectedSort, isAscending)) }) {
-                Text(stringResource(R.string.action_apply))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
 }

@@ -64,10 +64,6 @@ fun LiveTvFilterDialog(
     val noneLabel = stringResource(R.string.livetv_filter_none)
 
     FilterDialog(
-        onDismiss = {
-            onApply(working)
-            onDismiss()
-        },
         onClearAll = { working = working.cleared(showGuideOptions) },
         onApply = {
             onApply(working)
