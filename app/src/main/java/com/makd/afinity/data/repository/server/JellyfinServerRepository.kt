@@ -451,7 +451,7 @@ constructor(
                 val serverToPersist =
                     if (existing != null) {
                         existing.copy(
-                            name = serverName,
+                            name = existing.name.ifBlank { serverName },
                             version = serverVersion ?: existing.version,
                         )
                     } else {

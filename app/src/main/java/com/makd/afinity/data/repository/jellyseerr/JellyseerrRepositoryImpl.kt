@@ -85,7 +85,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -152,8 +154,9 @@ constructor(
     private val _downloads = MutableStateFlow<Map<SeerrMediaKey, MediaDownloads>>(emptyMap())
     override val downloads: StateFlow<Map<SeerrMediaKey, MediaDownloads>> = _downloads.asStateFlow()
 
-    private var activeContext: Pair<String, UUID>? = null
+    @Volatile private var activeContext: Pair<String, UUID>? = null
 
+    @Volatile
     private var cachedPublicSettings: PublicSettings? = null
         set(value) {
             field = value
@@ -226,7 +229,8 @@ constructor(
         repositoryScope.launch {
             networkConnectivityMonitor.isNetworkAvailable.collect { isAvailable ->
                 if (!isAvailable) return@collect
-                val (serverId, userId) = activeContext ?: return@collect
+                val context = activeContext ?: return@collect
+                val (serverId, userId) = context
                 if (!_isAuthenticated.value) return@collect
 
                 val config = jellyseerrDao.getConfig(serverId, userId.toString()) ?: return@collect
@@ -237,6 +241,7 @@ constructor(
                             userId.toString(),
                             config.serverUrl,
                         )
+                    if (activeContext != context) return@collect
                     if (
                         result is JellyseerrAddressResult.Success &&
                             result.address !=
@@ -353,18 +358,30 @@ constructor(
         }
     }
 
-    override suspend fun setActiveJellyfinSession(serverId: String, userId: UUID) {
+    private val sessionSwitchMutex = Mutex()
+
+    override suspend fun setActiveJellyfinSession(serverId: String, userId: UUID) =
+        sessionSwitchMutex.withLock {
+            switchSessionLocked(serverId, userId)
+        }
+
+    private suspend fun switchSessionLocked(serverId: String, userId: UUID) {
         Timber.d("Switching Jellyseerr context to Server: $serverId, User: $userId")
         _isAuthenticated.value = false
         cachedPublicSettings = null
         securePreferencesRepository.clearActiveJellyseerrCache()
         seerrCookieJar.setSession("${serverId}_$userId")
         _downloads.value = emptyMap()
-        activeContext = serverId to userId
+        val context = serverId to userId
+        activeContext = context
         _currentSessionId.value = "${serverId}_$userId"
 
         val hasAuth = securePreferencesRepository.switchJellyseerrContext(serverId, userId)
         val config = jellyseerrDao.getConfig(serverId, userId.toString())
+        if (activeContext != context) {
+            if (activeContext == null) securePreferencesRepository.clearActiveJellyseerrCache()
+            return
+        }
 
         if (hasAuth && config?.isLoggedIn == true) {
             if (networkConnectivityMonitor.isCurrentlyConnected()) {
@@ -375,6 +392,12 @@ constructor(
                             userId.toString(),
                             config.serverUrl,
                         )
+                    if (activeContext != context) {
+                        if (activeContext == null) {
+                            securePreferencesRepository.clearActiveJellyseerrCache()
+                        }
+                        return
+                    }
                     _isReachable.value = result is JellyseerrAddressResult.Success
                     if (
                         result is JellyseerrAddressResult.Success &&
@@ -396,6 +419,10 @@ constructor(
                 } catch (e: Exception) {
                     Timber.w(e, "Jellyseerr: Address resolution failed, using config URL")
                 }
+            }
+            if (activeContext != context) {
+                if (activeContext == null) securePreferencesRepository.clearActiveJellyseerrCache()
+                return
             }
             _isAuthenticated.value = true
         }

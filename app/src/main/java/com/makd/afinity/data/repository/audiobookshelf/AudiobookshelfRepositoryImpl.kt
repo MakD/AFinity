@@ -83,6 +83,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
@@ -208,7 +210,8 @@ constructor(
         repositoryScope.launch {
             networkConnectivityMonitor.isNetworkAvailable.collect { isAvailable ->
                 if (!isAvailable || preferencesRepository.getOfflineMode()) return@collect
-                val (serverId, userId) = activeContext ?: return@collect
+                val context = activeContext ?: return@collect
+                val (serverId, userId) = context
                 if (!_isAuthenticated.value) return@collect
 
                 val config =
@@ -220,6 +223,7 @@ constructor(
                             userId.toString(),
                             config.serverUrl,
                         )
+                    if (activeContext != context) return@collect
                     if (
                         result is AudiobookshelfAddressResult.Success &&
                             result.address !=
@@ -334,7 +338,15 @@ constructor(
         }
     }
 
-    override suspend fun setActiveJellyfinSession(serverId: String, userId: UUID) {
+    private val sessionSwitchMutex = Mutex()
+
+    override suspend fun setActiveJellyfinSession(serverId: String, userId: UUID) =
+        sessionSwitchMutex.withLock {
+            switchSessionLocked(serverId, userId)
+        }
+
+    private suspend fun switchSessionLocked(serverId: String, userId: UUID) {
+        val requested = serverId to userId
         val currentContext = activeContext
         if (
             currentContext != null &&
@@ -356,6 +368,11 @@ constructor(
 
         val hasAuth = securePreferencesRepository.switchAudiobookshelfContext(serverId, userId)
         val config = audiobookshelfDao.getConfig(serverId, userId.toString())
+        if (activeContext != requested) {
+            if (activeContext == null) securePreferencesRepository.clearActiveAudiobookshelfCache()
+            Timber.d("Audiobookshelf context changed during switch to $serverId; aborting")
+            return
+        }
 
         if (hasAuth && config?.isLoggedIn == true) {
             var activeUrl = config.serverUrl
@@ -391,6 +408,13 @@ constructor(
                 }
             }
 
+            if (activeContext != requested) {
+                if (activeContext == null) {
+                    securePreferencesRepository.clearActiveAudiobookshelfCache()
+                }
+                Timber.d("Audiobookshelf context changed during switch to $serverId; aborting")
+                return
+            }
             _currentConfig.value =
                 AudiobookshelfConfig(
                     serverUrl = activeUrl,

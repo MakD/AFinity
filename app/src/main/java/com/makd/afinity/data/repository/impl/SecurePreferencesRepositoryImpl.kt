@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -115,6 +117,9 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
     @Volatile private var cachedJellyfinServerUrl: String? = null
 
     private val persistScope = kotlinx.coroutines.CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val absTokenPersistDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val absTokenPersistMutex = Mutex()
 
     private val _authenticationState = MutableStateFlow(false)
 
@@ -606,16 +611,20 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
             Timber.w("Cannot persist ABS tokens - no active context")
             return
         }
-        persistScope.launch {
+        persistScope.launch(absTokenPersistDispatcher) {
             try {
-                context.dataStore.edit { prefs ->
-                    prefs[getAudiobookshelfKey("abs_token", serverId, userId)] =
-                        encrypt(accessToken)
-                    if (refreshToken != null) {
-                        prefs[getAudiobookshelfKey("abs_refresh_token", serverId, userId)] =
-                            encrypt(refreshToken)
-                    } else {
-                        prefs.remove(getAudiobookshelfKey("abs_refresh_token", serverId, userId))
+                absTokenPersistMutex.withLock {
+                    context.dataStore.edit { prefs ->
+                        prefs[getAudiobookshelfKey("abs_token", serverId, userId)] =
+                            encrypt(accessToken)
+                        if (refreshToken != null) {
+                            prefs[getAudiobookshelfKey("abs_refresh_token", serverId, userId)] =
+                                encrypt(refreshToken)
+                        } else {
+                            prefs.remove(
+                                getAudiobookshelfKey("abs_refresh_token", serverId, userId),
+                            )
+                        }
                     }
                 }
             } catch (e: CancellationException) {
@@ -635,11 +644,13 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
             Timber.w("Cannot clear persisted ABS tokens - no active context")
             return
         }
-        persistScope.launch {
+        persistScope.launch(absTokenPersistDispatcher) {
             try {
-                context.dataStore.edit { prefs ->
-                    prefs.remove(getAudiobookshelfKey("abs_token", serverId, userId))
-                    prefs.remove(getAudiobookshelfKey("abs_refresh_token", serverId, userId))
+                absTokenPersistMutex.withLock {
+                    context.dataStore.edit { prefs ->
+                        prefs.remove(getAudiobookshelfKey("abs_token", serverId, userId))
+                        prefs.remove(getAudiobookshelfKey("abs_refresh_token", serverId, userId))
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e

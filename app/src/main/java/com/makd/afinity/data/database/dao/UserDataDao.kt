@@ -74,6 +74,24 @@ interface UserDataDao {
     suspend fun markUserDataSynced(userId: UUID, itemId: UUID, serverId: String)
 
     @Query(
+        """
+        UPDATE userdata SET toBeSynced = 0
+        WHERE userId = :userId AND itemId = :itemId AND serverId = :serverId
+          AND played = :played
+          AND playbackPositionTicks = :playbackPositionTicks
+          AND lastPlayedAt IS :lastPlayedAt
+    """,
+    )
+    suspend fun markUserDataSyncedIfUnchanged(
+        userId: UUID,
+        itemId: UUID,
+        serverId: String,
+        played: Boolean,
+        playbackPositionTicks: Long,
+        lastPlayedAt: Long?,
+    )
+
+    @Query(
         "UPDATE userdata SET toBeSynced = 1 WHERE userId = :userId AND itemId = :itemId AND serverId = :serverId",
     )
     suspend fun markUserDataUnsynced(userId: UUID, itemId: UUID, serverId: String)

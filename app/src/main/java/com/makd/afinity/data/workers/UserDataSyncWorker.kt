@@ -122,19 +122,11 @@ constructor(
                                 )
                             ) {
                                 UploadResult.SYNCED -> {
-                                    databaseRepository.markUserDataSynced(
-                                        account.userId,
-                                        userData.itemId,
-                                        account.serverId,
-                                    )
+                                    databaseRepository.markUserDataSyncedIfUnchanged(userData)
                                     totalSuccess++
                                 }
                                 UploadResult.DISCARD -> {
-                                    databaseRepository.markUserDataSynced(
-                                        account.userId,
-                                        userData.itemId,
-                                        account.serverId,
-                                    )
+                                    databaseRepository.markUserDataSyncedIfUnchanged(userData)
                                     totalFailure++
                                 }
                                 UploadResult.UNAUTHORIZED -> {

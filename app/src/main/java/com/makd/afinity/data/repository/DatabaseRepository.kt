@@ -247,6 +247,8 @@ interface DatabaseRepository {
 
     suspend fun markUserDataSynced(userId: UUID, itemId: UUID, serverId: String)
 
+    suspend fun markUserDataSyncedIfUnchanged(uploaded: AfinityUserDataDto)
+
     suspend fun getFavoriteMovies(userId: UUID): List<AfinityMovie>
 
     suspend fun getFavoriteShows(userId: UUID): List<AfinityShow>

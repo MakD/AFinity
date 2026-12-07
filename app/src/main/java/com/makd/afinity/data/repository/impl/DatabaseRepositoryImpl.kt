@@ -723,6 +723,17 @@ constructor(
         userDataDao.markUserDataSynced(userId, itemId, serverId)
     }
 
+    override suspend fun markUserDataSyncedIfUnchanged(uploaded: AfinityUserDataDto) {
+        userDataDao.markUserDataSyncedIfUnchanged(
+            userId = uploaded.userId,
+            itemId = uploaded.itemId,
+            serverId = uploaded.serverId,
+            played = uploaded.played,
+            playbackPositionTicks = uploaded.playbackPositionTicks,
+            lastPlayedAt = uploaded.lastPlayedAt,
+        )
+    }
+
     override suspend fun getFavoriteMovies(userId: UUID): List<AfinityMovie> {
         return serverDatabaseDao.getFavoriteMovies(userId).map {
             it.toAfinityMovie(serverDatabaseDao, userId)

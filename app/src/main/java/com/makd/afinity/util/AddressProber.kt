@@ -68,12 +68,14 @@ suspend fun probeAddresses(
             ?.keys
             .orEmpty()
 
-    val candidates = addresses.filterNot { it in unroutable }
-    if (candidates.isEmpty()) {
-        Timber.w("$logTag: No candidate is reachable from this network, skipped $addresses")
-        return ProbeResult.NoRoute
-    }
-    if (unroutable.isNotEmpty()) {
+    val filtered = addresses.filterNot { it in unroutable }
+    val allUnroutable = filtered.isEmpty()
+    val candidates = if (allUnroutable) addresses else filtered
+    if (allUnroutable) {
+        Timber.w(
+            "$logTag: No candidate looks routable from this network, probing anyway: $addresses",
+        )
+    } else if (unroutable.isNotEmpty()) {
         Timber.d("$logTag: Skipping addresses with no route from this network: $unroutable")
     }
 
@@ -181,7 +183,7 @@ suspend fun probeAddresses(
             return ProbeResult.Success(resolved)
         }
         Timber.w("$logTag: All ${orderedAddresses.size} addresses failed (${totalElapsed}ms)")
-        return ProbeResult.AllFailed
+        return if (allUnroutable) ProbeResult.NoRoute else ProbeResult.AllFailed
     } finally {
         probeScope.cancel()
     }

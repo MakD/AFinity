@@ -169,8 +169,18 @@ constructor(
                         jellyfinRepository.setBaseUrl(workingUrl)
                         jellyfinRepository.refreshServerInfo()
                         try {
-                            databaseRepository.insertServer(validationResult.server)
                             val serverId = validationResult.server.id
+                            val savedName =
+                                databaseRepository.getServer(serverId)?.name?.takeIf {
+                                    it.isNotBlank()
+                                }
+                            databaseRepository.insertServer(
+                                if (savedName != null) {
+                                    validationResult.server.copy(name = savedName)
+                                } else {
+                                    validationResult.server
+                                },
+                            )
                             val savedAddress =
                                 databaseRepository.getServerAddressByUrl(serverId, workingUrl)
                             if (savedAddress == null) {

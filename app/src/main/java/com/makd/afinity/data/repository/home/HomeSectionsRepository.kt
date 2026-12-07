@@ -366,6 +366,7 @@ constructor(
     private val hydrationQueue = LinkedHashSet<String>()
     private val hydrationRefreshKeys = mutableSetOf<String>()
     private var isHydrating = false
+    private var hydrationGeneration = 0
     private val renderedItemIds = mutableSetOf<UUID>()
     private val spotlightSeenIds = mutableSetOf<UUID>()
 
@@ -907,7 +908,9 @@ constructor(
 
     private fun enqueueHydration(keys: List<String>, refresh: Boolean = false) {
         scope.launch(Dispatchers.IO) {
+            var generation = 0
             val shouldDrain = hydrationMutex.withLock {
+                generation = hydrationGeneration
                 if (refresh) {
                     hydrationRefreshKeys.addAll(keys)
                     hydrationQueue.addAll(keys)
@@ -921,14 +924,15 @@ constructor(
                     true
                 }
             }
-            if (shouldDrain) drainHydrationQueue()
+            if (shouldDrain) drainHydrationQueue(generation)
         }
     }
 
-    private suspend fun drainHydrationQueue() {
+    private suspend fun drainHydrationQueue(generation: Int) {
         while (true) {
             val next =
                 hydrationMutex.withLock {
+                    if (hydrationGeneration != generation) return
                     val key =
                         hydrationQueue.firstOrNull { it in visibleSectionKeys }
                             ?: hydrationQueue.firstOrNull()
@@ -954,7 +958,7 @@ constructor(
 
             if (!isRefresh && _content.value.containsKey(descriptorKey)) continue
 
-            hydrateAndPublish(descriptor, isRefresh)
+            hydrateAndPublish(descriptor, isRefresh, generation)
         }
     }
 
@@ -1005,10 +1009,15 @@ constructor(
         }
     }
 
-    private suspend fun hydrateAndPublish(descriptor: HomeSectionDescriptor, isRefresh: Boolean) {
+    private suspend fun hydrateAndPublish(
+        descriptor: HomeSectionDescriptor,
+        isRefresh: Boolean,
+        generation: Int,
+    ) {
         val descriptorKey = descriptor.key
         try {
             val content = hydrateDescriptor(descriptor, bypassCache = isRefresh)
+            if (hydrationMutex.withLock { hydrationGeneration != generation }) return
             if (content != null) {
                 registerRenderedItems(content)
                 _content.update { it + (descriptorKey to content) }
@@ -1216,6 +1225,7 @@ constructor(
         recentWatchedCache = null
         favoriteMoviesCache = null
         hydrationMutex.withLock {
+            hydrationGeneration++
             hydrationQueue.clear()
             hydrationRefreshKeys.clear()
             isHydrating = false

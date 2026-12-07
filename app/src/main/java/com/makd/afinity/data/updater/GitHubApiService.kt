@@ -44,16 +44,16 @@ constructor(@param:GitHubClient private val okHttpClient: OkHttpClient) {
                         .addHeader("User-Agent", USER_AGENT)
                         .build()
 
-                val response = okHttpClient.newCall(request).execute()
-
-                if (!response.isSuccessful) {
-                    Timber.e("GitHub API request failed: ${response.code}")
-                    return@withContext Result.failure(
-                        Exception("Failed to fetch release: HTTP ${response.code}"),
-                    )
-                }
-
-                val body = response.body.string()
+                val body =
+                    okHttpClient.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) {
+                            Timber.e("GitHub API request failed: ${response.code}")
+                            return@withContext Result.failure(
+                                Exception("Failed to fetch release: HTTP ${response.code}"),
+                            )
+                        }
+                        response.body.string()
+                    }
 
                 val release = json.decodeFromString<GitHubRelease>(body)
 
@@ -77,16 +77,16 @@ constructor(@param:GitHubClient private val okHttpClient: OkHttpClient) {
                         .addHeader("User-Agent", USER_AGENT)
                         .build()
 
-                val response = okHttpClient.newCall(request).execute()
-
-                if (!response.isSuccessful) {
-                    Timber.e("GitHub API request failed: ${response.code}")
-                    return@withContext Result.failure(
-                        Exception("Failed to fetch releases: HTTP ${response.code}"),
-                    )
-                }
-
-                val body = response.body.string()
+                val body =
+                    okHttpClient.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) {
+                            Timber.e("GitHub API request failed: ${response.code}")
+                            return@withContext Result.failure(
+                                Exception("Failed to fetch releases: HTTP ${response.code}"),
+                            )
+                        }
+                        response.body.string()
+                    }
 
                 val releases = json.decodeFromString<List<GitHubRelease>>(body)
                 val latest =
