@@ -18,5 +18,15 @@
 -keepnames class com.makd.afinity.** { *; }
 
 # Google Cast SDK
--keep class com.google.android.gms.cast.** { *; }
--keep class com.makd.afinity.cast.CastOptionsProvider { *; }
+-keep class com.makd.afinity.cast.CastOptionsProvider {
+    public <init>();
+}
+
+-keepclassmembers class androidx.media3.extractor.mkv.MatroskaExtractor {
+    *** extractorOutput;
+    *** subtitleSample;
+}
+
+-keep class androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer {
+    <init>(android.os.Handler, androidx.media3.exoplayer.audio.AudioRendererEventListener, androidx.media3.exoplayer.audio.AudioSink);
+}
