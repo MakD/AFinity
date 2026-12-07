@@ -1340,7 +1340,7 @@ constructor(
                             }
                         }
                         .ifEmpty { null },
-                imageTypeLimit = if (enableImageTypes.isNotEmpty()) 1 else null,
+                imageTypeLimit = 1,
                 enableUserData = enableUserData,
             )
             .content
@@ -1908,6 +1908,7 @@ constructor(
         fields: List<ItemFields>?,
         startIndex: Int,
         limit: Int?,
+        imageTypes: List<ImageType>?,
     ): List<AfinityEpisode> =
         apiCall(emptyList(), "Failed to get episodes") { apiClient, userId ->
             val actualSeriesId =
@@ -1921,6 +1922,8 @@ constructor(
                     isMissing = null,
                     fields = fields ?: FieldSets.EPISODE_LIST,
                     enableImages = true,
+                    imageTypeLimit = imageTypes?.let { 1 },
+                    enableImageTypes = imageTypes,
                     enableUserData = true,
                     sortBy = ItemSortBy.SORT_NAME,
                     startIndex = startIndex.takeIf { it > 0 },
@@ -1936,6 +1939,7 @@ constructor(
         seriesId: UUID,
         fields: List<ItemFields>?,
         limit: Int?,
+        imageTypes: List<ImageType>?,
     ): List<AfinityEpisode> =
         apiCall(emptyList(), "Failed to get series episodes") { apiClient, userId ->
             ShowApi(apiClient)
@@ -1945,6 +1949,8 @@ constructor(
                     isMissing = null,
                     fields = fields ?: FieldSets.EPISODE_LIST,
                     enableImages = true,
+                    imageTypeLimit = imageTypes?.let { 1 },
+                    enableImageTypes = imageTypes,
                     enableUserData = true,
                     limit = limit,
                 )
@@ -2764,25 +2770,48 @@ constructor(
                         sortBy = listOf(ItemSortBy.PREMIERE_DATE),
                         sortOrder = listOf(SortOrder.ASCENDING),
                         isMissing = false,
-                        fields = FieldSets.PLAYABLE_EPISODE,
+                        fields = emptyList(),
                         enableImages = true,
+                        imageTypeLimit = 1,
+                        enableImageTypes = BOX_SET_QUEUE_IMAGE_TYPES,
                         enableUserData = true,
                         enableTotalRecordCount = false,
                     )
                     .content
                     .items
                     .mapNotNull { it.toAfinityItem(baseUrl) }
-            children
-                .flatMap { child ->
-                    when (child) {
-                        is AfinityMovie,
-                        is AfinityEpisode -> listOf(child)
-                        is AfinityShow -> getSeriesEpisodes(child.id, FieldSets.PLAYABLE_EPISODE)
-                        is AfinitySeason ->
-                            getEpisodes(child.id, child.seriesId, FieldSets.PLAYABLE_EPISODE)
-                        else -> emptyList()
+            val semaphore = Semaphore(4)
+            coroutineScope {
+                children
+                    .map { child ->
+                        async {
+                            when (child) {
+                                is AfinityMovie,
+                                is AfinityEpisode -> listOf(child)
+                                is AfinityShow ->
+                                    semaphore.withPermit {
+                                        getSeriesEpisodes(
+                                            child.id,
+                                            fields = emptyList(),
+                                            imageTypes = BOX_SET_QUEUE_IMAGE_TYPES,
+                                        )
+                                    }
+                                is AfinitySeason ->
+                                    semaphore.withPermit {
+                                        getEpisodes(
+                                            child.id,
+                                            child.seriesId,
+                                            fields = emptyList(),
+                                            imageTypes = BOX_SET_QUEUE_IMAGE_TYPES,
+                                        )
+                                    }
+                                else -> emptyList()
+                            }
+                        }
                     }
-                }
+                    .awaitAll()
+            }
+                .flatten()
                 .filterNot { it is AfinityEpisode && it.missing }
                 .distinctBy { it.id }
         }
@@ -2876,12 +2905,16 @@ constructor(
             }
         }
 
-    private suspend fun episodesForSelection(seriesId: UUID): List<AfinityEpisode> =
+    private suspend fun episodesForSelection(
+        seriesId: UUID,
+        seasonId: UUID? = null,
+    ): List<AfinityEpisode> =
         apiCall(emptyList(), "Failed to scan episodes for series $seriesId") { apiClient, userId ->
             ShowApi(apiClient)
                 .getEpisodes(
                     seriesId = seriesId,
                     userId = userId,
+                    seasonId = seasonId,
                     isMissing = false,
                     fields = emptyList(),
                     enableImages = false,
@@ -2957,11 +2990,11 @@ constructor(
     ): AfinityEpisode? {
         return try {
             Timber.d("Getting episode to play for season: $seasonId")
-            val episodes = getEpisodes(seasonId, seriesId, fields = FieldSets.PLAYABLE_EPISODE)
-            val playableEpisodes = episodes.filter { !it.missing }
+            val playableEpisodes = episodesForSelection(seriesId, seasonId).filter { !it.missing }
             if (playableEpisodes.isEmpty()) return null
 
-            playableEpisodes.firstOrNull { !it.played } ?: playableEpisodes.firstOrNull()
+            val pick = playableEpisodes.firstOrNull { !it.played } ?: playableEpisodes.first()
+            withPlaybackSources(pick)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -2981,3 +3014,5 @@ constructor(
         }
     }
 }
+
+private val BOX_SET_QUEUE_IMAGE_TYPES = listOf(ImageType.PRIMARY, ImageType.THUMB, ImageType.LOGO)

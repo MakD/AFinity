@@ -160,9 +160,9 @@ object NetworkModule {
 
         val connectionPool =
             ConnectionPool(
-                maxIdleConnections = 10,
-                keepAliveDuration = 30,
-                timeUnit = TimeUnit.SECONDS,
+                maxIdleConnections = 16,
+                keepAliveDuration = 2,
+                timeUnit = TimeUnit.MINUTES,
             )
 
         networkMonitor.evictOnNetworkChange(connectionPool)

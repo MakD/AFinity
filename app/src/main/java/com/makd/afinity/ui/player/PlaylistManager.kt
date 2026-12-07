@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
 import timber.log.Timber
 
@@ -131,7 +132,7 @@ constructor(
             val videoItems =
                 withLocalSources(
                     mediaRepository
-                        .getPlaylistEntries(playlistId, fields = FieldSets.PLAYABLE_EPISODE)
+                        .getPlaylistEntries(playlistId, fields = emptyList())
                         .entries
                         .filterIsInstance<PlaylistEntry.Video>()
                         .map { it.item },
@@ -141,8 +142,10 @@ constructor(
                 return initializeSingleItemQueue(startingItem, emptyList())
             }
 
-            val startIndex = videoItems.indexOfFirst { it.id == startingItem.id }.coerceAtLeast(0)
-            setQueue(videoItems, startIndex)
+            val queue = videoItems.toMutableList()
+            val foundIndex = queue.indexOfFirst { it.id == startingItem.id }
+            if (foundIndex != -1) queue[foundIndex] = startingItem
+            setQueue(queue, foundIndex.coerceAtLeast(0))
             true
         } catch (e: CancellationException) {
             throw e
@@ -152,6 +155,30 @@ constructor(
         }
     }
 
+    private class PreparedCollection(
+        val collectionId: UUID,
+        val items: List<AfinityItem>,
+        val loadedAtMs: Long,
+    )
+
+    @Volatile private var preparedCollection: PreparedCollection? = null
+
+    suspend fun prepareCollectionQueue(collectionId: UUID): Result<List<AfinityItem>> =
+        mediaRepository.getBoxSetPlaybackItemsResult(collectionId).map { loaded ->
+            withLocalSources(loaded).also {
+                preparedCollection =
+                    PreparedCollection(collectionId, it, System.currentTimeMillis())
+            }
+        }
+
+    private fun takePreparedCollection(collectionId: UUID): List<AfinityItem>? {
+        val prepared = preparedCollection ?: return null
+        preparedCollection = null
+        val fresh =
+            System.currentTimeMillis() - prepared.loadedAtMs < PREPARED_COLLECTION_MAX_AGE_MS
+        return prepared.items.takeIf { prepared.collectionId == collectionId && fresh }
+    }
+
     private suspend fun initializeCollectionQueue(
         startingItem: AfinityItem,
         collectionId: UUID,
@@ -159,9 +186,10 @@ constructor(
         return try {
             currentSeriesId = null
             val items =
-                withLocalSources(
-                    mediaRepository.getBoxSetPlaybackItemsResult(collectionId).getOrThrow(),
-                )
+                takePreparedCollection(collectionId)
+                    ?: withLocalSources(
+                        mediaRepository.getBoxSetPlaybackItemsResult(collectionId).getOrThrow(),
+                    )
             if (items.isEmpty()) {
                 return initializeSingleItemQueue(startingItem, emptyList())
             }
@@ -218,9 +246,14 @@ constructor(
                 Timber.d("Loading episodes for season $seasonId only")
                 val episodes =
                     withLocalSources(
-                        mediaRepository.getEpisodes(seasonId, startingEpisode.seriesId).filter {
-                            !it.missing
-                        },
+                        mediaRepository
+                            .getEpisodes(
+                                seasonId,
+                                startingEpisode.seriesId,
+                                fields = FieldSets.EPISODE_LIST,
+                                imageTypes = QUEUE_EPISODE_IMAGE_TYPES,
+                            )
+                            .filter { !it.missing },
                     )
 
                 if (episodes.isEmpty()) return fallback()
@@ -246,9 +279,13 @@ constructor(
             Timber.d("Loading episodes for entire series")
             val allEpisodes =
                 withLocalSources(
-                        mediaRepository.getSeriesEpisodes(startingEpisode.seriesId).filter {
-                            !it.missing
-                        },
+                        mediaRepository
+                            .getSeriesEpisodes(
+                                startingEpisode.seriesId,
+                                fields = FieldSets.EPISODE_LIST,
+                                imageTypes = QUEUE_EPISODE_IMAGE_TYPES,
+                            )
+                            .filter { !it.missing },
                     )
                     .toMutableList()
 
@@ -385,7 +422,7 @@ constructor(
                     mediaRepository.getMovies(
                         parentId = boxSet.id,
                         sortBy = SortBy.RELEASE_DATE,
-                        fields = FieldSets.PLAYABLE_EPISODE + ItemFields.OVERVIEW,
+                        fields = listOf(ItemFields.OVERVIEW),
                     ),
                 )
 
@@ -399,7 +436,8 @@ constructor(
             }
             if (getCurrentItem()?.id != item.id) return false
 
-            setQueue(siblings, startIndex)
+            val queue = siblings.toMutableList<AfinityItem>().apply { set(startIndex, item) }
+            setQueue(queue, startIndex)
             isJumpOnlyQueue = true
             collectionName = boxSet.name
             updatePlaylistState()
@@ -665,5 +703,10 @@ constructor(
         Timber.d(
             "Playlist state updated: index=$currentIndex, hasNext=${hasNext()}, hasPrevious=${hasPrevious()}",
         )
+    }
+
+    private companion object {
+        val QUEUE_EPISODE_IMAGE_TYPES = listOf(ImageType.PRIMARY, ImageType.LOGO)
+        const val PREPARED_COLLECTION_MAX_AGE_MS = 60_000L
     }
 }

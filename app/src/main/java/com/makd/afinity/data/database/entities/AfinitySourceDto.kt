@@ -1,12 +1,13 @@
 package com.makd.afinity.data.database.entities
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.media.AfinitySourceType
 import java.util.UUID
 
-@Entity(tableName = "sources")
+@Entity(tableName = "sources", indices = [Index("itemId")])
 data class AfinitySourceDto(
     @PrimaryKey val id: String,
     val itemId: UUID,

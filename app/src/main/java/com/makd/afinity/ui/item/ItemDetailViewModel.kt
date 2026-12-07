@@ -93,6 +93,7 @@ import com.makd.afinity.ui.item.components.shared.MediaSourceOption
 import com.makd.afinity.ui.item.components.shared.peopleOfKind
 import com.makd.afinity.ui.item.delegates.ItemDownloadDelegate
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
+import com.makd.afinity.ui.player.PlaylistManager
 import com.makd.afinity.util.NetworkConnectivityMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -162,6 +163,7 @@ constructor(
     private val externalTitlesRepository: ExternalTitlesRepository,
     private val musicRepository: MusicRepository,
     val themeMusicPlayer: ThemeMusicPlayer,
+    private val playlistManager: PlaylistManager,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -1986,7 +1988,7 @@ constructor(
             _uiState.update { it.copy(isStartingCollectionPlayback = true) }
             try {
                 val items =
-                    mediaRepository.getBoxSetPlaybackItemsResult(boxSet.id).getOrElse { e ->
+                    playlistManager.prepareCollectionQueue(boxSet.id).getOrElse { e ->
                         Timber.e(e, "Failed to load collection queue for ${boxSet.name}")
                         _collectionPlaybackEvents.emit(CollectionPlaybackEvent.Failed)
                         return@launch

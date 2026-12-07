@@ -102,7 +102,7 @@ import com.makd.afinity.data.models.server.ServerAddressMemory
 import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.models.user.User
 
-const val AFINITY_DB_VERSION = 95
+const val AFINITY_DB_VERSION = 96
 
 @Database(
     entities =

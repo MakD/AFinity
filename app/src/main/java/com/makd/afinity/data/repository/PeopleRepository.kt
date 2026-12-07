@@ -142,6 +142,8 @@ constructor(
                         limit = scanLimit,
                         sortBy = SortBy.DATE_ADDED,
                         sortDescending = true,
+                        enableImageTypes = listOf("Primary"),
+                        enableUserData = false,
                     )
                 }
                 .getOrElse { e ->

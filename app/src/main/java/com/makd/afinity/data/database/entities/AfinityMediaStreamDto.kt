@@ -1,12 +1,13 @@
 package com.makd.afinity.data.database.entities
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.makd.afinity.data.models.media.AfinityMediaStream
 import java.util.UUID
 import org.jellyfin.sdk.model.api.MediaStreamType
 
-@Entity(tableName = "mediastreams")
+@Entity(tableName = "mediastreams", indices = [Index("sourceId")])
 data class AfinityMediaStreamDto(
     @PrimaryKey val id: UUID,
     val sourceId: String,

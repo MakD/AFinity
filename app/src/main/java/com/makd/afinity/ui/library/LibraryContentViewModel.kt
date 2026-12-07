@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -332,8 +333,9 @@ constructor(
         }
 
         return try {
-            val libraries = mediaRepository.getLibraries()
-            val library = libraries.find { it.id.toString() == libraryId }
+            val library =
+                mediaRepository.libraries.first().find { it.id.toString() == libraryId }
+                    ?: mediaRepository.getLibraries().find { it.id.toString() == libraryId }
             Timber.d("Library '$libraryName' has type: ${library?.type}")
             isMixedLibrary = library?.type == CollectionType.Mixed
             library?.type ?: CollectionType.Mixed

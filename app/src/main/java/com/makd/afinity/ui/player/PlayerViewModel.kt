@@ -3968,16 +3968,24 @@ constructor(
                 updateUiState { it.copy(isPlayingIntro = false) }
                 Timber.d("Queue reordered, playing queue head: ${firstItem.name}")
                 suppressNextControlShow = false
-                val headSourceId = firstItem.sources.firstOrNull()?.id ?: ""
+                val head =
+                    if (firstItem.sources.isEmpty()) {
+                        withContext(Dispatchers.IO) { mediaRepository.getItemById(firstItem.id) }
+                            ?: firstItem
+                    } else {
+                        firstItem
+                    }
+                if (startToken != playStartGeneration) return@launch
+                val headSourceId = head.sources.firstOrNull()?.id ?: ""
                 handlePlayerEvent(
                     PlayerEvent.LoadMedia(
-                        item = firstItem,
+                        item = head,
                         mediaSourceId = headSourceId,
                         audioStreamIndex = null,
                         subtitleStreamIndex = null,
                         startPositionMs =
                             versionStartPositionMs(
-                                firstItem,
+                                head,
                                 headSourceId,
                                 firstItem.playbackPositionTicks.coerceAtLeast(0L) /
                                     TICKS_PER_MILLISECOND,
