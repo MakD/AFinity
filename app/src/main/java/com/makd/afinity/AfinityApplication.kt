@@ -32,6 +32,7 @@ import com.makd.afinity.data.updater.UpdateScheduler
 import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.di.ImageClient
 import com.makd.afinity.ui.components.IMAGE_CROSSFADE_MILLIS
+import com.makd.afinity.util.CancelledLoadInterceptor
 import com.makd.afinity.util.logging.CrashFileExporter
 import com.makd.afinity.util.logging.RingBufferTree
 import com.makd.afinity.util.logging.SdkLogBridge
@@ -195,6 +196,7 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
                 add(OkHttpNetworkFetcherFactory(callFactory = { imageOkHttpClient }))
                 add(SvgDecoder.Factory())
                 add(AnimatedImageDecoder.Factory())
+                add(CancelledLoadInterceptor())
             }
             .memoryCache {
                 MemoryCache.Builder()

@@ -34,11 +34,12 @@ fun PaginatedMediaGrid(
     state: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     columns: GridCells = CardDimensions.gridCells(),
+    cellWidth: GridCellWidth = rememberGridCellWidth(),
     placeholderContent: (@Composable () -> Unit)? = null,
     itemContent: @Composable (AfinityItem) -> Unit,
 ) {
     LazyVerticalGrid(
-        columns = columns,
+        columns = cellWidth.track(columns),
         state = state,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.CardSize
@@ -72,12 +73,15 @@ enum class AudiobookCardFrame {
     LETTERBOX,
 }
 
+val GridCardArtworkFallbackWidth = 160.dp
+
 @Composable
 fun MediaItemGridCard(
     item: AfinityItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     audiobookFrame: AudiobookCardFrame = AudiobookCardFrame.SQUARE,
+    artworkWidth: Dp = GridCardArtworkFallbackWidth,
 ) {
     val ratingScale = rememberRatingMetadataScale()
     val letterboxed = item is AfinityAudiobook && audiobookFrame == AudiobookCardFrame.LETTERBOX
@@ -111,7 +115,11 @@ fun MediaItemGridCard(
         ) {
             Box {
                 if (letterboxed) {
-                    LetterboxedCover(item = item, modifier = Modifier.fillMaxSize())
+                    LetterboxedCover(
+                        item = item,
+                        artworkWidth = artworkWidth,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                     AudiobookBadge(modifier = Modifier.align(Alignment.TopStart))
                 } else {
                     var imageFailed by remember(imageUrl) { mutableStateOf(false) }
@@ -119,8 +127,8 @@ fun MediaItemGridCard(
                         imageUrl = imageUrl,
                         contentDescription = item.name,
                         blurHash = blurHash,
-                        targetWidth = 160.dp,
-                        targetHeight = 160.dp / aspectRatio,
+                        targetWidth = artworkWidth,
+                        targetHeight = artworkWidth / aspectRatio,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                         onSuccess = { imageFailed = false },
@@ -390,14 +398,18 @@ fun MediaItemGridCardPlaceholder(
 }
 
 @Composable
-private fun LetterboxedCover(item: AfinityItem, modifier: Modifier = Modifier) {
+private fun LetterboxedCover(
+    item: AfinityItem,
+    artworkWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
     Box(modifier = modifier) {
         AsyncImage(
             imageUrl = item.images.primaryImageUrl,
             contentDescription = null,
             blurHash = item.images.primaryBlurHash,
-            targetWidth = 160.dp,
-            targetHeight = 160.dp,
+            targetWidth = artworkWidth,
+            targetHeight = artworkWidth,
             modifier = Modifier.fillMaxSize().blur(24.dp),
             contentScale = ContentScale.Crop,
         )
@@ -406,8 +418,8 @@ private fun LetterboxedCover(item: AfinityItem, modifier: Modifier = Modifier) {
             imageUrl = item.images.primaryImageUrl,
             contentDescription = item.name,
             blurHash = item.images.primaryBlurHash,
-            targetWidth = 160.dp,
-            targetHeight = 160.dp,
+            targetWidth = artworkWidth,
+            targetHeight = artworkWidth,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f).align(Alignment.Center),
             contentScale = ContentScale.Crop,
         )

@@ -59,11 +59,15 @@ fun MediaCategoryGrid(
     val sortedItems =
         remember(items, sortBy, descending) { items.sortedForCategory(sortBy, descending) }
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
+    val cellWidth = rememberGridCellWidth()
 
     Box(modifier = modifier.fillMaxSize().nestedScroll(toolbarScroll)) {
         LazyVerticalGrid(
             columns =
-                if (landscape) CardDimensions.landscapeGridCells() else CardDimensions.gridCells(),
+                cellWidth.track(
+                    if (landscape) CardDimensions.landscapeGridCells()
+                    else CardDimensions.gridCells(),
+                ),
             modifier = Modifier.fillMaxSize(),
             contentPadding =
                 PaddingValues(
@@ -84,7 +88,11 @@ fun MediaCategoryGrid(
                         fillWidth = true,
                     )
                 } else {
-                    MediaItemGridCard(item = item, onClick = { onItemClick(item) })
+                    MediaItemGridCard(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
+                    )
                 }
             }
         }

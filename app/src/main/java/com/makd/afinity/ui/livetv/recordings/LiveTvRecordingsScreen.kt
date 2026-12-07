@@ -318,6 +318,8 @@ private fun SeriesRuleRow(rule: SeriesRecordingRule, onClick: (() -> Unit)?) {
             AsyncImage(
                 imageUrl = rule.imageUrl,
                 contentDescription = null,
+                targetWidth = 52.dp,
+                targetHeight = 52.dp,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -422,6 +424,8 @@ private fun RecordedRow(
                         ?: item.images.backdropImageUrl
                         ?: item.images.primaryImageUrl,
                 contentDescription = null,
+                targetWidth = 112.dp,
+                targetHeight = 63.dp,
                 modifier = Modifier.fillMaxSize(),
             )
         }

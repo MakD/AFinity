@@ -34,11 +34,16 @@ import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Precision
 import coil3.size.Size
 import com.vanniktech.blurhash.BlurHash
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -154,6 +159,13 @@ private class BlurHashPainter(initial: ImageBitmap?) : Painter() {
             dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
         )
     }
+}
+
+private val brokenImageEvictionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+private fun evictBrokenImage(context: Context, url: String) {
+    val loader = context.imageLoader
+    brokenImageEvictionScope.launch { runCatching { loader.diskCache?.remove(url) } }
 }
 
 @Composable
@@ -384,7 +396,12 @@ private fun AsyncImageContent(
         model =
             ImageRequest.Builder(context)
                 .data(optimizedUrl)
-                .apply { imageSize?.let { size(it) } }
+                .apply {
+                    imageSize?.let {
+                        size(it)
+                        precision(Precision.INEXACT)
+                    }
+                }
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .diskCachePolicy(CachePolicy.ENABLED)
                 .networkCachePolicy(
@@ -400,7 +417,12 @@ private fun AsyncImageContent(
                         onLoading?.invoke(false)
                         onSuccess?.invoke()
                     },
-                    onError = { _, _ ->
+                    onCancel = { onLoading?.invoke(false) },
+                    onError = { request, _ ->
+                        val failedUrl = request.data as? String
+                        if (failedUrl != null && !failedUrl.startsWith("file://")) {
+                            evictBrokenImage(context, failedUrl)
+                        }
                         onLoading?.invoke(false)
                         onError?.invoke()
                     },

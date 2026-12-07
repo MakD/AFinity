@@ -609,6 +609,8 @@ private fun DownloadGroupSheet(
                     imageUrl = entry.imageUrl,
                     contentDescription = entry.title,
                     contentScale = ContentScale.Crop,
+                    targetWidth = 84.dp,
+                    targetHeight = 126.dp,
                     modifier =
                         Modifier.width(84.dp)
                             .aspectRatio(

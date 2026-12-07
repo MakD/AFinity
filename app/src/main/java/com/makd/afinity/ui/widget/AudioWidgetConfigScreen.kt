@@ -384,6 +384,8 @@ private fun WidgetPreviewCard(
             AsyncImage(
                 imageUrl = state?.coverUrl,
                 contentDescription = null,
+                targetWidth = 88.dp,
+                targetHeight = 88.dp,
                 modifier =
                     Modifier.padding(bottom = 8.dp)
                         .size(88.dp)

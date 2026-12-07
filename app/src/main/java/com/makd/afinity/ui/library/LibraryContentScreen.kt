@@ -79,6 +79,7 @@ import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
 import com.makd.afinity.ui.components.MasonryMediaGrid
 import com.makd.afinity.ui.components.MediaItemGridCard
 import com.makd.afinity.ui.components.MediaItemGridCardPlaceholder
@@ -87,6 +88,7 @@ import com.makd.afinity.ui.components.RadioOptionRow
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.bottomClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
+import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
@@ -286,10 +288,12 @@ fun LibraryContentScreen(
 
                     else -> {
                         Row(modifier = Modifier.fillMaxSize()) {
+                            val gridCellWidth = rememberGridCellWidth()
                             PaginatedMediaGrid(
                                 items = lazyPagingItems,
                                 state = gridState,
                                 modifier = Modifier.weight(1f),
+                                cellWidth = gridCellWidth,
                                 columns =
                                     if (uiState.libraryType == CollectionType.MusicVideos) {
                                         CardDimensions.landscapeGridCells()
@@ -316,6 +320,8 @@ fun LibraryContentScreen(
                             ) { item ->
                                 MediaItemGridCard(
                                     item = item,
+                                    artworkWidth =
+                                        gridCellWidth.orElse(GridCardArtworkFallbackWidth),
                                     audiobookFrame =
                                         if (uiState.bookComposition == BookLibraryComposition.MIXED)
                                             AudiobookCardFrame.LETTERBOX
