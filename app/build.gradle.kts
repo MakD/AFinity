@@ -21,6 +21,13 @@ val appName = project.property("app.name") as String
 val appVersionName = project.property("app.versionName") as String
 val appVersionCode = project.property("app.versionCode") as String
 
+val appResourceLocales: List<String> =
+    file("src/main/res")
+        .listFiles { f -> f.isDirectory && f.name.startsWith("values-") }
+        .orEmpty()
+        .map { it.name.removePrefix("values-") }
+        .filter { Regex("""[a-z]{2,3}(-r[A-Z]{2})?|b\+[A-Za-z+]+""").matches(it) }
+
 base { archivesName.set("afinity-v${appVersionName}") }
 
 aboutLibraries {
@@ -126,8 +133,13 @@ configure<ApplicationExtension> {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/versions/**"
             excludes += "/META-INF/INDEX.LIST"
+            excludes += "/DebugProbesKt.bin"
         }
-        jniLibs { pickFirsts += "**/libc++_shared.so" }
+        jniLibs {
+            pickFirsts += "**/libc++_shared.so"
+            useLegacyPackaging = true
+        }
+        dex { useLegacyPackaging = true }
     }
 
     buildFeatures {
@@ -136,7 +148,11 @@ configure<ApplicationExtension> {
         resValues = true
     }
 
-    androidResources { generateLocaleConfig = true }
+    androidResources {
+        generateLocaleConfig = true
+        localeFilters += "en"
+        localeFilters += appResourceLocales
+    }
 
     dependenciesInfo {
         includeInApk = false

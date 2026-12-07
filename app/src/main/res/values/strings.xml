@@ -1684,6 +1684,9 @@
     <string name="btn_downloading">Downloading…</string>
     <string name="btn_install_restart">Install &amp; Restart</string>
     <string name="btn_validate">Validate</string>
+    <string name="btn_downloading_progress_fmt">Downloading %1$d%%</string>
+    <string name="btn_validating">Validating…</string>
+    <string name="btn_download_again">Download Again</string>
     <string name="update_console_status_hashing">hashing downloaded file…</string>
     <string name="update_console_status_match">MATCH: authentic build, safe to install</string>
     <string name="update_console_status_mismatch">MISMATCH: file deleted, download again</string>

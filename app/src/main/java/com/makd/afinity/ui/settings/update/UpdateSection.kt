@@ -86,6 +86,7 @@ fun UpdateSection(
                     (updateState as UpdateState.Downloaded).file
                 else null,
             isDownloading = updateState is UpdateState.Downloading,
+            downloadProgress = (updateState as? UpdateState.Downloading)?.progress ?: 0,
             verification =
                 (updateState as? UpdateState.Downloaded)?.verification
                     ?: ApkVerification.UNVERIFIED,

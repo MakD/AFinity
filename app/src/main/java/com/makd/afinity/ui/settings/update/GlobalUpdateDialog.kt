@@ -73,6 +73,7 @@ fun GlobalUpdateDialog(updateManager: UpdateManager) {
                 release = release,
                 downloadedFile = downloadedFile,
                 isDownloading = updateState is UpdateState.Downloading,
+                downloadProgress = (updateState as? UpdateState.Downloading)?.progress ?: 0,
                 verification =
                     (updateState as? UpdateState.Downloaded)?.verification
                         ?: ApkVerification.UNVERIFIED,
