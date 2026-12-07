@@ -1185,7 +1185,7 @@
     <string name="pref_navigation_drawer_title">Меню навигации</string>
     <string name="settings_group_navigation">Навигация</string>
     <string name="font_system_default">Как в системе</string>
-    <string name="pref_navigation_drawer_summary">Использовать меню сбоку вместо панели внизу</string>
+    <string name="pref_navigation_drawer_summary">Использовать выдвижное меню навигации вместо нижней или боковой панели</string>
     <string name="pref_libraries_in_drawer_title">Показывать библиотеки в меню</string>
     <string name="buffer_desc_minimal">Минимальный</string>
     <string name="buffer_desc_default">По умолчанию / Рекомендованный</string>
@@ -4053,4 +4053,88 @@
     <string name="cd_sleep_timer_more_minutes_fmt">Добавить %1$d мин.</string>
     <string name="cd_sleep_timer_chapter_earlier">Остановиться на главу раньше</string>
     <string name="cd_sleep_timer_chapter_later">Остановиться на главу позже</string>
+    <string name="pref_group_play_history">История воспроизведений</string>
+    <string name="pref_remember_plays_title">Запоминать, что я включаю</string>
+    <string name="pref_remember_plays_summary">История хранится на вашем устройстве для AFinity Rewind</string>
+    <string name="pref_sync_plays_title">Синхронизировать с моим аккаунтом</string>
+    <string name="pref_sync_plays_summary">История хранится в вашем аккаунте Jellyfin для доступа с других устройств и после переустановки. Администраторы сервера могут просматривать ее.</string>
+    <string name="pref_clear_play_history_title">Очистить историю воспроизведений</string>
+    <string name="pref_clear_play_history_summary">Удалить все, что было записано для этого аккаунта на данном устройстве</string>
+    <string name="dialog_clear_play_history_title">Очистить историю воспроизведений?</string>
+    <string name="dialog_clear_play_history_message">Все, что было записано по этому аккаунту, будет удалено с данного устройства и из копии, синхронизированной с вашим аккаунтом. Эти данные также не будут включены в ваш AFinity Rewind.</string>
+    <string name="abs_remove_from_continue_listening">Убрать из раздела «Продолжить слушать»</string>
+    <string name="abs_hide_series_from_continue">Скрыть серию</string>
+    <string name="abs_removed_from_continue_listening">Удалено из раздела «Продолжить слушать»</string>
+    <string name="abs_series_hidden_from_continue">Серия скрыта из раздела «Продолжить серию»</string>
+    <string name="abs_continue_listening_update_failed">Не удалось обновить раздел «Продолжить слушать»</string>
+    <string name="action_undo">Отменить</string>
+    <string name="rewind_title_fmt">AFinity Rewind %1$d</string>
+    <string name="rewind_word">Итоги</string>
+    <string name="rewind_link_title_fmt">AFinity Rewind · %1$s</string>
+    <string name="rewind_new_badge">НОВОЕ</string>
+    <plurals name="rewind_banner_hours">
+        <item quantity="one">%1$d час. Переживите его заново.</item>
+        <item quantity="few">%1$d часа. Переживите их заново.</item>
+        <item quantity="many">%1$d часов. Переживите их заново.</item>
+        <item quantity="other">%1$d hours. Relive them.</item>
+    </plurals>
+    <string name="rewind_press_play">Начать</string>
+    <string name="rewind_hide_banner">Скрыть до следующего года</string>
+    <string name="rewind_intro_kicker">AUDIOBOOKSHELF</string>
+    <string name="rewind_intro_title_fmt">Ваш %1$d год,</string>
+    <string name="rewind_intro_title_accent">и его итоги.</string>
+    <plurals name="rewind_intro_hours">
+        <item quantity="one">%1$d час историй.</item>
+        <item quantity="few">%1$d часа историй.</item>
+        <item quantity="many">%1$d часов историй.</item>
+        <item quantity="other">%1$d hours of stories.</item>
+    </plurals>
+    <plurals name="rewind_intro_books">
+        <item quantity="one">%1$d книга.</item>
+        <item quantity="few">%1$d книги.</item>
+        <item quantity="many">%1$d книг.</item>
+        <item quantity="other">%1$d books.</item>
+    </plurals>
+    <string name="rewind_intro_tail">Целый год в ваших ушах. Давайте взглянем на самые яркие моменты.</string>
+    <string name="rewind_start">Показать мои итоги</string>
+    <string name="rewind_hours_kicker">ХОРОШО ПРОСЛУШАННОЕ ВРЕМЯ</string>
+    <string name="rewind_hours_lead">В этом году у вас что-то играло</string>
+    <plurals name="rewind_hours_unit">
+        <item quantity="one">час</item>
+        <item quantity="few">часа</item>
+        <item quantity="many">часов</item>
+        <item quantity="other">hours</item>
+    </plurals>
+    <plurals name="rewind_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="rewind_hours_count">
+        <item quantity="one">%1$d час</item>
+        <item quantity="few">%1$d часа</item>
+        <item quantity="many">%1$d часов</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="rewind_sessions_short">
+        <item quantity="one">%1$s сеанс</item>
+        <item quantity="few">%1$s сеанса</item>
+        <item quantity="many">%1$s сеансов</item>
+        <item quantity="other">%1$s sessions</item>
+    </plurals>
+    <string name="rewind_nonstop_fmt">%1$s без остановки</string>
+    <string name="rewind_days_hours_pair_fmt">%1$s, %2$s</string>
+    <string name="rewind_hours_compact_fmt">%1$d ч</string>
+    <string name="rewind_chart_title">ВАШ ГОД, СКВОЗЬ МЕСЯЦЫ</string>
+    <string name="m3c_wide_navigation_rail_close_rail">Закрыть меню навигации</string>
+    <string name="meta_time_remaining_under_minute">Осталось: &lt;1 мин</string>
+    <string name="meta_runtime_under_minute">&lt;1 мин</string>
+    <string name="error_search_no_results_fmt">Не найдены результаты для \'%1$s\'</string>
+    <plurals name="search_results_count_capped_fmt">
+        <item quantity="one">Найден %1$d+ результат</item>
+        <item quantity="few">Найдено %1$d+ результата</item>
+        <item quantity="many">Найдено %1$d+ результатов</item>
+        <item quantity="other">%1$d+ results found</item>
+    </plurals>
 </resources>
