@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -289,17 +290,20 @@ constructor(
             }
             try {
                 while (_search.value.hits.size < MAX_SEARCH_HITS) {
-                    val page = iterator.next().getOrNull() ?: break
                     val hits =
-                        page.locators.map { locator ->
-                            ReaderSearchHit(
-                                group = locator.title,
-                                before = locator.text.before.orEmpty().takeLast(SNIPPET_CHARS),
-                                match = locator.text.highlight.orEmpty(),
-                                after = locator.text.after.orEmpty().take(SNIPPET_CHARS),
-                                locatorJson = locator.toJSON().toString(),
-                            )
-                        }
+                        withContext(Dispatchers.Default) {
+                            val page = iterator.next().getOrNull() ?: return@withContext null
+                            page.locators.take(MAX_SEARCH_HITS - _search.value.hits.size).map {
+                                locator ->
+                                ReaderSearchHit(
+                                    group = locator.title,
+                                    before = locator.text.before.orEmpty().takeLast(SNIPPET_CHARS),
+                                    match = locator.text.highlight.orEmpty(),
+                                    after = locator.text.after.orEmpty().take(SNIPPET_CHARS),
+                                    locatorJson = locator.toJSON().toString(),
+                                )
+                            }
+                        } ?: break
                     _search.update { it.copy(hits = (it.hits + hits).take(MAX_SEARCH_HITS)) }
                 }
             } catch (e: CancellationException) {
@@ -308,7 +312,7 @@ constructor(
                 Timber.w(e, "EPUB search iteration failed for $itemId")
             } finally {
                 iterator.close()
-                _search.update { it.copy(searching = false) }
+                if (isActive) _search.update { it.copy(searching = false) }
             }
         }
     }
@@ -388,7 +392,7 @@ constructor(
                     return@launch
                 }
                 val file = downloaded?.file ?: bookFileCache.sourceFile(itemId)
-                if (!file.exists()) {
+                if (!withContext(Dispatchers.IO) { file.exists() }) {
                     if (!book.canDownload) {
                         fail(ReaderError.DOWNLOAD_NOT_ALLOWED)
                         return@launch
@@ -400,14 +404,15 @@ constructor(
                     }
                 }
                 _uiState.update { it.copy(load = EpubLoadState.Opening) }
-                if (BookFileSniffer.detect(file) != BookContainer.ARCHIVE) {
+                val container = withContext(Dispatchers.IO) { BookFileSniffer.detect(file) }
+                if (container != BookContainer.ARCHIVE) {
                     fail(ReaderError.UNSUPPORTED_FORMAT)
                     return@launch
                 }
                 val opened = openPublication(file) ?: return@launch
                 publication?.close()
                 publication = opened
-                bookFileCache.touch(itemId)
+                withContext(Dispatchers.IO) { bookFileCache.touch(itemId) }
                 bookFileCache.evict(keep = itemId)
 
                 val serverProgression =
@@ -579,6 +584,7 @@ constructor(
 
     fun updatePreferences(transform: (EpubPreferences) -> EpubPreferences) {
         val next = transform(_uiState.value.preferences)
+        if (next == _uiState.value.preferences) return
         _uiState.update { it.copy(preferences = next) }
         viewModelScope.launch {
             preferencesRepository.setStringPreference(PREFERENCES_KEY, serializer.serialize(next))
