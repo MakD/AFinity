@@ -157,7 +157,7 @@ fun EpubReaderScreen(
     val appDark = isDarkSurface()
     val preferences = uiState.preferences.resolved(appDark)
 
-    PlayerSystemBarsController(isControlsVisible = chromeVisible)
+    PlayerSystemBarsController(isControlsVisible = chromeVisible, restoreBarsWhenPaused = true)
     KeepScreenOn()
     BackHandler(onBack = onBack)
 

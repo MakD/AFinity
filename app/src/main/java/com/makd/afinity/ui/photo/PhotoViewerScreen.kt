@@ -130,7 +130,7 @@ fun PhotoViewerScreen(onBack: () -> Unit, viewModel: PhotoViewerViewModel = hilt
     var chromeVisible by rememberSaveable { mutableStateOf(true) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    PlayerSystemBarsController(isControlsVisible = chromeVisible)
+    PlayerSystemBarsController(isControlsVisible = chromeVisible, restoreBarsWhenPaused = true)
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->

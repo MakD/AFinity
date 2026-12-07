@@ -31,7 +31,7 @@ import timber.log.Timber
 class YearEstimateCapturer
 @Inject
 constructor(
-    @param:ApplicationContext context: Context,
+    @ApplicationContext context: Context,
     private val sessionManager: SessionManager,
     private val playHistoryDao: PlayHistoryDao,
     private val mediaRepository: MediaRepository,

@@ -94,7 +94,7 @@ fun DetailActionRow(
             FloatingActionButton(
                 onClick = {
                     if (playbackEnabled) {
-                        if (showPause) onPause?.invoke() else onPlay()
+                        if (showPause) onPause.invoke() else onPlay()
                     }
                 },
                 containerColor =
