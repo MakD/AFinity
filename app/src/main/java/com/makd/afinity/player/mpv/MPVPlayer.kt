@@ -1032,8 +1032,11 @@ class MPVPlayer(
 
     override fun release() {
         if (isReleased) return
+        detachVideoSurface()
         isReleased = true
         handler.removeCallbacksAndMessages(null)
+        listeners.release()
+        videoListeners.clear()
         if (handleAudioFocus) {
             AudioManagerCompat.abandonAudioFocusRequest(audioManager, audioFocusRequest)
         }
@@ -1309,29 +1312,42 @@ class MPVPlayer(
 
     private val surfaceHolder =
         object : SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: SurfaceHolder) {
-                mpv.attachSurface(holder.surface)
-                mpv.setOptionString("force-window", "yes")
-                mpv.setOptionString("vo", effectiveVideoOutput)
-                mpv.setOptionString("vid", "auto")
-            }
+            override fun surfaceCreated(holder: SurfaceHolder) = attachVideoSurface(holder.surface)
 
             override fun surfaceChanged(
                 holder: SurfaceHolder,
                 format: Int,
                 width: Int,
                 height: Int,
-            ) {
-                mpv.setPropertyString("android-surface-size", "${width}x$height")
-            }
+            ) = setVideoSurfaceSize(width, height)
 
-            override fun surfaceDestroyed(holder: SurfaceHolder) {
-                mpv.setOptionString("vid", "no")
-                mpv.setOptionString("vo", "null")
-                mpv.setOptionString("force-window", "no")
-                mpv.detachSurface()
-            }
+            override fun surfaceDestroyed(holder: SurfaceHolder) = detachVideoSurface()
         }
+
+    @Volatile private var videoSurfaceAttached = false
+
+    fun attachVideoSurface(surface: Surface) {
+        if (isReleased) return
+        mpv.attachSurface(surface)
+        mpv.setOptionString("force-window", "yes")
+        mpv.setOptionString("vo", effectiveVideoOutput)
+        mpv.setOptionString("vid", "auto")
+        videoSurfaceAttached = true
+    }
+
+    fun setVideoSurfaceSize(width: Int, height: Int) {
+        if (isReleased) return
+        mpv.setPropertyString("android-surface-size", "${width}x$height")
+    }
+
+    fun detachVideoSurface() {
+        if (isReleased || !videoSurfaceAttached) return
+        mpv.setOptionString("vid", "no")
+        mpv.setOptionString("vo", "null")
+        mpv.setOptionString("force-window", "no")
+        mpv.detachSurface()
+        videoSurfaceAttached = false
+    }
 
     fun setOption(name: String, value: String) {
         try {

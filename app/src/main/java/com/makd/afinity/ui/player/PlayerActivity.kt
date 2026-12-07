@@ -224,13 +224,22 @@ class PlayerActivity : AppCompatActivity() {
 
         window.colorMode = ActivityInfo.COLOR_MODE_HDR
 
-        playbackRequest =
+        val request =
             intent.toPlaybackRequest()
                 ?: run {
                     Timber.e("PlayerActivity: No itemId provided")
                     finish()
                     return
                 }
+        playbackRequest = request
+
+        if (
+            savedInstanceState == null &&
+                !request.attachToCast &&
+                !viewModel.castManager.castState.value.isConnected
+        ) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
 
         setContent {
             val themeModeFlow = remember { preferencesRepository.getThemeModeFlow() }
@@ -263,12 +272,12 @@ class PlayerActivity : AppCompatActivity() {
             }
 
             LaunchedEffect(uiState.resolvedOrientation, uiState.isCasting) {
-                requestedOrientation =
-                    if (uiState.isCasting) {
-                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    } else {
-                        uiState.resolvedOrientation
-                    }
+                when {
+                    uiState.isCasting ->
+                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    uiState.resolvedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED ->
+                        requestedOrientation = uiState.resolvedOrientation
+                }
             }
 
             AFinityTheme(themeMode = themeMode, dynamicColor = dynamicColors) {

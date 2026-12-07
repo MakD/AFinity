@@ -364,8 +364,7 @@ fun PlayerScreen(
                     is MPVPlayer -> {
                         MpvSurface(
                             modifier = Modifier.fillMaxSize(),
-                            mpv = player.mpv,
-                            videoOutput = viewModel.mpvVideoOutputValue,
+                            player = player,
                             aspectRatio = uiState.videoAspectRatio,
                             fitToVideo = uiState.videoZoomMode == VideoZoomMode.FIT,
                             onSurfaceCreated = { Timber.d("MPV surface created in player screen") },

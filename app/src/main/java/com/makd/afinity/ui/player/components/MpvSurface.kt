@@ -10,15 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
-import dev.jdtech.mpv.MPVLib
+import com.makd.afinity.player.mpv.MPVPlayer
 import timber.log.Timber
 
 @UnstableApi
 @Composable
 fun MpvSurface(
     modifier: Modifier = Modifier,
-    mpv: MPVLib,
-    videoOutput: String = "gpu",
+    player: MPVPlayer,
     aspectRatio: Float = 0f,
     fitToVideo: Boolean = true,
     onSurfaceCreated: () -> Unit = {},
@@ -46,10 +45,7 @@ fun MpvSurface(
                                 holder.addCallback(
                                     object : SurfaceHolder.Callback {
                                         override fun surfaceCreated(holder: SurfaceHolder) {
-                                            mpv.attachSurface(holder.surface)
-                                            mpv.setOptionString("force-window", "yes")
-                                            mpv.setOptionString("vo", videoOutput)
-                                            mpv.setOptionString("vid", "auto")
+                                            player.attachVideoSurface(holder.surface)
                                             onSurfaceCreated()
                                             Timber.d("MPV surface created and attached")
                                         }
@@ -60,18 +56,12 @@ fun MpvSurface(
                                             width: Int,
                                             height: Int,
                                         ) {
-                                            mpv.setPropertyString(
-                                                "android-surface-size",
-                                                "${width}x$height",
-                                            )
+                                            player.setVideoSurfaceSize(width, height)
                                             Timber.d("MPV surface changed: ${width}x${height}")
                                         }
 
                                         override fun surfaceDestroyed(holder: SurfaceHolder) {
-                                            mpv.setOptionString("vid", "no")
-                                            mpv.setOptionString("vo", "null")
-                                            mpv.setOptionString("force-window", "no")
-                                            mpv.detachSurface()
+                                            player.detachVideoSurface()
                                             onSurfaceDestroyed()
                                             Timber.d("MPV surface destroyed and detached")
                                         }
