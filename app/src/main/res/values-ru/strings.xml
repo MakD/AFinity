@@ -1185,7 +1185,7 @@
     <string name="pref_navigation_drawer_title">Меню навигации</string>
     <string name="settings_group_navigation">Навигация</string>
     <string name="font_system_default">Как в системе</string>
-    <string name="pref_navigation_drawer_summary">Использовать меню сбоку вместо панели внизу</string>
+    <string name="pref_navigation_drawer_summary">Использовать выдвижное меню навигации вместо нижней или боковой панели</string>
     <string name="pref_libraries_in_drawer_title">Показывать библиотеки в меню</string>
     <string name="buffer_desc_minimal">Минимальный</string>
     <string name="buffer_desc_default">По умолчанию / Рекомендованный</string>
@@ -4127,4 +4127,14 @@
     <string name="rewind_days_hours_pair_fmt">%1$s, %2$s</string>
     <string name="rewind_hours_compact_fmt">%1$d ч</string>
     <string name="rewind_chart_title">ВАШ ГОД, СКВОЗЬ МЕСЯЦЫ</string>
+    <string name="m3c_wide_navigation_rail_close_rail">Закрыть меню навигации</string>
+    <string name="meta_time_remaining_under_minute">Осталось: &lt;1 мин</string>
+    <string name="meta_runtime_under_minute">&lt;1 мин</string>
+    <string name="error_search_no_results_fmt">Не найдены результаты для \'%1$s\'</string>
+    <plurals name="search_results_count_capped_fmt">
+        <item quantity="one">Найден %1$d+ результат</item>
+        <item quantity="few">Найдено %1$d+ результата</item>
+        <item quantity="many">Найдено %1$d+ результатов</item>
+        <item quantity="other">%1$d+ results found</item>
+    </plurals>
 </resources>
