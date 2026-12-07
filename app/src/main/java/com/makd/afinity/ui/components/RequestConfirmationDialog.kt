@@ -170,12 +170,10 @@ fun RequestConfirmationDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = { if (!isLoading) onDismiss() },
         title = {
-            Text(
+            AfinityDialogTitle(
                 text =
                     if (isManagementMode) stringResource(R.string.request_manage_title)
                     else stringResource(R.string.request_on_seerr_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
             )
         },
         text = {

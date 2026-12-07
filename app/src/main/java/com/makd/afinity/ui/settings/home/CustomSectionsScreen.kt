@@ -92,6 +92,7 @@ import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.AfinityTextField
@@ -1440,7 +1441,7 @@ private fun CountInputDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(text = title) },
+        title = { AfinityDialogTitle(text = title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AfinityTextField(

@@ -136,7 +136,11 @@ constructor(
         _serverUrl.value = trimmedUrl
 
         val urlError =
-            if (trimmedUrl.isNotBlank() && !isValidUrl(trimmedUrl)) "Invalid URL format" else null
+            if (trimmedUrl.isNotBlank() && !isValidUrl(trimmedUrl)) {
+                context.getString(R.string.error_invalid_url_format)
+            } else {
+                null
+            }
         _uiState.update { it.copy(serverUrlError = urlError) }
 
         if (trimmedUrl.isBlank()) {
@@ -577,7 +581,7 @@ constructor(
                 _uiState.value =
                     _uiState.value.copy(
                         isLoggingIn = false,
-                        error = "Quick Connect error: ${e.message ?: "Unknown error"}",
+                        error = context.getString(R.string.error_quick_connect_failed),
                     )
                 Timber.e(e, "Failed to start QuickConnect")
             }
@@ -653,10 +657,11 @@ constructor(
                         }
 
                         is AuthRepository.AuthResult.Error -> {
+                            Timber.w("QuickConnect authentication failed: ${result.message}")
                             _uiState.value =
                                 _uiState.value.copy(
                                     isLoggingIn = false,
-                                    error = "QuickConnect authentication failed: ${result.message}",
+                                    error = context.getString(R.string.error_quick_connect_failed),
                                     quickConnectCode = null,
                                     quickConnectSecret = null,
                                 )
@@ -669,7 +674,7 @@ constructor(
             _uiState.value =
                 _uiState.value.copy(
                     isLoggingIn = false,
-                    error = "QuickConnect timed out. Please try again.",
+                    error = context.getString(R.string.error_quick_connect_timed_out),
                     quickConnectCode = null,
                     quickConnectSecret = null,
                 )
@@ -679,7 +684,7 @@ constructor(
             _uiState.value =
                 _uiState.value.copy(
                     isLoggingIn = false,
-                    error = "QuickConnect error: ${e.message ?: "Unknown error"}",
+                    error = context.getString(R.string.error_quick_connect_failed),
                     quickConnectCode = null,
                     quickConnectSecret = null,
                 )

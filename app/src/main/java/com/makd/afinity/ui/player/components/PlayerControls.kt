@@ -141,6 +141,8 @@ import com.makd.afinity.ui.player.LocalSubtitleOrigin
 import com.makd.afinity.ui.player.PlayerViewModel
 import com.makd.afinity.ui.player.SubtitleSearchViewModel
 import com.makd.afinity.ui.player.toLocalizedLanguageName
+import com.makd.afinity.ui.utils.episodeDesignator
+import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
 import java.util.Date
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -591,9 +593,6 @@ fun PlayerControls(
                         }
 
                         if (displayItem is AfinityEpisode) {
-                            val seasonNumber = displayItem.parentIndexNumber
-                            val episodeNumber = displayItem.indexNumber
-                            val episodeEnd = displayItem.indexNumberEnd
                             val episodeTitle = displayItem.name
                             val seriesName = displayItem.seriesName
 
@@ -624,15 +623,7 @@ fun PlayerControls(
                                     )
                                 }
                                 Text(
-                                    text =
-                                        stringResource(
-                                            R.string.player_episode_header_fmt,
-                                            seasonNumber.toString().padStart(2, '0'),
-                                            if (episodeEnd != null && episodeEnd != episodeNumber)
-                                                "${episodeNumber.toString().padStart(2, '0')}-${episodeEnd.toString().padStart(2, '0')}"
-                                            else episodeNumber.toString().padStart(2, '0'),
-                                            episodeTitle,
-                                        ),
+                                    text = episodeDesignatorWithTitle(displayItem, episodeTitle),
                                     color = Color.White.copy(alpha = 0.8f),
                                     fontSize = 14.sp,
                                     maxLines = 1,
@@ -2504,12 +2495,10 @@ private fun PauseDetailsOverlay(
     val primaryTitle = if (item is AfinityEpisode) item.seriesName else item.name
     val episodeSubtitle =
         (item as? AfinityEpisode)?.let { ep ->
-            val s = ep.parentIndexNumber
-            val e = ep.indexNumber
             if (ep.name.isNotBlank()) {
-                stringResource(R.string.episode_season_episode_fmt, s, e.toString(), ep.name)
+                episodeDesignatorWithTitle(ep, ep.name)
             } else {
-                stringResource(R.string.episode_designator_short_fmt, s, e)
+                episodeDesignator(ep)
             }
         }
     val communityRating =

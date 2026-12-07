@@ -76,6 +76,7 @@ import com.makd.afinity.R
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -511,7 +512,7 @@ fun LogViewerScreen(
                     tint = LogLevelColors.content(LogLevel.ERROR),
                 )
             },
-            title = { Text(text = stringResource(R.string.logs_clear_title)) },
+            title = { AfinityDialogTitle(text = stringResource(R.string.logs_clear_title)) },
             text = {
                 Column {
                     Text(

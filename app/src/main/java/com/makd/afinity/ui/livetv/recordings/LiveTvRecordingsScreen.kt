@@ -75,6 +75,7 @@ import com.makd.afinity.ui.livetv.components.programTimelineItems
 import com.makd.afinity.ui.livetv.components.rememberCurrentTime
 import com.makd.afinity.ui.livetv.components.rememberProgramTimeFormatter
 import com.makd.afinity.ui.main.MainUiState
+import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
 import java.util.Locale
@@ -391,13 +392,7 @@ private fun RecordedRow(
     val recordedAt = recording.recordedAt
     val subtitle =
         listOfNotNull(
-                episode?.let {
-                    stringResource(
-                        R.string.playlist_entry_episode_fmt,
-                        it.parentIndexNumber,
-                        it.indexNumber,
-                    )
-                },
+                episode?.let { episodeDesignator(it) },
                 recordedAt?.format(dateFormatter),
                 recordedAt?.format(timeFormatter),
                 item.runtimeTicks.takeIf { it > 0 }?.let { formatRuntimeTicks(it) },

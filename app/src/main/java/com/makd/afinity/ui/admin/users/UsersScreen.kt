@@ -49,6 +49,7 @@ import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminPill
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityPasswordField
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.afinityDialogProperties
@@ -276,12 +277,7 @@ private fun CreateUserDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.user_add),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.user_add)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AfinityTextField(

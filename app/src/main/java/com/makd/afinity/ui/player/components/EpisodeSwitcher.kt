@@ -74,6 +74,7 @@ import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.shouldBlurEpisode
+import com.makd.afinity.ui.utils.episodeDesignator
 import java.util.Locale
 import java.util.UUID
 
@@ -461,17 +462,7 @@ private fun EpisodeSwitcherCard(
                 ) {
                     if (episodeMeta != null) {
                         Text(
-                            text =
-                                stringResource(
-                                    R.string.player_season_episode_fmt,
-                                    episodeMeta.parentIndexNumber,
-                                    if (
-                                        episodeMeta.indexNumberEnd != null &&
-                                            episodeMeta.indexNumberEnd != episodeMeta.indexNumber
-                                    )
-                                        "${episodeMeta.indexNumber}-${episodeMeta.indexNumberEnd}"
-                                    else "${episodeMeta.indexNumber}",
-                                ),
+                            text = episodeDesignator(episodeMeta),
                             style = MaterialTheme.typography.labelSmall,
                             color =
                                 if (isCurrentlyPlaying) MaterialTheme.colorScheme.primary

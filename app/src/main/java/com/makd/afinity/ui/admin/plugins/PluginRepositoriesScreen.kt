@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -35,6 +34,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminRemoveButton
 import com.makd.afinity.ui.admin.components.AdminScaffold
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.SettingsDivider
@@ -183,12 +183,7 @@ private fun AddRepositoryDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.plugin_repository_add),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.plugin_repository_add)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AfinityTextField(
@@ -230,10 +225,7 @@ private fun RemoveRepositoryDialog(name: String, onConfirm: () -> Unit, onDismis
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                text = stringResource(R.string.plugin_repository_remove_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
+            AfinityDialogTitle(text = stringResource(R.string.plugin_repository_remove_title))
         },
         text = {
             Text(

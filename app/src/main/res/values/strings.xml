@@ -469,6 +469,7 @@
 
     <string name="action_play">Play</string>
     <string name="action_rewatch">Rewatch</string>
+    <string name="action_resume">Resume</string>
     <string name="action_resume_playback">Resume Playback</string>
     <string name="play_error_missing_source">No playable item found on server</string>
     <string name="status_loading">Loading…</string>
@@ -1252,6 +1253,25 @@
 
     <string name="error_requests_load_failed">Failed to load requests</string>
     <string name="error_request_create_failed_fmt">Failed to create request: %1$s</string>
+    <string name="error_request_delete_failed">Couldn\'t delete the request.</string>
+    <string name="error_request_approve_failed">Couldn\'t approve the request.</string>
+    <string name="error_request_update_failed">Couldn\'t update the request.</string>
+    <string name="error_request_decline_failed">Couldn\'t decline the request.</string>
+    <string name="error_download_pause_failed">Couldn\'t pause the download.</string>
+    <string name="error_download_resume_failed">Couldn\'t resume the download.</string>
+    <string name="error_download_cancel_failed">Couldn\'t cancel the download.</string>
+    <string name="error_download_delete_failed">Couldn\'t delete the download.</string>
+    <string name="error_download_remove_failed">Couldn\'t remove the entry.</string>
+    <string name="error_playlist_add_failed">Couldn\'t add to the playlist.</string>
+    <string name="error_playlist_create_failed">Couldn\'t create the playlist.</string>
+    <string name="error_invalid_api_key_fmt">Invalid %1$s API key</string>
+    <string name="error_network_failure">Network failure. Please try again.</string>
+    <string name="error_quick_connect_failed">Quick Connect failed. Please try again.</string>
+    <string name="error_quick_connect_timed_out">Quick Connect timed out. Please try again.</string>
+    <string name="error_seerr_server_unreachable">Could not connect. Please verify this is a valid Seerr server.</string>
+    <string name="error_abs_bookmark_create_failed">Couldn\'t create the bookmark.</string>
+    <string name="error_abs_bookmark_delete_failed">Couldn\'t delete the bookmark.</string>
+    <string name="error_abs_no_libraries">No libraries found</string>
 
     <!--Search-->
     <string name="error_something_went_wrong">Something went wrong</string>
@@ -3270,6 +3290,7 @@
     <string name="media_type_tv">TV</string>
     <string name="episode_designator_short_fmt">S%1$02dE%2$02d</string>
     <string name="episode_designator_short_range_fmt">S%1$02dE%2$02d-%3$02d</string>
+    <string name="episode_designator_title_fmt">%1$s • %2$s</string>
     <string name="task_progress_percent_fmt">%1$.1f%%</string>
     <plurals name="request_quota_movie_remaining_fmt">
         <item quantity="one">%1$d of %2$d request remaining</item>

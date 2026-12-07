@@ -1,10 +1,13 @@
 package com.makd.afinity.ui.music.components
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.makd.afinity.R
 import com.makd.afinity.data.models.music.AfinityPlaylist
 import com.makd.afinity.data.repository.music.MusicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -32,8 +35,12 @@ sealed interface AddToPlaylistResult {
 }
 
 @HiltViewModel
-class AddToPlaylistViewModel @Inject constructor(private val musicRepository: MusicRepository) :
-    ViewModel() {
+class AddToPlaylistViewModel
+@Inject
+constructor(
+    @param:ApplicationContext private val context: Context,
+    private val musicRepository: MusicRepository,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(AddToPlaylistState())
     val state: StateFlow<AddToPlaylistState> = _state.asStateFlow()
@@ -72,7 +79,10 @@ class AddToPlaylistViewModel @Inject constructor(private val musicRepository: Mu
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        result = AddToPlaylistResult.Error(e.message ?: "Unknown error"),
+                        result =
+                            AddToPlaylistResult.Error(
+                                context.getString(R.string.error_playlist_add_failed),
+                            ),
                     )
                 }
             }
@@ -101,7 +111,10 @@ class AddToPlaylistViewModel @Inject constructor(private val musicRepository: Mu
                     _state.update {
                         it.copy(
                             isSubmitting = false,
-                            result = AddToPlaylistResult.Error("Failed to create playlist"),
+                            result =
+                                AddToPlaylistResult.Error(
+                                    context.getString(R.string.error_playlist_create_failed),
+                                ),
                         )
                     }
                 }
@@ -112,7 +125,10 @@ class AddToPlaylistViewModel @Inject constructor(private val musicRepository: Mu
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        result = AddToPlaylistResult.Error(e.message ?: "Unknown error"),
+                        result =
+                            AddToPlaylistResult.Error(
+                                context.getString(R.string.error_playlist_create_failed),
+                            ),
                     )
                 }
             }

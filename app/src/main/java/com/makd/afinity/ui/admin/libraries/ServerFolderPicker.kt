@@ -28,10 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ServerFolder
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.afinityDialogProperties
@@ -61,12 +61,7 @@ internal fun ServerFolderPickerDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(R.string.library_folder_add),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.library_folder_add)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AfinityTextField(

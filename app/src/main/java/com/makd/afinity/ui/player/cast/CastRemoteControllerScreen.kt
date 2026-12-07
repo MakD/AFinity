@@ -26,6 +26,7 @@ import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.player.PlayerViewModel
 import com.makd.afinity.ui.player.components.PlaybackSpeedDialog
 import com.makd.afinity.ui.player.components.rememberDominantColor
+import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
 import org.jellyfin.sdk.model.api.MediaStreamType
 
 @UnstableApi
@@ -207,18 +208,7 @@ fun CastRemoteControllerScreen(
 @Composable
 private fun episodeOverline(item: AfinityItem): String? {
     if (item !is AfinityEpisode) return null
-    val episodeNumber =
-        if (item.indexNumberEnd != null && item.indexNumberEnd != item.indexNumber) {
-            "${item.indexNumber}-E${item.indexNumberEnd}"
-        } else {
-            "${item.indexNumber}"
-        }
-    return stringResource(
-        R.string.episode_season_episode_fmt,
-        item.parentIndexNumber,
-        episodeNumber,
-        item.seriesName,
-    )
+    return episodeDesignatorWithTitle(item, item.seriesName)
 }
 
 @Composable

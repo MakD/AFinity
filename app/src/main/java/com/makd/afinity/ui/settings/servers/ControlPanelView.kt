@@ -63,6 +63,7 @@ import com.makd.afinity.ui.admin.config.ConfigFormIds
 import com.makd.afinity.ui.admin.devices.DeviceLogo
 import com.makd.afinity.ui.admin.devices.webDeviceLogoUrl
 import com.makd.afinity.ui.admin.plugins.labelRes
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
@@ -435,11 +436,7 @@ private fun ControlPanelOverview(
                 )
             },
             title = {
-                Text(
-                    text = stringResource(R.string.dialog_restart_server_title),
-                    style =
-                        MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                )
+                AfinityDialogTitle(text = stringResource(R.string.dialog_restart_server_title))
             },
             text = {
                 Text(
@@ -484,11 +481,7 @@ private fun ControlPanelOverview(
                 )
             },
             title = {
-                Text(
-                    text = stringResource(R.string.dialog_shutdown_server_title),
-                    style =
-                        MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                )
+                AfinityDialogTitle(text = stringResource(R.string.dialog_shutdown_server_title))
             },
             text = {
                 Text(

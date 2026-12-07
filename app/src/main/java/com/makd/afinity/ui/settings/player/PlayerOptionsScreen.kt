@@ -104,6 +104,7 @@ import com.makd.afinity.player.audiobookshelf.BedtimeTimerSettings
 import com.makd.afinity.ui.admin.components.AdminTimeDialog
 import com.makd.afinity.ui.admin.components.rememberAdminTimeFormatter
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTextField
@@ -1072,7 +1073,7 @@ private fun SubtitleModePickerDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pref_subtitle_mode_title)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.pref_subtitle_mode_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 options.forEach { mode ->
@@ -1418,7 +1419,7 @@ private fun MpvConfigEditorDialog(fileName: String, onDismiss: () -> Unit) {
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(fileName) },
+        title = { AfinityDialogTitle(text = fileName) },
         text = {
             Column {
                 if (!loaded) {
@@ -1838,7 +1839,7 @@ private fun VideoQualityPickerDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { AfinityDialogTitle(text = title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 options.forEach { quality ->
@@ -2118,7 +2119,7 @@ private fun LanguagePickerDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pref_group_language)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.pref_group_language)) },
         text = {
             Column {
                 Box(
@@ -2265,7 +2266,7 @@ private fun SimpleColorPickerDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.color_picker_title)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.color_picker_title)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),

@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +41,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminDayToggles
 import com.makd.afinity.ui.admin.components.AdminTimeDialog
 import com.makd.afinity.ui.admin.components.AdminValueTile
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.afinityDialogProperties
 import org.jellyfin.sdk.model.api.DayOfWeek
@@ -160,13 +160,12 @@ internal fun TaskScheduleDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
         title = {
-            Text(
+            AfinityDialogTitle(
                 text =
                     stringResource(
                         if (initial == null) R.string.task_schedule_add
                         else R.string.task_schedule_edit,
                     ),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             )
         },
         text = {
@@ -360,12 +359,7 @@ private fun CustomTimeLimitDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.task_schedule_time_limit),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.task_schedule_time_limit)) },
         text = {
             AfinityTextField(
                 value = text,

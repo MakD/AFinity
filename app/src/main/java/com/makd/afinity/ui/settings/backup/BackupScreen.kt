@@ -33,6 +33,7 @@ import com.makd.afinity.data.models.SettingsSection
 import com.makd.afinity.data.repository.settings.SettingsImportFailure
 import com.makd.afinity.data.repository.settings.SettingsImportPreview
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -208,7 +209,7 @@ private fun BackupBody(viewModel: BackupViewModel, modifier: Modifier = Modifier
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = { viewModel.dismiss() },
-            title = { Text(text = stringResource(R.string.backup_import_title)) },
+            title = { AfinityDialogTitle(text = stringResource(R.string.backup_import_title)) },
             text = { Text(text = stringResource(failure.labelRes())) },
             confirmButton = {
                 TextButton(onClick = { viewModel.dismiss() }) {
@@ -222,7 +223,7 @@ private fun BackupBody(viewModel: BackupViewModel, modifier: Modifier = Modifier
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = { viewModel.dismiss() },
-            title = { Text(text = stringResource(R.string.backup_import_done)) },
+            title = { AfinityDialogTitle(text = stringResource(R.string.backup_import_done)) },
             text = { Text(text = stringResource(R.string.backup_import_done_message)) },
             confirmButton = {
                 TextButton(onClick = { viewModel.dismiss() }) {

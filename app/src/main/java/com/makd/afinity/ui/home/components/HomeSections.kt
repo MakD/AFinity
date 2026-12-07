@@ -70,6 +70,7 @@ import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
 import kotlin.math.roundToInt
 
 @Composable
@@ -595,13 +596,7 @@ fun UpcomingEpisodeCard(
         ) {
             if (episode.name.isNotBlank()) {
                 Text(
-                    text =
-                        stringResource(
-                            R.string.episode_season_episode_fmt,
-                            episode.parentIndexNumber,
-                            episode.indexNumber.toString(),
-                            episode.name,
-                        ),
+                    text = episodeDesignatorWithTitle(episode, episode.name),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

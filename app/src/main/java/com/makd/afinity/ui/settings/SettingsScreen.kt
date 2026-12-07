@@ -85,6 +85,7 @@ import com.makd.afinity.data.manager.UnreachableReason
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -260,7 +261,7 @@ fun SettingsScreen(
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = { viewModel.clearError() },
-            title = { Text(stringResource(R.string.dialog_error_title)) },
+            title = { AfinityDialogTitle(text = stringResource(R.string.dialog_error_title)) },
             text = { Text(error) },
             confirmButton = {
                 TextButton(onClick = { viewModel.clearError() }) {
@@ -1022,12 +1023,7 @@ private fun LogoutConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Uni
                 tint = MaterialTheme.colorScheme.error,
             )
         },
-        title = {
-            Text(
-                stringResource(R.string.dialog_logout_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.dialog_logout_title)) },
         text = {
             Text(
                 stringResource(R.string.dialog_logout_message),
@@ -1076,10 +1072,7 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                text = stringResource(R.string.dialog_select_language_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
+            AfinityDialogTitle(text = stringResource(R.string.dialog_select_language_title))
         },
         text = {
             Column(
@@ -1272,12 +1265,7 @@ private fun AuthorizeQuickConnectDialog(
                 tint = MaterialTheme.colorScheme.primary,
             )
         },
-        title = {
-            Text(
-                stringResource(R.string.dialog_quickconnect_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.dialog_quickconnect_title)) },
         text = {
             QuickConnectDigitEntry(
                 codeState = codeState,

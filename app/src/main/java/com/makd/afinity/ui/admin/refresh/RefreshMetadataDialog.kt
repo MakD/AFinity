@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.afinityDialogProperties
 
@@ -71,10 +72,7 @@ fun RefreshMetadataDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.admin_refresh_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
+                AfinityDialogTitle(text = stringResource(R.string.admin_refresh_title))
                 Text(
                     text = itemName,
                     style = MaterialTheme.typography.bodyMedium,

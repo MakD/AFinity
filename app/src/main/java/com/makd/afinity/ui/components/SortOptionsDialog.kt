@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.makd.afinity.R
@@ -76,13 +75,7 @@ fun <T> SortOptionsDialog(
                                 .verticalScroll(rememberScrollState())
                                 .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.sort_title),
-                            style =
-                                MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                        )
+                        AfinityDialogTitle(text = stringResource(R.string.sort_title))
 
                         Spacer(modifier = Modifier.height(16.dp))
 

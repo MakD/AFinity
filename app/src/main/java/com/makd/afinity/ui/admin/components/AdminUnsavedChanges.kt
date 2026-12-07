@@ -12,8 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.afinityDialogProperties
 
 class AdminNavigationGuard {
@@ -37,10 +37,7 @@ fun AdminDiscardDialog(message: String, onDiscard: () -> Unit, onDismiss: () -> 
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                stringResource(R.string.admin_metadata_discard_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
+            AfinityDialogTitle(text = stringResource(R.string.admin_metadata_discard_title))
         },
         text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

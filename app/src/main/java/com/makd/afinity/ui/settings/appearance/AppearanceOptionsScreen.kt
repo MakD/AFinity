@@ -55,6 +55,7 @@ import com.makd.afinity.data.models.common.EpisodeLayout
 import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTextField
@@ -476,7 +477,7 @@ private fun NextUpMaxDaysDialog(days: Int, onDismiss: () -> Unit, onConfirm: (In
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.pref_next_up_max_days_title)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.pref_next_up_max_days_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AfinityTextField(

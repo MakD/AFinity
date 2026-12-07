@@ -40,6 +40,7 @@ import com.makd.afinity.cast.CastSessionState
 import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.forServerSource
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -61,11 +62,9 @@ fun CastChaptersSheet(
 
     AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
+            AfinitySheetTitle(
                 text = stringResource(R.string.chapters_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                modifier = Modifier.padding(vertical = 16.dp),
             )
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 24.dp),
@@ -154,8 +153,7 @@ fun CastTracksSheet(
         ) {
             Text(
                 text = stringResource(R.string.cast_audio_and_subs),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
             )
 
             if (audioStreams.isNotEmpty()) {

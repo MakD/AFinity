@@ -44,6 +44,7 @@ import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.components.shouldBlurEpisode
+import com.makd.afinity.ui.utils.episodeDesignator
 
 @Composable
 fun PlaylistVideoRow(
@@ -165,16 +166,7 @@ private fun playlistVideoTitle(item: AfinityItem): String =
 @Composable
 private fun playlistVideoSubtitle(item: AfinityItem): String =
     when (item) {
-        is AfinityEpisode ->
-            listOf(
-                    stringResource(
-                        R.string.playlist_entry_episode_fmt,
-                        item.parentIndexNumber,
-                        item.indexNumber,
-                    ),
-                    item.name,
-                )
-                .joinToString(" · ")
+        is AfinityEpisode -> listOf(episodeDesignator(item), item.name).joinToString(" · ")
         is AfinityMovie ->
             listOfNotNull(
                     stringResource(R.string.playlist_entry_kind_movie),

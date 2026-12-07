@@ -1,10 +1,13 @@
 package com.makd.afinity.ui.audiobookshelf.genre
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -19,7 +22,10 @@ import timber.log.Timber
 @HiltViewModel
 class AudiobookshelfGenreResultsViewModel
 @Inject
-constructor(private val audiobookshelfRepository: AudiobookshelfRepository) : ViewModel() {
+constructor(
+    @param:ApplicationContext private val context: Context,
+    private val audiobookshelfRepository: AudiobookshelfRepository,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AudiobookshelfGenreResultsUiState())
     val uiState: StateFlow<AudiobookshelfGenreResultsUiState> = _uiState.asStateFlow()
@@ -77,7 +83,7 @@ constructor(private val audiobookshelfRepository: AudiobookshelfRepository) : Vi
                 _uiState.value =
                     _uiState.value.copy(
                         isLoading = false,
-                        error = e.message ?: "An unknown error occurred",
+                        error = context.getString(R.string.error_load_content_generic),
                     )
             }
         }

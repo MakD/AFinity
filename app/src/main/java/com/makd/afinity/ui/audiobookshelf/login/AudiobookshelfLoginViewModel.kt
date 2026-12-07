@@ -77,7 +77,11 @@ constructor(
     fun updateServerUrl(url: String) {
         val trimmed = url.trim()
         val urlError =
-            if (trimmed.isNotBlank() && !isValidUrl(trimmed)) "Invalid URL format" else null
+            if (trimmed.isNotBlank() && !isValidUrl(trimmed)) {
+                context.getString(R.string.error_invalid_url_format)
+            } else {
+                null
+            }
         _uiState.value =
             _uiState.value.copy(serverUrl = trimmed, serverUrlError = urlError, error = null)
     }

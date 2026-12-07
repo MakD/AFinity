@@ -1,7 +1,9 @@
 package com.makd.afinity.ui.audiobookshelf.libraries
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfSeries
 import com.makd.afinity.data.models.audiobookshelf.Library
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
@@ -19,6 +21,7 @@ import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
 import com.makd.afinity.data.websocket.WebSocketState
 import com.makd.afinity.ui.audiobookshelf.rewind.RewindBannerState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -53,6 +56,7 @@ import timber.log.Timber
 class AudiobookshelfLibrariesViewModel
 @Inject
 constructor(
+    @param:ApplicationContext private val context: Context,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val socketManager: AudiobookshelfSocketManager,
     private val genreRowsStore: AbsGenreRowsStore,
@@ -279,7 +283,12 @@ constructor(
                 }
                 _uiState.update { it.copy(isRefreshing = false) }
             } else {
-                _uiState.update { it.copy(isRefreshing = false, error = "No libraries found") }
+                _uiState.update {
+                    it.copy(
+                        isRefreshing = false,
+                        error = context.getString(R.string.error_abs_no_libraries),
+                    )
+                }
             }
         }
     }

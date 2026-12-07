@@ -57,6 +57,7 @@ import com.makd.afinity.data.models.media.HighlightColor
 import com.makd.afinity.ui.components.AfinityMenuItem
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
+import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.SegmentedTab
 import kotlin.math.roundToInt
@@ -82,10 +83,9 @@ internal fun EpubDisplaySheet(
 ) {
     AfinityModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-            Text(
+            AfinitySheetTitle(
                 text = stringResource(R.string.reader_display),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(vertical = 8.dp),
             )
 
             SheetLabel(stringResource(R.string.reader_theme))

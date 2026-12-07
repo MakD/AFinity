@@ -1709,7 +1709,7 @@ constructor(
                     onSuccess()
                 } else {
                     _uiState.value =
-                        _uiState.value.copy(tmdbKeyValidationError = "Invalid TMDB API Key")
+                        _uiState.value.copy(tmdbKeyValidationError = invalidApiKey("TMDB"))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -1717,7 +1717,7 @@ constructor(
                 Timber.e(e, "TMDB validation network failure")
                 _uiState.value =
                     _uiState.value.copy(
-                        tmdbKeyValidationError = "Network failure. Please try again.",
+                        tmdbKeyValidationError = context.getString(R.string.error_network_failure),
                     )
             } finally {
                 _uiState.value = _uiState.value.copy(isTmdbKeyValidating = false)
@@ -1745,7 +1745,7 @@ constructor(
                     onSuccess()
                 } else {
                     _uiState.value =
-                        _uiState.value.copy(mdbListKeyValidationError = "Invalid MDBList API Key")
+                        _uiState.value.copy(mdbListKeyValidationError = invalidApiKey("MDBList"))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -1753,7 +1753,8 @@ constructor(
                 Timber.e(e, "MDBList validation network failure")
                 _uiState.value =
                     _uiState.value.copy(
-                        mdbListKeyValidationError = "Network failure. Please try again.",
+                        mdbListKeyValidationError =
+                            context.getString(R.string.error_network_failure),
                     )
             } finally {
                 _uiState.value = _uiState.value.copy(isMdbListKeyValidating = false)
@@ -1781,7 +1782,7 @@ constructor(
                     onSuccess()
                 } else {
                     _uiState.value =
-                        _uiState.value.copy(omdbKeyValidationError = "Invalid OMDb API Key")
+                        _uiState.value.copy(omdbKeyValidationError = invalidApiKey("OMDb"))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -1789,7 +1790,7 @@ constructor(
                 Timber.e(e, "OMDb validation network failure")
                 _uiState.value =
                     _uiState.value.copy(
-                        omdbKeyValidationError = "Network failure. Please try again.",
+                        omdbKeyValidationError = context.getString(R.string.error_network_failure),
                     )
             } finally {
                 _uiState.value = _uiState.value.copy(isOmdbKeyValidating = false)
@@ -1865,14 +1866,15 @@ constructor(
                     onSuccess()
                 } else {
                     _uiState.value =
-                        _uiState.value.copy(lastFmKeyValidationError = "Invalid Last.fm API Key")
+                        _uiState.value.copy(lastFmKeyValidationError = invalidApiKey("Last.fm"))
                 }
             } catch (e: HttpException) {
+                Timber.w(e, "Last.fm validation HTTP ${e.code()}")
                 _uiState.value =
                     _uiState.value.copy(
                         lastFmKeyValidationError =
-                            if (e.code() == 403) "Invalid Last.fm API Key"
-                            else "Network failure. Please try again.",
+                            if (e.code() == 403) invalidApiKey("Last.fm")
+                            else context.getString(R.string.error_network_failure),
                     )
             } catch (e: CancellationException) {
                 throw e
@@ -1880,7 +1882,8 @@ constructor(
                 Timber.e(e, "Last.fm validation network failure")
                 _uiState.value =
                     _uiState.value.copy(
-                        lastFmKeyValidationError = "Network failure. Please try again.",
+                        lastFmKeyValidationError =
+                            context.getString(R.string.error_network_failure),
                     )
             } finally {
                 _uiState.value = _uiState.value.copy(isLastFmKeyValidating = false)
@@ -2083,6 +2086,9 @@ constructor(
     fun clearError() {
         _uiState.value = _uiState.value.copy(error = null)
     }
+
+    private fun invalidApiKey(service: String): String =
+        context.getString(R.string.error_invalid_api_key_fmt, service)
 }
 
 data class ControlPanelStatus(

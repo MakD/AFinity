@@ -351,8 +351,11 @@ constructor(
         val timeSeconds = playbackManager.playbackState.value.currentTime.toLong()
         viewModelScope.launch {
             audiobookshelfRepository.createBookmark(itemId, timeSeconds, title).onFailure {
+                Timber.e(it, "Failed to create bookmark")
                 _uiState.value =
-                    _uiState.value.copy(error = it.message ?: "Failed to create bookmark")
+                    _uiState.value.copy(
+                        error = context.getString(R.string.error_abs_bookmark_create_failed),
+                    )
             }
         }
     }
@@ -362,8 +365,11 @@ constructor(
             audiobookshelfRepository
                 .deleteBookmark(bookmark.libraryItemId, bookmark.time)
                 .onFailure {
+                    Timber.e(it, "Failed to delete bookmark")
                     _uiState.value =
-                        _uiState.value.copy(error = it.message ?: "Failed to delete bookmark")
+                        _uiState.value.copy(
+                            error = context.getString(R.string.error_abs_bookmark_delete_failed),
+                        )
                 }
         }
     }

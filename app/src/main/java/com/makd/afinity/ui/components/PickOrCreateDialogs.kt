@@ -80,7 +80,7 @@ fun PickerListDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { AfinityDialogTitle(text = title) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (message != null) {
@@ -252,7 +252,7 @@ fun CreateNamedItemDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = { if (!isLoading) onDismiss() },
-        title = { Text(title) },
+        title = { AfinityDialogTitle(text = title) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),

@@ -173,8 +173,8 @@ fun EpisodeDetailOverlay(
                         item = episode,
                         buttonText =
                             if (episode.playbackPositionTicks > 0)
-                                stringResource(R.string.episode_resume)
-                            else stringResource(R.string.episode_play),
+                                stringResource(R.string.action_resume)
+                            else stringResource(R.string.action_play),
                         buttonIcon = painterResource(id = R.drawable.ic_player_play_filled),
                         onPlayClick = { selection -> onPlayClick(episode, selection) },
                         modifier = Modifier.fillMaxWidth(),

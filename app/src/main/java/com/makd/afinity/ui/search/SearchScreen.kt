@@ -134,6 +134,7 @@ import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.requests.SeerrImages
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.episodeDesignator
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -1014,11 +1015,9 @@ private fun SearchResultItem(item: AfinityItem, onClick: () -> Unit) {
                     }
                 }
                 if (item is AfinityEpisode) {
-                    val season = item.parentIndexNumber.toString().padStart(2, '0')
-                    val episode = item.indexNumber.toString().padStart(2, '0')
                     elements.add {
                         Text(
-                            text = "S$season:E$episode",
+                            text = episodeDesignator(item),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

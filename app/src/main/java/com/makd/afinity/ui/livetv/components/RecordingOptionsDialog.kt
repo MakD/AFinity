@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.livetv.RecordingPadding
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.afinityDialogProperties
 
@@ -38,7 +39,7 @@ fun RecordingOptionsDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.livetv_recording_options)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.livetv_recording_options)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),

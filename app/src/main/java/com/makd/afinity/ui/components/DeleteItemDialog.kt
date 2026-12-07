@@ -38,10 +38,7 @@ fun DeleteItemDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.admin_delete_dialog_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
+                AfinityDialogTitle(text = stringResource(R.string.admin_delete_dialog_title))
                 Text(
                     text = targetName,
                     style = MaterialTheme.typography.bodyMedium,

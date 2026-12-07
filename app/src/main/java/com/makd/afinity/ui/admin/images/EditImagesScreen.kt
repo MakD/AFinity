@@ -78,6 +78,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ItemImage
 import com.makd.afinity.ui.admin.components.AdminCardShape
 import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
@@ -195,10 +196,7 @@ fun EditImagesScreen(
             properties = afinityDialogProperties(),
             onDismissRequest = { imageToDelete = null },
             title = {
-                Text(
-                    stringResource(R.string.admin_delete_image_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
+                AfinityDialogTitle(text = stringResource(R.string.admin_delete_image_title))
             },
             text = {
                 Text(

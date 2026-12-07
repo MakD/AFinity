@@ -70,7 +70,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -393,12 +395,9 @@ fun ServicesHubScreen(
                             modifier = sheetPaneModifier,
                         ) {
                             Column(modifier = Modifier.fillMaxWidth().imePadding()) {
-                                Text(
+                                AfinitySheetTitle(
                                     text = stringResource(editorTitle(kind)),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier =
-                                        Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+                                    modifier = Modifier.padding(bottom = 8.dp),
                                 )
                                 EditorContent(
                                     kind = kind,
@@ -433,7 +432,9 @@ fun ServicesHubScreen(
             AlertDialog(
                 properties = afinityDialogProperties(),
                 onDismissRequest = { showWikidataDisconnect = false },
-                title = { Text(stringResource(R.string.wikidata_disconnect_title)) },
+                title = {
+                    AfinityDialogTitle(text = stringResource(R.string.wikidata_disconnect_title))
+                },
                 text = { Text(stringResource(R.string.wikidata_disconnect_message)) },
                 confirmButton = {
                     TextButton(
@@ -480,7 +481,9 @@ fun ServicesHubScreen(
             AlertDialog(
                 properties = afinityDialogProperties(),
                 onDismissRequest = { showSubtitleDbRemoveAll = false },
-                title = { Text(stringResource(R.string.subtitledb_remove_all_title)) },
+                title = {
+                    AfinityDialogTitle(text = stringResource(R.string.subtitledb_remove_all_title))
+                },
                 text = { Text(stringResource(R.string.subtitledb_remove_all_message)) },
                 confirmButton = {
                     TextButton(
@@ -507,7 +510,9 @@ fun ServicesHubScreen(
             AlertDialog(
                 properties = afinityDialogProperties(),
                 onDismissRequest = { showSubtitleDbDisconnect = false },
-                title = { Text(stringResource(R.string.subtitledb_disconnect_title)) },
+                title = {
+                    AfinityDialogTitle(text = stringResource(R.string.subtitledb_disconnect_title))
+                },
                 text = { Text(stringResource(R.string.subtitledb_disconnect_message)) },
                 confirmButton = {
                     TextButton(
@@ -1413,7 +1418,11 @@ private fun DisconnectDialog(serviceName: String, onConfirm: () -> Unit, onDismi
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.services_hub_disconnect_title, serviceName)) },
+        title = {
+            AfinityDialogTitle(
+                text = stringResource(R.string.services_hub_disconnect_title, serviceName),
+            )
+        },
         text = { Text(stringResource(R.string.services_hub_disconnect_message)) },
         confirmButton = {
             TextButton(

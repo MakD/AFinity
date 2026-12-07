@@ -62,7 +62,7 @@ fun PrimaryPlaybackButton(
                     painterResource(id = R.drawable.ic_replay)
             }
             positionTicks > 0 && targetItem.runtimeTicks > 0 -> {
-                stringResource(R.string.action_resume_playback) to
+                stringResource(R.string.action_resume) to
                     painterResource(id = R.drawable.ic_player_play_filled)
             }
             else -> {

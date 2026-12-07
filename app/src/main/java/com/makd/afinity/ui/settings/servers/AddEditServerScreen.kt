@@ -58,6 +58,7 @@ import com.makd.afinity.R
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -98,7 +99,7 @@ fun AddEditServerScreen(
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = onBackClick,
-            title = { Text(stringResource(R.string.address_added_title)) },
+            title = { AfinityDialogTitle(text = stringResource(R.string.address_added_title)) },
             text = { Text(duplicateMessage) },
             confirmButton = {
                 TextButton(onClick = onBackClick) { Text(stringResource(R.string.btn_ok)) }

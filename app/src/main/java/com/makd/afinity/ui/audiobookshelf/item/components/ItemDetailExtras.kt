@@ -686,7 +686,7 @@ fun PodcastUpNextCard(
                         text =
                             stringResource(
                                 when (primary) {
-                                    UpNextTarget.RESUME -> R.string.player_resume
+                                    UpNextTarget.RESUME -> R.string.action_resume
                                     UpNextTarget.NEXT -> R.string.action_play
                                     UpNextTarget.LATEST -> R.string.abs_play_latest
                                     UpNextTarget.FIRST -> R.string.abs_from_episode_one

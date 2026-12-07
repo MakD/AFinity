@@ -56,6 +56,7 @@ import com.makd.afinity.data.models.download.PlaylistDownloadFilter
 import com.makd.afinity.data.models.media.PlaylistEntry
 import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -551,7 +552,9 @@ fun PlaylistScreen(
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = { playChoiceShuffle = null },
-            title = { Text(stringResource(R.string.playlist_play_choice_title)) },
+            title = {
+                AfinityDialogTitle(text = stringResource(R.string.playlist_play_choice_title))
+            },
             text = {
                 Text(
                     stringResource(
@@ -609,7 +612,9 @@ fun PlaylistScreen(
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = { showDownloadChoice = false },
-            title = { Text(stringResource(R.string.playlist_download_choice_title)) },
+            title = {
+                AfinityDialogTitle(text = stringResource(R.string.playlist_download_choice_title))
+            },
             text = {
                 Column {
                     Text(
@@ -671,7 +676,9 @@ fun PlaylistScreen(
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(stringResource(R.string.music_delete_playlist_title)) },
+            title = {
+                AfinityDialogTitle(text = stringResource(R.string.music_delete_playlist_title))
+            },
             text = {
                 val deleteMessage =
                     uiState.playlist?.name?.let {

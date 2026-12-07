@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.makd.afinity.R
 import com.makd.afinity.data.models.livetv.AfinityProgram
 import com.makd.afinity.ui.components.formatRuntimeTicks
+import com.makd.afinity.ui.utils.episodeDesignator
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -52,7 +53,7 @@ fun programEpisodeNumber(program: AfinityProgram): String? {
     if (!program.isSeries) return null
     val season = program.seasonNumber ?: return null
     val episode = program.episodeNumber ?: return null
-    return stringResource(R.string.playlist_entry_episode_fmt, season, episode)
+    return episodeDesignator(season, episode)
 }
 
 fun minutesToTicks(minutes: Long): Long = minutes * TICKS_PER_MINUTE

@@ -22,13 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminDayToggles
 import com.makd.afinity.ui.admin.components.AdminTimeDialog
 import com.makd.afinity.ui.admin.components.AdminValueTile
 import com.makd.afinity.ui.admin.components.rememberAdminTimeFormatter
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.afinityDialogProperties
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -92,12 +92,7 @@ internal fun AccessScheduleDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(R.string.parental_add_schedule),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.parental_add_schedule)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DayPresets(selected = days, onSelect = { days = it })

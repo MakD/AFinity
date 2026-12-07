@@ -62,6 +62,7 @@ import com.makd.afinity.ui.admin.components.AdminCardShape
 import com.makd.afinity.ui.admin.components.AdminStateMessage
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityBadge
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -595,12 +596,7 @@ private fun ReplaceLyricsDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = { if (!currentWorking) onDismiss() },
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        title = {
-            Text(
-                stringResource(R.string.lyrics_replace_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.lyrics_replace_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(

@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.network.AddressParts
 import com.makd.afinity.data.network.parseAddressParts
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.afinityDialogProperties
@@ -589,12 +590,7 @@ internal fun DeleteServerConfirmationDialog(
                 tint = MaterialTheme.colorScheme.error,
             )
         },
-        title = {
-            Text(
-                text = stringResource(R.string.dialog_delete_server_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-        },
+        title = { AfinityDialogTitle(text = stringResource(R.string.dialog_delete_server_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -663,7 +659,7 @@ internal fun UnverifiedAddressDialog(url: String, onConfirm: () -> Unit, onDismi
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.unverified_address_title)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.unverified_address_title)) },
         text = {
             Text(
                 stringResource(

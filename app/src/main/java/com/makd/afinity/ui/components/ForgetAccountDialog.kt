@@ -13,7 +13,9 @@ fun ForgetAccountDialog(userName: String, onConfirm: () -> Unit, onDismiss: () -
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.forget_account_title, userName)) },
+        title = {
+            AfinityDialogTitle(text = stringResource(R.string.forget_account_title, userName))
+        },
         text = {
             Text(
                 text = stringResource(R.string.forget_account_message),

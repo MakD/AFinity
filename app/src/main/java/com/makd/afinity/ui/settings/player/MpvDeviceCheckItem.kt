@@ -51,6 +51,7 @@ import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.makd.afinity.R
 import com.makd.afinity.player.mpv.MpvDeviceCapabilities
 import com.makd.afinity.player.mpv.MpvDeviceSupport
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.afinityDialogProperties
@@ -122,7 +123,7 @@ private fun MpvDeviceCheckDialog(check: MpvDeviceCheck, onStart: () -> Unit, onC
         properties = afinityDialogProperties(),
         onDismissRequest = onClose,
         icon = { DeviceCheckAnimation(status = check.status) },
-        title = { Text(text = stringResource(R.string.pref_mpv_device_check_title)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.pref_mpv_device_check_title)) },
         text = { DeviceCheckConsole(check = check) },
         confirmButton = {
             TextButton(onClick = onClose) { Text(text = stringResource(R.string.action_close)) }

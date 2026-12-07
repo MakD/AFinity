@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,6 +43,7 @@ import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.components.windowWidthDp
+import com.makd.afinity.ui.utils.episodeDesignator
 import java.util.Locale
 
 @Composable
@@ -119,8 +119,7 @@ fun NextUpSkipOverlay(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text =
-                                "${nextEpisode.seriesName} • ${stringResource(R.string.episode_designator_short_fmt, nextEpisode.parentIndexNumber, nextEpisode.indexNumber)}",
+                            text = "${nextEpisode.seriesName} • ${episodeDesignator(nextEpisode)}",
                             style =
                                 MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp),
                             color = MaterialTheme.colorScheme.primary,

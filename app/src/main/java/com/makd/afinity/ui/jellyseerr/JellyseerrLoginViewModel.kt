@@ -324,7 +324,7 @@ constructor(
             it.copy(
                 isLoading = false,
                 isQuickConnecting = false,
-                error = "Could not connect. Please verify this is a valid Seerr server.",
+                error = context.getString(R.string.error_seerr_server_unreachable),
             )
         }
         return null

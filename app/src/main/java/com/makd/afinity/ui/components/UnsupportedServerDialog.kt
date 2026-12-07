@@ -28,7 +28,7 @@ fun UnsupportedServerDialog(
                 tint = MaterialTheme.colorScheme.error,
             )
         },
-        title = { Text(text = stringResource(R.string.server_unsupported_title)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.server_unsupported_title)) },
         text = {
             Text(
                 text =

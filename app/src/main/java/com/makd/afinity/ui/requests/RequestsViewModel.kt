@@ -420,8 +420,12 @@ constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Timber.e(e, "Failed to delete request")
                 _uiState.update {
-                    it.copy(isDeletingRequest = false, error = e.message ?: "Unknown error")
+                    it.copy(
+                        isDeletingRequest = false,
+                        error = context.getString(R.string.error_request_delete_failed),
+                    )
                 }
             }
         }
@@ -513,8 +517,12 @@ constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Timber.e(e, "Failed to approve request")
                 _uiState.update {
-                    it.copy(isProcessingRequest = false, error = e.message ?: "Unknown error")
+                    it.copy(
+                        isProcessingRequest = false,
+                        error = context.getString(R.string.error_request_approve_failed),
+                    )
                 }
             }
         }
@@ -558,8 +566,12 @@ constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Timber.e(e, "Failed to update request")
                 _uiState.update {
-                    it.copy(isProcessingRequest = false, error = e.message ?: "Unknown error")
+                    it.copy(
+                        isProcessingRequest = false,
+                        error = context.getString(R.string.error_request_update_failed),
+                    )
                 }
             }
         }
@@ -634,8 +646,12 @@ constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Timber.e(e, "Failed to decline request")
                 _uiState.update {
-                    it.copy(isProcessingRequest = false, error = e.message ?: "Unknown error")
+                    it.copy(
+                        isProcessingRequest = false,
+                        error = context.getString(R.string.error_request_decline_failed),
+                    )
                 }
             }
         }

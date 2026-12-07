@@ -68,7 +68,7 @@ private fun DetailPrimaryButtonPreviewContent() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             DetailPrimaryButton(
-                text = stringResource(R.string.action_resume_playback),
+                text = stringResource(R.string.action_resume),
                 onClick = {},
                 icon = painterResource(id = R.drawable.ic_player_play_filled),
             )

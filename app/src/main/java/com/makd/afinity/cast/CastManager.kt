@@ -17,7 +17,6 @@ import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.images.WebImage
-import com.makd.afinity.R
 import com.makd.afinity.data.manager.PlaybackStateManager
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.media.AfinityEpisode
@@ -33,6 +32,8 @@ import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.player.PlaylistManager
+import com.makd.afinity.ui.utils.formatEpisodeDesignator
+import com.makd.afinity.ui.utils.formatEpisodeDesignatorWithTitle
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -372,20 +373,12 @@ constructor(
                 }
         }
 
-    private fun episodeSubtitle(episode: AfinityEpisode): String {
-        val episodeNumber =
-            if (episode.indexNumberEnd != null && episode.indexNumberEnd != episode.indexNumber) {
-                "${episode.indexNumber}-E${episode.indexNumberEnd}"
-            } else {
-                "${episode.indexNumber}"
-            }
-        return context.getString(
-            R.string.episode_season_episode_fmt,
-            episode.parentIndexNumber,
-            episodeNumber,
+    private fun episodeSubtitle(episode: AfinityEpisode): String =
+        formatEpisodeDesignatorWithTitle(
+            context,
+            formatEpisodeDesignator(context, episode),
             episode.seriesName,
         )
-    }
 
     private fun movieSubtitle(movie: AfinityMovie): String? {
         movie.tagline

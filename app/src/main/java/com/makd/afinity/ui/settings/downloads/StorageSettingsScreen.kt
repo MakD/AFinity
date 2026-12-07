@@ -47,6 +47,7 @@ import com.makd.afinity.data.repository.CacheSection
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -101,7 +102,9 @@ fun StorageSettingsScreen(
         AlertDialog(
             properties = afinityDialogProperties(),
             onDismissRequest = { if (!isClearingCache) showClearCacheDialog = false },
-            title = { Text(text = stringResource(R.string.pref_clear_cache_confirm)) },
+            title = {
+                AfinityDialogTitle(text = stringResource(R.string.pref_clear_cache_confirm))
+            },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),

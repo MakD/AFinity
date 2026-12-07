@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.devices.DeviceLogo
 import com.makd.afinity.ui.admin.devices.webDeviceLogoUrl
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTextField
@@ -76,10 +77,7 @@ private fun SessionMessageDialog(onDismiss: () -> Unit, onSend: (String) -> Unit
             )
         },
         title = {
-            Text(
-                text = stringResource(R.string.dialog_session_message_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
+            AfinityDialogTitle(text = stringResource(R.string.dialog_session_message_title))
         },
         text = {
             AfinityTextField(

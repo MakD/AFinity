@@ -83,6 +83,7 @@ import com.makd.afinity.ui.admin.components.AdminCardShape
 import com.makd.afinity.ui.admin.components.ProviderIdFieldGrid
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
 import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
@@ -270,10 +271,7 @@ fun EditMetadataScreen(
             properties = afinityDialogProperties(),
             onDismissRequest = { showDiscardDialog = false },
             title = {
-                Text(
-                    stringResource(R.string.admin_metadata_discard_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
+                AfinityDialogTitle(text = stringResource(R.string.admin_metadata_discard_title))
             },
             text = {
                 Text(
