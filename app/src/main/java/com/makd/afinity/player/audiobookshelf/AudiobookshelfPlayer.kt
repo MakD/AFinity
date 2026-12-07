@@ -263,18 +263,25 @@ constructor(
                 ComponentName(context, com.makd.afinity.player.AudioService::class.java),
             )
 
-        val future = MediaController.Builder(context, sessionToken).buildAsync()
-        controllerFuture = future
+        val future =
+            controllerFuture
+                ?: MediaController.Builder(context, sessionToken).buildAsync().also {
+                    controllerFuture = it
+                }
 
         return try {
-            mediaController = future.await().also { it.addListener(queueListener) }
+            val controller = future.await()
+            if (mediaController !== controller) {
+                mediaController = controller
+                controller.addListener(queueListener)
+            }
             Timber.d("ABS getConnectedController: connected to AudioService")
             mediaController
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.e(e, "ABS getConnectedController: FAILED to connect to AudioService")
-            controllerFuture = null
+            if (controllerFuture === future) controllerFuture = null
             null
         }
     }
@@ -1024,7 +1031,7 @@ constructor(
     @OptIn(UnstableApi::class)
     fun closeSession(stopService: Boolean = true): Job? {
         var finalSaveJob: Job? = null
-        stopSleepTimer()
+        if (stopService || activeSleepTimer == SleepTimerKind.Chapter) stopSleepTimer()
         val state = playbackManager.playbackState.value
         val sessionId = state.sessionId
         val isJellyfin = state.source == AudiobookSource.JELLYFIN
@@ -1174,16 +1181,16 @@ private suspend fun <T> ListenableFuture<T>.await(): T {
     return suspendCancellableCoroutine { continuation ->
         addListener(
             {
+                if (isCancelled) {
+                    continuation.cancel()
+                    return@addListener
+                }
                 try {
                     continuation.resume(Futures.getDone(this@await))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    if (isCancelled) {
-                        continuation.cancel(e)
-                    } else {
-                        continuation.resumeWithException(e)
-                    }
+                    continuation.resumeWithException(e)
                 }
             },
             MoreExecutors.directExecutor(),

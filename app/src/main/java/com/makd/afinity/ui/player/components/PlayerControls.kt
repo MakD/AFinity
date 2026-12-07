@@ -408,7 +408,7 @@ fun PlayerControls(
                         val langCode = serverStream.language.ifEmpty { format.language.orEmpty() }
                         val localizedLang =
                             serverStream.localizedLanguage?.takeIf { it.isNotBlank() }
-                                ?: if (langCode.isNotEmpty() && langCode != "und") {
+                                ?: if (!isPlaceholderLanguage(langCode)) {
                                     langCode.toLocalizedLanguageName() ?: langCode.uppercase()
                                 } else {
                                     String.format(trackFmt, index + 1)
@@ -436,8 +436,12 @@ fun PlayerControls(
                         }
                     } else {
                         val langCode = format.language.orEmpty()
-                        format.label?.takeIf { it.isNotBlank() }
-                            ?: if (langCode.isNotEmpty() && langCode != "und") {
+                        format.label?.replace(placeholderTagRegex, "")?.trim()?.takeIf {
+                            it.isNotBlank() &&
+                                prettySubtitleCodec(it) !=
+                                    prettySubtitleCodec(format.sampleMimeType)
+                        }
+                            ?: if (!isPlaceholderLanguage(langCode)) {
                                 langCode.toLocalizedLanguageName() ?: langCode.uppercase()
                             } else {
                                 String.format(trackFmt, index + 1)
@@ -538,12 +542,9 @@ fun PlayerControls(
                 modifier =
                     Modifier.align(Alignment.TopStart)
                         .fillMaxWidth()
-                        .windowInsetsPadding(
-                            WindowInsets.displayCutout.only(
-                                WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
-                            ),
-                        )
-                        .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
+                        .playerOverlayInsets(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(
@@ -3063,9 +3064,32 @@ private fun subtitleSecondaryLabel(
     formatMimeType: String?,
     primaryLabel: String,
 ): String? {
-    val title = trackTitle(stream, formatLabel, primaryLabel)
     val codec = prettySubtitleCodec(stream?.codec?.takeIf { it.isNotBlank() } ?: formatMimeType)
+    val title =
+        trackTitle(stream, formatLabel, primaryLabel)
+            ?.replace(placeholderTagRegex, "")
+            ?.trim()
+            ?.takeIf { cleaned ->
+                cleaned.isNotEmpty() &&
+                    !cleaned.equals(codec, ignoreCase = true) &&
+                    !cleaned.equals(stream?.codec, ignoreCase = true) &&
+                    prettySubtitleCodec(cleaned) != codec
+            }
     return listOfNotNull(title, codec).joinToString(" · ").takeIf { it.isNotBlank() }
+}
+
+private val placeholderTagRegex =
+    Regex("""\s*\[(?:unk\w*|und|undefined|unknown|n/?a|none)]""", RegexOption.IGNORE_CASE)
+
+private fun isPlaceholderLanguage(code: String): Boolean {
+    val value = code.trim().lowercase()
+    return value.isEmpty() ||
+        value == "und" ||
+        value == "undefined" ||
+        value == "unknown" ||
+        value == "zxx" ||
+        value == "mis" ||
+        value.startsWith("unk")
 }
 
 private fun assertSubtitleOptions(

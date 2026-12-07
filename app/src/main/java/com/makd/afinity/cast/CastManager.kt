@@ -1132,6 +1132,16 @@ constructor(
         }
     }
 
+    private fun attachSession(session: CastSession) {
+        val client = session.remoteMediaClient
+        if (client !== remoteMediaClient) {
+            remoteMediaClient?.unregisterCallback(remoteMediaClientCallback)
+            client?.registerCallback(remoteMediaClientCallback)
+        }
+        castSession = session
+        remoteMediaClient = client
+    }
+
     private val castSessionManagerListener =
         object : SessionManagerListener<CastSession> {
             override fun onSessionStarting(session: CastSession) {
@@ -1143,9 +1153,7 @@ constructor(
                 val volume = session.volume
                 val isMuted = session.isMute
                 Timber.d("Cast session started: $deviceName")
-                castSession = session
-                remoteMediaClient = session.remoteMediaClient
-                remoteMediaClient?.registerCallback(remoteMediaClientCallback)
+                attachSession(session)
 
                 _castState.value =
                     _castState.value.copy(
@@ -1181,10 +1189,10 @@ constructor(
                 remoteMediaClient = null
                 castSession = null
                 _castState.value = CastSessionState()
+                stopProgressReporting()
+                stopPositionPolling()
 
                 scope.launch {
-                    stopProgressReporting()
-                    stopPositionPolling()
                     val itemId = finalState.currentItemId
                     val sessionId = finalState.sessionId
                     val mediaSourceId = finalState.mediaSourceId
@@ -1235,9 +1243,7 @@ constructor(
 
             override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
                 Timber.d("Cast session resumed")
-                castSession = session
-                remoteMediaClient = session.remoteMediaClient
-                remoteMediaClient?.registerCallback(remoteMediaClientCallback)
+                attachSession(session)
 
                 _castState.value =
                     _castState.value.copy(

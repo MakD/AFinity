@@ -101,6 +101,7 @@ import com.makd.afinity.data.repository.subtitles.SubtitleScope
 import com.makd.afinity.data.repository.subtitles.SubtitleSearchRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
+import com.makd.afinity.player.VideoSleepTimerStore
 import com.makd.afinity.player.VideoStreamCache
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.common.TrackMapping
@@ -200,6 +201,7 @@ constructor(
     private val subtitleSearchRepository: SubtitleSearchRepository,
     private val deviceSubtitleStore: DeviceSubtitleStore,
     private val userDataRepository: UserDataRepository,
+    private val videoSleepTimer: VideoSleepTimerStore,
 ) : ViewModel(), Player.Listener {
 
     lateinit var player: Player
@@ -341,12 +343,14 @@ constructor(
             initializePlayer()
             Timber.d("PlayerViewModel: player ready, starting observers and loops")
             updateUiState { it.copy(isPlayerReady = true) }
+            restoreSleepTimer()
             launch {
                 appDataRepository.sessionCleared.collect {
                     Timber.d("Session cleared, stopping playback")
                     stopPlayback()
                     player.stop()
                     player.clearMediaItems()
+                    videoSleepTimer.clear()
                     updateUiState { PlayerUiState() }
                 }
             }
@@ -4490,7 +4494,25 @@ constructor(
         if (remaining <= 0L) return
 
         sleepTimerDeadlineMs = System.currentTimeMillis() + remaining
+        videoSleepTimer.arm(mode, sleepTimerDeadlineMs)
         updateUiState { it.copy(sleepTimerMode = mode, sleepTimerRemainingMs = remaining) }
+        startSleepTimerTicker()
+    }
+
+    private fun restoreSleepTimer() {
+        if (_uiState.value.sleepTimerMode != null) return
+        val armed = videoSleepTimer.armed ?: return
+        val remaining =
+            when (armed.mode) {
+                is SleepTimerMode.Duration -> armed.deadlineMs - System.currentTimeMillis()
+                is SleepTimerMode.EndOfItem -> 0L
+            }
+        if (armed.mode is SleepTimerMode.Duration && remaining <= 0L) {
+            videoSleepTimer.clear()
+            return
+        }
+        sleepTimerDeadlineMs = armed.deadlineMs
+        updateUiState { it.copy(sleepTimerMode = armed.mode, sleepTimerRemainingMs = remaining) }
         startSleepTimerTicker()
     }
 
@@ -4530,9 +4552,11 @@ constructor(
         val remaining =
             state.sleepTimerRemainingMs.coerceAtLeast(0L) + SLEEP_TIMER_EXTEND_MINUTES * 60_000L
         sleepTimerDeadlineMs = System.currentTimeMillis() + remaining
+        val extendedMode = SleepTimerMode.Duration((remaining / 60_000L).toInt())
+        videoSleepTimer.arm(extendedMode, sleepTimerDeadlineMs)
         updateUiState {
             it.copy(
-                sleepTimerMode = SleepTimerMode.Duration((remaining / 60_000L).toInt()),
+                sleepTimerMode = extendedMode,
                 sleepTimerRemainingMs = remaining,
                 showSleepTimerExtendPrompt = false,
             )
@@ -4543,6 +4567,7 @@ constructor(
     private fun onSleepTimerExpired() {
         if (_uiState.value.sleepTimerExpired) return
 
+        videoSleepTimer.clear()
         sleepTimerJob?.cancel()
         sleepTimerJob = null
 
@@ -4635,6 +4660,7 @@ constructor(
         sleepTimerCloseJob = null
         sleepTimerDeadlineMs = 0L
         sleepTimerStopPoint = null
+        videoSleepTimer.clear()
         restoreVolumeAfterSleepFade()
 
         updateUiState {

@@ -365,7 +365,6 @@ constructor(
     }
 
     private fun abandonFocus() {
-        if (!hasFocus) return
         audioManager.abandonAudioFocusRequest(focusRequest)
         hasFocus = false
     }

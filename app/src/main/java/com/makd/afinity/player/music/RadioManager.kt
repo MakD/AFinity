@@ -41,17 +41,17 @@ constructor(
 
     fun startRadio(seed: RadioSeed, mode: RadioMode) {
         appendJob?.cancel()
-        scope.launch {
-            _radioState.value =
-                RadioState(
-                    isActive = true,
-                    mode = mode,
-                    seedTrackId = seed.trackId,
-                    albumId = seed.albumId,
-                    continuousSeedId = seed.trackId,
-                    sourceTracks = seed.sourceTracks,
-                    isGenerating = true,
-                )
+        _radioState.value =
+            RadioState(
+                isActive = true,
+                mode = mode,
+                seedTrackId = seed.trackId,
+                albumId = seed.albumId,
+                continuousSeedId = seed.trackId,
+                sourceTracks = seed.sourceTracks,
+                isGenerating = true,
+            )
+        appendJob = scope.launch {
             val count = if (mode == RadioMode.CONTINUOUS) CONTINUOUS_INITIAL else INITIAL_BATCH_SIZE
             val tracks = generateTracks(count)
             if (tracks.isNotEmpty()) {

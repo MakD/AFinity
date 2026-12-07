@@ -95,7 +95,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
@@ -115,6 +114,7 @@ class AudioService : MediaLibraryService() {
         const val ACTION_ENGINE_MUSIC = "com.makd.afinity.player.ACTION_ENGINE_MUSIC"
         const val ACTION_STOP = "com.makd.afinity.player.ACTION_STOP"
         const val ACTION_PAUSE_FOR_CAST = "com.makd.afinity.player.ACTION_PAUSE_FOR_CAST"
+        private const val DEFAULT_BUFFER_SIZE_MB = 64
 
         const val COMMAND_REWIND = "action_rewind"
         const val COMMAND_FORWARD = "action_forward"
@@ -184,11 +184,15 @@ class AudioService : MediaLibraryService() {
     private var musicRearrangeJob: Job? = null
     private var skipSilenceJob: Job? = null
 
+    @Volatile private var bufferSizeMb = DEFAULT_BUFFER_SIZE_MB
+
     override fun onCreate() {
         super.onCreate()
         audioWidgetUpdater.startIfWidgetsPlaced()
         createNotificationChannel()
-        val bufferSizeMb = runBlocking { preferencesRepository.getBufferSizeMb() }
+        serviceScope.launch {
+            preferencesRepository.getBufferSizeMbFlow().collect { bufferSizeMb = it }
+        }
         initializePlayer(bufferSizeMb)
         serviceScope.launch {
             combine(audiobookPlayerSettings.seekBack, audiobookPlayerSettings.seekForward) {
@@ -394,7 +398,6 @@ class AudioService : MediaLibraryService() {
     private fun ensurePlayerInitialized() {
         if (exoPlayer == null || mediaSession == null) {
             Timber.d("AudioService: re-initializing after tearDown")
-            val bufferSizeMb = runBlocking { preferencesRepository.getBufferSizeMb() }
             initializePlayer(bufferSizeMb)
         }
     }

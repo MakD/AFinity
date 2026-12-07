@@ -113,6 +113,32 @@ class PlayerActivity : AppCompatActivity() {
         private const val REQUEST_PLAY_PAUSE = 1001
         private const val REQUEST_SEEK_BACK = 1002
         private const val REQUEST_SEEK_FORWARD = 1003
+        private const val KEY_CALLER_ORIENTATION = "callerOrientation"
+    }
+
+    private var callerOrientation = Configuration.ORIENTATION_UNDEFINED
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_CALLER_ORIENTATION, callerOrientation)
+    }
+
+    override fun finish() {
+        restoreCallerOrientation()
+        super.finish()
+    }
+
+    private fun restoreCallerOrientation() {
+        if (isInPictureInPictureMode) return
+        if (callerOrientation == resources.configuration.orientation) return
+        requestedOrientation =
+            when (callerOrientation) {
+                Configuration.ORIENTATION_PORTRAIT ->
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                Configuration.ORIENTATION_LANDSCAPE ->
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                else -> return
+            }
     }
 
     private val pipReceiver =
@@ -173,6 +199,9 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        callerOrientation =
+            savedInstanceState?.getInt(KEY_CALLER_ORIENTATION)
+                ?: resources.configuration.orientation
         themeMusicPlayer.stop()
 
         val filter =

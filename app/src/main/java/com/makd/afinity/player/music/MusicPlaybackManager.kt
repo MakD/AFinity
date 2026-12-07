@@ -158,7 +158,6 @@ constructor(
 
     fun clearPlayer() {
         exoPlayer = null
-        cancelSleepTimer()
     }
 
     fun updateTrack(track: AfinityTrack?) {
@@ -225,14 +224,12 @@ constructor(
     }
 
     fun stop() {
-        sleepTimerJob?.cancel()
-        sleepTimerJob = null
         exoPlayer?.let {
             it.stop()
             it.clearMediaItems()
         }
         exoPlayer = null
-        _state.update { MusicPlaybackState() }
+        _state.update { MusicPlaybackState(sleepTimerEndMs = it.sleepTimerEndMs) }
     }
 
     fun seekTo(positionMs: Long) {
@@ -269,7 +266,7 @@ constructor(
         _state.update { it.copy(sleepTimerEndMs = endMs) }
         sleepTimerJob = scope.launch {
             delay(durationMs.milliseconds)
-            exoPlayer?.pause()
+            withContext(Dispatchers.Main) { exoPlayer?.pause() }
             _state.update { it.copy(sleepTimerEndMs = null) }
         }
     }

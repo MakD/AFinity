@@ -42,8 +42,8 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
                 session.coverPath
             }
 
-        _playbackState.value =
-            _playbackState.value.copy(
+        _playbackState.update {
+            it.copy(
                 source = AudiobookSource.ABS,
                 sessionId = session.id,
                 itemId = session.libraryItemId,
@@ -58,12 +58,13 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
                 isPodcastPlaylist = false,
                 playlistEpisodeIds = emptyList(),
             )
+        }
     }
 
     fun setJellyfinSession(session: JellyfinAudiobookSession) {
         _currentSession.value = null
-        _playbackState.value =
-            _playbackState.value.copy(
+        _playbackState.update {
+            it.copy(
                 source = AudiobookSource.JELLYFIN,
                 sessionId = session.sessionId,
                 itemId = session.bookId,
@@ -82,15 +83,17 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
                 playlistEpisodeIds = emptyList(),
                 playerError = null,
             )
+        }
     }
 
     fun updatePosition(currentTime: Double, bufferedPosition: Double? = null) {
-        _playbackState.value =
-            _playbackState.value.copy(
+        _playbackState.update {
+            it.copy(
                 currentTime = currentTime,
-                bufferedPosition = bufferedPosition ?: _playbackState.value.bufferedPosition,
-                currentChapter = findCurrentChapter(currentTime),
+                bufferedPosition = bufferedPosition ?: it.bufferedPosition,
+                currentChapter = findCurrentChapter(it, currentTime),
             )
+        }
     }
 
     fun updatePlayingState(isPlaying: Boolean) {
@@ -130,8 +133,7 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
     }
 
     fun setPlaylistInfo(episodeIds: List<String>) {
-        _playbackState.value =
-            _playbackState.value.copy(isPodcastPlaylist = true, playlistEpisodeIds = episodeIds)
+        _playbackState.update { it.copy(isPodcastPlaylist = true, playlistEpisodeIds = episodeIds) }
     }
 
     fun setActiveEpisode(episodeId: String) {
@@ -139,8 +141,7 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
     }
 
     fun updateSessionInfo(sessionId: String, episodeId: String?) {
-        _playbackState.value =
-            _playbackState.value.copy(sessionId = sessionId, episodeId = episodeId)
+        _playbackState.update { it.copy(sessionId = sessionId, episodeId = episodeId) }
     }
 
     fun clearSession() {
@@ -156,6 +157,7 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
                 displayTitle = current.displayTitle,
                 displayAuthor = current.displayAuthor,
                 coverUrl = current.coverUrl,
+                sleepTimerEndTime = current.sleepTimerEndTime,
             )
         }
     }
@@ -173,8 +175,11 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         }
     }
 
-    private fun findCurrentChapter(currentTime: Double): BookChapter? {
-        return _playbackState.value.chapters.find { chapter ->
+    private fun findCurrentChapter(
+        state: AudiobookshelfPlaybackState,
+        currentTime: Double,
+    ): BookChapter? {
+        return state.chapters.find { chapter ->
             currentTime >= chapter.start && currentTime < chapter.end
         }
     }

@@ -36,17 +36,23 @@ constructor(
         get() = _clockOffsetMs.get()
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val lock = Any()
     private var reSyncJob: Job? = null
+    private var generation = 0L
 
     suspend fun syncOnJoin() {
-        performSync()
-        startPeriodicSync()
+        val startedIn = synchronized(lock) { generation }
+        performSync(startedIn)
+        synchronized(lock) { if (generation == startedIn) startPeriodicSync(startedIn) }
     }
 
     fun stop() {
-        reSyncJob?.cancel()
-        reSyncJob = null
-        _clockOffsetMs.set(0L)
+        synchronized(lock) {
+            generation++
+            reSyncJob?.cancel()
+            reSyncJob = null
+            _clockOffsetMs.set(0L)
+        }
     }
 
     fun toScheduledDelayMs(serverTime: DateTime): Long {
@@ -54,17 +60,17 @@ constructor(
         return fireAtMs - System.currentTimeMillis()
     }
 
-    private fun startPeriodicSync() {
+    private fun startPeriodicSync(startedIn: Long) {
         reSyncJob?.cancel()
         reSyncJob = scope.launch {
             while (isActive) {
                 delay(RESYNC_INTERVAL_MS.milliseconds)
-                if (isActive) performSync()
+                if (isActive) performSync(startedIn)
             }
         }
     }
 
-    private suspend fun performSync() {
+    private suspend fun performSync(startedIn: Long) {
         withContext(Dispatchers.IO) {
             val api = timeSyncApi() ?: return@withContext
             val offsets = mutableListOf<Long>()
@@ -98,7 +104,10 @@ constructor(
             }
 
             if (offsets.isNotEmpty()) {
-                _clockOffsetMs.set(offsets.average().toLong())
+                synchronized(lock) {
+                    if (generation != startedIn) return@withContext
+                    _clockOffsetMs.set(offsets.average().toLong())
+                }
                 Timber.d(
                     "SyncPlay clock offset updated: ${_clockOffsetMs.get()}ms (${offsets.size}/${PING_ROUNDS} rounds)",
                 )

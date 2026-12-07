@@ -223,6 +223,16 @@ fun PlayerScreen(
     }
 
     BackHandler { exitPlayer() }
+    BackHandler(
+        enabled =
+            (showVersionPicker && uiState.availableSources.size > 1) || uiState.showPlaybackStats,
+    ) {
+        if (showVersionPicker) {
+            showVersionPicker = false
+        } else {
+            viewModel.handlePlayerEvent(PlayerEvent.TogglePlaybackStats)
+        }
+    }
     val castState by viewModel.castManager.castState.collectAsStateWithLifecycle()
 
     val launchCastChooser = rememberCastChooserLauncher()

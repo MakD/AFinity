@@ -68,9 +68,10 @@ fun GestureHandler(
     val leftGestureInset = systemGestures.getLeft(density, layoutDirection).toFloat()
     val rightGestureInset = systemGestures.getRight(density, layoutDirection).toFloat()
 
-    val exclusionLeft = max(with(density) { 48.dp.toPx() }, leftGestureInset)
-    val exclusionRight = max(with(density) { 48.dp.toPx() }, rightGestureInset)
-    val exclusionVertical = with(density) { 48.dp.toPx() }
+    val exclusionLeft by rememberUpdatedState(max(with(density) { 48.dp.toPx() }, leftGestureInset))
+    val exclusionRight by
+        rememberUpdatedState(max(with(density) { 48.dp.toPx() }, rightGestureInset))
+    val exclusionVertical by rememberUpdatedState(with(density) { 48.dp.toPx() })
 
     val currentOnSingleTap by rememberUpdatedState(onSingleTap)
     val currentOnDoubleTap by rememberUpdatedState(onDoubleTap)
