@@ -127,7 +127,8 @@ private fun ImageHero(hero: PortraitHero.Image) {
                     .graphicsLayer { alpha = 0.99f }
                     .drawWithCache {
                         val fadeStart =
-                            (size.height - HeroFadeHeight.toPx()).coerceAtLeast(size.height * 0.35f)
+                            (size.height - (HeroFadeHeight + ImageHeroOverlap).toPx())
+                                .coerceAtLeast(size.height * 0.35f)
                         val gradient =
                             Brush.verticalGradient(
                                 colors = HeroFadeStops,

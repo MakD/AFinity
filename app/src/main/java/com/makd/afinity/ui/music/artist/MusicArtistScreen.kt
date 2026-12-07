@@ -182,11 +182,11 @@ fun MusicArtistScreen(
             playbackEnabled = uiState.topTracks.isNotEmpty(),
             onShuffle = {
                 startMusicService(context)
-                playerViewModel.playQueue(uiState.topTracks, 0, shuffle = true)
+                scope.launch { playerViewModel.playQueue(viewModel.allTracks(), 0, shuffle = true) }
             },
             onPlay = {
                 startMusicService(context)
-                playerViewModel.playQueue(uiState.topTracks, 0)
+                scope.launch { playerViewModel.playQueue(viewModel.allTracks(), 0) }
             },
             moreActions =
                 uiState.artist?.let { artist ->

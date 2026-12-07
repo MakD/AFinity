@@ -3,6 +3,7 @@ package com.makd.afinity.data.models.music
 import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.models.media.PlaylistEntry
 import java.util.UUID
+import org.jellyfin.sdk.model.api.MediaType
 
 data class AfinityPlaylist(
     val id: UUID,
@@ -12,6 +13,7 @@ data class AfinityPlaylist(
     val runtimeTicks: Long,
     val favorite: Boolean,
     val images: AfinityImages,
+    val mediaType: MediaType? = null,
 )
 
 data class AfinityPlaylistContents(

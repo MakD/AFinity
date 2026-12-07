@@ -171,5 +171,6 @@ fun BaseItemDto.toAfinityPlaylist(baseUrl: String): AfinityPlaylist {
         runtimeTicks = runTimeTicks ?: 0L,
         favorite = userData?.isFavorite == true,
         images = toAfinityImages(baseUrl, ImageFormat.JPG),
+        mediaType = mediaType,
     )
 }

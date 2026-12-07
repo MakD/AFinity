@@ -594,12 +594,14 @@ constructor(
                     )
                 }
             }
+            val letter = _uiState.value.selectedLetter.takeIf { sortBy == SortBy.NAME }
             _uiState.value =
                 _uiState.value.copy(
                     currentSortBy = currentSortBy,
                     currentSortDescending = currentSortDescending,
+                    selectedLetter = letter,
                 )
-            loadItems()
+            if (letter != null) scrollToLetterInternal(letter) else loadItems()
         }
     }
 

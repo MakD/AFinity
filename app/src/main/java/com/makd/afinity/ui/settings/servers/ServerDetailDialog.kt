@@ -82,6 +82,7 @@ internal fun ServerDetailContent(
     onDismiss: () -> Unit,
     onControlPanelClick: () -> Unit,
     modifier: Modifier = Modifier,
+    accountsSection: (@Composable () -> Unit)? = null,
 ) {
     val status = serverWithCount.currentUserServiceStatus
     val tabs = buildList {
@@ -174,6 +175,7 @@ internal fun ServerDetailContent(
                         .padding(horizontal = 24.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
+                if (currentTab == DetailTab.JELLYFIN) accountsSection?.invoke()
                 when (currentTab) {
                     DetailTab.JELLYFIN ->
                         JellyfinTabContent(
@@ -211,6 +213,7 @@ internal fun ServerDetailDialog(
     isAdmin: Boolean?,
     onDismiss: () -> Unit,
     onControlPanelClick: () -> Unit,
+    accountsSection: (@Composable () -> Unit)? = null,
 ) {
     val dialogHeight = minOf(750.dp, windowHeightDp() * 0.92f)
     Dialog(
@@ -233,6 +236,7 @@ internal fun ServerDetailDialog(
                 onDismiss = onDismiss,
                 onControlPanelClick = onControlPanelClick,
                 modifier = Modifier.fillMaxSize(),
+                accountsSection = accountsSection,
             )
         }
     }

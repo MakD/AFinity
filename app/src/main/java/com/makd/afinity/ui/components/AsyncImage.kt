@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import coil3.compose.asPainter
+import coil3.gif.repeatCount
 import coil3.imageLoader
 import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
@@ -257,6 +258,7 @@ fun AsyncImage(
     scaleFactor: Float = 1.0f,
     useLowResPlaceholder: Boolean = false,
     crossfadeMillis: Int = IMAGE_CROSSFADE_MILLIS,
+    animationRepeatCount: Int? = null,
 ) {
     val urlRewriter = LocalImageUrlRewriter.current
     if (urlRewriter == null || imageUrl == null) {
@@ -280,6 +282,7 @@ fun AsyncImage(
             scaleFactor = scaleFactor,
             useLowResPlaceholder = useLowResPlaceholder,
             crossfadeMillis = crossfadeMillis,
+            animationRepeatCount = animationRepeatCount,
         )
         return
     }
@@ -308,6 +311,7 @@ fun AsyncImage(
         scaleFactor = scaleFactor,
         useLowResPlaceholder = useLowResPlaceholder,
         crossfadeMillis = crossfadeMillis,
+        animationRepeatCount = animationRepeatCount,
     )
 }
 
@@ -332,6 +336,7 @@ private fun AsyncImageContent(
     scaleFactor: Float,
     useLowResPlaceholder: Boolean,
     crossfadeMillis: Int,
+    animationRepeatCount: Int?,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -387,6 +392,7 @@ private fun AsyncImageContent(
                     else CachePolicy.ENABLED,
                 )
                 .crossfade(crossfadeMillis)
+                .apply { animationRepeatCount?.let { repeatCount(it) } }
                 .placeholderMemoryCacheKey(lowResPlaceholder?.memoryCacheKey)
                 .listener(
                     onStart = { onLoading?.invoke(true) },

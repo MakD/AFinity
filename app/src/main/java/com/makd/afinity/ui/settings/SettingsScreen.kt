@@ -108,6 +108,7 @@ import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.settings.update.CurrentChangelogDialog
 import com.makd.afinity.ui.settings.update.UpdateSection
+import java.text.Collator
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -767,6 +768,7 @@ fun SettingsScreen(
                             onEditServerClick = onEditServerClick,
                             onOpenControlPanel = onControlPanelClick,
                             isDualPane = isDualPane,
+                            onLoginToServer = onAddAccountClick,
                         )
                     is SettingsPaneDestination.Licenses ->
                         LicensesScreen(onBackClick = { scope.launch { navigator.navigateBack() } })
@@ -956,11 +958,19 @@ private fun LogoutConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Uni
     )
 }
 
+private fun LocaleList?.sortedByName(): LocaleList? {
+    if (this == null) return null
+    val collator = Collator.getInstance()
+    val sorted =
+        (0 until size()).map { get(it) }.sortedWith(compareBy(collator) { it.getDisplayName(it) })
+    return LocaleList(*sorted.toTypedArray())
+}
+
 @Composable
 private fun LanguagePickerDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
-    val supportedLocales = remember { LocaleConfig(context).supportedLocales }
+    val supportedLocales = remember { LocaleConfig(context).supportedLocales.sortedByName() }
     val currentLocale = remember {
         val appLocales = localeManager.applicationLocales
         if (appLocales.isEmpty) null else appLocales.get(0)
@@ -1018,7 +1028,7 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
 private fun LanguagePickerPane(onBackClick: () -> Unit) {
     val context = LocalContext.current
     val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
-    val supportedLocales = remember { LocaleConfig(context).supportedLocales }
+    val supportedLocales = remember { LocaleConfig(context).supportedLocales.sortedByName() }
     var currentLocale by remember {
         mutableStateOf(localeManager.applicationLocales.let { if (it.isEmpty) null else it.get(0) })
     }

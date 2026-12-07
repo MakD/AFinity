@@ -50,6 +50,7 @@ fun MetadataRow(
     boxSetItems: List<AfinityItem> = emptyList(),
     selectedSourceId: String? = null,
     positionTicks: Long = item.playbackPositionTicks,
+    resumeEpisode: AfinityEpisode? = null,
 ) {
     val context = LocalContext.current
     val isLandscape = isLandscapeWindow()
@@ -236,9 +237,13 @@ fun MetadataRow(
                 if (stableRuntimeTicks > 0 && stableEpCount > 0) stableRuntimeTicks * stableEpCount
                 else actualTotalChildTicks
 
+            val resumedTicks =
+                resumeEpisode
+                    ?.takeIf { !it.played && it.playbackPositionTicks > 0 }
+                    ?.playbackPositionTicks ?: 0L
             val remainingTicks =
                 if (!item.played && unplayedCount > 0 && stableRuntimeTicks > 0) {
-                    stableRuntimeTicks * unplayedCount
+                    (stableRuntimeTicks * unplayedCount - resumedTicks).coerceAtLeast(0L)
                 } else {
                     totalTicks
                 }

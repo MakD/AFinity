@@ -331,18 +331,22 @@ fun LibraryContentScreen(
                                     },
                                 )
                             }
-                            Box(
-                                modifier = Modifier.fillMaxHeight(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AlphabetScroller(
-                                    onLetterSelected = { viewModel.scrollToLetter(it) },
-                                    selectedLetter = uiState.selectedLetter,
-                                    modifier =
-                                        Modifier.background(
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                                        ),
-                                )
+                            if (uiState.currentSortBy == SortBy.NAME) {
+                                Box(
+                                    modifier = Modifier.fillMaxHeight(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AlphabetScroller(
+                                        onLetterSelected = { viewModel.scrollToLetter(it) },
+                                        selectedLetter = uiState.selectedLetter,
+                                        modifier =
+                                            Modifier.background(
+                                                MaterialTheme.colorScheme.surface.copy(
+                                                    alpha = 0.8f,
+                                                ),
+                                            ),
+                                    )
+                                }
                             }
                         }
                     }
@@ -350,23 +354,25 @@ fun LibraryContentScreen(
             }
 
             val activeFilterCount = uiState.currentFilters.activeCount
-            FilterSortToolbar(
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .padding(bottom = 16.dp + bottomClearance),
-                onFilterClick =
-                    if (uiState.filtersLocked) null
-                    else {
-                        {
-                            viewModel.ensureFilterOptionsLoaded()
-                            showFilterSheet = true
-                        }
-                    },
-                filterActive = !uiState.filtersLocked && activeFilterCount > 0,
-                filterCount = activeFilterCount,
-                onSortClick = { showSortDialog = true },
-                scrollBehavior = toolbarScroll,
-            )
+            if (!showSortDialog && !showFilterSheet) {
+                FilterSortToolbar(
+                    modifier =
+                        Modifier.align(Alignment.BottomCenter)
+                            .padding(bottom = 16.dp + bottomClearance),
+                    onFilterClick =
+                        if (uiState.filtersLocked) null
+                        else {
+                            {
+                                viewModel.ensureFilterOptionsLoaded()
+                                showFilterSheet = true
+                            }
+                        },
+                    filterActive = !uiState.filtersLocked && activeFilterCount > 0,
+                    filterCount = activeFilterCount,
+                    onSortClick = { showSortDialog = true },
+                    scrollBehavior = toolbarScroll,
+                )
+            }
         }
     }
 

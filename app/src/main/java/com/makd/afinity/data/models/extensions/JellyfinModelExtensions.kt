@@ -421,11 +421,8 @@ fun BaseItemDto.toAfinityImages(baseUrl: String, imageFormat: ImageFormat? = nul
             run {
                 val logoTag = parentLogoImageTag
                 val logoOwner = parentLogoItemId ?: seriesId
-                when {
-                    logoTag != null && logoOwner != null -> imageUri(logoOwner, "Logo", logoTag)
-                    hasSeriesImages -> imageUri(seriesId!!, "Logo", null)
-                    else -> null
-                }
+                if (logoTag != null && logoOwner != null) imageUri(logoOwner, "Logo", logoTag)
+                else null
             },
         primaryImageBlurHash =
             imageBlurHashes?.get(ImageType.PRIMARY)?.let { hashes ->

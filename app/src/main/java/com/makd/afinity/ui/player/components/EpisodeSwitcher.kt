@@ -237,9 +237,10 @@ fun EpisodeSwitcher(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        itemsIndexed(items = displayEpisodes, key = { _, item -> item.id }) {
-                            index,
-                            item ->
+                        itemsIndexed(
+                            items = displayEpisodes,
+                            key = { index, item -> "$index:${item.id}" },
+                        ) { index, item ->
                             EpisodeSwitcherCard(
                                 episode = item,
                                 parentItem = partInfoMap[index]?.first,

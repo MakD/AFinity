@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -21,6 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -109,6 +114,7 @@ fun MediaItemGridCard(
                     LetterboxedCover(item = item, modifier = Modifier.fillMaxSize())
                     AudiobookBadge(modifier = Modifier.align(Alignment.TopStart))
                 } else {
+                    var imageFailed by remember(imageUrl) { mutableStateOf(false) }
                     AsyncImage(
                         imageUrl = imageUrl,
                         contentDescription = item.name,
@@ -117,7 +123,20 @@ fun MediaItemGridCard(
                         targetHeight = 160.dp / aspectRatio,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
+                        onSuccess = { imageFailed = false },
+                        onError = { imageFailed = true },
                     )
+                    if ((imageUrl == null && item !is AfinityFolder) || imageFailed) {
+                        Text(
+                            text = item.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.Center).padding(12.dp),
+                        )
+                    }
                 }
 
                 if (item is AfinityFolder && imageUrl == null) {

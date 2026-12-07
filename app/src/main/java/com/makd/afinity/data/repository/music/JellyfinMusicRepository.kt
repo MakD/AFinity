@@ -65,6 +65,10 @@ import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.SortOrder
 import timber.log.Timber
 
+private const val ARTIST_TRACKS_PAGE_SIZE = 200
+
+private const val ARTIST_TRACKS_MAX = 5000
+
 @Singleton
 class JellyfinMusicRepository
 @Inject
@@ -607,6 +611,47 @@ constructor(
                 }
             }
 
+    override suspend fun getArtistTracks(artistId: UUID): List<AfinityTrack> =
+        if (isOffline()) storedArtistTracks(artistId)
+        else
+            apiCall(emptyList(), "Failed to fetch tracks for artist: $artistId") { apiClient, userId
+                ->
+                val baseUrl = getBaseUrlInternal()
+                val tracks = mutableListOf<AfinityTrack>()
+                var startIndex = 0
+                while (startIndex < ARTIST_TRACKS_MAX) {
+                    val items =
+                        LibraryApi(apiClient)
+                            .getItems(
+                                userId = userId,
+                                artistIds = listOf(artistId),
+                                includeItemTypes = listOf(BaseItemKind.AUDIO),
+                                sortBy =
+                                    listOf(
+                                        ItemSortBy.ALBUM,
+                                        ItemSortBy.PARENT_INDEX_NUMBER,
+                                        ItemSortBy.INDEX_NUMBER,
+                                        ItemSortBy.SORT_NAME,
+                                    ),
+                                sortOrder = listOf(SortOrder.ASCENDING),
+                                startIndex = startIndex,
+                                limit = ARTIST_TRACKS_PAGE_SIZE,
+                                fields = FieldSets.MUSIC_TRACK,
+                                enableUserData = true,
+                                recursive = true,
+                                enableTotalRecordCount = false,
+                            )
+                            .content
+                            .items
+                    items.mapNotNullTo(tracks) { dto ->
+                        runCatching { dto.toAfinityTrack(baseUrl) }.getOrNull()
+                    }
+                    if (items.size < ARTIST_TRACKS_PAGE_SIZE) break
+                    startIndex += items.size
+                }
+                tracks.distinctBy { it.id }
+            }
+
     override suspend fun getArtistTrackCount(artistId: UUID): Int? =
         if (isOffline()) null
         else
@@ -828,6 +873,7 @@ constructor(
                 runtimeTicks = 0L,
                 favorite = false,
                 images = AfinityImages(primary = null, primaryImageBlurHash = null),
+                mediaType = mediaType,
             )
         }
 

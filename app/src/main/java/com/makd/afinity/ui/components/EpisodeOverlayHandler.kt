@@ -65,6 +65,8 @@ fun EpisodeOverlayHandler(
         )
     }
 
+    val dismissWhenPlayerShown = rememberDismissWhenCovered(onClearSelection)
+
     selectedEpisode?.let { episode ->
         val openDownloadPicker = {
             downloadDelegate.onDownloadLongClick(scope, episode) {
@@ -89,7 +91,7 @@ fun EpisodeOverlayHandler(
                 pendingNavigationSeriesId = null
             },
             onPlayClick = { episodeToPlay, selection ->
-                onClearSelection()
+                dismissWhenPlayerShown()
                 PlayerLauncher.launch(
                     context = context,
                     itemId = episodeToPlay.id,

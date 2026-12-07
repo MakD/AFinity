@@ -114,6 +114,7 @@ fun MusicFilterBottomSheet(
                         working = working.copy(genres = working.genres - genre)
                     },
                     onClearAll = { working = working.copy(genres = emptySet()) },
+                    showSuggestionsInitially = true,
                 )
             }
         }
@@ -150,6 +151,7 @@ fun MusicFilterBottomSheet(
                         working = working.copy(years = working.years - year)
                     },
                     onClearAll = { working = working.copy(years = emptySet()) },
+                    showSuggestionsInitially = true,
                 )
             }
         }

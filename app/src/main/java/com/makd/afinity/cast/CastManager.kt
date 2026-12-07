@@ -31,8 +31,7 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.playback.PlaybackRepository
-import com.makd.afinity.ui.components.formatRuntime
-import com.makd.afinity.ui.components.ticksToTotalMinutes
+import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.player.PlaylistManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDateTime
@@ -394,10 +393,7 @@ constructor(
             ?.let {
                 return it
             }
-        val runtime =
-            ticksToTotalMinutes(movie.runtimeTicks)
-                .takeIf { it > 0 }
-                ?.let { formatRuntime(context, it) }
+        val runtime = movie.runtimeTicks.takeIf { it > 0 }?.let { formatRuntimeTicks(context, it) }
         return listOfNotNull(movie.officialRating?.takeIf { it.isNotBlank() }, runtime)
             .joinToString(" • ")
             .ifEmpty { null }

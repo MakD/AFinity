@@ -46,6 +46,9 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.SettingsGroupTitle
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.settings.ServerSessionGroup
+import com.makd.afinity.ui.settings.ServerSessionGroupItem
+import com.makd.afinity.ui.settings.SessionSwitcherViewModel
 import com.makd.afinity.ui.settings.servers.components.DeleteServerConfirmationDialog
 import com.makd.afinity.ui.settings.servers.components.EmptyServersState
 import com.makd.afinity.ui.settings.servers.components.UnverifiedAddressDialog
@@ -59,9 +62,30 @@ fun ServerManagementScreen(
     onEditServerClick: (serverId: String) -> Unit,
     onOpenControlPanel: () -> Unit,
     isDualPane: Boolean = false,
+    onLoginToServer: (serverAddress: String) -> Unit = {},
     viewModel: ServerManagementViewModel = hiltViewModel(),
+    sessionViewModel: SessionSwitcherViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sessionState by sessionViewModel.state.collectAsStateWithLifecycle()
+
+    val accountsSection: @Composable (ServerWithUserCount) -> Unit = { detail ->
+        val group =
+            sessionState.sessionGroups.firstOrNull { it.server.id == detail.server.id }
+                ?: ServerSessionGroup(server = detail.server, sessions = emptyList())
+        ServerSessionGroupItem(
+            sessionGroup = group,
+            onSessionClick = { session ->
+                viewModel.hideServerDetail()
+                sessionViewModel.switchSession(session.serverId, session.userId)
+            },
+            onSessionLongClick = {},
+            onAddAccountClick = {
+                viewModel.hideServerDetail()
+                onLoginToServer(detail.server.address)
+            },
+        )
+    }
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -73,6 +97,13 @@ fun ServerManagementScreen(
         state.error?.let { error ->
             snackbarHostState.showSnackbar(error)
             viewModel.clearError()
+        }
+    }
+
+    LaunchedEffect(sessionState.error) {
+        sessionState.error?.let { error ->
+            sessionViewModel.clearError()
+            snackbarHostState.showSnackbar(error)
         }
     }
 
@@ -102,6 +133,7 @@ fun ServerManagementScreen(
                 onDismiss = { viewModel.hideServerDetail() },
                 onControlPanelClick = onOpenControlPanel,
                 modifier = Modifier.fillMaxSize(),
+                accountsSection = { accountsSection(inlineServer) },
             )
         } else {
             ServerListPane(
@@ -116,6 +148,7 @@ fun ServerManagementScreen(
                 onEditServerClick = onEditServerClick,
                 onOpenControlPanel = onOpenControlPanel,
                 viewModel = viewModel,
+                accountsSection = accountsSection,
             )
         }
     }
@@ -135,6 +168,7 @@ private fun ServerListPane(
     onEditServerClick: (serverId: String) -> Unit,
     onOpenControlPanel: () -> Unit,
     viewModel: ServerManagementViewModel,
+    accountsSection: @Composable (ServerWithUserCount) -> Unit,
 ) {
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -271,6 +305,7 @@ private fun ServerListPane(
                         viewModel.hideServerDetail()
                         onOpenControlPanel()
                     },
+                    accountsSection = { accountsSection(detailServer) },
                 )
             }
         }

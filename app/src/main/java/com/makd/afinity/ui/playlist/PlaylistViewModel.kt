@@ -216,10 +216,15 @@ constructor(
         }
     }
 
-    fun removeEntry(entry: PlaylistEntry) {
+    fun removeEntry(entry: PlaylistEntry, index: Int) {
         val entryId = entry.playlistItemId ?: return
         val currentEntries = _uiState.value.entries
-        val remaining = currentEntries.filterNot { it.playlistItemId == entryId }
+        val removedIndex =
+            index.takeIf { currentEntries.getOrNull(it) == entry }
+                ?: currentEntries.indexOfFirst { it.playlistItemId == entryId }
+        if (removedIndex < 0) return
+        val remaining = currentEntries.filterIndexed { i, _ -> i != removedIndex }
+        val survivors = remaining.withIndex().filter { it.value.playlistItemId == entryId }
         _uiState.update { state ->
             state.copy(
                 entries = remaining,
@@ -232,6 +237,15 @@ constructor(
         }
         viewModelScope.launch {
             runCatching { musicRepository.removeTracksFromPlaylist(playlistId, listOf(entryId)) }
+                .onSuccess {
+                    if (survivors.isNotEmpty()) {
+                        restoreSharedEntryCopies(
+                            itemId = entry.id,
+                            copies = survivors.size,
+                            firstPosition = if (audioOnly) null else survivors.first().index,
+                        )
+                    }
+                }
                 .onFailure {
                     _uiState.update { state ->
                         state.copy(
@@ -245,6 +259,34 @@ constructor(
                     }
                 }
         }
+    }
+
+    private suspend fun restoreSharedEntryCopies(itemId: UUID, copies: Int, firstPosition: Int?) {
+        try {
+            val present =
+                mediaRepository.getPlaylistEntries(playlistId).entries.count { it.id == itemId }
+            val missing = copies - present
+            if (missing > 0) {
+                repeat(missing) { musicRepository.addTracksToPlaylist(playlistId, listOf(itemId)) }
+                if (firstPosition != null && present == 0) {
+                    val readded =
+                        mediaRepository
+                            .getPlaylistEntries(playlistId)
+                            .entries
+                            .withIndex()
+                            .firstOrNull { it.value.id == itemId }
+                    val newItemId = readded?.value?.playlistItemId
+                    if (newItemId != null && readded.index != firstPosition) {
+                        mediaRepository.movePlaylistItem(playlistId, newItemId, firstPosition)
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to restore duplicate playlist entries in $playlistId")
+        }
+        reload()
     }
 
     fun moveEntry(fromKey: String, toKey: String) {

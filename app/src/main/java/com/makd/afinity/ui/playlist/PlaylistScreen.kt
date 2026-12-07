@@ -266,34 +266,44 @@ fun PlaylistScreen(
             onPlay = { onPlayRequest(false) },
             moreActions =
                 listOfNotNull(
-                    uiState.playlist?.let { playlist ->
-                        DetailMenuAction(
-                            label = stringResource(R.string.cd_music_instant_mix),
-                            iconRes = R.drawable.ic_compass,
-                            enabled = !isOffline,
-                            onClick = {
-                                startMusicService(context)
-                                playerViewModel.playInstantMix(playlist.id)
-                            },
-                        )
-                    },
-                    uiState.playlist?.let {
-                        DetailMenuAction(
-                            label = stringResource(R.string.cd_music_start_radio),
-                            iconRes = R.drawable.ic_radio,
-                            enabled = !isOffline && uiState.tracks.isNotEmpty(),
-                            onClick = {
-                                uiState.tracks.firstOrNull()?.let { firstTrack ->
-                                    radioSeed =
-                                        RadioSeed(
-                                            trackId = firstTrack.id,
-                                            albumId = firstTrack.albumId,
-                                            sourceTracks = uiState.tracks,
-                                        )
-                                }
-                            },
-                        )
-                    },
+                    uiState.playlist
+                        ?.takeIf { uiState.audioCount > 0 }
+                        ?.let { playlist ->
+                            DetailMenuAction(
+                                label = stringResource(R.string.cd_music_instant_mix),
+                                iconRes = R.drawable.ic_compass,
+                                enabled = !isOffline,
+                                onClick = {
+                                    startMusicService(context)
+                                    val firstTrackId = uiState.tracks.firstOrNull()?.id
+                                    playerViewModel.playInstantMix(
+                                        playlist.id,
+                                        onEmpty = {
+                                            firstTrackId?.let { playerViewModel.playInstantMix(it) }
+                                        },
+                                    )
+                                },
+                            )
+                        },
+                    uiState.playlist
+                        ?.takeIf { uiState.audioCount > 0 }
+                        ?.let {
+                            DetailMenuAction(
+                                label = stringResource(R.string.cd_music_start_radio),
+                                iconRes = R.drawable.ic_radio,
+                                enabled = !isOffline && uiState.tracks.isNotEmpty(),
+                                onClick = {
+                                    uiState.tracks.firstOrNull()?.let { firstTrack ->
+                                        radioSeed =
+                                            RadioSeed(
+                                                trackId = firstTrack.id,
+                                                albumId = firstTrack.albumId,
+                                                sourceTracks = uiState.tracks,
+                                            )
+                                    }
+                                },
+                            )
+                        },
                     DetailMenuAction(
                         label = stringResource(R.string.cd_music_delete_playlist),
                         iconRes = R.drawable.ic_delete,
@@ -399,7 +409,7 @@ fun PlaylistScreen(
                         PlaylistVideoRow(
                             item = entry.item,
                             onClick = { viewModel.playVideoEntry(entry.item) },
-                            onRemoveFromPlaylist = { viewModel.removeEntry(entry) },
+                            onRemoveFromPlaylist = { viewModel.removeEntry(entry, index) },
                             modifier = dragModifier,
                         )
                     is PlaylistEntry.Audio -> {
@@ -438,7 +448,7 @@ fun PlaylistScreen(
                                 addToPlaylistViewModel.reset()
                                 showAddToPlaylist = true
                             },
-                            onRemoveFromPlaylist = { viewModel.removeEntry(entry) },
+                            onRemoveFromPlaylist = { viewModel.removeEntry(entry, index) },
                             onDownload =
                                 if (isDownloadAllowedByServer)
                                     ({ viewModel.downloadTrack(track.id) })

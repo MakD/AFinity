@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 
@@ -93,6 +94,15 @@ private fun CinematicBackdrop(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))
 
+    Box(
+        modifier =
+            Modifier.fillMaxSize().drawWithCache {
+                val stops = if (layoutDirection == LayoutDirection.Ltr) TextScrim else TextScrimRtl
+                val gradient = Brush.horizontalGradient(*stops)
+                onDrawBehind { drawRect(gradient) }
+            },
+    )
+
     Image(
         painter = painterResource(id = R.drawable.mask),
         contentDescription = stringResource(R.string.cd_mask_overlay),
@@ -101,6 +111,15 @@ private fun CinematicBackdrop(
         alignment = Alignment.Center,
     )
 }
+
+private val TextScrim =
+    arrayOf(
+        0f to Color.Black.copy(alpha = 0.55f),
+        0.55f to Color.Black.copy(alpha = 0.4f),
+        1f to Color.Black.copy(alpha = 0.15f),
+    )
+private val TextScrimRtl =
+    TextScrim.map { (pos, color) -> 1f - pos to color }.reversed().toTypedArray()
 
 private const val BLURRED_COVER_SCALE = 0.25f
 

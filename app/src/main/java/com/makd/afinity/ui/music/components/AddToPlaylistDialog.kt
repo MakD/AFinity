@@ -53,7 +53,11 @@ fun AddToPlaylistDialog(
                                 ?.takeIf { it > 0 }
                                 ?.let { count ->
                                     pluralStringResource(
-                                        R.plurals.playlist_choice_songs,
+                                        if (playlist.mediaType == MediaType.AUDIO) {
+                                            R.plurals.playlist_choice_songs
+                                        } else {
+                                            R.plurals.playlist_item_count
+                                        },
                                         count,
                                         count,
                                     )

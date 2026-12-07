@@ -407,11 +407,17 @@ fun PlayerControls(
                     if (serverStream != null) {
                         val langCode = serverStream.language.ifEmpty { format.language.orEmpty() }
                         val localizedLang =
-                            serverStream.localizedLanguage?.takeIf { it.isNotBlank() }
+                            serverStream.localizedLanguage?.takeIf {
+                                it.isNotBlank() && !isPlaceholderLanguage(it)
+                            }
                                 ?: if (!isPlaceholderLanguage(langCode)) {
                                     langCode.toLocalizedLanguageName() ?: langCode.uppercase()
                                 } else {
-                                    String.format(trackFmt, index + 1)
+                                    cleanTrackTitle(
+                                        serverStream.title,
+                                        serverStream,
+                                        format.sampleMimeType,
+                                    ) ?: String.format(trackFmt, index + 1)
                                 }
                         buildString {
                             append(localizedLang)
@@ -428,19 +434,10 @@ fun PlayerControls(
                                     " [${serverStream.localizedHearingImpaired ?: trackTags.hearingImpaired}]",
                                 )
                             }
-                            if (serverStream.isExternal) {
-                                append(
-                                    " [${serverStream.localizedExternal ?: trackTags.external}]",
-                                )
-                            }
                         }
                     } else {
                         val langCode = format.language.orEmpty()
-                        format.label?.replace(placeholderTagRegex, "")?.trim()?.takeIf {
-                            it.isNotBlank() &&
-                                prettySubtitleCodec(it) !=
-                                    prettySubtitleCodec(format.sampleMimeType)
-                        }
+                        cleanTrackTitle(format.label, null, format.sampleMimeType, langCode)
                             ?: if (!isPlaceholderLanguage(langCode)) {
                                 langCode.toLocalizedLanguageName() ?: langCode.uppercase()
                             } else {
@@ -467,6 +464,17 @@ fun PlayerControls(
                                         formatLabel = format.label,
                                         formatMimeType = format.sampleMimeType,
                                         primaryLabel = displayName,
+                                        externalTag =
+                                            if (
+                                                serverStream?.isExternal == true ||
+                                                    (serverStream == null &&
+                                                        format.customData != null)
+                                            ) {
+                                                serverStream?.localizedExternal
+                                                    ?: trackTags.external
+                                            } else {
+                                                null
+                                            },
                                     )
                             },
                     ),
@@ -3063,19 +3071,61 @@ private fun subtitleSecondaryLabel(
     formatLabel: String?,
     formatMimeType: String?,
     primaryLabel: String,
+    externalTag: String? = null,
 ): String? {
     val codec = prettySubtitleCodec(stream?.codec?.takeIf { it.isNotBlank() } ?: formatMimeType)
     val title =
-        trackTitle(stream, formatLabel, primaryLabel)
-            ?.replace(placeholderTagRegex, "")
-            ?.trim()
-            ?.takeIf { cleaned ->
-                cleaned.isNotEmpty() &&
-                    !cleaned.equals(codec, ignoreCase = true) &&
-                    !cleaned.equals(stream?.codec, ignoreCase = true) &&
-                    prettySubtitleCodec(cleaned) != codec
+        listOf(stream?.title, formatLabel, stream?.displayTitle)
+            .firstNotNullOfOrNull {
+                cleanTrackTitle(it, stream, formatMimeType, primaryLabel.substringBefore(" ["))
             }
-    return listOfNotNull(title, codec).joinToString(" · ").takeIf { it.isNotBlank() }
+            ?.takeIf { !it.equals(primaryLabel, ignoreCase = true) }
+    return listOfNotNull(title, codec, externalTag?.takeIf { it.isNotBlank() })
+        .distinctBy { it.lowercase() }
+        .joinToString(" · ")
+        .takeIf { it.isNotBlank() }
+}
+
+private fun cleanTrackTitle(
+    raw: String?,
+    stream: AfinityMediaStream?,
+    formatMimeType: String?,
+    vararg extraNoise: String?,
+): String? {
+    val value = raw?.replace(placeholderTagRegex, "")?.trim()?.takeIf { it.isNotBlank() }
+    if (value == null) return null
+    val codec = prettySubtitleCodec(stream?.codec?.takeIf { it.isNotBlank() } ?: formatMimeType)
+    val noise = buildSet {
+        stream?.let {
+            add(it.language.lowercase())
+            it.language.toLocalizedLanguageName()?.let { name -> add(name.lowercase()) }
+            add(it.codec.lowercase())
+            listOfNotNull(
+                    it.localizedLanguage,
+                    it.localizedExternal,
+                    it.localizedForced,
+                    it.localizedHearingImpaired,
+                    it.localizedOriginal,
+                )
+                .forEach { tag -> add(tag.lowercase()) }
+        }
+        extraNoise.filterNotNull().forEach { extra ->
+            add(extra.lowercase())
+            extra.toLocalizedLanguageName()?.let { add(it.lowercase()) }
+        }
+        addAll(listOf("default", "forced", "external", "undefined", "und", "unknown"))
+    }
+    return value
+        .split(" - ")
+        .map { it.trim() }
+        .filter { part ->
+            part.isNotBlank() &&
+                part.lowercase() !in noise &&
+                !isPlaceholderLanguage(part) &&
+                (codec == null || prettySubtitleCodec(part) != codec)
+        }
+        .joinToString(" - ")
+        .takeIf { it.isNotBlank() }
 }
 
 private val placeholderTagRegex =

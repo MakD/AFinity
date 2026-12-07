@@ -67,7 +67,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import timber.log.Timber
 
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class) internal const val SEARCH_RESULT_LIMIT = 50
+
+internal const val EPISODE_SEARCH_LIMIT = 20
+
+internal const val COMBINED_MUSIC_LIMIT = 5
+
 @HiltViewModel
 class SearchViewModel
 @Inject
@@ -425,7 +430,7 @@ constructor(
                             parentId = selectedLibrary?.id,
                             searchTerm = query,
                             includeItemTypes = itemTypes,
-                            limit = 50,
+                            limit = SEARCH_RESULT_LIMIT,
                             fields = FieldSets.SEARCH_RESULTS,
                             enableImageTypes = listOf("PRIMARY"),
                         )
@@ -534,7 +539,7 @@ constructor(
                         parentId = selectedLibrary?.id,
                         searchTerm = query,
                         includeItemTypes = listOf("EPISODE"),
-                        limit = 20,
+                        limit = EPISODE_SEARCH_LIMIT,
                         fields = FieldSets.SEARCH_RESULTS,
                         enableImageTypes = listOf("PRIMARY"),
                     )

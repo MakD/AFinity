@@ -45,6 +45,7 @@ fun UserAvatar(
                     targetHeight = size,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    animationRepeatCount = 0,
                 )
             initial != null ->
                 Text(

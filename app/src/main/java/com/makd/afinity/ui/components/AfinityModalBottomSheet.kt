@@ -53,6 +53,7 @@ fun AfinityModalBottomSheet(
             ),
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = ScrimAlpha),
         dragHandle = { AfinitySheetDragHandle() },
         contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
         content = content,

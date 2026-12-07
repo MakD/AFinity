@@ -93,6 +93,7 @@ import com.makd.afinity.ui.components.LocalHeroImageLoaded
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.rememberDismissWhenCovered
 import com.makd.afinity.ui.item.collections.CollectionDialog
 import com.makd.afinity.ui.item.collections.CollectionDialogHost
 import com.makd.afinity.ui.item.collections.collectionMenuActions
@@ -226,18 +227,24 @@ fun ItemDetailScreen(
         }
     }
 
-    fun interceptPlayClick(item: AfinityItem, selection: PlaybackSelection?) {
+    fun interceptPlayClick(item: AfinityItem, selection: PlaybackSelection?): Boolean {
         val remoteSources =
             item.sources.filter {
                 it.type == com.makd.afinity.data.models.media.AfinitySourceType.REMOTE
             }
-        if (remoteSources.size > 1 && item !is AfinityMovie) {
+        return if (remoteSources.size > 1 && item !is AfinityMovie) {
             pendingPlayItem = item
             pendingPlaySelection = selection
             showVersionPickerForPlay = true
+            false
         } else {
             onPlayClick(item, selection)
+            true
         }
+    }
+
+    val dismissEpisodeWhenPlayerShown = rememberDismissWhenCovered {
+        viewModel.clearSelectedEpisode()
     }
 
     val relatedRows =
@@ -386,8 +393,11 @@ fun ItemDetailScreen(
                 downloadInfo = selectedEpisodeDownloadInfo,
                 onDismiss = { viewModel.clearSelectedEpisode() },
                 onPlayClick = { episodeToPlay, selection ->
-                    viewModel.clearSelectedEpisode()
-                    interceptPlayClick(episodeToPlay, selection)
+                    if (interceptPlayClick(episodeToPlay, selection)) {
+                        dismissEpisodeWhenPlayerShown()
+                    } else {
+                        viewModel.clearSelectedEpisode()
+                    }
                 },
                 onToggleFavorite = { viewModel.toggleEpisodeFavorite(episode) },
                 onToggleWatchlist = { viewModel.toggleEpisodeWatchlist(episode) },
@@ -778,7 +788,11 @@ private fun LandscapeItemDetailContent(
         items = {
             item(key = "header") {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    MediaLogoHeader(item = item, isLandscape = true)
+                    MediaLogoHeader(
+                        item = item,
+                        isLandscape = true,
+                        showSeasonName = !isModernSeason,
+                    )
 
                     if (isModernSeason) {
                         ModernSeasonTitle(
@@ -795,6 +809,7 @@ private fun LandscapeItemDetailContent(
                         positionTicks =
                             uiState.versionPositions[selectedMediaSource?.id]
                                 ?: item.playbackPositionTicks,
+                        resumeEpisode = nextEpisode,
                     )
 
                     if (detailLayout == DetailLayout.MODERN && LocalShowRatings.current) {
@@ -825,11 +840,7 @@ private fun LandscapeItemDetailContent(
                                     item = item,
                                     nextEpisode = nextEpisode,
                                     selectedMediaSource = selectedMediaSource,
-                                    isLoading =
-                                        viewModel.uiState
-                                            .collectAsStateWithLifecycle()
-                                            .value
-                                            .isLoading,
+                                    isLoading = uiState.isLoading || uiState.isNextEpisodeLoading,
                                     onPlayRequested = { targetPlayItem, selection ->
                                         handlePlayRequest(
                                             item,
@@ -1099,7 +1110,11 @@ private fun PortraitItemDetailContent(
             ),
         listState = lazyListState,
         header = {
-            MediaLogoHeader(item = item, isLandscape = false)
+            MediaLogoHeader(
+                item = item,
+                isLandscape = false,
+                showSeasonName = !isModernSeason,
+            )
 
             if (isModernSeason) {
                 ModernSeasonTitle(
@@ -1115,6 +1130,7 @@ private fun PortraitItemDetailContent(
                 selectedSourceId = selectedMediaSource?.id,
                 positionTicks =
                     uiState.versionPositions[selectedMediaSource?.id] ?: item.playbackPositionTicks,
+                resumeEpisode = nextEpisode,
             )
 
             if (detailLayout == DetailLayout.MODERN && LocalShowRatings.current) {
@@ -1137,7 +1153,7 @@ private fun PortraitItemDetailContent(
                     item = item,
                     nextEpisode = nextEpisode,
                     selectedMediaSource = selectedMediaSource,
-                    isLoading = viewModel.uiState.collectAsStateWithLifecycle().value.isLoading,
+                    isLoading = uiState.isLoading || uiState.isNextEpisodeLoading,
                     onPlayRequested = { targetPlayItem, selection ->
                         handlePlayRequest(item, targetPlayItem, selection, context, onPlayClick)
                     },

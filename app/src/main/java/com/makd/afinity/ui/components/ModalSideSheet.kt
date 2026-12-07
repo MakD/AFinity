@@ -45,7 +45,7 @@ private const val EnterAnimationMillis = 250
 private const val ExitAnimationMillis = 200
 private const val DismissDistanceFraction = 0.4f
 private const val DismissVelocityThreshold = 800f
-private const val ScrimAlpha = 0.4f
+internal const val ScrimAlpha = 0.4f
 
 private val SideSheetMinWidth = 320.dp
 private val SideSheetMaxWidth = 400.dp

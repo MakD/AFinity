@@ -2,8 +2,7 @@ package com.makd.afinity.ui.components.mediainfo
 
 import android.content.Context
 import com.makd.afinity.R
-import com.makd.afinity.ui.components.formatRuntime
-import com.makd.afinity.ui.components.ticksToTotalMinutes
+import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.util.formatFileSize
 import java.util.Locale
 
@@ -25,7 +24,7 @@ internal class MediaInfoFormat(private val context: Context) {
 
     fun size(bytes: Long): String = formatFileSize(context, bytes)
 
-    fun runtime(ticks: Long): String = formatRuntime(context, ticksToTotalMinutes(ticks))
+    fun runtime(ticks: Long): String = formatRuntimeTicks(context, ticks)
 
     fun decimal(value: Double, maxFractionDigits: Int): String {
         val text = String.format(Locale.ROOT, "%.${maxFractionDigits}f", value)

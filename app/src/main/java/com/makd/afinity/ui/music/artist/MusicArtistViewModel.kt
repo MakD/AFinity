@@ -171,6 +171,9 @@ constructor(
         }
     }
 
+    suspend fun allTracks(): List<AfinityTrack> =
+        musicRepository.getArtistTracks(artistId).ifEmpty { _uiState.value.topTracks }
+
     fun removeTrack(trackId: UUID) {
         _uiState.update { state ->
             state.copy(topTracks = state.topTracks.filterNot { it.id == trackId })

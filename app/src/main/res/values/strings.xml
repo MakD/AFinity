@@ -63,6 +63,7 @@
     <string name="cd_app_logo">App Logo</string>
     <string name="cd_scroll_to_top">Scroll to top</string>
     <string name="cd_open_navigation_menu">Open navigation menu</string>
+    <string name="m3c_wide_navigation_rail_close_rail">Close navigation menu</string>
     <string name="cd_go_to_home">Go to Home</string>
     <string name="cd_switch_account">Switch account</string>
     <string name="connection_label_local">Local</string>
@@ -335,6 +336,7 @@
 
     <string name="meta_time_remaining_hours_minutes">%1$dh %2$dm left</string>
     <string name="meta_time_remaining_minutes">%1$dm left</string>
+    <string name="meta_time_remaining_under_minute">&lt;1m left</string>
 
     <plurals name="meta_boxset_count">
         <item quantity="one">%1$d item</item>
@@ -343,6 +345,7 @@
 
     <string name="meta_runtime_hours_minutes">%1$dh %2$dm</string>
     <string name="meta_runtime_minutes">%1$dm</string>
+    <string name="meta_runtime_under_minute">&lt;1m</string>
     <plurals name="meta_parts_fmt">
         <item quantity="one">%1$d Part</item>
         <item quantity="other">%1$d Parts</item>
@@ -1260,6 +1263,7 @@
     <string name="empty_genre_audiobooks">No audiobooks found in this genre</string>
     <string name="empty_genre_podcasts">No podcasts found in this genre</string>
 
+    <string name="error_search_no_results_fmt">No results found for \'%1$s\'</string>
     <string name="search_no_results">No results found</string>
     <string name="search_placeholder">Search</string>
     <string name="cd_clear">Clear</string>
@@ -1269,6 +1273,10 @@
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d result found</item>
         <item quantity="other">%1$d results found</item>
+    </plurals>
+    <plurals name="search_results_count_capped_fmt">
+        <item quantity="one">%1$d+ results found</item>
+        <item quantity="other">%1$d+ results found</item>
     </plurals>
     <string name="cd_watched">Watched</string>
     <string name="cd_finished">Finished</string>
@@ -1290,7 +1298,7 @@
 
     <string name="settings_group_navigation">Navigation</string>
     <string name="pref_navigation_drawer_title">Navigation Menu</string>
-    <string name="pref_navigation_drawer_summary">Use a side navigation menu instead of the bottom bar</string>
+    <string name="pref_navigation_drawer_summary">Use a slide-out navigation menu instead of the bottom bar or side rail</string>
     <string name="pref_libraries_in_drawer_title">Show Libraries in Menu</string>
     <string name="drawer_libraries_mode_off">Off</string>
     <string name="drawer_libraries_mode_screen">Libraries screen</string>

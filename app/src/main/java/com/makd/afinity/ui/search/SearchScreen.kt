@@ -111,6 +111,7 @@ import com.makd.afinity.ui.book.seriesLine
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.EpisodeOverlayHandler
+import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MetadataOverflowRow
@@ -284,6 +285,24 @@ fun SearchScreen(
                         uiState.isAudiobookshelfSearching
                 }
 
+            val musicResults = uiState.musicSearchResults
+            val hasMusicResults =
+                musicResults != null &&
+                    (musicResults.tracks.isNotEmpty() ||
+                        musicResults.albums.isNotEmpty() ||
+                        musicResults.artists.isNotEmpty())
+            val hasAllModeContent =
+                uiState.searchResults.isNotEmpty() ||
+                    uiState.episodeResults.isNotEmpty() ||
+                    uiState.audiobookshelfSearchResults.isNotEmpty() ||
+                    uiState.jellyseerrSearchResults.isNotEmpty() ||
+                    hasMusicResults ||
+                    uiState.isSearching ||
+                    uiState.isEpisodeSearching ||
+                    uiState.isAudiobookshelfSearching ||
+                    uiState.isJellyseerrSearching ||
+                    uiState.isMusicSearching
+
             when {
                 uiState.searchQuery.isEmpty() &&
                     !uiState.isSearching &&
@@ -328,7 +347,10 @@ fun SearchScreen(
                 }
 
                 uiState.selectedLibrary?.type == CollectionType.Music &&
-                    uiState.musicSearchResults != null -> {
+                    musicResults != null &&
+                    (hasMusicResults ||
+                        musicResults.playlists.isNotEmpty() ||
+                        uiState.isMusicSearching) -> {
                     val musicResults =
                         uiState.musicSearchResults
                             ?: MusicSearchResults(
@@ -355,12 +377,7 @@ fun SearchScreen(
                     )
                 }
 
-                isAllMode &&
-                    (uiState.searchResults.isNotEmpty() ||
-                        uiState.episodeResults.isNotEmpty() ||
-                        uiState.audiobookshelfSearchResults.isNotEmpty() ||
-                        uiState.jellyseerrSearchResults.isNotEmpty() ||
-                        uiState.musicSearchResults != null) -> {
+                isAllMode && hasAllModeContent -> {
                     CombinedSearchResultsContent(
                         jellyfinResults = uiState.searchResults,
                         episodeResults = uiState.episodeResults,
@@ -411,24 +428,15 @@ fun SearchScreen(
                 }
 
                 else -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_search),
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = stringResource(R.string.search_no_results),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    FullScreenEmpty(
+                        message =
+                            stringResource(
+                                R.string.error_search_no_results_fmt,
+                                uiState.searchQuery,
+                            ),
+                        title = stringResource(R.string.search_no_results),
+                        icon = painterResource(id = R.drawable.ic_search),
+                    )
                 }
             }
         }
@@ -1589,6 +1597,39 @@ private fun CombinedSearchResultsContent(
             ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val groupedCount =
+            movies.size +
+                shows.size +
+                episodeResults.size +
+                collections.size +
+                books.size +
+                audiobooks.size +
+                videos.size +
+                photoAlbums.size +
+                photos.size +
+                musicResults?.tracks.orEmpty().take(COMBINED_MUSIC_LIMIT).size +
+                musicResults?.albums.orEmpty().take(COMBINED_MUSIC_LIMIT).size +
+                musicResults?.artists.orEmpty().take(COMBINED_MUSIC_LIMIT).size
+        val groupedCapped =
+            jellyfinResults.size >= SEARCH_RESULT_LIMIT ||
+                episodeResults.size >= EPISODE_SEARCH_LIMIT ||
+                musicResults?.tracks.orEmpty().size > COMBINED_MUSIC_LIMIT ||
+                musicResults?.albums.orEmpty().size > COMBINED_MUSIC_LIMIT ||
+                musicResults?.artists.orEmpty().size > COMBINED_MUSIC_LIMIT
+        if (groupedCount > 0 || isEpisodeSearching || isMusicSearching) {
+            item(key = "grouped_header", contentType = "section_header") {
+                SearchSectionHeader(
+                    pluralStringResource(
+                        if (groupedCapped) R.plurals.search_results_count_capped_fmt
+                        else R.plurals.search_results_count_fmt,
+                        groupedCount,
+                        groupedCount,
+                    ),
+                    isLoading = isEpisodeSearching || isMusicSearching,
+                )
+            }
+        }
+
         if (movies.isNotEmpty()) {
             item { SearchSectionHeader(stringResource(R.string.section_movies)) }
             items(movies, key = { "movie_${it.id}" }) { item ->
@@ -1717,7 +1758,7 @@ private fun CombinedSearchResultsContent(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            items(musicTracks.take(5), key = { "mtrack_${it.id}" }) { track ->
+            items(musicTracks.take(COMBINED_MUSIC_LIMIT), key = { "mtrack_${it.id}" }) { track ->
                 MusicTrackRow(
                     track = track,
                     showAlbumArt = true,
@@ -1738,7 +1779,7 @@ private fun CombinedSearchResultsContent(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            items(musicAlbums.take(5), key = { "malbum_${it.id}" }) { album ->
+            items(musicAlbums.take(COMBINED_MUSIC_LIMIT), key = { "malbum_${it.id}" }) { album ->
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
@@ -1786,7 +1827,7 @@ private fun CombinedSearchResultsContent(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            items(musicArtists.take(5), key = { "martist_${it.id}" }) { artist ->
+            items(musicArtists.take(COMBINED_MUSIC_LIMIT), key = { "martist_${it.id}" }) { artist ->
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()

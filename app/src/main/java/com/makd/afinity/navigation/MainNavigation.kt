@@ -53,8 +53,11 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -110,6 +113,7 @@ import com.makd.afinity.ui.components.AfinitySplashScreen
 import com.makd.afinity.ui.components.AppNavigationDrawerContent
 import com.makd.afinity.ui.components.LocalNetworkPermissionGrantButton
 import com.makd.afinity.ui.components.LocalOriginalImages
+import com.makd.afinity.ui.components.TransientSnackbar
 import com.makd.afinity.ui.components.UnsupportedServerDialog
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.rememberAfinitySheetState
@@ -224,6 +228,7 @@ fun MainNavigation(
     val serverName by viewModel.serverName.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val railState = rememberWideNavigationRailState()
+    val navItemResources = LocalResources.current
     val navController = rememberNavController()
     DisposableEffect(navController) {
         val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
@@ -270,6 +275,8 @@ fun MainNavigation(
         }
     }
     val snackbarHostState = remember { SnackbarHostState() }
+    val transientSnackbar =
+        remember(snackbarHostState) { TransientSnackbar(coroutineScope, snackbarHostState) }
     val webSocketState by mainViewModel.webSocketState.collectAsStateWithLifecycle()
     val serverRestartingMessage = stringResource(R.string.websocket_server_restarting)
     val serverShutdownMessage = stringResource(R.string.websocket_server_shutdown)
@@ -402,9 +409,13 @@ fun MainNavigation(
 
                     val selected =
                         currentDestination?.hierarchy?.any { it.route == destination.route } == true
+                    val title = navItemResources.getString(destination.titleRes)
 
                     item(
                         selected = selected,
+                        modifier =
+                            if (selected) Modifier
+                            else Modifier.semantics { contentDescription = title },
                         onClick = {
                             navController.navigate(destination.route) {
                                 popUpTo(Destination.HOME.route) { saveState = true }
@@ -1861,6 +1872,11 @@ fun MainNavigation(
                                                 launchSingleTop = true
                                             }
                                         },
+                                        onLoginToServer = { serverUrl ->
+                                            navController.navigate(
+                                                Destination.createLoginRoute(serverUrl = serverUrl),
+                                            )
+                                        },
                                     )
                                 }
 
@@ -2338,18 +2354,7 @@ fun MainNavigation(
                                         mainUiState = mainUiState,
                                         widthSizeClass = widthSizeClass,
                                         onShowSnackbar = { message, actionLabel, onAction ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
-                                                val result =
-                                                    snackbarHostState.showSnackbar(
-                                                        message = message,
-                                                        actionLabel = actionLabel,
-                                                        duration = SnackbarDuration.Short,
-                                                    )
-                                                if (result == SnackbarResult.ActionPerformed) {
-                                                    onAction()
-                                                }
-                                            }
+                                            transientSnackbar.show(message, actionLabel, onAction)
                                         },
                                         onNavigateToRewind = { year ->
                                             navController.navigate(
@@ -2368,10 +2373,7 @@ fun MainNavigation(
                                         onClose =
                                             dropUnlessResumed { navController.popBackStack() },
                                         onShowMessage = { message ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
-                                                snackbarHostState.showSnackbar(message)
-                                            }
+                                            transientSnackbar.show(message)
                                         },
                                         onOpenYourYear = { year ->
                                             navController.navigate(
@@ -2394,10 +2396,7 @@ fun MainNavigation(
                                         onClose =
                                             dropUnlessResumed { navController.popBackStack() },
                                         onShowMessage = { message ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
-                                                snackbarHostState.showSnackbar(message)
-                                            }
+                                            transientSnackbar.show(message)
                                         },
                                         onOpenAudiobooks = { year ->
                                             navController.navigate(

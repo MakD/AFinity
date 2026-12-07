@@ -1,5 +1,7 @@
 package com.makd.afinity.ui.item.components.shared
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -7,6 +9,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -26,21 +32,38 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.windowWidthDp
 
 @Composable
-fun ColumnScope.MediaLogoHeader(item: AfinityItem, isLandscape: Boolean) {
+fun ColumnScope.MediaLogoHeader(
+    item: AfinityItem,
+    isLandscape: Boolean,
+    showSeasonName: Boolean = true,
+) {
     val logoUrl =
         if (item is AfinitySeason) {
             item.images.showLogoImageUrl?.withLogoFormat()
         } else item.images.logoImageUrlWithTransparency()
-    val name = if (item is AfinitySeason) item.seriesName else item.name
+    val name = if (item is AfinitySeason) item.seriesName.ifBlank { item.name } else item.name
+    val subtitle =
+        if (item is AfinitySeason && showSeasonName && item.name != name) item.name else null
 
-    MediaLogoHeader(logoUrl = logoUrl, name = name, isLandscape = isLandscape)
+    MediaLogoHeader(
+        logoUrl = logoUrl,
+        name = name,
+        isLandscape = isLandscape,
+        fallbackSubtitle = subtitle,
+    )
 }
 
 @Composable
-fun ColumnScope.MediaLogoHeader(logoUrl: String?, name: String, isLandscape: Boolean) {
+fun ColumnScope.MediaLogoHeader(
+    logoUrl: String?,
+    name: String,
+    isLandscape: Boolean,
+    fallbackSubtitle: String? = null,
+) {
     val screenWidthDp = windowWidthDp()
+    var logoFailed by remember(logoUrl) { mutableStateOf(false) }
 
-    if (logoUrl != null) {
+    if (logoUrl != null && !logoFailed) {
         AsyncImage(
             imageUrl = logoUrl,
             contentDescription = stringResource(R.string.cd_logo_fmt, name),
@@ -52,20 +75,38 @@ fun ColumnScope.MediaLogoHeader(logoUrl: String?, name: String, isLandscape: Boo
                     .align(if (isLandscape) Alignment.Start else Alignment.CenterHorizontally),
             contentScale = ContentScale.Fit,
             alignment = if (isLandscape) Alignment.CenterStart else Alignment.Center,
+            onError = { logoFailed = true },
         )
     } else {
-        Text(
-            text = name,
-            style =
-                MaterialTheme.typography.headlineLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp,
-                ),
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = if (!isLandscape) TextAlign.Center else TextAlign.Start,
+        Column(
             modifier = Modifier.fillMaxWidth(),
-        )
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = name,
+                style =
+                    MaterialTheme.typography.headlineLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 32.sp,
+                    ),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = if (!isLandscape) TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (fallbackSubtitle != null) {
+                Text(
+                    text = fallbackSubtitle,
+                    style =
+                        MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = if (!isLandscape) TextAlign.Center else TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }

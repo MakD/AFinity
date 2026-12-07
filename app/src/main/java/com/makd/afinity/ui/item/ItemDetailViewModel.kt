@@ -1345,6 +1345,7 @@ constructor(
     }
 
     private fun fetchNextUp() {
+        _uiState.update { it.copy(isNextEpisodeLoading = true) }
         viewModelScope.launch {
             try {
                 val nextEp =
@@ -1364,11 +1365,14 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to fetch parallel next episode")
+            } finally {
+                _uiState.update { it.copy(isNextEpisodeLoading = false) }
             }
         }
     }
 
     private fun fetchNextEpisodeFor(item: AfinityItem) {
+        _uiState.update { it.copy(isNextEpisodeLoading = true) }
         viewModelScope.launch {
             try {
                 val nextEp =
@@ -1385,6 +1389,8 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to fetch next episode for item: ${item.id}")
+            } finally {
+                _uiState.update { it.copy(isNextEpisodeLoading = false) }
             }
         }
     }
@@ -2257,6 +2263,7 @@ data class ItemDetailUiState(
     val error: String? = null,
     val hasInternet: Boolean = true,
     val nextEpisode: AfinityEpisode? = null,
+    val isNextEpisodeLoading: Boolean = false,
     val isStartingCollectionPlayback: Boolean = false,
     val downloadConfirm: DownloadConfirm? = null,
     val episodesPagingData: Flow<PagingData<AfinityEpisode>>? = null,

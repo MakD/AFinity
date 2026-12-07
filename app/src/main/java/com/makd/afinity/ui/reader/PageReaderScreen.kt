@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +90,6 @@ import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
 import java.io.File
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
@@ -385,12 +385,30 @@ private fun ScrollReader(
     endCard: (@Composable () -> Unit)?,
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = startPage)
+    var seekedPage by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(listState) {
-        snapshotFlow { listState.firstVisibleItemIndex }.collect { onPageChanged(it) }
+        listState.interactionSource.interactions.collect {
+            if (it is DragInteraction.Start) seekedPage = null
+        }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val visible = listState.layoutInfo.visibleItemsInfo
+            scrollReaderPage(
+                firstVisible = listState.firstVisibleItemIndex,
+                lastVisible = visible.lastOrNull()?.index ?: listState.firstVisibleItemIndex,
+                canScrollForward = listState.canScrollForward,
+                pageCount = pageCount,
+                seekedPage = seekedPage,
+            )
+        }
+            .collect { onPageChanged(it) }
     }
     LaunchedEffect(seekRequest) {
         val target = seekRequest ?: return@LaunchedEffect
-        listState.scrollToItem(target.coerceIn(0, pageCount - 1))
+        val page = target.coerceIn(0, pageCount - 1)
+        seekedPage = page
+        listState.scrollToItem(page)
         onSeekHandled()
     }
     LazyColumn(
@@ -514,12 +532,12 @@ private fun ReaderChrome(
                             loadThumbnail = loadThumbnail,
                         )
                         ReaderScrubber(
-                            fraction = currentPage.toFloat() / lastPage,
-                            onSeek = { onSeek((it * lastPage).roundToInt()) },
+                            fraction = scrubFraction(currentPage, pageCount),
+                            onSeek = { onSeek(scrubPage(it, pageCount)) },
                             modifier = Modifier.padding(top = 8.dp),
                         ) { fraction ->
                             ScrubPreview(
-                                page = (fraction * lastPage).roundToInt(),
+                                page = scrubPage(fraction, pageCount),
                                 loadThumbnail = loadThumbnail,
                             )
                         }
@@ -779,4 +797,19 @@ internal fun ReaderFailure(error: ReaderError, onRetry: () -> Unit, onBack: () -
         }
         TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
     }
+}
+
+internal fun scrollReaderPage(
+    firstVisible: Int,
+    lastVisible: Int,
+    canScrollForward: Boolean,
+    pageCount: Int,
+    seekedPage: Int?,
+): Int {
+    val lastPage = pageCount - 1
+    return when {
+        seekedPage != null && seekedPage in firstVisible..lastVisible -> seekedPage
+        !canScrollForward && lastVisible >= lastPage -> lastPage
+        else -> firstVisible
+    }.coerceIn(0, lastPage.coerceAtLeast(0))
 }
