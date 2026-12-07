@@ -415,7 +415,11 @@ constructor(
 
                             val contentLength = response.body.contentLength()
                             trackTotalBytes =
-                                if (contentLength != -1L) effectiveResume + contentLength else -1L
+                                if (contentLength != -1L) {
+                                    effectiveResume + contentLength
+                                } else {
+                                    audioFile.metadata.size ?: -1L
+                                }
 
                             var lastDbUpdate = 0L
 
@@ -432,10 +436,16 @@ constructor(
                                         val now = System.currentTimeMillis()
                                         if (now - lastDbUpdate > PROGRESS_UPDATE_INTERVAL_MS) {
                                             lastDbUpdate = now
-                                            val overallProgress =
-                                                (index.toFloat() +
+                                            val trackFraction =
+                                                if (trackTotalBytes > 0L) {
                                                     (trackBytesDownloaded.toFloat() /
-                                                        trackTotalBytes.coerceAtLeast(1L))) /
+                                                            trackTotalBytes)
+                                                        .coerceAtMost(1f)
+                                                } else {
+                                                    0f
+                                                }
+                                            val overallProgress =
+                                                (index.toFloat() + trackFraction) /
                                                     audioFilesToDownload.size
                                             absDownloadDao.updateProgress(
                                                 id = downloadId,
@@ -479,6 +489,9 @@ constructor(
                         }
                     }
 
+                    downloadSuccess.exceptionOrNull()?.let {
+                        if (it is CancellationException) throw it
+                    }
                     if (downloadSuccess.isFailure) {
                         val err = downloadSuccess.exceptionOrNull()?.message ?: "Download failed"
                         if (err == "Cancelled") {
@@ -776,7 +789,7 @@ constructor(
                 ),
             )
         if (totalBytes > 0) {
-            add("${downloadedBytes * 100 / totalBytes}%")
+            add("${(downloadedBytes * 100 / totalBytes).coerceAtMost(100)}%")
             add(
                 appContext.getString(
                     R.string.notif_download_progress_fmt,

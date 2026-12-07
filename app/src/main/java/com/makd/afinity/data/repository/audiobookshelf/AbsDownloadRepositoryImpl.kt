@@ -13,6 +13,7 @@ import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.workers.AbsMediaDownloadWorker
+import com.makd.afinity.util.SafePath
 import com.makd.afinity.util.requireServerNetwork
 import java.io.File
 import java.util.UUID
@@ -156,6 +157,9 @@ constructor(
                 serializedSession = null,
                 storageVolumeId = resolvedVolumeId,
             )
+        if (existing != null && existing.status != AbsDownloadStatus.COMPLETED) {
+            absDownloadDao.deleteById(existing.id)
+        }
         absDownloadDao.upsert(entity)
 
         enqueueWorker(downloadId, libraryItemId, episodeId)
@@ -180,7 +184,9 @@ constructor(
         val entity = absDownloadDao.getById(downloadId)
         if (entity?.localDirPath != null) {
             val dir = File(entity.localDirPath)
-            if (dir.exists()) {
+            if (!SafePath.isStrictlyInside(dir, absBaseDir(entity.storageVolumeId))) {
+                Timber.w("AbsDownload: refusing to delete path outside download root: $dir")
+            } else if (dir.exists()) {
                 dir.deleteRecursively()
                 Timber.d("AbsDownload: deleted local files at ${entity.localDirPath}")
             }
@@ -215,11 +221,12 @@ constructor(
         libraryItemId: String,
         episodeId: String?,
     ): String {
-        val base = File(absBaseDir(volumeId), serverId)
+        val base = File(absBaseDir(volumeId), SafePath.segment(serverId))
+        val item = SafePath.segment(libraryItemId)
         return if (episodeId != null) {
-            File(base, "podcasts/$libraryItemId/episodes/$episodeId").absolutePath
+            File(base, "podcasts/$item/episodes/${SafePath.segment(episodeId)}").absolutePath
         } else {
-            File(base, "books/$libraryItemId").absolutePath
+            File(base, "books/$item").absolutePath
         }
     }
 

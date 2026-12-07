@@ -411,9 +411,9 @@ constructor(
         }
     }
 
-    suspend fun getOrRestoreApiClient(serverId: String): ApiClient? {
+    suspend fun getOrRestoreApiClient(serverId: String, userId: UUID): ApiClient? {
         _currentSession.value?.let { session ->
-            if (session.serverId == serverId) {
+            if (session.serverId == serverId && session.userId == userId) {
                 apiClients[clientKey(serverId, session.userId)]?.let {
                     return it
                 }
@@ -422,7 +422,8 @@ constructor(
 
         databaseRepository.getServer(serverId) ?: return null
         val tokens = securePrefsRepository.getAllServerUserTokens()
-        val tokenInfo = tokens.find { it.serverId == serverId } ?: return null
+        val tokenInfo =
+            tokens.find { it.serverId == serverId && it.userId == userId } ?: return null
 
         apiClients[clientKey(serverId, tokenInfo.userId)]?.let {
             return it

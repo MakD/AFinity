@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -102,12 +103,17 @@ constructor(
     private val fullCatalog: StateFlow<List<DownloadCatalogEntry>> =
         _uiState
             .map { state ->
-                val unavailableVolumeIds =
-                    state.volumeStorageStats.filter { !it.isAvailable }.map { it.volumeId }.toSet()
-
+                Triple(
+                    state.completedDownloads,
+                    state.absCompletedDownloads,
+                    state.volumeStorageStats.filter { !it.isAvailable }.map { it.volumeId }.toSet(),
+                )
+            }
+            .distinctUntilChanged()
+            .map { (jellyfinDownloads, absDownloads, unavailableVolumeIds) ->
                 buildDownloadCatalog(
-                    jellyfinDownloads = state.completedDownloads,
-                    absDownloads = state.absCompletedDownloads,
+                    jellyfinDownloads = jellyfinDownloads,
+                    absDownloads = absDownloads,
                     unavailableVolumeIds = unavailableVolumeIds,
                 )
             }

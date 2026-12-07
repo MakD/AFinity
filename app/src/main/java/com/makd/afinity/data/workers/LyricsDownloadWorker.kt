@@ -53,14 +53,15 @@ constructor(
                 }
 
             try {
-                val session =
-                    sessionManager.currentSession.value
-                        ?: return@withContext Result.failure(
-                            workDataOf("error" to "No active session"),
-                        )
+                val download =
+                    inputData
+                        .getString(KEY_DOWNLOAD_ID)
+                        ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+                        ?.let { databaseRepository.getDownload(it) }
+                        ?: return@withContext Result.success(workDataOf())
 
                 val apiClient =
-                    sessionManager.getOrRestoreApiClient(session.serverId)
+                    sessionManager.getOrRestoreApiClient(download.serverId, download.userId)
                         ?: return@withContext Result.failure(workDataOf("error" to "No API client"))
 
                 val response = LyricApi(apiClient).getLyrics(itemId = itemId)
@@ -75,8 +76,8 @@ constructor(
 
                 databaseRepository.insertMusicLyrics(
                     trackId = itemId,
-                    serverId = session.serverId,
-                    userId = session.userId.toString(),
+                    serverId = download.serverId,
+                    userId = download.userId.toString(),
                     lyricsJson = lyricsJson,
                 )
 

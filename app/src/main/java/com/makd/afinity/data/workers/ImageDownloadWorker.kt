@@ -22,7 +22,6 @@ import com.makd.afinity.di.DownloadClient
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
-import java.io.FileOutputStream
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +92,7 @@ constructor(
                         )
 
                 val apiClient =
-                    sessionManager.getOrRestoreApiClient(download.serverId)
+                    sessionManager.getOrRestoreApiClient(download.serverId, download.userId)
                         ?: return@withContext Result.failure(
                             workDataOf(
                                 "error" to
@@ -387,16 +386,8 @@ constructor(
             Timber.d("Saving image to: ${outputFile.absolutePath} (Content-Type: $contentType)")
 
             response.body.byteStream().use { input ->
-                FileOutputStream(outputFile).use { output ->
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    var bytes: Int
-                    var totalBytes = 0L
-                    while (input.read(buffer).also { bytes = it } != -1) {
-                        output.write(buffer, 0, bytes)
-                        totalBytes += bytes
-                    }
-                    Timber.d("Wrote $totalBytes bytes to ${outputFile.name}")
-                }
+                val totalBytes = writeAtomically(input, outputFile, BUFFER_SIZE)
+                Timber.d("Wrote $totalBytes bytes to ${outputFile.name}")
             }
 
             Timber.d("Downloaded image: ${outputFile.name}")

@@ -59,7 +59,7 @@ constructor(
                             workDataOf("error" to "Download not found"),
                         )
                 val apiClient =
-                    sessionManager.getOrRestoreApiClient(download.serverId)
+                    sessionManager.getOrRestoreApiClient(download.serverId, download.userId)
                         ?: throw IllegalStateException("No session for server ${download.serverId}")
                 val token = apiClient.accessToken.orEmpty()
                 val baseUrl = apiClient.baseUrl.orEmpty().trimEnd('/')
@@ -242,6 +242,23 @@ constructor(
         resume: Boolean,
         onProgress: suspend (Long, Long?) -> Unit,
     ): Boolean {
+        if (resume) return fetchInto(url, token, target, resume = true, onProgress)
+        val partial = File(target.parentFile, target.name + PARTIAL_SUFFIX)
+        try {
+            return fetchInto(url, token, partial, resume = false, onProgress) &&
+                partial.renameTo(target)
+        } finally {
+            partial.delete()
+        }
+    }
+
+    private suspend fun fetchInto(
+        url: String,
+        token: String,
+        target: File,
+        resume: Boolean,
+        onProgress: suspend (Long, Long?) -> Unit,
+    ): Boolean {
         val existing = if (resume && target.exists()) target.length() else 0L
         val request =
             Request.Builder()
@@ -282,5 +299,6 @@ constructor(
         private const val COVER_WIDTH = 600
         private const val BUFFER_SIZE = 64 * 1024
         private const val PROGRESS_WRITE_INTERVAL_MS = 500L
+        private const val PARTIAL_SUFFIX = ".part"
     }
 }

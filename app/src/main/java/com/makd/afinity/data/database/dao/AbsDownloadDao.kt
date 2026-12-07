@@ -23,6 +23,7 @@ interface AbsDownloadDao {
              AND episodeId IS NULL
              AND jellyfinServerId = :serverId
              AND jellyfinUserId = :userId
+           ORDER BY updatedAt DESC
            LIMIT 1""",
     )
     suspend fun getDownloadForBook(

@@ -19,7 +19,6 @@ import com.makd.afinity.di.DownloadClient
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
-import java.io.FileOutputStream
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -97,7 +96,7 @@ constructor(
                         )
 
                 val apiClient =
-                    sessionManager.getOrRestoreApiClient(download.serverId)
+                    sessionManager.getOrRestoreApiClient(download.serverId, download.userId)
                         ?: return@withContext Result.failure(
                             workDataOf(
                                 "error" to
@@ -269,13 +268,7 @@ constructor(
                                         return@use
                                     }
                                     response.body.byteStream().use { input ->
-                                        FileOutputStream(outputFile).use { output ->
-                                            val buffer = ByteArray(BUFFER_SIZE)
-                                            var bytes: Int
-                                            while (input.read(buffer).also { bytes = it } != -1) {
-                                                output.write(buffer, 0, bytes)
-                                            }
-                                        }
+                                        writeAtomically(input, outputFile, BUFFER_SIZE)
                                     }
                                 }
                                 Timber.i(

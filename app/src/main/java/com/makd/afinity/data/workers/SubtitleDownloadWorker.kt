@@ -16,10 +16,10 @@ import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.di.DownloadClient
 import com.makd.afinity.player.profile.AndroidDeviceProfileFactory
+import com.makd.afinity.util.SafePath
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
-import java.io.FileOutputStream
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +92,7 @@ constructor(
                         )
 
                 val apiClient =
-                    sessionManager.getOrRestoreApiClient(download.serverId)
+                    sessionManager.getOrRestoreApiClient(download.serverId, download.userId)
                         ?: return@withContext Result.failure(
                             workDataOf(
                                 "error" to
@@ -233,7 +233,11 @@ constructor(
                 else -> "srt"
             }
 
-        val outputFile = File(outputDir, "${language}_${stream.index}.$extension")
+        val outputFile = File(outputDir, "${SafePath.segment(language)}_${stream.index}.$extension")
+        if (!SafePath.isStrictlyInside(outputFile, outputDir)) {
+            Timber.w("Skipping subtitle with unsafe file name: ${outputFile.name}")
+            return
+        }
 
         if (!outputFile.exists()) {
             val subtitleUrl =
@@ -256,13 +260,7 @@ constructor(
                     }
 
                     response.body.byteStream().use { input ->
-                        FileOutputStream(outputFile).use { output ->
-                            val buffer = ByteArray(BUFFER_SIZE)
-                            var bytes: Int
-                            while (input.read(buffer).also { bytes = it } != -1) {
-                                output.write(buffer, 0, bytes)
-                            }
-                        }
+                        writeAtomically(input, outputFile, BUFFER_SIZE)
                     }
                 }
             } catch (e: CancellationException) {
