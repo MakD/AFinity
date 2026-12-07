@@ -284,6 +284,6 @@ constructor(
 
     private companion object {
         const val BATCH_SIZE = 100
-        const val CURRENT_YEAR_TTL_MS = 6 * 60 * 60 * 1000L
+        const val CURRENT_YEAR_TTL_MS = 24 * 60 * 60 * 1000L
     }
 }

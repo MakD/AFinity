@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,7 +63,7 @@ private val DesignHeight = 640.dp
 private val WallFade = 120.dp
 private val WallRowHeight = 96.dp
 private const val WALL_ROWS = 6
-private const val WALL_PER_ROW = 7
+private const val WALL_PER_ROW = 9
 
 @Composable
 private fun YearShareImageAt(widthPx: Float, year: YourYear, covers: Map<String, ImageBitmap>) {
@@ -389,14 +390,17 @@ private fun MixedWall(year: YourYear, covers: Map<String, ImageBitmap>) {
     val tiles = year.wall
     Column(
         modifier =
-            Modifier.offset(x = (-80).dp, y = (-60).dp)
+            Modifier.offset(y = (-60).dp)
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .requiredWidth(560.dp)
                 .graphicsLayer { rotationZ = -14f },
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         repeat(WALL_ROWS) { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(
+                modifier = Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
                 repeat(WALL_PER_ROW) { column ->
                     val index = row * WALL_PER_ROW + column + row * 3
                     val tile = if (tiles.isEmpty()) null else tiles[index % tiles.size]

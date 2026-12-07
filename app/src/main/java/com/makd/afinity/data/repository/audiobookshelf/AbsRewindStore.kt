@@ -118,6 +118,6 @@ constructor(
     private companion object {
         const val PREFS_NAME = "abs_rewind"
         const val KEY_DISMISSED = "dismissed_banners"
-        const val CURRENT_YEAR_TTL_MS = 6 * 60 * 60 * 1000L
+        const val CURRENT_YEAR_TTL_MS = 24 * 60 * 60 * 1000L
     }
 }

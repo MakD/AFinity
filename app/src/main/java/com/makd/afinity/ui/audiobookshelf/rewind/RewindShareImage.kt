@@ -385,7 +385,7 @@ private fun LongestStrip(
 private fun CoverWall(urls: List<String>, covers: Map<String, ImageBitmap>) {
     Column(
         modifier =
-            Modifier.offset(x = (-80).dp, y = (-60).dp)
+            Modifier.offset(y = (-60).dp)
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .requiredWidth(520.dp)
                 .graphicsLayer { rotationZ = -14f },
