@@ -131,7 +131,8 @@
     <string name="sort_ascending">Croissant</string>
     <string name="sort_descending">Décroissant</string>
     <string name="sort_option_title">Titre</string>
-    <string name="sort_option_imdb">Note IMDb</string>
+    <string name="sort_option_imdb">Note de la communauté</string>
+    <string name="sort_option_critic_rating">Note des critiques</string>
     <string name="sort_option_parental">Classification parentale</string>
     <string name="sort_option_date_added">Date d\'ajout</string>
     <string name="sort_option_date_played">Date de lecture</string>

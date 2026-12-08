@@ -166,7 +166,8 @@
     <string name="sort_ascending">По возрастанию</string>
     <string name="sort_descending">По убыванию</string>
     <string name="sort_option_title">Название</string>
-    <string name="sort_option_imdb">Оценка на IMDB</string>
+    <string name="sort_option_imdb">Оценка сообщества</string>
+    <string name="sort_option_critic_rating">Оценка критиков</string>
     <string name="sort_option_parental">Родительский рейтинг</string>
     <string name="sort_option_date_added">Дата добавления</string>
     <string name="sort_option_date_played">Дата воспроизведения</string>

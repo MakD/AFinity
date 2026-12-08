@@ -139,7 +139,6 @@
     <string name="sort_ascending">Ascendente</string>
     <string name="sort_descending">Decrescente</string>
     <string name="sort_option_title">Titolo</string>
-    <string name="sort_option_imdb">Valutazione IMDB</string>
     <string name="cd_sort_fab">Ordinamento</string>
     <string name="livetv_unknown_program">Programma non conosciuto</string>
     <string name="livetv_program_time_fmt">%1$s • %2$s - %3$s</string>

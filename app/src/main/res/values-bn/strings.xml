@@ -157,7 +157,6 @@
     <string name="sort_ascending">আরোহী</string>
     <string name="sort_descending">অবরোহী</string>
     <string name="sort_option_title">শিরোনাম</string>
-    <string name="sort_option_imdb">আইএমডিবি রেটিং</string>
     <string name="sort_option_parental">অভিভাবকীয় রেটিং</string>
     <string name="sort_option_date_added">তারিখ যোগ করা হয়েছে</string>
     <string name="sort_option_date_played">খেলার তারিখ</string>

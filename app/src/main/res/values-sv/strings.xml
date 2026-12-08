@@ -167,7 +167,8 @@
     <string name="sort_ascending">Stigande</string>
     <string name="sort_descending">Fallande</string>
     <string name="sort_option_title">Titel</string>
-    <string name="sort_option_imdb">IMDb-betyg</string>
+    <string name="sort_option_imdb">Communitybetyg</string>
+    <string name="sort_option_critic_rating">Kritikerbetyg</string>
     <string name="sort_option_parental">Åldersgräns</string>
     <string name="sort_option_date_added">Datum tillagt</string>
     <string name="sort_option_date_played">Senast spelat</string>

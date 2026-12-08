@@ -170,7 +170,7 @@
     <string name="sort_ascending">ஏறுதல்</string>
     <string name="sort_descending">இறங்கு</string>
     <string name="sort_option_title">தலைப்பு</string>
-    <string name="sort_option_imdb">IMDB மதிப்பீடு</string>
+    <string name="sort_option_imdb">சமூக மதிப்பீடு</string>
     <string name="sort_option_parental">பெற்றோர் மதிப்பீடு</string>
     <string name="sort_option_date_added">தேதி சேர்க்கப்பட்டது</string>
     <string name="sort_option_date_played">விளையாடிய தேதி</string>

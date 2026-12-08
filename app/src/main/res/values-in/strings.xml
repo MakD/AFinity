@@ -154,7 +154,8 @@
     <string name="sort_ascending">Menaik</string>
     <string name="sort_descending">Menurun</string>
     <string name="sort_option_title">Judul</string>
-    <string name="sort_option_imdb">Rating IMDB</string>
+    <string name="sort_option_imdb">Rating komunitas</string>
+    <string name="sort_option_critic_rating">Rating kritikus</string>
     <string name="sort_option_parental">Rating Orang Tua</string>
     <string name="sort_option_date_added">Tanggal Ditambahkan</string>
     <string name="sort_option_date_played">Tanggal Diputar</string>

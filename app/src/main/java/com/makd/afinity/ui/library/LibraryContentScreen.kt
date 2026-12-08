@@ -485,6 +485,7 @@ private fun librarySortOptions(
             listOf(
                 SortBy.NAME,
                 SortBy.IMDB_RATING,
+                SortBy.CRITIC_RATING,
                 SortBy.PARENTAL_RATING,
                 SortBy.DATE_ADDED,
                 SortBy.DATE_PLAYED,

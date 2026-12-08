@@ -160,7 +160,6 @@
     <string name="sort_ascending">Възходящо</string>
     <string name="sort_descending">Низходящо</string>
     <string name="sort_option_title">Заглавие</string>
-    <string name="sort_option_imdb">IMDb оценка</string>
     <string name="sort_option_parental">Родителска оценка</string>
     <string name="sort_option_date_added">Дата на добавяне</string>
     <string name="sort_option_date_played">Дата на гледане</string>

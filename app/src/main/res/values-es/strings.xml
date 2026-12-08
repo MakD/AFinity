@@ -158,7 +158,6 @@
     <string name="sort_ascending">Ascendente</string>
     <string name="sort_descending">Descendente</string>
     <string name="sort_option_title">Título</string>
-    <string name="sort_option_imdb">Puntuación IMDB</string>
     <string name="sort_option_parental">Puntuación parental</string>
     <string name="sort_option_date_added">Fecha agregada</string>
     <string name="sort_option_date_played">Fecha de reproducción</string>

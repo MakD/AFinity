@@ -591,7 +591,8 @@
     <string name="sort_ascending">Ascending</string>
     <string name="sort_descending">Descending</string>
     <string name="sort_option_title">Title</string>
-    <string name="sort_option_imdb">IMDB Rating</string>
+    <string name="sort_option_imdb">Community Rating</string>
+    <string name="sort_option_critic_rating">Critic Rating</string>
     <string name="sort_option_parental">Parental Rating</string>
     <string name="sort_option_date_added">Date Added</string>
     <string name="sort_option_date_played">Date Played</string>

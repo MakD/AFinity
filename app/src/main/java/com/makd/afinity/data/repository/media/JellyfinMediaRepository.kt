@@ -2826,6 +2826,7 @@ constructor(
         return when (this) {
             SortBy.NAME -> ItemSortBy.SORT_NAME
             SortBy.IMDB_RATING -> ItemSortBy.COMMUNITY_RATING
+            SortBy.CRITIC_RATING -> ItemSortBy.CRITIC_RATING
             SortBy.PARENTAL_RATING -> ItemSortBy.OFFICIAL_RATING
             SortBy.DATE_ADDED -> ItemSortBy.DATE_CREATED
             SortBy.DATE_PLAYED -> ItemSortBy.DATE_PLAYED

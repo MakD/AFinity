@@ -170,7 +170,7 @@
     <string name="sort_ascending">Rosnąco</string>
     <string name="sort_descending">Malejąco</string>
     <string name="sort_option_title">Tytuł</string>
-    <string name="sort_option_imdb">Ocena IMDB</string>
+    <string name="sort_option_imdb">Ocena społeczności</string>
     <string name="sort_option_parental">Ocena rodzicielska</string>
     <string name="sort_option_date_added">Data dodania</string>
     <string name="sort_option_date_played">Data odtworzenia</string>

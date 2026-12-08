@@ -142,7 +142,6 @@
     <string name="sort_ascending">Aufsteigend</string>
     <string name="sort_descending">Absteigend</string>
     <string name="sort_option_title">Titel</string>
-    <string name="sort_option_imdb">IMDB Bewertung</string>
     <string name="sort_option_parental">Altersfreigabe</string>
     <string name="sort_option_date_added">Hinzugefügt am</string>
     <string name="sort_option_date_played">Zuletzt abgespielt</string>

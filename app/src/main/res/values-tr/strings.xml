@@ -168,7 +168,7 @@
     <string name="sort_ascending">Artan</string>
     <string name="sort_descending">Azalan</string>
     <string name="sort_option_title">Başlık</string>
-    <string name="sort_option_imdb">IMDB puanı</string>
+    <string name="sort_option_imdb">Topluluk puanı</string>
     <string name="sort_option_parental">Ebeveyin Puanı</string>
     <string name="sort_option_date_added">Eklenme tarihi</string>
     <string name="sort_option_date_played">Oynatma tarihi</string>

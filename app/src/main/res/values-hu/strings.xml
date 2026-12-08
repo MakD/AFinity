@@ -413,7 +413,8 @@
     <string name="sort_option_title">Cím</string>
     <string name="admin_field_title">Cím</string>
     <string name="abs_sort_title">Cím</string>
-    <string name="sort_option_imdb">IMDB besorolás</string>
+    <string name="sort_option_imdb">Közösségi értékelés</string>
+    <string name="sort_option_critic_rating">Kritikusok értékelése</string>
     <string name="sort_option_parental">Szülői besorolás</string>
     <string name="sort_option_date_added">Hozzáadás dátuma</string>
     <string name="music_sort_field_date_added">Hozzáadás dátuma</string>

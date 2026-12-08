@@ -6,7 +6,8 @@ import com.makd.afinity.R
 enum class SortBy(val sortString: String, @param:StringRes val labelRes: Int) {
     NAME("SortName", R.string.sort_option_title),
     IMDB_RATING("CommunityRating", R.string.sort_option_imdb),
-    PARENTAL_RATING("CriticRating", R.string.sort_option_parental),
+    CRITIC_RATING("CriticRating", R.string.sort_option_critic_rating),
+    PARENTAL_RATING("OfficialRating", R.string.sort_option_parental),
     DATE_ADDED("DateCreated", R.string.sort_option_date_added),
     DATE_PLAYED("DatePlayed", R.string.sort_option_date_played),
     RELEASE_DATE("PremiereDate", R.string.sort_option_release_date),

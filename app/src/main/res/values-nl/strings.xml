@@ -157,7 +157,8 @@
     <string name="sort_ascending">Oplopend</string>
     <string name="sort_descending">Aflopend</string>
     <string name="sort_option_title">Titel</string>
-    <string name="sort_option_imdb">IMDb-beoordeling</string>
+    <string name="sort_option_imdb">Beoordeling community</string>
+    <string name="sort_option_critic_rating">Beoordeling critici</string>
     <string name="sort_option_parental">Leeftijdskeuring</string>
     <string name="sort_option_date_added">Datum toegevoegd</string>
     <string name="sort_option_date_played">Datum afgespeeld</string>

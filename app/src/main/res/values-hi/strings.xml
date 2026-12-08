@@ -157,7 +157,6 @@
     <string name="sort_ascending">आरोही</string>
     <string name="sort_descending">अवरोही</string>
     <string name="sort_option_title">शीर्षक</string>
-    <string name="sort_option_imdb">आईएमडीबी रेटिंग</string>
     <string name="sort_option_parental">माता-पिता की रेटिंग</string>
     <string name="sort_option_date_added">तिथि जोड़ी</string>
     <string name="sort_option_date_played">खेले जाने की तिथि</string>
