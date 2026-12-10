@@ -1582,4 +1582,23 @@
     <string name="cd_subtitle_language_filter">Idioma del subtítulo</string>
     <string name="cd_subtitle_remove">Extraer de este dispositivo</string>
     <string name="subtitledb_connect_title">¿Busco en TheSubtitleDB?</string>
+    <string name="m3c_wide_navigation_rail_close_rail">Cierra el menú de navegación</string>
+    <string name="discovery_off">Desconectar</string>
+    <string name="discovery_section_spotlights">Focos</string>
+    <plurals name="backup_section_settings_fmt">
+        <item quantity="one">%1$d ajuste</item>
+        <item quantity="many">Más de %1$d ajustes</item>
+        <item quantity="other">%1$d ajustes</item>
+    </plurals>
+    <string name="meta_runtime_under_minute">&lt;1m</string>
+    <string name="action_resume">Reanudar</string>
+    <string name="sort_option_imdb">Calificación de la comunidad</string>
+    <string name="sort_option_critic_rating">Calificación de la crítica</string>
+    <string name="pref_mpv_hdr_tone_map">Siempre mapee los tonos a SDR</string>
+    <string name="pref_mpv_tone_mapping_hint">Se aplica cuando HDR se convierte a SDR</string>
+    <string name="pref_mpv_hdr_peak_title">detección de picos HDR</string>
+    <string name="pref_mpv_hdr_peak_summary">Mide el brillo de la escena cuando el HDR se mapea a SDR (consume más GPU)</string>
+    <string name="pref_mpv_device_check_summary">Toca para verificar la compatibilidad con Vulkan y HDR</string>
+    <string name="mpv_device_check_status_supported">Transmisión HDR disponible. Seleccione Vulkan como API de GPU.</string>
+    <string name="mpv_device_check_status_limited">Vulkan funciona, pero esta pantalla no puede mostrar HDR. El HDR se mapea tonalmente a SDR.</string>
 </resources>
