@@ -1538,6 +1538,24 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
     override fun getWikidataEnabledFlow(serverId: String, userId: String): Flow<Boolean> =
         dataStore.data.map { it.wikidataEnabled(serverId, userId) }
 
+    private fun watchPathRouteKey(serverId: String, userId: String, packId: String) =
+        stringPreferencesKey("watch_path_route_${serverId}_${userId}_$packId")
+
+    override suspend fun setWatchPathRoute(
+        serverId: String,
+        userId: String,
+        packId: String,
+        routeId: String,
+    ) {
+        dataStore.edit { it[watchPathRouteKey(serverId, userId, packId)] = routeId }
+    }
+
+    override suspend fun getWatchPathRoute(
+        serverId: String,
+        userId: String,
+        packId: String,
+    ): String? = dataStore.data.first()[watchPathRouteKey(serverId, userId, packId)]
+
     private fun subtitleDbEnabledKey(serverId: String, userId: String) =
         booleanPreferencesKey("subtitledb_enabled_${serverId}_$userId")
 

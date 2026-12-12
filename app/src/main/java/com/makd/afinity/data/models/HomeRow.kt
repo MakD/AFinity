@@ -28,6 +28,11 @@ enum class HomeRow(
         R.string.home_row_franchises,
         summaryRes = R.string.home_row_franchises_summary,
     ),
+    WATCH_PATHS(
+        "watch_paths",
+        R.string.home_row_watch_paths,
+        summaryRes = R.string.home_row_watch_paths_summary,
+    ),
     WATCH_AGAIN("watch_again", R.string.home_row_watch_again),
     POPULAR_STUDIOS("popular_studios", R.string.home_row_popular_studios);
 

@@ -1,0 +1,88 @@
+{
+  "$schema": "./schema.json",
+  "id": "startrek",
+  "name": "Star Trek",
+  "shortName": "Star Trek",
+  "version": 1,
+  "theme": { "accent": "#4aa8ff", "emblem": "planet" },
+  "nodes": [
+    { "key": "enterprise", "tmdb": 314, "imdb": "tt0244365", "tvdb": 73893, "type": "tv", "seasons": [1, 2, 3, 4], "title": "Star Trek: Enterprise", "year": 2001, "group": "22nd century",
+      "introduces": [{ "name": "Jonathan Archer", "actor": "Scott Bakula" }, { "name": "T'Pol", "actor": "Jolene Blalock" }, { "name": "Trip Tucker", "actor": "Connor Trinneer" }, { "name": "Malcolm Reed", "actor": "Dominic Keating" }, { "name": "Hoshi Sato", "actor": "Linda Park" }, { "name": "Phlox", "actor": "John Billingsley" }] },
+
+    { "key": "discovery-s1-2", "tmdb": 67198, "imdb": "tt5171438", "tvdb": 328711, "type": "tv", "seasons": [1, 2], "title": "Star Trek: Discovery (Seasons 1-2)", "year": 2017, "group": "23rd century",
+      "introduces": [{ "name": "Michael Burnham", "actor": "Sonequa Martin-Green" }, { "name": "Saru", "actor": "Doug Jones" }, { "name": "Gabriel Lorca", "actor": "Jason Isaacs" }, { "name": "Paul Stamets", "actor": "Anthony Rapp" }, { "name": "Sylvia Tilly", "actor": "Mary Wiseman" }, { "name": "Philippa Georgiou", "actor": "Michelle Yeoh" }] },
+    { "key": "short-treks", "tmdb": 82491, "imdb": "tt9059594", "tvdb": 376108, "type": "tv", "seasons": [1, 2], "title": "Star Trek: Short Treks", "year": 2018, "group": "23rd century" },
+    { "key": "strange-new-worlds", "tmdb": 103516, "imdb": "tt12327578", "tvdb": 382389, "type": "tv", "seasons": [1, 2, 3, 4], "title": "Star Trek: Strange New Worlds", "year": 2022, "group": "23rd century",
+      "introduces": [{ "name": "La'An Noonien-Singh", "actor": "Christina Chong" }, { "name": "Erica Ortegas", "actor": "Melissa Navia" }, { "name": "Hemmer", "actor": "Bruce Horak" }] },
+    { "key": "tos", "tmdb": 253, "imdb": "tt0060028", "tvdb": 77526, "type": "tv", "seasons": [1, 2, 3], "title": "Star Trek: The Original Series", "year": 1966, "group": "23rd century",
+      "introduces": [{ "name": "James T. Kirk", "actor": "William Shatner" }, { "name": "Spock", "actor": "Leonard Nimoy" }, { "name": "Leonard McCoy", "actor": "DeForest Kelley" }, { "name": "Montgomery Scott", "actor": "James Doohan" }, { "name": "Nyota Uhura", "actor": "Nichelle Nichols" }, { "name": "Hikaru Sulu", "actor": "George Takei" }] },
+    { "key": "tas", "tmdb": 1992, "imdb": "tt0069637", "tvdb": 73566, "type": "tv", "seasons": [1, 2], "title": "Star Trek: The Animated Series", "year": 1973, "group": "23rd century" },
+    { "key": "motion-picture", "tmdb": 152, "imdb": "tt0079945", "type": "movie", "title": "Star Trek: The Motion Picture", "year": 1979, "group": "23rd century" },
+    { "key": "wrath-of-khan", "tmdb": 154, "imdb": "tt0084726", "type": "movie", "title": "Star Trek II: The Wrath of Khan", "year": 1982, "group": "23rd century",
+      "introduces": [{ "name": "Saavik", "actor": "Kirstie Alley" }] },
+    { "key": "search-for-spock", "tmdb": 157, "imdb": "tt0088170", "type": "movie", "title": "Star Trek III: The Search for Spock", "year": 1984, "group": "23rd century" },
+    { "key": "voyage-home", "tmdb": 168, "imdb": "tt0092007", "type": "movie", "title": "Star Trek IV: The Voyage Home", "year": 1986, "group": "23rd century" },
+    { "key": "final-frontier", "tmdb": 172, "imdb": "tt0098382", "type": "movie", "title": "Star Trek V: The Final Frontier", "year": 1989, "group": "23rd century",
+      "introduces": [{ "name": "Sybok", "actor": "Laurence Luckinbill" }] },
+    { "key": "undiscovered-country", "tmdb": 174, "imdb": "tt0102975", "type": "movie", "title": "Star Trek VI: The Undiscovered Country", "year": 1991, "group": "23rd century" },
+
+    { "key": "section-31", "tmdb": 1114894, "imdb": "tt9603060", "type": "movie", "title": "Star Trek: Section 31", "year": 2025, "group": "24th century",
+      "introduces": [{ "name": "Alok Sahar", "actor": "Omari Hardwick" }, { "name": "Rachel Garrett", "actor": "Kacey Rohl" }] },
+    { "key": "tng", "tmdb": 655, "imdb": "tt0092455", "tvdb": 71470, "type": "tv", "seasons": [1, 2, 3, 4, 5, 6, 7], "title": "Star Trek: The Next Generation", "year": 1987, "group": "24th century",
+      "introduces": [{ "name": "Jean-Luc Picard", "actor": "Patrick Stewart" }, { "name": "William Riker", "actor": "Jonathan Frakes" }, { "name": "Geordi La Forge", "actor": "LeVar Burton" }, { "name": "Worf", "actor": "Michael Dorn" }, { "name": "Deanna Troi", "actor": "Marina Sirtis" }, { "name": "Data", "actor": "Brent Spiner" }] },
+    { "key": "generations", "tmdb": 193, "imdb": "tt0111280", "type": "movie", "title": "Star Trek Generations", "year": 1994, "group": "24th century",
+      "introduces": [{ "name": "Tolian Soran", "actor": "Malcolm McDowell" }] },
+    { "key": "ds9", "tmdb": 580, "imdb": "tt0106145", "tvdb": 72073, "type": "tv", "seasons": [1, 2, 3, 4, 5, 6, 7], "title": "Star Trek: Deep Space Nine", "year": 1993, "group": "24th century",
+      "introduces": [{ "name": "Benjamin Sisko", "actor": "Avery Brooks" }, { "name": "Odo", "actor": "René Auberjonois" }, { "name": "Julian Bashir", "actor": "Alexander Siddig" }, { "name": "Jadzia Dax", "actor": "Terry Farrell" }, { "name": "Quark", "actor": "Armin Shimerman" }, { "name": "Kira Nerys", "actor": "Nana Visitor" }] },
+    { "key": "voyager", "tmdb": 1855, "imdb": "tt0112178", "tvdb": 74550, "type": "tv", "seasons": [1, 2, 3, 4, 5, 6, 7], "title": "Star Trek: Voyager", "year": 1995, "group": "24th century",
+      "introduces": [{ "name": "Kathryn Janeway", "actor": "Kate Mulgrew" }, { "name": "Chakotay", "actor": "Robert Beltran" }, { "name": "B'Elanna Torres", "actor": "Roxann Dawson" }, { "name": "The Doctor", "actor": "Robert Picardo" }, { "name": "Tuvok", "actor": "Tim Russ" }, { "name": "Seven of Nine", "actor": "Jeri Ryan" }] },
+    { "key": "first-contact", "tmdb": 199, "imdb": "tt0117731", "type": "movie", "title": "Star Trek: First Contact", "year": 1996, "group": "24th century",
+      "introduces": [{ "name": "The Borg Queen", "actor": "Alice Krige" }] },
+    { "key": "insurrection", "tmdb": 200, "imdb": "tt0120844", "type": "movie", "title": "Star Trek: Insurrection", "year": 1998, "group": "24th century" },
+    { "key": "nemesis", "tmdb": 201, "imdb": "tt0253754", "type": "movie", "title": "Star Trek: Nemesis", "year": 2002, "group": "24th century",
+      "introduces": [{ "name": "Shinzon", "actor": "Tom Hardy" }] },
+    { "key": "lower-decks", "tmdb": 85948, "imdb": "tt9184820", "tvdb": 367138, "type": "tv", "seasons": [1, 2, 3, 4, 5], "title": "Star Trek: Lower Decks", "year": 2020, "group": "24th century",
+      "introduces": [{ "name": "Beckett Mariner", "actor": "Tawny Newsome" }, { "name": "Brad Boimler", "actor": "Jack Quaid" }, { "name": "D'Vana Tendi", "actor": "Noël Wells" }, { "name": "Sam Rutherford", "actor": "Eugene Cordero" }, { "name": "Carol Freeman", "actor": "Dawnn Lewis" }] },
+    { "key": "prodigy", "tmdb": 106393, "imdb": "tt9795876", "tvdb": 385811, "type": "tv", "seasons": [1, 2], "title": "Star Trek: Prodigy", "year": 2021, "group": "24th century",
+      "introduces": [{ "name": "Dal R'El", "actor": "Brett Gray" }, { "name": "Gwyndala", "actor": "Ella Purnell" }, { "name": "Jankom Pog", "actor": "Jason Mantzoukas" }, { "name": "Rok-Tahk", "actor": "Rylee Alazraqui" }, { "name": "Zero", "actor": "Angus Imrie" }, { "name": "Murf", "actor": "Dee Bradley Baker" }] },
+
+    { "key": "picard", "tmdb": 85949, "imdb": "tt8806524", "tvdb": 364093, "type": "tv", "seasons": [1, 2, 3], "title": "Star Trek: Picard", "year": 2020, "group": "25th century",
+      "introduces": [{ "name": "Soji Asha", "actor": "Isa Briones" }, { "name": "Raffi Musiker", "actor": "Michelle Hurd" }, { "name": "Cristóbal Rios", "actor": "Santiago Cabrera" }, { "name": "Agnes Jurati", "actor": "Alison Pill" }, { "name": "Elnor", "actor": "Evan Evagora" }] },
+
+    { "key": "discovery-s3-5", "tmdb": 67198, "imdb": "tt5171438", "tvdb": 328711, "type": "tv", "seasons": [3, 4, 5], "title": "Star Trek: Discovery (Seasons 3-5)", "year": 2020, "group": "32nd century",
+      "introduces": [{ "name": "Cleveland Booker", "actor": "David Ajala" }, { "name": "Adira Tal", "actor": "Blu del Barrio" }] },
+    { "key": "starfleet-academy", "tmdb": 223530, "imdb": "tt8622160", "tvdb": 433120, "type": "tv", "seasons": [1], "title": "Star Trek: Starfleet Academy", "year": 2026, "group": "32nd century",
+      "introduces": [{ "name": "Nahla Ake", "actor": "Holly Hunter" }, { "name": "Caleb Mir", "actor": "Sandro Rosta" }, { "name": "Nus Braka", "actor": "Paul Giamatti" }] },
+
+    { "key": "star-trek-2009", "tmdb": 13475, "imdb": "tt0796366", "type": "movie", "title": "Star Trek", "year": 2009, "group": "The Kelvin timeline",
+      "introduces": [{ "name": "Nero", "actor": "Eric Bana" }] },
+    { "key": "into-darkness", "tmdb": 54138, "imdb": "tt1408101", "type": "movie", "title": "Star Trek Into Darkness", "year": 2013, "group": "The Kelvin timeline" },
+    { "key": "beyond", "tmdb": 188927, "imdb": "tt2660888", "type": "movie", "title": "Star Trek Beyond", "year": 2016, "group": "The Kelvin timeline",
+      "introduces": [{ "name": "Krall", "actor": "Idris Elba" }, { "name": "Jaylah", "actor": "Sofia Boutella" }] }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every series and film, in the order it first came out.",
+      "keys": [
+        "tos", "tas", "motion-picture", "wrath-of-khan", "search-for-spock", "voyage-home", "tng", "final-frontier",
+        "undiscovered-country", "ds9", "generations", "voyager", "first-contact", "insurrection", "enterprise", "nemesis",
+        "star-trek-2009", "into-darkness", "beyond", "discovery-s1-2", "short-treks", "picard", "lower-decks",
+        "discovery-s3-5", "prodigy", "strange-new-worlds", "section-31", "starfleet-academy"
+      ]
+    },
+    "chronological": {
+      "name": "In-universe",
+      "description": "The prime timeline in story order from the 22nd century to the 32nd, with the alternate Kelvin timeline films before Picard, as startrekviewingguide.com places them. That site also has an episode-by-episode version of this order.",
+      "keys": [
+        "enterprise",
+        "discovery-s1-2", "short-treks", "strange-new-worlds", "tos", "tas", "motion-picture", "wrath-of-khan",
+        "search-for-spock", "voyage-home", "final-frontier", "undiscovered-country",
+        "section-31", "tng", "generations", "ds9", "voyager", "first-contact", "insurrection", "nemesis", "lower-decks", "prodigy",
+        "star-trek-2009", "into-darkness", "beyond",
+        "picard",
+        "discovery-s3-5", "starfleet-academy"
+      ]
+    }
+  }
+}

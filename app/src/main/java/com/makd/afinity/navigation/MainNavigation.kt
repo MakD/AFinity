@@ -90,6 +90,7 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
 import com.makd.afinity.data.models.media.BookFormat
+import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.updater.UpdateManager
 import com.makd.afinity.data.websocket.WebSocketState
 import com.makd.afinity.player.audiobookshelf.AudiobookSource
@@ -172,6 +173,8 @@ import com.makd.afinity.ui.theme.LocalCardSize
 import com.makd.afinity.ui.watchlist.WatchlistCategory
 import com.makd.afinity.ui.watchlist.WatchlistCategoryScreen
 import com.makd.afinity.ui.watchlist.WatchlistScreen
+import com.makd.afinity.ui.watchpath.WatchPathCharactersScreen
+import com.makd.afinity.ui.watchpath.WatchPathScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -650,6 +653,11 @@ fun MainNavigation(
                                         onFranchiseClick = { franchiseId ->
                                             navController.navigate(
                                                 Destination.createFranchiseRoute(franchiseId),
+                                            )
+                                        },
+                                        onWatchPathClick = { packId ->
+                                            navController.navigate(
+                                                Destination.createWatchPathRoute(packId),
                                             )
                                         },
                                         onCustomSectionClick = { sectionId ->
@@ -1541,6 +1549,72 @@ fun MainNavigation(
                                         onSearchClick = { navController.navigateToSearch() },
                                         onProfileClick = { navController.navigateToSettings() },
                                         widthSizeClass = widthSizeClass,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+
+                                composable(
+                                    route = Destination.WATCH_PATH_ROUTE,
+                                    arguments =
+                                        listOf(
+                                            navArgument("packId") { type = NavType.StringType },
+                                        ),
+                                ) {
+                                    val up = rememberUpNavigation(navController, it)
+                                    WatchPathScreen(
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
+                                        onItemClick = { item ->
+                                            navController.navigateToItem(item)
+                                        },
+                                        onRequestClick = { node ->
+                                            navController.navigate(
+                                                Destination.createSeerrMediaRoute(
+                                                    mediaType =
+                                                        if (node.type == WatchPathNodeType.TV) "tv"
+                                                        else "movie",
+                                                    tmdbId = node.tmdb,
+                                                    title = node.title,
+                                                ),
+                                            )
+                                        },
+                                        onCharactersClick = { packId, routeId ->
+                                            navController.navigate(
+                                                Destination.createWatchPathCharactersRoute(
+                                                    packId,
+                                                    routeId,
+                                                ),
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+
+                                composable(
+                                    route = Destination.WATCH_PATH_CHARACTERS_ROUTE,
+                                    arguments =
+                                        listOf(
+                                            navArgument("packId") { type = NavType.StringType },
+                                            navArgument("routeId") { type = NavType.StringType },
+                                        ),
+                                ) {
+                                    val up = rememberUpNavigation(navController, it)
+                                    WatchPathCharactersScreen(
+                                        onBackClick = up.onBack,
+                                        onItemClick = { item ->
+                                            navController.navigateToItem(item)
+                                        },
+                                        onRequestClick = { node ->
+                                            navController.navigate(
+                                                Destination.createSeerrMediaRoute(
+                                                    mediaType =
+                                                        if (node.type == WatchPathNodeType.TV) "tv"
+                                                        else "movie",
+                                                    tmdbId = node.tmdb,
+                                                    title = node.title,
+                                                ),
+                                            )
+                                        },
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }

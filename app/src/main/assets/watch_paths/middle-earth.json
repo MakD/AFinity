@@ -1,0 +1,62 @@
+{
+  "$schema": "./schema.json",
+  "id": "middle-earth",
+  "name": "Middle-earth",
+  "shortName": "Middle-earth",
+  "version": 1,
+  "theme": { "accent": "#c9a45c", "emblem": "ring" },
+  "nodes": [
+    { "key": "rings-of-power-s1", "tmdb": 84773, "imdb": "tt7631058", "tvdb": 367506, "type": "tv", "seasons": [1], "title": "The Rings of Power (Season 1)", "year": 2022, "group": "The Second Age",
+      "introduces": [{ "name": "Arondir", "actor": "Ismael Cruz Córdova" }, { "name": "Durin IV", "actor": "Owain Arthur" }, { "name": "Nori Brandyfoot", "actor": "Markella Kavenagh" }, { "name": "Míriel", "actor": "Cynthia Addai-Robinson" }, { "name": "Celebrimbor", "actor": "Charles Edwards" }, { "name": "Adar", "actor": "Joseph Mawle" }] },
+    { "key": "rings-of-power-s2", "tmdb": 84773, "imdb": "tt7631058", "tvdb": 367506, "type": "tv", "seasons": [2], "title": "The Rings of Power (Season 2)", "year": 2024, "group": "The Second Age",
+      "introduces": [{ "name": "Tom Bombadil", "actor": "Rory Kinnear" }] },
+    { "key": "rings-of-power-s3", "tmdb": 84773, "imdb": "tt7631058", "tvdb": 367506, "type": "tv", "seasons": [3], "title": "The Rings of Power (Season 3)", "year": 2026, "group": "The Second Age",
+      "introduces": [{ "name": "Anárion", "actor": "Andrew Richardson" }, { "name": "Thráin", "actor": "Eddie Marsan" }, { "name": "Khamûl", "actor": "Zubin Varla" }, { "name": "Marnûkh", "actor": "Adam Young" }] },
+
+    { "key": "war-of-the-rohirrim", "tmdb": 839033, "imdb": "tt14824600", "type": "movie", "title": "The Lord of the Rings: The War of the Rohirrim", "year": 2024, "group": "The War of the Rohirrim",
+      "introduces": [{ "name": "Helm Hammerhand", "actor": "Brian Cox" }, { "name": "Héra", "actor": "Gaia Wise" }, { "name": "Wulf", "actor": "Luke Pasqualino" }] },
+
+    { "key": "unexpected-journey", "tmdb": 49051, "imdb": "tt0903624", "type": "movie", "title": "The Hobbit: An Unexpected Journey", "year": 2012, "group": "The Hobbit",
+      "introduces": [{ "name": "Thorin Oakenshield", "actor": "Richard Armitage" }, { "name": "Balin", "actor": "Ken Stott" }, { "name": "Radagast", "actor": "Sylvester McCoy" }, { "name": "Azog", "actor": "Manu Bennett" }, { "name": "Thranduil", "actor": "Lee Pace" }] },
+    { "key": "desolation-of-smaug", "tmdb": 57158, "imdb": "tt1170358", "type": "movie", "title": "The Hobbit: The Desolation of Smaug", "year": 2013, "group": "The Hobbit",
+      "introduces": [{ "name": "Bard", "actor": "Luke Evans" }, { "name": "Tauriel", "actor": "Evangeline Lilly" }, { "name": "Smaug", "actor": "Benedict Cumberbatch" }] },
+    { "key": "battle-of-the-five-armies", "tmdb": 122917, "imdb": "tt2310332", "type": "movie", "title": "The Hobbit: The Battle of the Five Armies", "year": 2014, "group": "The Hobbit",
+      "introduces": [{ "name": "Dáin Ironfoot", "actor": "Billy Connolly" }] },
+
+    { "key": "fellowship-of-the-ring", "tmdb": 120, "imdb": "tt0120737", "type": "movie", "title": "The Lord of the Rings: The Fellowship of the Ring", "year": 2001, "group": "The War of the Ring",
+      "introduces": [{ "name": "Frodo Baggins", "actor": "Elijah Wood" }, { "name": "Gandalf", "actor": "Ian McKellen" }, { "name": "Aragorn", "actor": "Viggo Mortensen" }, { "name": "Samwise Gamgee", "actor": "Sean Astin" }, { "name": "Galadriel", "actor": "Cate Blanchett" }, { "name": "Saruman", "actor": "Christopher Lee" }] },
+    { "key": "two-towers", "tmdb": 121, "imdb": "tt0167261", "type": "movie", "title": "The Lord of the Rings: The Two Towers", "year": 2002, "group": "The War of the Ring",
+      "introduces": [{ "name": "Théoden", "actor": "Bernard Hill" }, { "name": "Éowyn", "actor": "Miranda Otto" }, { "name": "Faramir", "actor": "David Wenham" }, { "name": "Éomer", "actor": "Karl Urban" }, { "name": "Gollum", "actor": "Andy Serkis" }] },
+    { "key": "return-of-the-king", "tmdb": 122, "imdb": "tt0167260", "type": "movie", "title": "The Lord of the Rings: The Return of the King", "year": 2003, "group": "The War of the Ring",
+      "introduces": [{ "name": "Denethor", "actor": "John Noble" }] }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every film and season, in the order it came out.",
+      "keys": [
+        "fellowship-of-the-ring", "two-towers", "return-of-the-king",
+        "unexpected-journey", "desolation-of-smaug", "battle-of-the-five-armies",
+        "rings-of-power-s1", "rings-of-power-s2", "war-of-the-rohirrim", "rings-of-power-s3"
+      ]
+    },
+    "chronological": {
+      "name": "Chronological",
+      "description": "Story order, from the forging of the Rings in the Second Age to the end of the Third.",
+      "keys": [
+        "rings-of-power-s1", "rings-of-power-s2", "rings-of-power-s3", "war-of-the-rohirrim",
+        "unexpected-journey", "desolation-of-smaug", "battle-of-the-five-armies",
+        "fellowship-of-the-ring", "two-towers", "return-of-the-king"
+      ]
+    },
+    "films": {
+      "name": "The film saga",
+      "description": "Only Peter Jackson's film continuity, in story order: The War of the Rohirrim (made as a prequel to his films), The Hobbit, then The Lord of the Rings. Leaves out The Rings of Power, which isn't canon with the films.",
+      "keys": [
+        "war-of-the-rohirrim",
+        "unexpected-journey", "desolation-of-smaug", "battle-of-the-five-armies",
+        "fellowship-of-the-ring", "two-towers", "return-of-the-king"
+      ]
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "$schema": "./schema.json",
+  "id": "starwars",
+  "name": "Star Wars",
+  "shortName": "Star Wars",
+  "version": 1,
+  "theme": { "accent": "#ffd23f", "emblem": "suns" },
+  "nodes": [
+    { "key": "acolyte", "tmdb": 114479, "imdb": "tt12262202", "tvdb": 393197, "type": "tv", "seasons": [1], "title": "The Acolyte", "year": 2024, "group": "The High Republic",
+      "introduces": [{ "name": "Osha", "actor": "Amandla Stenberg" }, { "name": "Mae", "actor": "Amandla Stenberg" }, { "name": "Master Sol", "actor": "Lee Jung-jae" }, { "name": "Qimir", "actor": "Manny Jacinto" }, { "name": "Jecki Lon", "actor": "Dafne Keen" }, { "name": "Vernestra Rwoh", "actor": "Rebecca Henderson" }] },
+
+    { "key": "phantom-menace", "tmdb": 1893, "imdb": "tt0120915", "type": "movie", "title": "Star Wars: Episode I - The Phantom Menace", "year": 1999, "group": "Fall of the Jedi",
+      "introduces": [{ "name": "Qui-Gon Jinn", "actor": "Liam Neeson" }, { "name": "Padmé Amidala", "actor": "Natalie Portman" }, { "name": "Anakin Skywalker", "actor": "Jake Lloyd" }, { "name": "Mace Windu", "actor": "Samuel L. Jackson" }, { "name": "Darth Maul", "actor": "Ray Park" }] },
+    { "key": "attack-of-the-clones", "tmdb": 1894, "imdb": "tt0121765", "type": "movie", "title": "Star Wars: Episode II - Attack of the Clones", "year": 2002, "group": "Fall of the Jedi",
+      "introduces": [{ "name": "Count Dooku", "actor": "Christopher Lee" }, { "name": "Jango Fett", "actor": "Temuera Morrison" }] },
+    { "key": "clone-wars-movie", "tmdb": 12180, "imdb": "tt1185834", "type": "movie", "title": "Star Wars: The Clone Wars", "year": 2008, "group": "Fall of the Jedi",
+      "introduces": [{ "name": "Ahsoka Tano", "actor": "Ashley Eckstein" }, { "name": "Captain Rex", "actor": "Dee Bradley Baker" }, { "name": "Asajj Ventress", "actor": "Nika Futterman" }] },
+    { "key": "clone-wars-s1-6", "tmdb": 4194, "imdb": "tt0458290", "tvdb": 83268, "type": "tv", "seasons": [1, 2, 3, 4, 5, 6], "title": "Star Wars: The Clone Wars (Seasons 1-6)", "year": 2008, "group": "Fall of the Jedi",
+      "introduces": [{ "name": "Cad Bane", "actor": "Corey Burton" }, { "name": "Hondo Ohnaka", "actor": "Jim Cummings" }, { "name": "Bo-Katan Kryze", "actor": "Katee Sackhoff" }] },
+    { "key": "clone-wars-s7", "tmdb": 4194, "imdb": "tt0458290", "tvdb": 83268, "type": "tv", "seasons": [7], "title": "Star Wars: The Clone Wars (Season 7)", "year": 2020, "group": "Fall of the Jedi",
+      "introduces": [{ "name": "Hunter", "actor": "Dee Bradley Baker" }] },
+    { "key": "revenge-of-the-sith", "tmdb": 1895, "imdb": "tt0121766", "type": "movie", "title": "Star Wars: Episode III - Revenge of the Sith", "year": 2005, "group": "Fall of the Jedi" },
+    { "key": "tales-of-the-jedi", "tmdb": 203085, "imdb": "tt20723374", "tvdb": 420659, "type": "tv", "seasons": [1], "title": "Star Wars: Tales of the Jedi", "year": 2022, "group": "Fall of the Jedi" },
+
+    { "key": "bad-batch", "tmdb": 105971, "imdb": "tt12708542", "tvdb": 385376, "type": "tv", "seasons": [1, 2, 3], "title": "Star Wars: The Bad Batch", "year": 2021, "group": "Reign of the Empire",
+      "introduces": [{ "name": "Omega", "actor": "Michelle Ang" }] },
+    { "key": "maul-shadow-lord", "tmdb": 289219, "imdb": "tt36594331", "tvdb": 462715, "type": "tv", "seasons": [1], "title": "Star Wars: Maul - Shadow Lord", "year": 2026, "group": "Reign of the Empire",
+      "introduces": [{ "name": "Devon Izara", "actor": "Gideon Adlon" }, { "name": "Brander Lawson", "actor": "Wagner Moura" }, { "name": "Eeko-Dio Daki", "actor": "Dennis Haysbert" }] },
+    { "key": "tales-of-the-empire", "tmdb": 251091, "imdb": "tt32019314", "tvdb": 448549, "type": "tv", "seasons": [1], "title": "Star Wars: Tales of the Empire", "year": 2024, "group": "Reign of the Empire" },
+    { "key": "tales-of-the-underworld", "tmdb": 288055, "imdb": "tt36414431", "tvdb": 462199, "type": "tv", "seasons": [1], "title": "Star Wars: Tales of the Underworld", "year": 2025, "group": "Reign of the Empire" },
+    { "key": "solo", "tmdb": 348350, "imdb": "tt3778644", "type": "movie", "title": "Solo: A Star Wars Story", "year": 2018, "group": "Reign of the Empire",
+      "introduces": [{ "name": "Qi'ra", "actor": "Emilia Clarke" }, { "name": "Tobias Beckett", "actor": "Woody Harrelson" }, { "name": "L3-37", "actor": "Phoebe Waller-Bridge" }, { "name": "Dryden Vos", "actor": "Paul Bettany" }] },
+    { "key": "obi-wan-kenobi", "tmdb": 92830, "imdb": "tt8466564", "tvdb": 393199, "type": "tv", "seasons": [1], "title": "Obi-Wan Kenobi", "year": 2022, "group": "Reign of the Empire",
+      "introduces": [{ "name": "Reva", "actor": "Moses Ingram" }] },
+
+    { "key": "rebels", "tmdb": 60554, "imdb": "tt2930604", "tvdb": 283468, "type": "tv", "seasons": [1, 2, 3, 4], "title": "Star Wars Rebels", "year": 2014, "group": "Age of Rebellion",
+      "introduces": [{ "name": "Ezra Bridger", "actor": "Taylor Gray" }, { "name": "Kanan Jarrus", "actor": "Freddie Prinze Jr." }, { "name": "Hera Syndulla", "actor": "Vanessa Marshall" }, { "name": "Sabine Wren", "actor": "Tiya Sircar" }, { "name": "Zeb Orrelios", "actor": "Steve Blum" }, { "name": "Grand Admiral Thrawn", "actor": "Lars Mikkelsen" }] },
+    { "key": "andor", "tmdb": 83867, "imdb": "tt9253284", "tvdb": 393189, "type": "tv", "seasons": [1, 2], "title": "Andor", "year": 2022, "group": "Age of Rebellion",
+      "introduces": [{ "name": "Dedra Meero", "actor": "Denise Gough" }, { "name": "Syril Karn", "actor": "Kyle Soller" }, { "name": "Bix Caleen", "actor": "Adria Arjona" }, { "name": "Luthen Rael", "actor": "Stellan Skarsgård" }] },
+    { "key": "rogue-one", "tmdb": 330459, "imdb": "tt3748528", "type": "movie", "title": "Rogue One: A Star Wars Story", "year": 2016, "group": "Age of Rebellion",
+      "introduces": [{ "name": "Jyn Erso", "actor": "Felicity Jones" }, { "name": "Cassian Andor", "actor": "Diego Luna" }, { "name": "Orson Krennic", "actor": "Ben Mendelsohn" }, { "name": "Chirrut Îmwe", "actor": "Donnie Yen" }, { "name": "Baze Malbus", "actor": "Jiang Wen" }, { "name": "K-2SO", "actor": "Alan Tudyk" }] },
+    { "key": "a-new-hope", "tmdb": 11, "imdb": "tt0076759", "type": "movie", "title": "Star Wars: Episode IV - A New Hope", "year": 1977, "group": "Age of Rebellion",
+      "introduces": [{ "name": "Luke Skywalker", "actor": "Mark Hamill" }, { "name": "Han Solo", "actor": "Harrison Ford" }, { "name": "Princess Leia", "actor": "Carrie Fisher" }, { "name": "Obi-Wan Kenobi", "actor": "Alec Guinness" }, { "name": "C-3PO", "actor": "Anthony Daniels" }, { "name": "Darth Vader", "actor": "David Prowse" }] },
+    { "key": "empire-strikes-back", "tmdb": 1891, "imdb": "tt0080684", "type": "movie", "title": "Star Wars: Episode V - The Empire Strikes Back", "year": 1980, "group": "Age of Rebellion",
+      "introduces": [{ "name": "Lando Calrissian", "actor": "Billy Dee Williams" }, { "name": "Yoda", "actor": "Frank Oz" }, { "name": "Boba Fett", "actor": "Jeremy Bulloch" }] },
+    { "key": "return-of-the-jedi", "tmdb": 1892, "imdb": "tt0086190", "type": "movie", "title": "Star Wars: Episode VI - Return of the Jedi", "year": 1983, "group": "Age of Rebellion",
+      "introduces": [{ "name": "Emperor Palpatine", "actor": "Ian McDiarmid" }] },
+
+    { "key": "mandalorian-s1", "tmdb": 82856, "imdb": "tt8111088", "tvdb": 361753, "type": "tv", "seasons": [1], "title": "The Mandalorian (Season 1)", "year": 2019, "group": "The New Republic",
+      "introduces": [{ "name": "The Mandalorian", "actor": "Pedro Pascal" }, { "name": "Cara Dune", "actor": "Gina Carano" }, { "name": "Greef Karga", "actor": "Carl Weathers" }, { "name": "Moff Gideon", "actor": "Giancarlo Esposito" }, { "name": "IG-11", "actor": "Taika Waititi" }, { "name": "Fennec Shand", "actor": "Ming-Na Wen" }] },
+    { "key": "mandalorian-s2", "tmdb": 82856, "imdb": "tt8111088", "tvdb": 361753, "type": "tv", "seasons": [2], "title": "The Mandalorian (Season 2)", "year": 2020, "group": "The New Republic",
+      "introduces": [{ "name": "Morgan Elsbeth", "actor": "Diana Lee Inosanto" }, { "name": "Cobb Vanth", "actor": "Timothy Olyphant" }] },
+    { "key": "book-of-boba-fett", "tmdb": 115036, "imdb": "tt13668894", "tvdb": 393589, "type": "tv", "seasons": [1], "title": "The Book of Boba Fett", "year": 2021, "group": "The New Republic" },
+    { "key": "mandalorian-s3", "tmdb": 82856, "imdb": "tt8111088", "tvdb": 361753, "type": "tv", "seasons": [3], "title": "The Mandalorian (Season 3)", "year": 2023, "group": "The New Republic" },
+    { "key": "skeleton-crew", "tmdb": 202879, "imdb": "tt20600980", "tvdb": 420600, "type": "tv", "seasons": [1], "title": "Star Wars: Skeleton Crew", "year": 2024, "group": "The New Republic",
+      "introduces": [{ "name": "Jod Na Nawood", "actor": "Jude Law" }, { "name": "Wim", "actor": "Ravi Cabot-Conyers" }, { "name": "Fern", "actor": "Ryan Kiera Armstrong" }, { "name": "KB", "actor": "Kyriana Kratter" }, { "name": "Neel", "actor": "Robert Timothy Smith" }, { "name": "SM-33", "actor": "Nick Frost" }] },
+    { "key": "ahsoka", "tmdb": 114461, "imdb": "tt13622776", "tvdb": 393187, "type": "tv", "seasons": [1], "title": "Ahsoka", "year": 2023, "group": "The New Republic",
+      "introduces": [{ "name": "Baylan Skoll", "actor": "Ray Stevenson" }, { "name": "Shin Hati", "actor": "Ivanna Sakhno" }] },
+    { "key": "mandalorian-and-grogu", "tmdb": 1228710, "imdb": "tt30825738", "type": "movie", "title": "The Mandalorian and Grogu", "year": 2026, "group": "The New Republic",
+      "introduces": [{ "name": "Colonel Ward", "actor": "Sigourney Weaver" }] },
+
+    { "key": "resistance", "tmdb": 79093, "imdb": "tt8336340", "tvdb": 351575, "type": "tv", "seasons": [1, 2], "title": "Star Wars Resistance", "year": 2018, "group": "Rise of the First Order",
+      "introduces": [{ "name": "Kazuda Xiono", "actor": "Christopher Sean" }] },
+    { "key": "force-awakens", "tmdb": 140607, "imdb": "tt2488496", "type": "movie", "title": "Star Wars: The Force Awakens", "year": 2015, "group": "Rise of the First Order",
+      "introduces": [{ "name": "Kylo Ren", "actor": "Adam Driver" }, { "name": "Rey", "actor": "Daisy Ridley" }, { "name": "Finn", "actor": "John Boyega" }, { "name": "Poe Dameron", "actor": "Oscar Isaac" }, { "name": "Snoke", "actor": "Andy Serkis" }, { "name": "General Hux", "actor": "Domhnall Gleeson" }] },
+    { "key": "last-jedi", "tmdb": 181808, "imdb": "tt2527336", "type": "movie", "title": "Star Wars: The Last Jedi", "year": 2017, "group": "Rise of the First Order",
+      "introduces": [{ "name": "Rose Tico", "actor": "Kelly Marie Tran" }, { "name": "Vice Admiral Holdo", "actor": "Laura Dern" }, { "name": "DJ", "actor": "Benicio del Toro" }] },
+    { "key": "rise-of-skywalker", "tmdb": 181812, "imdb": "tt2527338", "type": "movie", "title": "Star Wars: The Rise of Skywalker", "year": 2019, "group": "Rise of the First Order",
+      "introduces": [{ "name": "Allegiant General Pryde", "actor": "Richard E. Grant" }, { "name": "Jannah", "actor": "Naomi Ackie" }, { "name": "Zorii Bliss", "actor": "Keri Russell" }] }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Everything, in the order it came out.",
+      "keys": [
+        "a-new-hope", "empire-strikes-back", "return-of-the-jedi",
+        "phantom-menace", "attack-of-the-clones", "revenge-of-the-sith",
+        "clone-wars-movie", "clone-wars-s1-6", "rebels", "force-awakens", "rogue-one", "last-jedi", "solo", "resistance",
+        "mandalorian-s1", "rise-of-skywalker", "clone-wars-s7", "mandalorian-s2", "bad-batch", "book-of-boba-fett",
+        "obi-wan-kenobi", "andor", "tales-of-the-jedi", "mandalorian-s3", "ahsoka", "tales-of-the-empire", "acolyte",
+        "skeleton-crew", "tales-of-the-underworld", "maul-shadow-lord", "mandalorian-and-grogu"
+      ]
+    },
+    "chronological": {
+      "name": "Chronological",
+      "description": "Everything, in in-universe story order, following StarWars.com's official timeline from the High Republic to the fall of the First Order.",
+      "keys": [
+        "acolyte",
+        "phantom-menace", "attack-of-the-clones", "clone-wars-movie", "clone-wars-s1-6", "tales-of-the-jedi", "clone-wars-s7", "revenge-of-the-sith",
+        "tales-of-the-empire", "tales-of-the-underworld", "bad-batch", "maul-shadow-lord", "solo", "obi-wan-kenobi",
+        "andor", "rebels", "rogue-one", "a-new-hope", "empire-strikes-back", "return-of-the-jedi",
+        "mandalorian-s1", "mandalorian-s2", "book-of-boba-fett", "mandalorian-s3", "ahsoka", "skeleton-crew", "mandalorian-and-grogu",
+        "resistance", "force-awakens", "last-jedi", "rise-of-skywalker"
+      ]
+    },
+    "machete": {
+      "name": "Machete order",
+      "description": "Rod Hilton's famous film order: IV, V, then the prequels as a flashback before VI, keeping Vader's reveal intact. Skips Episode I, then the sequels.",
+      "keys": [
+        "a-new-hope", "empire-strikes-back", "attack-of-the-clones", "revenge-of-the-sith", "return-of-the-jedi",
+        "force-awakens", "last-jedi", "rise-of-skywalker"
+      ]
+    }
+  }
+}

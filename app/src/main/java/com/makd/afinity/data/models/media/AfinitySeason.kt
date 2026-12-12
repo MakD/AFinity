@@ -5,6 +5,7 @@ import com.makd.afinity.data.models.extensions.toAfinityPerson
 import java.time.LocalDateTime
 import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.LocationType
 import org.jellyfin.sdk.model.api.PlayAccess
 
 data class AfinitySeason(
@@ -33,6 +34,7 @@ data class AfinitySeason(
     override val chapters: List<AfinityChapter> = emptyList(),
     override val providerIds: Map<String, String>?,
     override val externalUrls: List<AfinityExternalUrl>?,
+    val missing: Boolean = false,
 ) : AfinityItem
 
 fun BaseItemDto.toAfinitySeason(baseUrl: String): AfinitySeason {
@@ -59,5 +61,6 @@ fun BaseItemDto.toAfinitySeason(baseUrl: String): AfinitySeason {
         people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
         providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
         externalUrls = externalUrls?.map { it.toAfinityExternalUrl() },
+        missing = locationType == LocationType.VIRTUAL,
     )
 }

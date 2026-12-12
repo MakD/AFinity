@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.settings
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -218,6 +219,19 @@ fun LicensesScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier) {
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.licenses_watch_paths_credit),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier =
+                                Modifier.clickable {
+                                    uriHandler.openUri(
+                                        "https://github.com/tjklint/jellyfin-doomsday",
+                                    )
+                                },
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                     }

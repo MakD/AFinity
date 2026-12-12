@@ -59,6 +59,7 @@ import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
 import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
+import com.makd.afinity.data.repository.watchpath.WatchPathCard
 import com.makd.afinity.data.storage.StorageLocationProvider
 import com.makd.afinity.data.store.ItemProjection
 import com.makd.afinity.data.store.ItemStore
@@ -429,6 +430,18 @@ constructor(
         viewModelScope.launch {
             homeSectionsRepository.franchisesLoaded.collect { loaded ->
                 _uiState.update { it.copy(franchisesLoaded = loaded) }
+            }
+        }
+
+        viewModelScope.launch {
+            homeSectionsRepository.watchPaths.collect { cards ->
+                _uiState.update { it.copy(watchPaths = cards) }
+            }
+        }
+
+        viewModelScope.launch {
+            homeSectionsRepository.watchPathsLoaded.collect { loaded ->
+                _uiState.update { it.copy(watchPathsLoaded = loaded) }
             }
         }
 
@@ -1084,6 +1097,8 @@ data class HomeUiState(
     val highestRatedLoaded: Boolean = false,
     val franchises: List<FranchiseCard> = emptyList(),
     val franchisesLoaded: Boolean = false,
+    val watchPaths: List<WatchPathCard> = emptyList(),
+    val watchPathsLoaded: Boolean = false,
     val filledRows: Set<HomeRow> = emptySet(),
     val popularStudios: List<AfinityStudio> = emptyList(),
     val popularStudiosLoaded: Boolean = false,

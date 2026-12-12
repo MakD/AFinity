@@ -4,6 +4,7 @@ import android.content.Context
 import com.makd.afinity.R
 import com.makd.afinity.data.database.AfinityTypeConverters
 import com.makd.afinity.data.manager.BackgroundWorkQueue
+import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.CustomHomeSection
 import com.makd.afinity.data.models.CustomSectionSourceType
@@ -36,6 +37,8 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.franchise.FranchiseRepository
 import com.makd.afinity.data.repository.media.LibraryIndexRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.watchpath.WatchPathCard
+import com.makd.afinity.data.repository.watchpath.WatchPathRepository
 import com.makd.afinity.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -48,6 +51,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +107,8 @@ constructor(
     private val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository,
     private val backgroundWorkQueue: BackgroundWorkQueue,
     private val franchiseRepository: FranchiseRepository,
+    private val watchPathRepository: WatchPathRepository,
+    private val mediaChangeManager: MediaChangeManager,
     private val libraryIndexRepository: LibraryIndexRepository,
     private val preferencesRepository: PreferencesRepository,
     private val okHttpClient: OkHttpClient,
@@ -149,6 +155,12 @@ constructor(
     private val _franchisesLoaded = MutableStateFlow(false)
     val franchisesLoaded: StateFlow<Boolean> = _franchisesLoaded.asStateFlow()
 
+    private val _watchPaths = MutableStateFlow<List<WatchPathCard>>(emptyList())
+    val watchPaths: StateFlow<List<WatchPathCard>> = _watchPaths.asStateFlow()
+
+    private val _watchPathsLoaded = MutableStateFlow(false)
+    val watchPathsLoaded: StateFlow<Boolean> = _watchPathsLoaded.asStateFlow()
+
     private data class FilledRowsRecord(val sessionKey: String?, val rows: Set<HomeRow>)
 
     private val filledRowsRecord = MutableStateFlow(FilledRowsRecord(null, emptySet()))
@@ -166,6 +178,14 @@ constructor(
     private val filledRowsMutex = Mutex()
 
     private var franchisesJob: Job? = null
+
+    private var watchPathsJob: Job? = null
+
+    private var watchPathsRefreshJob: Job? = null
+
+    private var libraryAddedJob: Job? = null
+
+    private val pendingWatchPathPacks = mutableSetOf<String>()
 
     private var criticsChoiceJob: Job? = null
 
@@ -217,6 +237,42 @@ constructor(
         }
 
         scope.launch {
+            mediaChangeManager.batches
+                .filter { batch -> batch.changes.any { it.isUserDataChange } }
+                .map { batch -> watchPathRepository.packIdsAffectedBy(batch.itemIds) }
+                .filter { it.isNotEmpty() }
+                .collect { packIds -> scheduleWatchPathRefresh(packIds) }
+        }
+
+        scope.launch {
+            watchPathRepository.routeChanges.collect {
+                if (_watchPaths.value.isEmpty()) return@collect
+                try {
+                    _watchPaths.value = watchPathRepository.cards { false }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to recompute watch paths after a route change")
+                }
+            }
+        }
+
+        scope.launch {
+            mediaChangeManager.itemsAdded.collect {
+                libraryIndexRepository.clear()
+                libraryAddedJob?.cancel()
+                libraryAddedJob = scope.launch {
+                    delay(LIBRARY_ADDED_SETTLE)
+                    if (_watchPathsLoaded.value) {
+                        scheduleWatchPathRefresh(
+                            watchPathRepository.packs().map { pack -> pack.id }.toSet(),
+                        )
+                    }
+                }
+            }
+        }
+
+        scope.launch {
             var previousHidden: Set<HomeRow>? = null
             homeLayoutPreferencesRepository.hiddenRows.distinctUntilChanged().collect { hidden ->
                 val before = previousHidden
@@ -226,6 +282,7 @@ constructor(
                 if (HomeRow.WATCH_AGAIN in shown) ensureWatchAgain(force = false)
                 if (HomeRow.CRITICS_CHOICE in shown) ensureCriticsChoice(force = false)
                 if (HomeRow.FRANCHISES in shown) ensureFranchises(force = false)
+                if (HomeRow.WATCH_PATHS in shown) ensureWatchPaths(force = false)
                 if (HomeRow.POPULAR_STUDIOS in shown) ensurePopularStudios(force = false)
             }
         }
@@ -641,6 +698,7 @@ constructor(
         ensureWatchAgain(force)
         ensureCriticsChoice(force)
         ensureFranchises(force)
+        ensureWatchPaths(force)
         ensurePopularStudios(force)
         val sk = sessionKey() ?: return
         if (!force && sk == layoutSessionKey && _layout.value.isNotEmpty()) return
@@ -772,6 +830,59 @@ constructor(
                 } catch (e: Exception) {
                     Timber.e(e, "Failed to load popular studios")
                     _popularStudiosLoaded.value = true
+                }
+            }
+    }
+
+    private fun ensureWatchPaths(force: Boolean) {
+        if (sessionKey() == null) return
+        if (!force && _watchPaths.value.isNotEmpty()) return
+        if (!force && watchPathsJob?.isActive == true) return
+
+        watchPathsJob?.cancel()
+        watchPathsJob =
+            scope.launch(Dispatchers.IO) {
+                try {
+                    if (isRowHidden(HomeRow.WATCH_PATHS)) {
+                        _watchPathsLoaded.value = true
+                        return@launch
+                    }
+                    val cards =
+                        backgroundWorkQueue.run("watch paths") { watchPathRepository.cards() }
+                    _watchPaths.value = cards
+                    _watchPathsLoaded.value = true
+                    recordRowFilled(HomeRow.WATCH_PATHS, cards.isNotEmpty())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load watch paths")
+                    _watchPathsLoaded.value = true
+                }
+            }
+    }
+
+    private fun scheduleWatchPathRefresh(packIds: Set<String>) {
+        synchronized(pendingWatchPathPacks) { pendingWatchPathPacks += packIds }
+        if (watchPathsRefreshJob?.isActive == true) return
+        watchPathsRefreshJob =
+            scope.launch(Dispatchers.IO) {
+                delay(WATCH_PATHS_REFRESH_DELAY)
+                val ids =
+                    synchronized(pendingWatchPathPacks) {
+                        pendingWatchPathPacks.toSet().also { pendingWatchPathPacks.clear() }
+                    }
+                if (ids.isEmpty() || isRowHidden(HomeRow.WATCH_PATHS)) return@launch
+                try {
+                    val cards =
+                        backgroundWorkQueue.run("watch paths refresh") {
+                            watchPathRepository.cards { it.id in ids }
+                        }
+                    _watchPaths.value = cards
+                    recordRowFilled(HomeRow.WATCH_PATHS, cards.isNotEmpty())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to refresh watch paths")
                 }
             }
     }
@@ -1090,6 +1201,7 @@ constructor(
         ensureWatchAgain(force = true)
         ensureCriticsChoice(force = true)
         ensureFranchises(force = false)
+        ensureWatchPaths(force = false)
         ensurePopularStudios(force = true)
         refreshPinnedSections(reason)
         refreshDiscoverySections(reason)
@@ -1267,6 +1379,10 @@ constructor(
         _franchises.value = emptyList()
         _franchisesLoaded.value = false
         franchiseRepository.clear()
+        watchPathsJob?.cancel()
+        _watchPaths.value = emptyList()
+        _watchPathsLoaded.value = false
+        watchPathRepository.clear()
     }
 
     private fun patchContent(
@@ -2510,6 +2626,8 @@ private data class CachedStudio(
 
 private const val POPULAR_STUDIOS_POOL = 20
 private const val FRANCHISES_KEY = "franchises"
+private val WATCH_PATHS_REFRESH_DELAY = 1.seconds
+private val LIBRARY_ADDED_SETTLE = 10.seconds
 private const val FRANCHISES_ROW_SIZE = 20
 private const val MIN_POPULAR_STUDIOS = 3
 private val POPULAR_STUDIOS_TYPES = listOf("MOVIE", "SERIES")

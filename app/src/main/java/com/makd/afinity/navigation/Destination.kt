@@ -60,6 +60,8 @@ enum class Destination(
         const val LIBRARY_CONTENT_ROUTE = "library_content/{libraryId}/{libraryName}"
         const val STUDIO_CONTENT_ROUTE = "studio_content/{studioName}"
         const val FRANCHISE_ROUTE = "franchise/{franchiseId}"
+        const val WATCH_PATH_ROUTE = "watch_path/{packId}"
+        const val WATCH_PATH_CHARACTERS_ROUTE = "watch_path/{packId}/characters/{routeId}"
         const val FOLDER_CONTENT_ROUTE = "folder_content/{folderId}/{folderName}?gallery={gallery}"
         const val CUSTOM_SECTION_CONTENT_ROUTE = "custom_section_content/{sectionId}"
         const val ITEM_DETAIL_ROUTE = "item_detail/{itemId}?itemType={itemType}&seriesId={seriesId}"
@@ -350,6 +352,14 @@ enum class Destination(
 
         fun createFranchiseRoute(franchiseId: String): String {
             return "franchise/$franchiseId"
+        }
+
+        fun createWatchPathRoute(packId: String): String {
+            return "watch_path/$packId"
+        }
+
+        fun createWatchPathCharactersRoute(packId: String, routeId: String): String {
+            return "watch_path/$packId/characters/$routeId"
         }
 
         fun createFolderContentRoute(

@@ -568,6 +568,10 @@ interface PreferencesRepository {
 
     fun getWikidataEnabledFlow(serverId: String, userId: String): Flow<Boolean>
 
+    suspend fun setWatchPathRoute(serverId: String, userId: String, packId: String, routeId: String)
+
+    suspend fun getWatchPathRoute(serverId: String, userId: String, packId: String): String?
+
     suspend fun setSeerrWatchlistSync(serverId: String, userId: String, enabled: Boolean)
 
     suspend fun getSeerrWatchlistSync(serverId: String, userId: String): Boolean

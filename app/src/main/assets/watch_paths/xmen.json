@@ -1,0 +1,66 @@
+{
+  "$schema": "./schema.json",
+  "id": "xmen",
+  "name": "X-Men",
+  "shortName": "X-Men",
+  "version": 1,
+  "theme": { "accent": "#8b6cff", "emblem": "helix" },
+  "nodes": [
+    { "key": "x-men", "tmdb": 36657, "imdb": "tt0120903", "type": "movie", "title": "X-Men", "year": 2000, "group": "The original trilogy",
+      "introduces": [{ "name": "Professor X", "actor": "Patrick Stewart" }, { "name": "Wolverine", "actor": "Hugh Jackman" }, { "name": "Magneto", "actor": "Ian McKellen" }, { "name": "Jean Grey", "actor": "Famke Janssen" }, { "name": "Mystique", "actor": "Rebecca Romijn" }, { "name": "Rogue", "actor": "Anna Paquin" }] },
+    { "key": "x2", "tmdb": 36658, "imdb": "tt0290334", "type": "movie", "title": "X2", "year": 2003, "group": "The original trilogy",
+      "introduces": [{ "name": "William Stryker", "actor": "Brian Cox" }, { "name": "Nightcrawler", "actor": "Alan Cumming" }] },
+    { "key": "last-stand", "tmdb": 36668, "imdb": "tt0376994", "type": "movie", "title": "X-Men: The Last Stand", "year": 2006, "group": "The original trilogy",
+      "introduces": [{ "name": "Beast", "actor": "Kelsey Grammer" }, { "name": "Angel", "actor": "Ben Foster" }, { "name": "Juggernaut", "actor": "Vinnie Jones" }] },
+
+    { "key": "origins-wolverine", "tmdb": 2080, "imdb": "tt0458525", "type": "movie", "title": "X-Men Origins: Wolverine", "year": 2009, "group": "Rewriting the past",
+      "introduces": [{ "name": "Gambit", "actor": "Taylor Kitsch" }] },
+    { "key": "first-class", "tmdb": 49538, "imdb": "tt1270798", "type": "movie", "title": "X-Men: First Class", "year": 2011, "group": "Rewriting the past",
+      "introduces": [{ "name": "Moira MacTaggert", "actor": "Rose Byrne" }, { "name": "Havok", "actor": "Lucas Till" }, { "name": "Banshee", "actor": "Caleb Landry Jones" }, { "name": "Sebastian Shaw", "actor": "Kevin Bacon" }] },
+    { "key": "the-wolverine", "tmdb": 76170, "imdb": "tt1430132", "type": "movie", "title": "The Wolverine", "year": 2013, "group": "Rewriting the past",
+      "introduces": [{ "name": "Mariko", "actor": "Tao Okamoto" }, { "name": "Yukio", "actor": "Rila Fukushima" }, { "name": "Viper", "actor": "Svetlana Khodchenkova" }] },
+    { "key": "days-of-future-past", "tmdb": 127585, "imdb": "tt1877832", "type": "movie", "title": "X-Men: Days of Future Past", "year": 2014, "group": "Rewriting the past",
+      "introduces": [{ "name": "Bolivar Trask", "actor": "Peter Dinklage" }, { "name": "Quicksilver", "actor": "Evan Peters" }] },
+
+    { "key": "deadpool", "tmdb": 293660, "imdb": "tt1431045", "type": "movie", "title": "Deadpool", "year": 2016, "group": "The last Fox years",
+      "introduces": [{ "name": "Deadpool", "actor": "Ryan Reynolds" }, { "name": "Vanessa", "actor": "Morena Baccarin" }, { "name": "Ajax", "actor": "Ed Skrein" }, { "name": "Weasel", "actor": "T.J. Miller" }, { "name": "Negasonic Teenage Warhead", "actor": "Brianna Hildebrand" }] },
+    { "key": "apocalypse", "tmdb": 246655, "imdb": "tt3385516", "type": "movie", "title": "X-Men: Apocalypse", "year": 2016, "group": "The last Fox years",
+      "introduces": [{ "name": "Apocalypse", "actor": "Oscar Isaac" }] },
+    { "key": "logan", "tmdb": 263115, "imdb": "tt3315342", "type": "movie", "title": "Logan", "year": 2017, "group": "The last Fox years",
+      "introduces": [{ "name": "X-23", "actor": "Dafne Keen" }, { "name": "Donald Pierce", "actor": "Boyd Holbrook" }] },
+    { "key": "deadpool-2", "tmdb": 383498, "imdb": "tt5463162", "type": "movie", "title": "Deadpool 2", "year": 2018, "group": "The last Fox years",
+      "introduces": [{ "name": "Cable", "actor": "Josh Brolin" }, { "name": "Firefist", "actor": "Julian Dennison" }, { "name": "Domino", "actor": "Zazie Beetz" }] },
+    { "key": "dark-phoenix", "tmdb": 320288, "imdb": "tt6565702", "type": "movie", "title": "Dark Phoenix", "year": 2019, "group": "The last Fox years",
+      "introduces": [{ "name": "Vuk", "actor": "Jessica Chastain" }] },
+    { "key": "new-mutants", "tmdb": 340102, "imdb": "tt4682266", "type": "movie", "title": "The New Mutants", "year": 2020, "group": "The last Fox years",
+      "introduces": [{ "name": "Wolfsbane", "actor": "Maisie Williams" }, { "name": "Magik", "actor": "Anya Taylor-Joy" }, { "name": "Cannonball", "actor": "Charlie Heaton" }, { "name": "Mirage", "actor": "Blu Hunt" }, { "name": "Sunspot", "actor": "Henry Zaga" }] },
+
+    { "key": "x-men-97", "tmdb": 138502, "imdb": "tt16026746", "tvdb": 412432, "type": "tv", "seasons": [1], "title": "X-Men '97 (Season 1)", "year": 2024, "group": "The Disney era",
+      "introduces": [{ "name": "Morph", "actor": "J.P. Karliak" }, { "name": "Bastion", "actor": "Theo James" }] },
+    { "key": "deadpool-wolverine", "tmdb": 533535, "imdb": "tt6263850", "type": "movie", "title": "Deadpool & Wolverine", "year": 2024, "group": "The Disney era",
+      "introduces": [{ "name": "Cassandra Nova", "actor": "Emma Corrin" }, { "name": "Mr. Paradox", "actor": "Matthew Macfadyen" }] },
+    { "key": "x-men-97-s2", "tmdb": 138502, "imdb": "tt16026746", "tvdb": 412432, "type": "tv", "seasons": [2], "title": "X-Men '97 (Season 2)", "year": 2026, "group": "The Disney era",
+      "introduces": [{ "name": "Psylocke", "actor": "Naoko Mori" }] }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every film from X-Men to Deadpool & Wolverine, plus both seasons of X-Men '97, in the order they came out. The order most guides suggest for a first watch.",
+      "keys": [
+        "x-men", "x2", "last-stand",
+        "origins-wolverine", "first-class", "the-wolverine", "days-of-future-past",
+        "deadpool", "apocalypse", "logan", "deadpool-2", "dark-phoenix", "new-mutants",
+        "x-men-97", "deadpool-wolverine", "x-men-97-s2"
+      ]
+    },
+    "chronological": {
+      "name": "Timeline",
+      "description": "Story order, one timeline at a time: the original timeline through The Wolverine, then Days of Future Past resets history and the rest follow the new one. Deadpool & Wolverine comes after Logan because it picks up from Logan's death. X-Men '97 is its own continuity, so it's left out.",
+      "keys": [
+        "first-class", "origins-wolverine", "x-men", "x2", "last-stand", "the-wolverine",
+        "days-of-future-past", "apocalypse", "dark-phoenix",
+        "deadpool", "deadpool-2", "new-mutants", "logan", "deadpool-wolverine"
+      ]
+    }
+  }
+}

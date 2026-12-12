@@ -111,6 +111,7 @@ import com.makd.afinity.ui.home.components.RowSkeleton
 import com.makd.afinity.ui.home.components.ShowGenreSection
 import com.makd.afinity.ui.home.components.SpotlightCarousel
 import com.makd.afinity.ui.home.components.UpcomingEpisodesSection
+import com.makd.afinity.ui.home.components.WatchPathsSection
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
@@ -136,6 +137,7 @@ fun HomeScreen(
     onOpenMusicPlayer: () -> Unit,
     onStudioClick: (String) -> Unit,
     onFranchiseClick: (String) -> Unit,
+    onWatchPathClick: (String) -> Unit,
     onCustomSectionClick: (String) -> Unit,
     onSeriesClick: (String) -> Unit,
     onPersonClick: (String) -> Unit,
@@ -984,6 +986,33 @@ fun HomeScreen(
                                             cardWidth = widthSizeClass.landscapeWidth,
                                             aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
                                             showText = false,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (
+                            !uiState.isOffline &&
+                                uiState.showsFixedRow(
+                                    HomeRow.WATCH_PATHS,
+                                    hasItems = uiState.watchPaths.isNotEmpty(),
+                                    loaded = uiState.watchPathsLoaded,
+                                )
+                        ) {
+                            item(key = "watch_paths") {
+                                Box(modifier = baseModifier.padding(top = 24.dp)) {
+                                    if (uiState.watchPaths.isNotEmpty()) {
+                                        WatchPathsSection(
+                                            cards = uiState.watchPaths,
+                                            onCardClick = { card -> onWatchPathClick(card.packId) },
+                                            widthSizeClass = widthSizeClass,
+                                        )
+                                    } else {
+                                        RowSkeleton(
+                                            title = stringResource(R.string.watch_paths_title),
+                                            cardWidth = widthSizeClass.landscapeWidth,
+                                            aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
                                         )
                                     }
                                 }

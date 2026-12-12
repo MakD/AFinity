@@ -1567,6 +1567,8 @@ constructor(
                     year = item.productionYear,
                     isSeries = item.type == BaseItemKind.SERIES,
                     imdbId = item.providerId("imdb"),
+                    tmdbId = item.providerId("tmdb"),
+                    tvdbId = item.providerId("tvdb"),
                     tmdbCollectionId = item.providerId("tmdbcollection"),
                     studioIds = item.studios.orEmpty().map { it.id },
                 )
