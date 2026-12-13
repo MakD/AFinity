@@ -138,7 +138,8 @@
     <string name="discovery_section_finish_collections_summary">Collections you have started but not finished</string>
     <string name="home_decade_fmt">Best of the %1$ds</string>
     <string name="decade_label_fmt">%1$ds</string>
-    <string name="home_collection_next_fmt">Next: %1$s</string>
+    <string name="home_collection_up_next">Up next</string>
+    <string name="home_collection_resume">Resume</string>
     <string name="home_collection_watched_fmt">%1$d%% watched</string>
     <string name="discovery_decades_pick_for_me">Pick for me</string>
     <string name="discovery_decades_pick_for_me_summary">Rows come from the decades you watch most</string>

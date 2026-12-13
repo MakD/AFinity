@@ -2111,7 +2111,7 @@ constructor(
                 parentId = boxSet.id,
                 sortBy = SortBy.RELEASE_DATE,
                 includeItemTypes = DISCOVERY_ITEM_TYPES,
-                fields = emptyList(),
+                fields = listOf(ItemFields.RECURSIVE_ITEM_COUNT),
                 enableImages = false,
             )
             .getOrElse { e ->
@@ -2122,20 +2122,35 @@ constructor(
             ?.items
             ?.mapNotNull { it.toAfinityItem(baseUrl) }
 
-    private fun collectionSlide(
+    private suspend fun collectionSlide(
         boxSet: AfinityBoxSet,
         members: List<AfinityItem>,
     ): CollectionSlide? {
         val watched = boxSet.playedPercentage ?: return null
         if (watched <= 0.0 || watched >= 100.0) return null
-        val next = members.firstOrNull { !it.played } ?: return null
+        val unwatched = members.filterNot { it.played }
+        val next = unwatched.firstOrNull { it.isMidway() } ?: unwatched.firstOrNull() ?: return null
+        val nextEpisode = (next as? AfinityShow)?.let { mediaRepository.getEpisodeToPlay(it.id) }
+        val resumeTicks = nextEpisode?.playbackPositionTicks ?: next.playbackPositionTicks
         return CollectionSlide(
             boxSet = boxSet,
             next = next,
             percentWatched = watched.roundToInt().coerceIn(1, 99),
             memberIds = members.mapTo(HashSet()) { it.id },
+            resume = resumeTicks > 0,
+            nextEpisode = nextEpisode,
         )
     }
+
+    private fun AfinityItem.isMidway(): Boolean =
+        when (this) {
+            is AfinityShow -> {
+                val unplayed = unplayedItemCount
+                val total = episodeCount
+                unplayed != null && total != null && unplayed < total
+            }
+            else -> playbackPositionTicks > 0
+        }
 
     private suspend fun refreshCollectionSlides(changed: Set<UUID>) {
         val affected =

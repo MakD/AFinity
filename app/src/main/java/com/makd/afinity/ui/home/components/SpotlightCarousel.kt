@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,9 +32,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.backdropBlurHash
 import com.makd.afinity.data.models.extensions.backdropImageUrl
@@ -54,6 +58,13 @@ import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
 import java.util.Locale
 
+data class SpotlightSlideDetail(
+    val chip: String,
+    val chipEmphasis: String,
+    val label: String,
+    val text: String,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpotlightCarousel(
@@ -62,7 +73,7 @@ fun SpotlightCarousel(
     onItemClick: (AfinityItem) -> Unit,
     onPlayClick: (AfinityItem) -> Unit,
     modifier: Modifier = Modifier,
-    supportingLines: (AfinityItem) -> List<String> = { emptyList() },
+    slideDetail: (AfinityItem) -> SpotlightSlideDetail? = { null },
 ) {
     if (items.isEmpty()) return
 
@@ -150,11 +161,16 @@ fun SpotlightCarousel(
                                 else -> null
                             }
                         val rtRating = (item as? AfinityMovie)?.criticRating
+                        val detail = slideDetail(item)
 
                         Column(
                             modifier = Modifier.weight(1f).padding(end = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            if (detail != null) {
+                                SlideDetailChip(detail)
+                            }
+
                             if (logoUrl != null) {
                                 AsyncImage(
                                     imageUrl = logoUrl,
@@ -227,14 +243,8 @@ fun SpotlightCarousel(
                                 }
                             }
 
-                            supportingLines(item).forEach { line ->
-                                Text(
-                                    text = line,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White.copy(alpha = 0.85f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                            if (detail != null) {
+                                SlideDetailLabel(detail)
                             }
                         }
 
@@ -256,5 +266,58 @@ fun SpotlightCarousel(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SlideDetailChip(detail: SpotlightSlideDetail) {
+    val text =
+        remember(detail.chip, detail.chipEmphasis) {
+            buildAnnotatedString {
+                append(detail.chip)
+                val start = detail.chip.indexOf(detail.chipEmphasis)
+                if (detail.chipEmphasis.isNotEmpty() && start >= 0) {
+                    addStyle(
+                        SpanStyle(color = Color.White, fontWeight = FontWeight.Bold),
+                        start,
+                        start + detail.chipEmphasis.length,
+                    )
+                }
+            }
+        }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
+        color = Color.White.copy(alpha = 0.85f),
+        maxLines = 1,
+        modifier =
+            Modifier.clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.18f))
+                .padding(horizontal = 9.dp, vertical = 3.dp),
+    )
+}
+
+@Composable
+private fun SlideDetailLabel(detail: SpotlightSlideDetail) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = detail.label.uppercase(Locale.getDefault()),
+            style =
+                MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                ),
+            color = MaterialTheme.colorScheme.primaryFixedDim,
+            maxLines = 1,
+            modifier = Modifier.alignByBaseline(),
+        )
+        Text(
+            text = detail.text,
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.alignByBaseline(),
+        )
     }
 }

@@ -110,6 +110,7 @@ import com.makd.afinity.ui.home.components.PopularStudiosSection
 import com.makd.afinity.ui.home.components.RowSkeleton
 import com.makd.afinity.ui.home.components.ShowGenreSection
 import com.makd.afinity.ui.home.components.SpotlightCarousel
+import com.makd.afinity.ui.home.components.SpotlightSlideDetail
 import com.makd.afinity.ui.home.components.UpcomingEpisodesSection
 import com.makd.afinity.ui.home.components.WatchPathsSection
 import com.makd.afinity.ui.main.MainUiState
@@ -119,6 +120,7 @@ import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import kotlinx.coroutines.launch
 
@@ -1242,19 +1244,34 @@ fun HomeScreen(
                                                 section.slides.associateBy {
                                                     it.boxSet.id
                                                 }
-                                            val linesById =
+                                            val upNext =
+                                                stringResource(R.string.home_collection_up_next)
+                                            val resumeLabel =
+                                                stringResource(R.string.home_collection_resume)
+                                            val detailsById =
                                                 section.slides.associate { slide ->
                                                     slide.boxSet.id to
-                                                        listOf(
-                                                            stringResource(
-                                                                R.string.home_collection_next_fmt,
-                                                                slide.next.name,
-                                                            ),
-                                                            stringResource(
-                                                                R.string
-                                                                    .home_collection_watched_fmt,
-                                                                slide.percentWatched,
-                                                            ),
+                                                        SpotlightSlideDetail(
+                                                            chip =
+                                                                stringResource(
+                                                                    R.string
+                                                                        .home_collection_watched_fmt,
+                                                                    slide.percentWatched,
+                                                                ),
+                                                            chipEmphasis =
+                                                                "${slide.percentWatched}%",
+                                                            label =
+                                                                if (slide.resume) resumeLabel
+                                                                else upNext,
+                                                            text =
+                                                                slide.nextEpisode?.let { episode ->
+                                                                    stringResource(
+                                                                        R.string
+                                                                            .episode_designator_title_fmt,
+                                                                        slide.next.name,
+                                                                        episodeDesignator(episode),
+                                                                    )
+                                                                } ?: slide.next.name,
                                                         )
                                                 }
                                             SpotlightCarousel(
@@ -1263,12 +1280,10 @@ fun HomeScreen(
                                                 onItemClick = onItemClick,
                                                 onPlayClick = { boxSet ->
                                                     slidesById[boxSet.id]?.let {
-                                                        onPlayClick(it.next)
+                                                        onPlayClick(it.nextEpisode ?: it.next)
                                                     }
                                                 },
-                                                supportingLines = { item ->
-                                                    linesById[item.id].orEmpty()
-                                                },
+                                                slideDetail = { item -> detailsById[item.id] },
                                             )
                                         }
 

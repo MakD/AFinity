@@ -1,6 +1,7 @@
 package com.makd.afinity.data.models
 
 import com.makd.afinity.data.models.media.AfinityBoxSet
+import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -54,6 +55,8 @@ data class CollectionSlide(
     val next: AfinityItem,
     val percentWatched: Int,
     val memberIds: Set<UUID> = emptySet(),
+    val resume: Boolean = false,
+    val nextEpisode: AfinityEpisode? = null,
 )
 
 sealed interface HomeSectionContent {

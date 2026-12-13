@@ -599,6 +599,20 @@ fun MainNavigation(
                                                         return@launch
                                                     }
 
+                                                    val position =
+                                                        playableItem.playbackPositionTicks
+                                                    val resumeMs =
+                                                        if (
+                                                            !playableItem.played &&
+                                                                position > 0 &&
+                                                                (playableItem.runtimeTicks <= 0 ||
+                                                                    position <
+                                                                        playableItem.runtimeTicks)
+                                                        ) {
+                                                            position / 10_000L
+                                                        } else {
+                                                            0L
+                                                        }
                                                     PlayerLauncher.launch(
                                                         context = navController.context,
                                                         itemId = playableItem.id,
@@ -607,8 +621,8 @@ fun MainNavigation(
                                                                 ?: "",
                                                         audioStreamIndex = null,
                                                         subtitleStreamIndex = null,
-                                                        startPositionMs = 0L,
-                                                        explicitStart = true,
+                                                        startPositionMs = resumeMs,
+                                                        explicitStart = false,
                                                     )
                                                 } catch (e: CancellationException) {
                                                     throw e
