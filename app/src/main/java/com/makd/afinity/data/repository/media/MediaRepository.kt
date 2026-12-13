@@ -55,6 +55,10 @@ interface MediaRepository {
 
     suspend fun getSeriesPlayedAt(refresh: Boolean): Map<UUID, LocalDateTime>
 
+    suspend fun getShowKey(seriesId: UUID): UUID?
+
+    suspend fun getShowLastPlayed(seriesId: UUID): LocalDateTime?
+
     suspend fun seedHasLiveTvLibrary()
 
     fun getNextUpFlow(): Flow<List<AfinityEpisode>>
@@ -222,6 +226,7 @@ interface MediaRepository {
         personId: UUID? = null,
         genre: String? = null,
         limit: Int = 12,
+        excludeProviderIds: Map<String, String>? = null,
     ): List<AfinityItem>
 
     suspend fun getMovies(

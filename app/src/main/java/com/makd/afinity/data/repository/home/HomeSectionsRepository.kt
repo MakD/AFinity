@@ -239,7 +239,17 @@ constructor(
         scope.launch {
             mediaChangeManager.batches
                 .filter { batch -> batch.changes.any { it.isUserDataChange } }
-                .map { batch -> watchPathRepository.packIdsAffectedBy(batch.itemIds) }
+                .map { batch ->
+                    watchPathRepository.packIdsAffectedBy(batch.itemIds).ifEmpty {
+                        val seriesChange =
+                            batch.changes.any { it.isUserDataChange && it.seriesId != null }
+                        if (seriesChange && _watchPathsLoaded.value) {
+                            watchPathRepository.packIdsWithChangedSeries()
+                        } else {
+                            emptySet()
+                        }
+                    }
+                }
                 .filter { it.isNotEmpty() }
                 .collect { packIds -> scheduleWatchPathRefresh(packIds) }
         }

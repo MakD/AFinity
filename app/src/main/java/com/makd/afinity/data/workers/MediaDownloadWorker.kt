@@ -48,6 +48,7 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadTranscodePlan
 import com.makd.afinity.data.repository.download.DownloadTranscodePlanner
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
+import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.metadata.ItemMetadataFetcher
 import com.makd.afinity.data.repository.segments.SegmentsRepository
 import com.makd.afinity.data.repository.wikidata.WikidataAwardsRepository
@@ -104,6 +105,7 @@ constructor(
     private val localNetworkPermission: LocalNetworkPermission,
     private val itemMetadataFetcher: ItemMetadataFetcher,
     private val wikidataAwardsRepository: WikidataAwardsRepository,
+    private val mediaRepository: MediaRepository,
 ) : CoroutineWorker(appContext, workerParams) {
 
     private var allowPause = true
@@ -876,8 +878,10 @@ constructor(
                 }
 
                 BaseItemKind.EPISODE -> {
-                    val episode = baseItemDto.toAfinityEpisode(baseUrl) ?: return
-                    val seriesId = episode.seriesId
+                    val serverEpisode = baseItemDto.toAfinityEpisode(baseUrl) ?: return
+                    val seriesId =
+                        mediaRepository.getShowKey(serverEpisode.seriesId) ?: serverEpisode.seriesId
+                    val episode = serverEpisode.copy(seriesId = seriesId)
                     val seasonId = episode.seasonId
 
                     coroutineScope {
@@ -948,7 +952,8 @@ constructor(
                             cacheItemMetadata(show, serverId, userId)
                         }
 
-                        seasonDeferred?.await()?.toAfinitySeason(baseUrl)?.let { season ->
+                        seasonDeferred?.await()?.toAfinitySeason(baseUrl)?.let { serverSeason ->
+                            val season = serverSeason.copy(seriesId = seriesId)
                             databaseRepository.insertSeason(season, serverId)
                             downloadSeasonImages(apiClient, serverId, seasonId, userId, volumeId)
                         }

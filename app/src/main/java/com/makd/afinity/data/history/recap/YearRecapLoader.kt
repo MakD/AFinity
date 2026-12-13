@@ -17,6 +17,11 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.jellyfin.sdk.model.api.ItemFields
@@ -45,10 +50,12 @@ constructor(
         return try {
             val estimate = playHistoryDao.estimateFor(session.serverId, session.userId, year)
             val items =
-                playHistoryDao
-                    .estimateItems(session.serverId, session.userId, year)
-                    .filter { it.state == PlayedItemEntity.STATE_OK }
-                    .associate { it.itemId.toString() to it.toInput() }
+                withShowKeys(
+                    playHistoryDao
+                        .estimateItems(session.serverId, session.userId, year)
+                        .filter { it.state == PlayedItemEntity.STATE_OK }
+                        .associate { it.itemId.toString() to it.toInput() },
+                )
             val played = estimate.map {
                 YearRecapBuilder.Played(
                     itemId = it.itemId.toString(),
@@ -97,6 +104,29 @@ constructor(
         }
     }
 
+    private suspend fun withShowKeys(
+        items: Map<String, YearRecapBuilder.Item>,
+    ): Map<String, YearRecapBuilder.Item> {
+        val seriesIds = items.values.mapNotNull { it.seriesId?.toUuidOrNull() }.distinct()
+        if (seriesIds.isEmpty()) return items
+        val permits = Semaphore(SHOW_KEY_CONCURRENCY)
+        val keys = coroutineScope {
+            seriesIds
+                .map { id ->
+                    async { permits.withPermit { id to mediaRepository.getShowKey(id) } }
+                }
+                .awaitAll()
+        }
+            .mapNotNull { (id, key) ->
+                key?.takeIf { it != id }?.let { id.toString() to it.toString() }
+            }
+            .toMap()
+        if (keys.isEmpty()) return items
+        return items.mapValues { (_, item) ->
+            item.seriesId?.let { keys[it] }?.let { item.copy(seriesId = it) } ?: item
+        }
+    }
+
     private suspend fun remoteInputs(
         serverId: String,
         userId: UUID,
@@ -106,7 +136,7 @@ constructor(
     ): RemoteInputs {
         val finishedYear = year < LocalDate.now().year
         val key =
-            "year_recap_remote_${serverId}_${userId}_$year" + if (finishedYear) "_final" else ""
+            "year_recap_remote_v2_${serverId}_${userId}_$year" + if (finishedYear) "_final" else ""
         homeCache.getRaw(key, if (finishedYear) null else CURRENT_YEAR_TTL_MS)?.let { raw ->
             decode(raw)?.let {
                 return it
@@ -284,6 +314,7 @@ constructor(
 
     private companion object {
         const val BATCH_SIZE = 100
+        const val SHOW_KEY_CONCURRENCY = 4
         const val CURRENT_YEAR_TTL_MS = 24 * 60 * 60 * 1000L
     }
 }

@@ -7,6 +7,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinitySeason
+import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.models.watchpath.WatchPathPack
@@ -258,6 +259,33 @@ constructor(
         )
     }
 
+    suspend fun packIdsWithChangedSeries(): Set<String> {
+        val cached = packs.mapNotNull { pack -> cachedSnapshot(pack)?.let { pack to it } }
+        val seriesIds =
+            cached
+                .flatMap { (pack, snapshot) ->
+                    pack.nodes
+                        .filter { it.type == WatchPathNodeType.TV }
+                        .mapNotNull { snapshot.matches[it.key] }
+                }
+                .distinct()
+        if (seriesIds.isEmpty()) return emptySet()
+        val fresh =
+            seriesIds
+                .chunked(PLAYLIST_CHUNK)
+                .flatMap { mediaRepository.getItemsByIds(it, FieldSets.REFRESH_USER_DATA) }
+                .associateBy { it.id }
+        return cached
+            .filter { (_, snapshot) ->
+                snapshot.items.any { item ->
+                    val now = fresh[item.id] ?: return@any false
+                    now.played != item.played || now.unplayedItemCount != item.unplayedItemCount
+                }
+            }
+            .map { (pack, _) -> pack.id }
+            .toSet()
+    }
+
     fun packIdsAffectedBy(itemIds: Set<UUID>): Set<String> =
         packs
             .filter { pack ->
@@ -302,7 +330,18 @@ constructor(
         val ownsSeries = built.any { (pack, snapshot) ->
             pack.nodes.any { it.type == WatchPathNodeType.TV && it.key in snapshot.matches }
         }
-        val seriesPlayed = if (ownsSeries) seriesLastPlayed(refresh = fetched) else emptyMap()
+        val seriesPlayed =
+            if (ownsSeries) {
+                val started =
+                    built
+                        .flatMap { (_, snapshot) -> snapshot.items.filterIsInstance<AfinityShow>() }
+                        .filter { it.isStarted() }
+                        .map { it.id }
+                        .distinct()
+                seriesLastPlayed(refresh = fetched, started = started)
+            } else {
+                emptyMap()
+            }
         return built
             .map { (pack, snapshot, stops) ->
                 val lastWatched =
@@ -343,7 +382,10 @@ constructor(
     val playedOrderChanges: Flow<Unit>
         get() = mediaRepository.continueWatchingOrder.distinctUntilChanged().drop(1).map {}
 
-    private suspend fun seriesLastPlayed(refresh: Boolean): Map<UUID, LocalDateTime> {
+    private suspend fun seriesLastPlayed(
+        refresh: Boolean,
+        started: List<UUID>,
+    ): Map<UUID, LocalDateTime> {
         val result = mediaRepository.getSeriesPlayedAt(refresh).toMutableMap()
         val resumedAt = mediaRepository.continueWatchingOrder.first().resumedAt
         mediaRepository.continueWatching.first().filterIsInstance<AfinityEpisode>().forEach {
@@ -351,8 +393,37 @@ constructor(
             val at = resumedAt[episode.id] ?: return@forEach
             result.merge(episode.seriesId, at) { a, b -> maxOf(a, b) }
         }
+        val session = sessionManager.currentSession.value?.let { "${it.serverId}_${it.userId}" }
+        if (session != null) {
+            if (refresh || lastPlayedFillsSession != session) {
+                lastPlayedFillsSession = session
+                lastPlayedFills.clear()
+                val missing = started.filterNot { it in result }.take(MISSING_LAST_PLAYED_LIMIT)
+                coroutineScope {
+                    missing
+                        .map { id ->
+                            async { mediaRepository.getShowLastPlayed(id)?.let { id to it } }
+                        }
+                        .awaitAll()
+                }
+                    .filterNotNull()
+                    .forEach { (id, at) -> lastPlayedFills[id] = at }
+            }
+            lastPlayedFills.forEach { (id, at) -> result.merge(id, at) { a, b -> maxOf(a, b) } }
+        }
         return result
     }
+
+    private fun AfinityShow.isStarted(): Boolean {
+        if (played) return true
+        val unplayed = unplayedItemCount ?: return false
+        val total = episodeCount ?: return false
+        return unplayed < total
+    }
+
+    private val lastPlayedFills = ConcurrentHashMap<UUID, LocalDateTime>()
+
+    @Volatile private var lastPlayedFillsSession: String? = null
 
     private suspend fun loadSeasons(
         seriesIds: List<UUID>,
@@ -529,6 +600,7 @@ constructor(
     private companion object {
         const val PACK_DIR = "watch_paths"
         const val SEASON_CONCURRENCY = 4
+        const val MISSING_LAST_PLAYED_LIMIT = 10
         const val PLAYLIST_CHUNK = 50
     }
 }

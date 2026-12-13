@@ -222,6 +222,35 @@ abstract class ServerDatabaseDao {
 
     @Query("DELETE FROM shows WHERE id = :showId") abstract suspend fun deleteShow(showId: UUID)
 
+    @Query(
+        "SELECT DISTINCT seriesId FROM downloads WHERE serverId = :serverId AND userId = :userId AND itemType = 'Episode' AND seriesId IS NOT NULL",
+    )
+    abstract suspend fun getEpisodeDownloadSeriesIds(serverId: String, userId: UUID): List<String>
+
+    @Query(
+        "UPDATE downloads SET seriesId = :newId WHERE seriesId = :oldId AND serverId = :serverId AND itemType = 'Episode'",
+    )
+    abstract suspend fun rekeyEpisodeDownloads(oldId: String, newId: String, serverId: String)
+
+    @Query("UPDATE seasons SET seriesId = :newId WHERE seriesId = :oldId")
+    abstract suspend fun rekeySeasons(oldId: UUID, newId: UUID)
+
+    @Query("UPDATE episodes SET seriesId = :newId WHERE seriesId = :oldId")
+    abstract suspend fun rekeyEpisodes(oldId: UUID, newId: UUID)
+
+    @Transaction
+    open suspend fun rekeyShow(oldId: UUID, newId: UUID, serverId: String) {
+        if (getShow(newId) == null) {
+            getShow(oldId)?.let { insertShow(it.copy(id = newId)) }
+        }
+        if (getShow(newId) != null) {
+            rekeySeasons(oldId, newId)
+            rekeyEpisodes(oldId, newId)
+            deleteShow(oldId)
+        }
+        rekeyEpisodeDownloads(oldId.toString(), newId.toString(), serverId)
+    }
+
     @Query("DELETE FROM seasons WHERE id = :seasonId")
     abstract suspend fun deleteSeason(seasonId: UUID)
 

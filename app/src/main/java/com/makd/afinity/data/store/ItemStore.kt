@@ -1,6 +1,8 @@
 package com.makd.afinity.data.store
 
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinitySeason
+import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinityUserDataOwner
 import com.makd.afinity.data.models.media.UserDataPatch
@@ -63,6 +65,16 @@ class ItemStore @Inject constructor() {
     }
 
     fun get(id: UUID): AfinityUserDataOwner? = _items.value[id]
+
+    fun isRetained(id: UUID): Boolean = synchronized(lock) { id in retainCounts }
+
+    fun retainedShowsAndSeasons(): List<AfinityItem> {
+        val ids = synchronized(lock) { HashSet(retainCounts.keys) }
+        val items = _items.value
+        return ids.mapNotNull { id ->
+            (items[id] as? AfinityItem)?.takeIf { it is AfinityShow || it is AfinitySeason }
+        }
+    }
 
     inline fun <reified T : AfinityUserDataOwner> getAs(id: UUID): T? = get(id) as? T
 

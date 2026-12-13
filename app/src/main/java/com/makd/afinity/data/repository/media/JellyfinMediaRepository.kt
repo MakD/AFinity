@@ -71,6 +71,7 @@ import com.makd.afinity.di.ApplicationScope
 import java.io.File
 import java.time.LocalDateTime
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -143,6 +144,8 @@ private const val AUDIOBOOK_PAGE_SIZE = 500
 private const val CONTINUE_LISTENING_LIMIT = 12
 
 private const val PLAYED_EPISODES_MAX_PAGES = 3
+private const val MISSING_PLAYED_AT_LIMIT = 5
+private val TITLE_PROVIDERS = listOf("Tmdb", "Imdb", "Tvdb")
 
 private class PlayedEpisodesPage(
     val seriesPlayedAt: Map<UUID, LocalDateTime>,
@@ -607,6 +610,33 @@ constructor(
         }
 
     private suspend fun extendSeriesPlayedDates() {
+        pageSeriesPlayedDates()
+        fillMissingSeriesPlayedDates()
+    }
+
+    private suspend fun fillMissingSeriesPlayedDates() {
+        if (!seriesPlayedAtLoaded) return
+        val sessionKeyAtStart = currentSessionKey() ?: return
+        val known = _continueWatchingOrder.value.seriesPlayedAt
+        val missing =
+            _nextUp.value
+                .map { it.seriesId }
+                .distinct()
+                .filterNot { it in known }
+                .take(MISSING_PLAYED_AT_LIMIT)
+        if (missing.isEmpty()) return
+        val found = coroutineScope {
+            missing
+                .map { id -> async { getShowLastPlayed(id)?.let { id to it } } }
+                .awaitAll()
+                .filterNotNull()
+                .toMap()
+        }
+        if (found.isEmpty() || currentSessionKey() != sessionKeyAtStart) return
+        _continueWatchingOrder.update { it.copy(seriesPlayedAt = found + it.seriesPlayedAt) }
+    }
+
+    private suspend fun pageSeriesPlayedDates() {
         playedEpisodesMutex.withLock {
             while (true) {
                 val cursor = playedEpisodesCursor ?: return
@@ -727,6 +757,50 @@ constructor(
         fallbackSeriesPlayedAt = page.seriesPlayedAt
         return page.seriesPlayedAt
     }
+
+    override suspend fun getShowKey(seriesId: UUID): UUID? {
+        val sessionKey = currentSessionKey() ?: return null
+        showKeys["${sessionKey}_$seriesId"]?.let {
+            return it
+        }
+        val copyIds =
+            apiCall(null, "Failed to resolve show key for $seriesId") { apiClient, userId ->
+                ShowApi(apiClient)
+                    .getEpisodes(
+                        seriesId = seriesId,
+                        userId = userId,
+                        fields = emptyList(),
+                        enableImages = false,
+                        enableUserData = false,
+                    )
+                    .content
+                    .items
+                    .mapNotNullTo(HashSet()) { it.seriesId }
+                    .plus(seriesId)
+            } ?: return null
+        val key = copyIds.minBy { it.toString() }
+        copyIds.forEach { showKeys["${sessionKey}_$it"] = key }
+        return key
+    }
+
+    override suspend fun getShowLastPlayed(seriesId: UUID): LocalDateTime? =
+        apiCall(null, "Failed to get last played for show $seriesId") { apiClient, userId ->
+            ShowApi(apiClient)
+                .getEpisodes(
+                    seriesId = seriesId,
+                    userId = userId,
+                    isMissing = false,
+                    fields = emptyList(),
+                    enableImages = false,
+                    enableUserData = true,
+                )
+                .content
+                .items
+                .mapNotNull { it.userData?.lastPlayedDate }
+                .maxOrNull()
+        }
+
+    private val showKeys = ConcurrentHashMap<String, UUID>()
 
     override fun removeItemFromCache(itemId: String) {
         val uuid =
@@ -1684,11 +1758,13 @@ constructor(
         personId: UUID?,
         genre: String?,
         limit: Int,
+        excludeProviderIds: Map<String, String>?,
     ): List<AfinityItem> =
         apiCall(
             emptyList(),
             "Failed to get related items for $excludeItemId",
         ) { apiClient, userId ->
+            val dropCopies = !excludeProviderIds.isNullOrEmpty()
             LibraryApi(apiClient)
                 .getItems(
                     userId = userId,
@@ -1697,12 +1773,14 @@ constructor(
                     genres = genre?.let { listOf(it) },
                     includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
                     recursive = true,
-                    limit = limit,
+                    limit = if (dropCopies) limit + 1 else limit,
                     sortBy =
                         if (personId != null) listOf(ItemSortBy.PREMIERE_DATE)
                         else listOf(ItemSortBy.RANDOM),
                     sortOrder = if (personId != null) listOf(SortOrder.DESCENDING) else null,
-                    fields = FieldSets.SIMILAR_ITEMS,
+                    fields =
+                        if (dropCopies) FieldSets.SIMILAR_ITEMS + ItemFields.PROVIDER_IDS
+                        else FieldSets.SIMILAR_ITEMS,
                     enableImages = true,
                     imageTypeLimit = 1,
                     enableUserData = true,
@@ -1710,8 +1788,19 @@ constructor(
                 )
                 .content
                 .items
+                .filterNot { dropCopies && sharesTitleId(it.providerIds, excludeProviderIds) }
+                .take(limit)
                 .mapNotNull { baseItem -> baseItem.toAfinityItem(getBaseUrl()) }
         }
+
+    private fun sharesTitleId(ids: Map<String, String?>?, other: Map<String, String>?): Boolean {
+        if (ids.isNullOrEmpty() || other.isNullOrEmpty()) return false
+        return TITLE_PROVIDERS.any { provider ->
+            val mine = other.entries.firstOrNull { it.key.equals(provider, true) }?.value
+            val theirs = ids.entries.firstOrNull { it.key.equals(provider, true) }?.value
+            !mine.isNullOrBlank() && mine == theirs
+        }
+    }
 
     override suspend fun getMovies(
         parentId: UUID?,

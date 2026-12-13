@@ -400,13 +400,17 @@ constructor(
                         else -> null
                     }
                 val runtimeTicks = item.runtimeTicks
+                val showKey =
+                    (item as? AfinityEpisode)?.let {
+                        mediaRepository.getShowKey(it.seriesId) ?: it.seriesId
+                    }
 
                 val serverDir = SafePath.segment(serverId)
                 val folderPath =
                     when (item) {
                         is AfinityMovie -> "$serverDir/movies/$itemId"
                         is AfinityEpisode ->
-                            "$serverDir/shows/${item.seriesId}/seasons/${item.parentIndexNumber}/$itemId"
+                            "$serverDir/shows/$showKey/seasons/${item.parentIndexNumber}/$itemId"
                         is AfinityVideo,
                         is AfinityMusicVideo -> "$serverDir/videos/$itemId"
                         else -> "$serverDir/$itemId"
@@ -445,7 +449,7 @@ constructor(
                         releaseYear = releaseYear,
                         runtimeTicks = runtimeTicks,
                         folderPath = folderPath,
-                        seriesId = (item as? AfinityEpisode)?.seriesId?.toString(),
+                        seriesId = showKey?.toString(),
                         storageVolumeId = resolvedVolumeId,
                         playlistId = playlistId,
                         transcodeBitrate = videoBitrate,
