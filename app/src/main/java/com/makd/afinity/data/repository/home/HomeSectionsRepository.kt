@@ -46,6 +46,8 @@ import com.makd.afinity.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -503,6 +505,7 @@ constructor(
     private val boxSetsMutex = Mutex()
     private var cachedBoxSets: List<AfinityBoxSet>? = null
     private val notInAnyCollection: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
+    private val collectionsByTitle = ConcurrentHashMap<UUID, Set<UUID>>()
     private var boxSetsFetchedAt = 0L
     private var boxSetsFailedAt = 0L
     private var boxSetsRefreshJob: Job? = null
@@ -1511,6 +1514,7 @@ constructor(
         recentWatchedCache = null
         favoriteMoviesCache = null
         notInAnyCollection.clear()
+        collectionsByTitle.clear()
         hydrationMutex.withLock {
             hydrationGeneration++
             hydrationQueue.clear()
@@ -1813,13 +1817,13 @@ constructor(
             return if (playedOnly.size < WATCH_AGAIN_MIN_ITEMS) emptyList() else playedOnly
         }
 
+        val cutoff = LocalDateTime.now(ZoneOffset.UTC).minusDays(WATCH_AGAIN_GAP_DAYS)
         val (watchedItems, watchedBoxSets) =
             coroutineScope {
                 val showsDeferred = async {
                     try {
                         mediaRepository.getShows(
-                            sortBy = SortBy.DATE_PLAYED,
-                            sortDescending = true,
+                            sortBy = SortBy.RANDOM,
                             isPlayed = true,
                             limit = WATCH_AGAIN_POOL,
                             fields = FieldSets.MEDIA_ITEM_CARDS,
@@ -1832,29 +1836,36 @@ constructor(
                     }
                 }
                 val moviesDeferred = async {
-                    try {
-                        mediaRepository.getMovies(
-                            sortBy = SortBy.DATE_PLAYED,
-                            sortDescending = true,
-                            isPlayed = true,
-                            limit = WATCH_AGAIN_POOL,
-                            fields = FieldSets.MEDIA_ITEM_CARDS,
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.w(e, "Failed to load watched movies for watch again")
-                        emptyList()
-                    }
+                    playedMovies(SortBy.RANDOM, WATCH_AGAIN_POOL, baseUrl, withCards = true)
+                }
+                val recentMoviesDeferred = async {
+                    playedMovies(SortBy.DATE_PLAYED, RECENT_PLAYED_SCAN, baseUrl, withCards = false)
+                        .filter { (_, lastPlayed) -> lastPlayed != null && lastPlayed >= cutoff }
+                        .map { (movie, _) -> movie.id }
+                }
+                val seriesPlayedAtDeferred = async {
+                    mediaRepository.getSeriesPlayedAt(refresh = bypassCache)
                 }
                 val boxSetsDeferred = async {
                     boxSetPool().filter { it.unplayedItemCount == 0 && (it.itemCount ?: 0) >= 2 }
                 }
+
+                val seriesPlayedAt = seriesPlayedAtDeferred.await()
                 val shows =
-                    showsDeferred.await().filter {
-                        it.unplayedItemCount == null || it.unplayedItemCount == 0
+                    showsDeferred.await().filter { show ->
+                        (show.unplayedItemCount == null || show.unplayedItemCount == 0) &&
+                            seriesPlayedAt[show.id]?.let { it < cutoff } != false
                     }
-                (shows + moviesDeferred.await()) to boxSetsDeferred.await()
+                val movies =
+                    moviesDeferred
+                        .await()
+                        .filter { (_, lastPlayed) -> lastPlayed == null || lastPlayed < cutoff }
+                        .map { (movie, _) -> movie }
+                val recentTitles =
+                    recentMoviesDeferred.await() + seriesPlayedAt.filterValues { it >= cutoff }.keys
+                val recentBoxSets = collectionsContaining(recentTitles)
+                val boxSets = boxSetsDeferred.await().filterNot { it.id in recentBoxSets }
+                (shows + movies) to boxSets
             }
 
         val candidates =
@@ -1864,6 +1875,62 @@ constructor(
             }
         homeCacheRepository.putItems(cacheKey, candidates)
         return if (candidates.size < WATCH_AGAIN_MIN_ITEMS) emptyList() else candidates
+    }
+
+    private suspend fun playedMovies(
+        sortBy: SortBy,
+        limit: Int,
+        baseUrl: String,
+        withCards: Boolean,
+    ): List<Pair<AfinityItem, LocalDateTime?>> =
+        mediaRepository
+            .getItemsResult(
+                sortBy = sortBy,
+                sortDescending = sortBy == SortBy.DATE_PLAYED,
+                limit = limit,
+                includeItemTypes = listOf("MOVIE"),
+                fields = if (withCards) FieldSets.MEDIA_ITEM_CARDS else emptyList(),
+                criteria = ItemFilterCriteria(isPlayed = true),
+                enableImages = withCards,
+            )
+            .getOrElse { e ->
+                if (e is CancellationException) throw e
+                Timber.w(e, "Failed to load watched movies for watch again")
+                return emptyList()
+            }
+            .items
+            .mapNotNull { dto ->
+                dto.toAfinityItem(baseUrl)?.let { it to dto.userData?.lastPlayedDate }
+            }
+
+    private suspend fun collectionsContaining(titleIds: Collection<UUID>): Set<UUID> {
+        val lookups =
+            titleIds
+                .distinct()
+                .filterNot { it in notInAnyCollection }
+                .take(RECENT_COLLECTION_LOOKUPS)
+        if (lookups.isEmpty()) return emptySet()
+        val permits = Semaphore(NEXT_IN_COLLECTION_PARALLELISM)
+        return coroutineScope {
+            lookups
+                .map { id ->
+                    async {
+                        collectionsByTitle[id]
+                            ?: permits.withPermit {
+                                mediaRepository
+                                    .getBoxSetsContaining(id)
+                                    .mapTo(HashSet()) { it.id }
+                                    .also { ids ->
+                                        if (ids.isEmpty()) notInAnyCollection.add(id)
+                                        else collectionsByTitle[id] = ids
+                                    }
+                            }
+                    }
+                }
+                .awaitAll()
+                .flatten()
+                .toSet()
+        }
     }
 
     private suspend fun hydrateCriticsChoice(
@@ -2182,14 +2249,6 @@ constructor(
         }
         val sk = sessionKey() ?: return
         if (updated != null) homeCacheRepository.putItems(boxSetsCacheKey(sk), updated)
-
-        val finished = fresh.filter { it.unplayedItemCount == 0 && (it.itemCount ?: 0) >= 2 }
-        if (finished.isEmpty() || isRowHidden(HomeRow.WATCH_AGAIN)) return
-        homeCacheRepository.invalidate(contentCacheKey(sk, WATCH_AGAIN_KEY))
-        _watchAgain.update { items ->
-            val newOnes = finished.filter { boxSet -> items.none { it.id == boxSet.id } }
-            if (newOnes.isEmpty()) items else newOnes + items
-        }
     }
 
     private suspend fun decadeDescriptors(discovery: DiscoveryConfig): List<HomeSectionDescriptor> {
@@ -3277,5 +3336,8 @@ private const val MIN_DISCOVERY_ITEMS = 5
 private const val FINISH_COLLECTIONS_MIN_ITEMS = 3
 private const val NEXT_IN_COLLECTION_PARALLELISM = 4
 private const val MAX_COLLECTION_LOOKUPS = 5
+private const val WATCH_AGAIN_GAP_DAYS = 28L
+private const val RECENT_PLAYED_SCAN = 100
+private const val RECENT_COLLECTION_LOOKUPS = 30
 private const val DECADE_PLAYED_SAMPLE = 100
 private const val FALLBACK_DECADES = 5
