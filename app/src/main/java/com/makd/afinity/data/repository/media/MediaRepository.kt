@@ -15,6 +15,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPersonDetail
+import com.makd.afinity.data.models.media.AfinityPersonImage
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
@@ -58,6 +59,8 @@ interface MediaRepository {
     suspend fun getShowKey(seriesId: UUID): UUID?
 
     suspend fun getShowLastPlayed(seriesId: UUID): LocalDateTime?
+
+    suspend fun findPersonImage(name: String): AfinityPersonImage?
 
     suspend fun seedHasLiveTvLibrary()
 

@@ -7,6 +7,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPerson
+import com.makd.afinity.data.models.media.AfinityPersonImage
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.watchpath.WatchPathPack
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
@@ -67,6 +68,7 @@ data class WatchPathUiState(
     val nextIndex: Int? = null,
     val selectedEntry: Int = 0,
     val cast: Map<UUID, List<AfinityPerson>> = emptyMap(),
+    val actorPortraits: Map<String, AfinityPersonImage> = emptyMap(),
     val isLoading: Boolean = true,
     val hasError: Boolean = false,
     val isSavingPlaylist: Boolean = false,
@@ -280,12 +282,31 @@ constructor(
                 .filter { it.node.introduces.isNotEmpty() }
                 .mapNotNull { it.item?.id }
                 .filterNot { it in state.cast }
-        if (wanted.isEmpty()) return
         castJob?.cancel()
         castJob = viewModelScope.launch {
-            val cast = watchPathRepository.castFor(wanted)
-            _uiState.update { it.copy(cast = it.cast + cast) }
+            if (wanted.isNotEmpty()) {
+                val cast = watchPathRepository.castFor(wanted)
+                _uiState.update { it.copy(cast = it.cast + cast) }
+            }
+            fillPortraits()
         }
+    }
+
+    private suspend fun fillPortraits() {
+        val state = _uiState.value
+        val missing =
+            state.characters
+                .filter { c ->
+                    val itemId = state.stops.getOrNull(c.stopIndex)?.item?.id
+                    state.cast.portraitFor(itemId, c.character.actor) == null
+                }
+                .map { it.character.actor }
+                .filterNot { it.trim().lowercase() in state.actorPortraits }
+                .distinct()
+        if (missing.isEmpty()) return
+        val found = watchPathRepository.portraitsFor(missing)
+        if (found.isNotEmpty())
+            _uiState.update { it.copy(actorPortraits = it.actorPortraits + found) }
     }
 
     private fun loadArtwork() {

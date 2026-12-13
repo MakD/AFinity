@@ -6,6 +6,7 @@ import com.makd.afinity.data.models.extensions.toAfinityItem
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPerson
+import com.makd.afinity.data.models.media.AfinityPersonImage
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.watchpath.WatchPathNode
@@ -159,6 +160,9 @@ constructor(
 
     suspend fun artworkFor(nodes: List<WatchPathNode>): Map<String, WatchPathArt> =
         artworkRepository.artworkFor(nodes)
+
+    suspend fun portraitsFor(actors: Collection<String>): Map<String, AfinityPersonImage> =
+        artworkRepository.portraitsFor(actors)
 
     suspend fun routeFor(pack: WatchPathPack): String {
         val session = sessionManager.currentSession.value

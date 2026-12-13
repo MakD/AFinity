@@ -13,6 +13,7 @@ data class SearchResultItem(
     @SerialName("originalName") val originalName: String? = null,
     @SerialName("overview") val overview: String? = null,
     @SerialName("posterPath") val posterPath: String? = null,
+    @SerialName("profilePath") val profilePath: String? = null,
     @SerialName("backdropPath") val backdropPath: String? = null,
     @SerialName("releaseDate") val releaseDate: String? = null,
     @SerialName("firstAirDate") val firstAirDate: String? = null,

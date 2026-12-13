@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPerson
+import com.makd.afinity.data.models.media.AfinityPersonImage
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.watchpath.WatchPathPack
 import com.makd.afinity.data.repository.JellyseerrRepository
@@ -41,6 +42,7 @@ data class WatchPathCharactersUiState(
     val view: WatchPathView? = null,
     val groups: List<WatchPathCharacterGroup> = emptyList(),
     val cast: Map<UUID, List<AfinityPerson>> = emptyMap(),
+    val actorPortraits: Map<String, AfinityPersonImage> = emptyMap(),
     val isLoading: Boolean = true,
     val hasError: Boolean = false,
 ) {
@@ -120,6 +122,23 @@ constructor(
                     .mapNotNull { it.item?.id }
             val cast = watchPathRepository.castFor(debutIds)
             _uiState.update { it.copy(cast = cast) }
+            val stops = next.view?.stops.orEmpty()
+            val missing =
+                next.view
+                    ?.characters
+                    .orEmpty()
+                    .filter { c ->
+                        cast.portraitFor(
+                            stops.getOrNull(c.stopIndex)?.item?.id,
+                            c.character.actor,
+                        ) == null
+                    }
+                    .map { it.character.actor }
+                    .distinct()
+            if (missing.isNotEmpty()) {
+                val found = watchPathRepository.portraitsFor(missing)
+                if (found.isNotEmpty()) _uiState.update { it.copy(actorPortraits = found) }
+            }
         }
     }
 }

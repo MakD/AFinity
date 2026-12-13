@@ -4,6 +4,7 @@ import com.makd.afinity.data.models.tmdb.TmdbCollectionResponse
 import com.makd.afinity.data.models.tmdb.TmdbCombinedCreditsResponse
 import com.makd.afinity.data.models.tmdb.TmdbDetailsResponse
 import com.makd.afinity.data.models.tmdb.TmdbImagesResponse
+import com.makd.afinity.data.models.tmdb.TmdbPersonSearchResponse
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.GET
@@ -55,6 +56,14 @@ interface TmdbApiService {
         @Query("api_key") apiKey: String,
         @Query("language") language: String = "en-US",
     ): TmdbCombinedCreditsResponse
+
+    @GET("3/search/person")
+    suspend fun searchPerson(
+        @Query("query") query: String,
+        @Query("api_key") apiKey: String,
+        @Query("include_adult") includeAdult: Boolean = false,
+        @Query("language") language: String = "en-US",
+    ): TmdbPersonSearchResponse
 
     @GET("3/authentication")
     suspend fun validateApiKey(@Query("api_key") apiKey: String): Response<ResponseBody>

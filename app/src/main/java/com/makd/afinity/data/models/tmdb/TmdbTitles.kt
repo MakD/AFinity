@@ -4,6 +4,15 @@ import com.makd.afinity.data.models.jellyseerr.PersonCombinedCreditsResponse
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import kotlinx.serialization.Serializable
 
+@Serializable data class TmdbPersonSearchResponse(val results: List<TmdbPersonResult> = emptyList())
+
+@Serializable
+data class TmdbPersonResult(
+    val id: Int,
+    val name: String? = null,
+    val profile_path: String? = null,
+)
+
 @Serializable
 data class TmdbCollectionResponse(
     val id: Int,

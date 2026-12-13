@@ -88,6 +88,7 @@ internal fun WatchPathCharacters(
                     state.cast.portraitFor(
                         state.stops.getOrNull(c.stopIndex)?.item?.id,
                         c.character.actor,
+                        state.actorPortraits,
                     )
                 CharacterBubble(
                     name = c.character.name,
@@ -193,6 +194,7 @@ internal fun WatchPathCharacterChips(
                         state.cast.portraitFor(
                             state.stops.getOrNull(c.stopIndex)?.item?.id,
                             c.character.actor,
+                            state.actorPortraits,
                         )
                     CharacterChip(
                         name = c.character.name,

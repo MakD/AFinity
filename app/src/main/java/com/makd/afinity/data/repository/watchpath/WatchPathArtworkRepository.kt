@@ -1,11 +1,14 @@
 package com.makd.afinity.data.repository.watchpath
 
+import androidx.core.net.toUri
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.models.media.AfinityPersonImage
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
+import com.makd.afinity.data.repository.media.MediaRepository
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,11 +30,82 @@ constructor(
     private val tmdbApiService: TmdbApiService,
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val sessionManager: SessionManager,
+    private val mediaRepository: MediaRepository,
 ) {
     private val details = ConcurrentHashMap<String, TitleArt>()
+    private val portraits = ConcurrentHashMap<String, AfinityPersonImage>()
+    private val portraitMisses: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     fun clear() {
         details.clear()
+        portraits.clear()
+        portraitMisses.clear()
+    }
+
+    suspend fun portraitsFor(actors: Collection<String>): Map<String, AfinityPersonImage> {
+        val session =
+            sessionManager.currentSession.value?.let { "${it.serverId}_${it.userId}" }
+                ?: return emptyMap()
+        val names =
+            actors.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+        val wanted = names.filter {
+            val key = portraitKey(session, it)
+            key !in portraits && key !in portraitMisses
+        }
+        if (wanted.isNotEmpty()) {
+            val apiKey = if (jellyseerrRepository.isAuthenticated.value) null else tmdbApiKey()
+            coroutineScope {
+                val permits = Semaphore(CONCURRENCY)
+                wanted
+                    .map { name ->
+                        async {
+                            permits.withPermit {
+                                val key = portraitKey(session, name)
+                                val found = findPortrait(name, apiKey)
+                                if (found != null) portraits[key] = found else portraitMisses += key
+                            }
+                        }
+                    }
+                    .awaitAll()
+            }
+        }
+        return names
+            .mapNotNull { name ->
+                portraits[portraitKey(session, name)]?.let { name.lowercase() to it }
+            }
+            .toMap()
+    }
+
+    private fun portraitKey(session: String, name: String) = "${session}_${name.lowercase()}"
+
+    private suspend fun findPortrait(name: String, tmdbApiKey: String?): AfinityPersonImage? =
+        try {
+            mediaRepository.findPersonImage(name)
+                ?: if (tmdbApiKey == null) seerrPortrait(name) else tmdbPortrait(name, tmdbApiKey)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to find a portrait for $name")
+            null
+        }
+
+    private suspend fun seerrPortrait(name: String): AfinityPersonImage? {
+        if (!jellyseerrRepository.isAuthenticated.value) return null
+        val person =
+            jellyseerrRepository.searchMedia(name).getOrNull()?.results.orEmpty().firstOrNull {
+                it.mediaType == "person" &&
+                    !it.profilePath.isNullOrBlank() &&
+                    it.name.equals(name, ignoreCase = true)
+            } ?: return null
+        return AfinityPersonImage(uri = (PROFILE + person.profilePath).toUri(), blurHash = null)
+    }
+
+    private suspend fun tmdbPortrait(name: String, apiKey: String): AfinityPersonImage? {
+        val person =
+            tmdbApiService.searchPerson(name, apiKey).results.firstOrNull {
+                !it.profile_path.isNullOrBlank() && it.name.equals(name, ignoreCase = true)
+            } ?: return null
+        return AfinityPersonImage(uri = (PROFILE + person.profile_path).toUri(), blurHash = null)
     }
 
     suspend fun artworkFor(nodes: List<WatchPathNode>): Map<String, WatchPathArt> {
@@ -148,5 +222,6 @@ constructor(
         const val CONCURRENCY = 4
         const val POSTER = "https://image.tmdb.org/t/p/w342"
         const val BACKDROP = "https://image.tmdb.org/t/p/w1280"
+        const val PROFILE = "https://image.tmdb.org/t/p/w185"
     }
 }

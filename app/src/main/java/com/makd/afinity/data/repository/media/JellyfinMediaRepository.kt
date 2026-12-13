@@ -34,6 +34,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPersonDetail
+import com.makd.afinity.data.models.media.AfinityPersonImage
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
@@ -146,6 +147,7 @@ private const val CONTINUE_LISTENING_LIMIT = 12
 private const val PLAYED_EPISODES_MAX_PAGES = 3
 private const val MISSING_PLAYED_AT_LIMIT = 5
 private val TITLE_PROVIDERS = listOf("Tmdb", "Imdb", "Tvdb")
+private const val PERSON_SEARCH_LIMIT = 5
 
 private class PlayedEpisodesPage(
     val seriesPlayedAt: Map<UUID, LocalDateTime>,
@@ -2265,6 +2267,37 @@ constructor(
                     .items
                     .size
             items + artists + people
+        }
+
+    override suspend fun findPersonImage(name: String): AfinityPersonImage? =
+        apiCall(null, "Failed to find person $name") { apiClient, userId ->
+            val person =
+                PersonApi(apiClient)
+                    .getPersons(
+                        userId = userId,
+                        searchTerm = name,
+                        limit = PERSON_SEARCH_LIMIT,
+                        enableImages = true,
+                        enableUserData = false,
+                        imageTypeLimit = 1,
+                    )
+                    .content
+                    .items
+                    .firstOrNull {
+                        it.name.equals(name, ignoreCase = true) &&
+                            it.imageTags?.get(ImageType.PRIMARY) != null
+                    } ?: return@apiCall null
+            val tag = person.imageTags?.get(ImageType.PRIMARY) ?: return@apiCall null
+            AfinityPersonImage(
+                uri =
+                    getBaseUrl()
+                        .toUri()
+                        .buildUpon()
+                        .appendEncodedPath("Items/${person.id}/Images/Primary")
+                        .appendQueryParameter("tag", tag)
+                        .build(),
+                blurHash = person.imageBlurHashes?.get(ImageType.PRIMARY)?.get(tag),
+            )
         }
 
     override suspend fun getFavoritePeople(fields: List<ItemFields>?): List<AfinityPersonDetail> =

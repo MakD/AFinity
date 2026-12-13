@@ -57,5 +57,13 @@ fun deriveWatchPath(
     )
 }
 
-fun Map<UUID, List<AfinityPerson>>.portraitFor(itemId: UUID?, actor: String): AfinityPersonImage? =
-    itemId?.let { this[it] }?.firstOrNull { it.name.equals(actor, ignoreCase = true) }?.image
+fun Map<UUID, List<AfinityPerson>>.portraitFor(
+    itemId: UUID?,
+    actor: String,
+    fallback: Map<String, AfinityPersonImage> = emptyMap(),
+): AfinityPersonImage? =
+    itemId
+        ?.let { this[it] }
+        ?.firstOrNull { it.name.equals(actor, ignoreCase = true) }
+        ?.image
+        ?.takeIf { it.uri != null } ?: fallback[actor.trim().lowercase()]
