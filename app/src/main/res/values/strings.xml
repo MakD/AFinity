@@ -138,6 +138,8 @@
     <string name="discovery_section_finish_collections_summary">Collections you have started but not finished</string>
     <string name="home_decade_fmt">Best of the %1$ds</string>
     <string name="decade_label_fmt">%1$ds</string>
+    <string name="home_collection_next_fmt">Next: %1$s</string>
+    <string name="home_collection_watched_fmt">%1$d%% watched</string>
     <string name="discovery_decades_pick_for_me">Pick for me</string>
     <string name="discovery_decades_pick_for_me_summary">Rows come from the decades you watch most</string>
     <string name="discovery_decades_rows">Rows</string>
@@ -205,7 +207,10 @@
     <string name="watch_path_save_playlist">Save as playlist</string>
     <string name="watch_path_route">Route: %1$s</string>
     <string name="watch_path_introduced_in">Introduced in %1$s</string>
-    <string name="watch_path_phase_titles">%1$d titles · %2$d watched</string>
+    <plurals name="watch_path_phase_titles">
+        <item quantity="one">%1$d title · %2$d watched</item>
+        <item quantity="other">%1$d titles · %2$d watched</item>
+    </plurals>
     <string name="watch_path_years">%1$d–%2$d</string>
     <string name="watch_path_playlist_saved">Saved to your playlists</string>
     <string name="watch_path_playlist_failed">Couldn\'t save the playlist. Try again.</string>

@@ -1,6 +1,8 @@
 package com.makd.afinity.data.models
 
+import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityItem
+import java.util.UUID
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -47,6 +49,13 @@ data class HomeSectionDescriptor(
     val supportsFullList: Boolean = false,
 )
 
+data class CollectionSlide(
+    val boxSet: AfinityBoxSet,
+    val next: AfinityItem,
+    val percentWatched: Int,
+    val memberIds: Set<UUID> = emptySet(),
+)
+
 sealed interface HomeSectionContent {
     data class Person(val section: PersonSection) : HomeSectionContent
 
@@ -59,6 +68,8 @@ sealed interface HomeSectionContent {
     data class Items(val items: List<AfinityItem>) : HomeSectionContent
 
     data class RankedItems(val items: List<AfinityItem>) : HomeSectionContent
+
+    data class CollectionProgress(val slides: List<CollectionSlide>) : HomeSectionContent
 
     data object Empty : HomeSectionContent
 

@@ -17,6 +17,7 @@ import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.UnreachableReason
 import com.makd.afinity.data.manager.resolveTargetItem
+import com.makd.afinity.data.models.CollectionSlide
 import com.makd.afinity.data.models.CustomSectionCardStyle
 import com.makd.afinity.data.models.GenreItem
 import com.makd.afinity.data.models.GenreType
@@ -35,6 +36,7 @@ import com.makd.afinity.data.models.extensions.toAfinityItem
 import com.makd.afinity.data.models.franchise.FranchiseCard
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
+import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityCollection
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
@@ -1015,6 +1017,12 @@ sealed interface HomeSection {
 
     data class Ranked(override val key: String, val title: String, val items: List<AfinityItem>) :
         HomeSection
+
+    data class CollectionProgress(
+        override val key: String,
+        val title: String,
+        val slides: List<CollectionSlide>,
+    ) : HomeSection
 }
 
 private fun HomeSectionDescriptor.toHomeSection(content: HomeSectionContent?): HomeSection? =
@@ -1034,7 +1042,9 @@ private fun HomeSectionDescriptor.toHomeSection(content: HomeSectionContent?): H
                                 HomeSectionType.SPOTLIGHT_GENRE_MOVIE,
                                 HomeSectionType.SPOTLIGHT_GENRE_SHOW,
                                 HomeSectionType.SPOTLIGHT_STUDIO,
-                                HomeSectionType.SPOTLIGHT_BOXSET -> CustomSectionCardStyle.SPOTLIGHT
+                                HomeSectionType.SPOTLIGHT_BOXSET,
+                                HomeSectionType.FINISH_COLLECTIONS ->
+                                    CustomSectionCardStyle.SPOTLIGHT
                                 HomeSectionType.CUSTOM ->
                                     cardStyle?.let {
                                         runCatching { CustomSectionCardStyle.valueOf(it) }
@@ -1051,6 +1061,8 @@ private fun HomeSectionDescriptor.toHomeSection(content: HomeSectionContent?): H
                     HomeSection.PersonFromMovie(key, content.section)
                 is HomeSectionContent.Spotlight -> HomeSection.Spotlight(key, title, content.items)
                 is HomeSectionContent.RankedItems -> HomeSection.Ranked(key, title, content.items)
+                is HomeSectionContent.CollectionProgress ->
+                    HomeSection.CollectionProgress(key, title, content.slides)
                 is HomeSectionContent.Items ->
                     HomeSection.Items(
                         key = key,
@@ -1228,6 +1240,7 @@ private fun HomeSection.sectionItems(): List<AfinityItem> =
         is HomeSection.Spotlight -> items
         is HomeSection.Items -> items
         is HomeSection.Ranked -> items
+        is HomeSection.CollectionProgress -> slides.flatMap { listOf(it.boxSet, it.next) }
         is HomeSection.Pending,
         is HomeSection.Genre -> emptyList()
     }
@@ -1242,6 +1255,20 @@ private fun HomeSection.withSectionItems(items: List<AfinityItem>): HomeSection 
         is HomeSection.Spotlight -> copy(items = items)
         is HomeSection.Items -> copy(items = items)
         is HomeSection.Ranked -> copy(items = items)
+        is HomeSection.CollectionProgress ->
+            if (items.size != slides.size * 2) {
+                this
+            } else {
+                copy(
+                    slides =
+                        slides.mapIndexed { index, slide ->
+                            slide.copy(
+                                boxSet = items[index * 2] as? AfinityBoxSet ?: slide.boxSet,
+                                next = items[index * 2 + 1],
+                            )
+                        },
+                )
+            }
         is HomeSection.Pending,
         is HomeSection.Genre -> this
     }

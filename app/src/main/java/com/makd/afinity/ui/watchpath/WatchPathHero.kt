@@ -14,13 +14,15 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -34,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,9 +56,12 @@ import com.makd.afinity.data.repository.watchpath.WatchPathStop
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.formatTimeLeftTicks
+import com.makd.afinity.ui.item.components.shared.DetailPrimaryButton
 import com.makd.afinity.ui.theme.CardDimensions
 
 private val TOP_SCRIM_HEIGHT = 120.dp
+private val HERO_BUTTON_HEIGHT = 56.dp
+private val WIDE_ACTION_MAX_WIDTH = 280.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -183,26 +189,20 @@ internal fun WatchPathHero(
                     val item = stop.playableItem
                     val actions: @Composable RowScope.(Modifier) -> Unit = { buttonModifier ->
                         if (item != null) {
-                            Button(
-                                onClick = { onPlay(stopIndex) },
-                                enabled = !state.isStartingPlayback,
-                                modifier = buttonModifier,
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_player_play_filled),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
+                            DetailPrimaryButton(
+                                text =
                                     stringResource(
                                         if (stop.status == WatchPathStatus.IN_PROGRESS)
                                             R.string.action_resume
                                         else R.string.action_play,
                                     ),
-                                )
-                            }
-                            FilledTonalButton(
+                                onClick = { onPlay(stopIndex) },
+                                modifier = buttonModifier,
+                                icon = painterResource(R.drawable.ic_player_play_filled),
+                                enabled = !state.isStartingPlayback,
+                                isLoading = state.isStartingPlayback,
+                            )
+                            HeroSecondaryButton(
                                 onClick = { onItemClick(item) },
                                 modifier = buttonModifier,
                             ) {
@@ -210,14 +210,13 @@ internal fun WatchPathHero(
                             }
                         } else {
                             if (seerrAvailable) {
-                                Button(
+                                DetailPrimaryButton(
+                                    text = stringResource(R.string.watch_path_request),
                                     onClick = { onRequestClick(stop.node) },
                                     modifier = buttonModifier,
-                                ) {
-                                    Text(stringResource(R.string.watch_path_request))
-                                }
+                                )
                             }
-                            FilledTonalButton(
+                            HeroSecondaryButton(
                                 onClick = { onMarkWatched(stopIndex, !stop.markedElsewhere) },
                                 enabled = !state.isMarking,
                                 modifier = buttonModifier,
@@ -246,12 +245,12 @@ internal fun WatchPathHero(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            actions(Modifier)
+                            actions(Modifier.widthIn(max = WIDE_ACTION_MAX_WIDTH))
                             extraButtons()
                         }
                     } else {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             actions(Modifier.weight(1f))
@@ -259,12 +258,7 @@ internal fun WatchPathHero(
                     }
                 } else if (phase != null) {
                     Text(
-                        text =
-                            stringResource(
-                                R.string.watch_path_years,
-                                phase.firstYear,
-                                phase.lastYear,
-                            ),
+                        text = watchPathYears(phase.firstYear, phase.lastYear),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -278,8 +272,9 @@ internal fun WatchPathHero(
                     val phaseStops = state.stops.subList(phase.start, phase.end + 1)
                     Text(
                         text =
-                            stringResource(
-                                R.string.watch_path_phase_titles,
+                            pluralStringResource(
+                                R.plurals.watch_path_phase_titles,
+                                phaseStops.size,
                                 phaseStops.size,
                                 phaseStops.count { it.status == WatchPathStatus.WATCHED },
                             ),
@@ -400,6 +395,27 @@ private fun StopHeroText(state: WatchPathUiState, stop: WatchPathStop, stopIndex
         )
     }
 }
+
+@Composable
+private fun HeroSecondaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = HERO_BUTTON_HEIGHT),
+        shape = RoundedCornerShape(HERO_BUTTON_HEIGHT / 2),
+        content = content,
+    )
+}
+
+@Composable
+internal fun watchPathYears(firstYear: Int, lastYear: Int): String =
+    if (firstYear == lastYear) firstYear.toString()
+    else stringResource(R.string.watch_path_years, firstYear, lastYear)
 
 @Composable
 internal fun watchPathStatusText(stop: WatchPathStop): String {

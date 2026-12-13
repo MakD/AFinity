@@ -1237,6 +1237,41 @@ fun HomeScreen(
                                             )
                                         }
 
+                                        is HomeSection.CollectionProgress -> {
+                                            val slidesById =
+                                                section.slides.associateBy {
+                                                    it.boxSet.id
+                                                }
+                                            val linesById =
+                                                section.slides.associate { slide ->
+                                                    slide.boxSet.id to
+                                                        listOf(
+                                                            stringResource(
+                                                                R.string.home_collection_next_fmt,
+                                                                slide.next.name,
+                                                            ),
+                                                            stringResource(
+                                                                R.string
+                                                                    .home_collection_watched_fmt,
+                                                                slide.percentWatched,
+                                                            ),
+                                                        )
+                                                }
+                                            SpotlightCarousel(
+                                                title = section.title,
+                                                items = section.slides.map { it.boxSet },
+                                                onItemClick = onItemClick,
+                                                onPlayClick = { boxSet ->
+                                                    slidesById[boxSet.id]?.let {
+                                                        onPlayClick(it.next)
+                                                    }
+                                                },
+                                                supportingLines = { item ->
+                                                    linesById[item.id].orEmpty()
+                                                },
+                                            )
+                                        }
+
                                         is HomeSection.Genre -> {
                                             when (section.genreItem.type) {
                                                 GenreType.MOVIE -> {

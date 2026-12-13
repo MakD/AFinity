@@ -95,15 +95,19 @@ fun PortraitDetailLayout(
 }
 
 @Composable
+fun portraitHeroHeight(kind: ImageHeroKind = ImageHeroKind.Backdrop): Dp {
+    val screenHeight = windowHeightDp()
+    return when (kind) {
+        ImageHeroKind.Backdrop ->
+            (screenHeight * ImageHeroBackdropFraction).coerceAtMost(ImageHeroMaxBackdropHeight)
+        ImageHeroKind.Photo -> screenHeight * ImageHeroPhotoFraction
+    }
+}
+
+@Composable
 private fun ImageHero(hero: PortraitHero.Image) {
     val screenWidth = windowWidthDp()
-    val screenHeight = windowHeightDp()
-    val heroHeight =
-        when (hero.kind) {
-            ImageHeroKind.Backdrop ->
-                (screenHeight * ImageHeroBackdropFraction).coerceAtMost(ImageHeroMaxBackdropHeight)
-            ImageHeroKind.Photo -> screenHeight * ImageHeroPhotoFraction
-        }
+    val heroHeight = portraitHeroHeight(hero.kind)
 
     var urlIndex by remember(hero.backdrop) { mutableIntStateOf(0) }
     val current = hero.backdrop.getOrNull(urlIndex)

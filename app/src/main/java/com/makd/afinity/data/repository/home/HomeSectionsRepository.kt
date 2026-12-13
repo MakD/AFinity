@@ -4,8 +4,10 @@ import android.content.Context
 import com.makd.afinity.R
 import com.makd.afinity.data.database.AfinityTypeConverters
 import com.makd.afinity.data.manager.BackgroundWorkQueue
+import com.makd.afinity.data.manager.MediaChangeBatch
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.models.CollectionSlide
 import com.makd.afinity.data.models.CustomHomeSection
 import com.makd.afinity.data.models.CustomSectionSourceType
 import com.makd.afinity.data.models.DiscoveryConfig
@@ -48,6 +50,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -60,6 +63,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,7 +86,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -256,6 +262,21 @@ constructor(
                 .collect { packIds -> scheduleWatchPathRefresh(packIds) }
         }
 
+        scope.launch(Dispatchers.IO) {
+            mediaChangeManager.batches
+                .filter { batch -> batch.changes.any { it.isUserDataChange } }
+                .collect { batch ->
+                    try {
+                        refreshCollectionSlides(batch.itemIds)
+                        addStartedCollections(batch)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.w(e, "Failed to update collection progress")
+                    }
+                }
+        }
+
         scope.launch {
             merge(
                     watchPathRepository.routeChanges.map {},
@@ -268,9 +289,7 @@ constructor(
                         return@collect
                     }
                     try {
-                        val cards = watchPathRepository.cards { false }
-                        _watchPaths.value = cards
-                        recordRowFilled(HomeRow.WATCH_PATHS, cards.isNotEmpty())
+                        publishWatchPaths(watchPathRepository.cards { false })
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -483,6 +502,7 @@ constructor(
 
     private val boxSetsMutex = Mutex()
     private var cachedBoxSets: List<AfinityBoxSet>? = null
+    private val notInAnyCollection: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
     private var boxSetsFetchedAt = 0L
     private var boxSetsFailedAt = 0L
     private var boxSetsRefreshJob: Job? = null
@@ -676,6 +696,11 @@ constructor(
 
     fun restoreCachedLayout() {
         val sk = sessionKey() ?: return
+        if (!_watchPathsLoaded.value && _watchPaths.value.isEmpty()) {
+            scope.launch(Dispatchers.IO) {
+                if (!isRowHidden(HomeRow.WATCH_PATHS)) restoreWatchPaths()
+            }
+        }
         if (sk == layoutSessionKey && _layout.value.isNotEmpty()) return
         if (buildJob?.isActive == true || restoreJob?.isActive == true) return
 
@@ -858,7 +883,7 @@ constructor(
 
     private fun ensureWatchPaths(force: Boolean) {
         if (sessionKey() == null) return
-        if (!force && _watchPaths.value.isNotEmpty()) return
+        if (!force && _watchPathsLoaded.value && _watchPaths.value.isNotEmpty()) return
         if (!force && watchPathsJob?.isActive == true) return
 
         watchPathsJob?.cancel()
@@ -869,11 +894,11 @@ constructor(
                         _watchPathsLoaded.value = true
                         return@launch
                     }
+                    restoreWatchPaths()
                     val cards =
                         backgroundWorkQueue.run("watch paths") { watchPathRepository.cards() }
-                    _watchPaths.value = cards
+                    publishWatchPaths(cards)
                     _watchPathsLoaded.value = true
-                    recordRowFilled(HomeRow.WATCH_PATHS, cards.isNotEmpty())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -899,14 +924,63 @@ constructor(
                         backgroundWorkQueue.run("watch paths refresh") {
                             watchPathRepository.cards { it.id in ids }
                         }
-                    _watchPaths.value = cards
-                    recordRowFilled(HomeRow.WATCH_PATHS, cards.isNotEmpty())
+                    publishWatchPaths(cards)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to refresh watch paths")
                 }
             }
+    }
+
+    private fun watchPathsCacheKey(sessionKey: String) = "home_watch_paths_$sessionKey"
+
+    private fun watchPathItemsCacheKey(sessionKey: String) = "home_watch_paths_items_$sessionKey"
+
+    private suspend fun publishWatchPaths(cards: List<WatchPathCard>) {
+        _watchPaths.value = cards
+        recordRowFilled(HomeRow.WATCH_PATHS, cards.isNotEmpty())
+        val sk = sessionKey() ?: return
+        try {
+            homeCacheRepository.putRaw(
+                watchPathsCacheKey(sk),
+                json.encodeToString(cards.map { CachedWatchPathCard.from(it) }),
+            )
+            homeCacheRepository.putItems(
+                watchPathItemsCacheKey(sk),
+                cards.mapNotNull { it.backdropItem }.distinctBy { it.id },
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to cache watch path cards")
+        }
+    }
+
+    private suspend fun restoreWatchPaths() {
+        if (_watchPathsLoaded.value || _watchPaths.value.isNotEmpty()) return
+        val sk = sessionKey() ?: return
+        val cached =
+            try {
+                homeCacheRepository.getRaw(watchPathsCacheKey(sk))?.let {
+                    json.decodeFromString<List<CachedWatchPathCard>>(it)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to restore cached watch path cards")
+                null
+            }
+        if (cached.isNullOrEmpty()) return
+        val backdrops =
+            homeCacheRepository
+                .getItems(watchPathItemsCacheKey(sk), mediaRepository.getBaseUrl())
+                .orEmpty()
+                .associateBy { it.id.toString() }
+        val cards = cached.map { it.toCard(backdrops[it.backdropItemId]) }
+        if (sessionKey() == sk && !_watchPathsLoaded.value && _watchPaths.value.isEmpty()) {
+            _watchPaths.value = cards
+        }
     }
 
     private fun ensureFranchises(force: Boolean) {
@@ -985,12 +1059,56 @@ constructor(
             val result = current.filterNot { it.key in removedKeys }.toMutableList()
             added
                 .filter { descriptor -> result.none { it.key == descriptor.key } }
-                .forEach { descriptor -> result.add(Random.nextInt(result.size + 1), descriptor) }
+                .forEach { descriptor ->
+                    result.add(insertionIndex(result, descriptor), descriptor)
+                }
             result
         }
         if (removedKeys.isNotEmpty()) _content.update { it - removedKeys }
         homeCacheRepository.putRaw(layoutCacheKey(sk), json.encodeToString(updated))
         return true
+    }
+
+    private fun insertionIndex(
+        layout: List<HomeSectionDescriptor>,
+        descriptor: HomeSectionDescriptor,
+    ): Int {
+        if (!descriptor.isCarousel()) return Random.nextInt(layout.size + 1)
+        return (0..layout.size)
+            .filter { i ->
+                layout.getOrNull(i - 1)?.isCarousel() != true &&
+                    layout.getOrNull(i)?.isCarousel() != true
+            }
+            .randomOrNull() ?: Random.nextInt(layout.size + 1)
+    }
+
+    private suspend fun restoreFinishCollectionsRow() {
+        val sk = sessionKey() ?: return
+        if (sk != layoutSessionKey || _layout.value.isEmpty()) return
+        if (_layout.value.any { it.key == FINISH_COLLECTIONS_KEY }) {
+            if (_content.value[FINISH_COLLECTIONS_KEY] == HomeSectionContent.Empty) {
+                enqueueHydration(listOf(FINISH_COLLECTIONS_KEY), refresh = true)
+            }
+            return
+        }
+        val discovery = homeLayoutPreferencesRepository.getDiscoveryConfig()
+        if (discovery.countFor(DiscoverySection.FINISH_COLLECTIONS) == 0) return
+        val started =
+            boxSetPool().count { boxSet ->
+                val watched = boxSet.playedPercentage ?: return@count false
+                watched > 0.0 && watched < 100.0
+            }
+        if (started < FINISH_COLLECTIONS_MIN_ITEMS) return
+        val descriptor = toggleDescriptor(DiscoverySection.FINISH_COLLECTIONS) ?: return
+        _content.update { it - FINISH_COLLECTIONS_KEY }
+        val updated = _layout.updateAndGet { current ->
+            if (current.any { it.key == descriptor.key }) {
+                current
+            } else {
+                current.toMutableList().apply { add(insertionIndex(this, descriptor), descriptor) }
+            }
+        }
+        homeCacheRepository.putRaw(layoutCacheKey(sk), json.encodeToString(updated))
     }
 
     private fun toggleDescriptor(section: DiscoverySection): HomeSectionDescriptor? =
@@ -1371,6 +1489,15 @@ constructor(
             is HomeSectionContent.RankedItems -> {
                 filterItems(content.items)?.let { HomeSectionContent.RankedItems(it) } ?: content
             }
+            is HomeSectionContent.CollectionProgress -> {
+                if (content.slides.none { matches(it.boxSet.id) || matches(it.next.id) }) {
+                    content
+                } else {
+                    HomeSectionContent.CollectionProgress(
+                        content.slides.filterNot { matches(it.boxSet.id) || matches(it.next.id) },
+                    )
+                }
+            }
             HomeSectionContent.Empty,
             HomeSectionContent.Unavailable -> content
         }
@@ -1383,6 +1510,7 @@ constructor(
         layoutSessionKey = null
         recentWatchedCache = null
         favoriteMoviesCache = null
+        notInAnyCollection.clear()
         hydrationMutex.withLock {
             hydrationGeneration++
             hydrationQueue.clear()
@@ -1478,6 +1606,27 @@ constructor(
             is HomeSectionContent.RankedItems -> {
                 patchItems(content.items)?.let { HomeSectionContent.RankedItems(it) } ?: content
             }
+            is HomeSectionContent.CollectionProgress -> {
+                if (
+                    content.slides.none {
+                        it.boxSet.id == updatedItem.id || it.next.id == updatedItem.id
+                    }
+                ) {
+                    content
+                } else {
+                    HomeSectionContent.CollectionProgress(
+                        content.slides.map { slide ->
+                            slide.copy(
+                                boxSet =
+                                    (updatedItem as? AfinityBoxSet)?.takeIf {
+                                        it.id == slide.boxSet.id
+                                    } ?: slide.boxSet,
+                                next = updatedItem.takeIf { it.id == slide.next.id } ?: slide.next,
+                            )
+                        },
+                    )
+                }
+            }
             HomeSectionContent.Empty,
             HomeSectionContent.Unavailable -> content
         }
@@ -1494,6 +1643,8 @@ constructor(
                 is HomeSectionContent.Spotlight -> content.items.map { it.id } to true
                 is HomeSectionContent.Items -> content.items.map { it.id } to false
                 is HomeSectionContent.RankedItems -> content.items.map { it.id } to false
+                is HomeSectionContent.CollectionProgress ->
+                    content.slides.flatMap { listOf(it.boxSet.id, it.next.id) } to true
                 HomeSectionContent.Empty,
                 HomeSectionContent.Unavailable -> return
             }
@@ -1854,16 +2005,191 @@ constructor(
     }
 
     private suspend fun hydrateFinishCollections(): HomeSectionContent {
-        val items =
+        val started =
             boxSetPool()
                 .filter { boxSet ->
                     val watched = boxSet.playedPercentage ?: return@filter false
                     watched > 0.0 && watched < 100.0
                 }
                 .sortedByDescending { it.playedPercentage }
-                .take(ROW_SIZE)
-        return if (items.size < FINISH_COLLECTIONS_MIN_ITEMS) HomeSectionContent.Empty
-        else HomeSectionContent.Items(items)
+                .take(SPOTLIGHT_ROW_SIZE)
+        if (started.size < FINISH_COLLECTIONS_MIN_ITEMS) return HomeSectionContent.Empty
+
+        val baseUrl = mediaRepository.getBaseUrl()
+        val permits = Semaphore(NEXT_IN_COLLECTION_PARALLELISM)
+        val slides = coroutineScope {
+            started
+                .map { boxSet ->
+                    async {
+                        permits.withPermit {
+                            collectionMembers(boxSet, baseUrl)?.let { members ->
+                                collectionSlide(boxSet, members)
+                            }
+                        }
+                    }
+                }
+                .awaitAll()
+                .filterNotNull()
+        }
+        return if (slides.size < FINISH_COLLECTIONS_MIN_ITEMS) HomeSectionContent.Empty
+        else HomeSectionContent.CollectionProgress(slides)
+    }
+
+    private suspend fun collectionMembers(
+        boxSet: AfinityBoxSet,
+        baseUrl: String,
+    ): List<AfinityItem>? =
+        mediaRepository
+            .getItemsResult(
+                parentId = boxSet.id,
+                sortBy = SortBy.RELEASE_DATE,
+                includeItemTypes = DISCOVERY_ITEM_TYPES,
+                fields = emptyList(),
+                enableImages = false,
+            )
+            .getOrElse { e ->
+                if (e is CancellationException) throw e
+                Timber.w(e, "Failed to list collection ${boxSet.id}")
+                null
+            }
+            ?.items
+            ?.mapNotNull { it.toAfinityItem(baseUrl) }
+
+    private fun collectionSlide(
+        boxSet: AfinityBoxSet,
+        members: List<AfinityItem>,
+    ): CollectionSlide? {
+        val watched = boxSet.playedPercentage ?: return null
+        if (watched <= 0.0 || watched >= 100.0) return null
+        val next = members.firstOrNull { !it.played } ?: return null
+        return CollectionSlide(
+            boxSet = boxSet,
+            next = next,
+            percentWatched = watched.roundToInt().coerceIn(1, 99),
+            memberIds = members.mapTo(HashSet()) { it.id },
+        )
+    }
+
+    private suspend fun refreshCollectionSlides(changed: Set<UUID>) {
+        val affected =
+            _content.value.values
+                .filterIsInstance<HomeSectionContent.CollectionProgress>()
+                .flatMap { it.slides }
+                .filter { slide ->
+                    slide.boxSet.id in changed || slide.memberIds.any { it in changed }
+                }
+                .map { it.boxSet.id }
+                .distinct()
+        if (affected.isEmpty()) return
+
+        val baseUrl = mediaRepository.getBaseUrl()
+        val freshBoxSets =
+            mediaRepository
+                .getItemsByIdsResult(affected, FieldSets.MEDIA_ITEM_CARDS, enableUserData = true)
+                .getOrElse { e ->
+                    if (e is CancellationException) throw e
+                    Timber.w(e, "Failed to refresh collection progress")
+                    return
+                }
+                .mapNotNull { it.toAfinityItem(baseUrl) as? AfinityBoxSet }
+        val replacements =
+            freshBoxSets
+                .mapNotNull { boxSet ->
+                    val members = collectionMembers(boxSet, baseUrl) ?: return@mapNotNull null
+                    boxSet.id to collectionSlide(boxSet, members)
+                }
+                .toMap()
+        if (replacements.isEmpty()) return
+
+        _content.update { map ->
+            map.mapValues { (_, content) ->
+                if (content !is HomeSectionContent.CollectionProgress) return@mapValues content
+                if (content.slides.none { it.boxSet.id in replacements }) return@mapValues content
+                val slides =
+                    content.slides.mapNotNull { slide ->
+                        if (slide.boxSet.id in replacements) replacements[slide.boxSet.id]
+                        else slide
+                    }
+                if (slides.size < FINISH_COLLECTIONS_MIN_ITEMS) HomeSectionContent.Empty
+                else HomeSectionContent.CollectionProgress(slides)
+            }
+        }
+        storeFreshBoxSets(freshBoxSets)
+    }
+
+    private suspend fun addStartedCollections(batch: MediaChangeBatch) {
+        val shownSlides =
+            _content.value.values
+                .filterIsInstance<HomeSectionContent.CollectionProgress>()
+                .flatMap { it.slides }
+        val shownBoxSets = shownSlides.mapTo(HashSet()) { it.boxSet.id }
+        val shownMembers = shownSlides.flatMapTo(HashSet()) { it.memberIds }
+        val candidates =
+            batch.changes
+                .filter { it.userData?.played == true || it.patch?.played == true }
+                .map { it.seriesId ?: it.itemId }
+                .distinct()
+                .filterNot { it in notInAnyCollection || it in shownMembers || it in shownBoxSets }
+                .take(MAX_COLLECTION_LOOKUPS)
+        if (candidates.isEmpty()) return
+
+        val started =
+            candidates
+                .flatMap { id ->
+                    mediaRepository.getBoxSetsContaining(id).also { sets ->
+                        if (sets.isEmpty()) notInAnyCollection.add(id)
+                    }
+                }
+                .distinctBy { it.id }
+                .filter { it.id !in shownBoxSets }
+        if (started.isEmpty()) return
+        storeFreshBoxSets(started)
+        if (shownSlides.isEmpty()) {
+            restoreFinishCollectionsRow()
+            return
+        }
+
+        val baseUrl = mediaRepository.getBaseUrl()
+        val newSlides = started.mapNotNull { boxSet ->
+            collectionMembers(boxSet, baseUrl)?.let { collectionSlide(boxSet, it) }
+        }
+        if (newSlides.isEmpty()) return
+        _content.update { map ->
+            map.mapValues { (_, content) ->
+                if (content !is HomeSectionContent.CollectionProgress) return@mapValues content
+                val additions = newSlides.filter { slide ->
+                    content.slides.none { it.boxSet.id == slide.boxSet.id }
+                }
+                if (additions.isEmpty()) {
+                    content
+                } else {
+                    HomeSectionContent.CollectionProgress(
+                        (content.slides + additions)
+                            .sortedByDescending { it.percentWatched }
+                            .take(SPOTLIGHT_ROW_SIZE),
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun storeFreshBoxSets(fresh: List<AfinityBoxSet>) {
+        if (fresh.isEmpty()) return
+        val byId = fresh.associateBy { it.id }
+        val updated = boxSetsMutex.withLock {
+            val current = cachedBoxSets ?: return@withLock null
+            current.map { byId[it.id] ?: it }.also { cachedBoxSets = it }
+        }
+        val sk = sessionKey() ?: return
+        if (updated != null) homeCacheRepository.putItems(boxSetsCacheKey(sk), updated)
+
+        val finished = fresh.filter { it.unplayedItemCount == 0 && (it.itemCount ?: 0) >= 2 }
+        if (finished.isEmpty() || isRowHidden(HomeRow.WATCH_AGAIN)) return
+        homeCacheRepository.invalidate(contentCacheKey(sk, WATCH_AGAIN_KEY))
+        _watchAgain.update { items ->
+            val newOnes = finished.filter { boxSet -> items.none { it.id == boxSet.id } }
+            if (newOnes.isEmpty()) items else newOnes + items
+        }
     }
 
     private suspend fun decadeDescriptors(discovery: DiscoveryConfig): List<HomeSectionDescriptor> {
@@ -2562,10 +2888,21 @@ constructor(
                     )
                 }
             }
-            val spotlights = spotlightDescriptors.shuffled().take(spotlightCap)
+            val finishCollections =
+                if (cap(DiscoverySection.FINISH_COLLECTIONS) > 0) {
+                    toggleDescriptor(DiscoverySection.FINISH_COLLECTIONS)
+                } else {
+                    null
+                }
+            val spotlights =
+                (spotlightDescriptors.shuffled().take(spotlightCap) +
+                        listOfNotNull(finishCollections))
+                    .shuffled()
 
             val toggleDescriptors =
-                DiscoverySection.entries.filter { cap(it) > 0 }.mapNotNull(::toggleDescriptor)
+                DiscoverySection.entries
+                    .filter { cap(it) > 0 && it != DiscoverySection.FINISH_COLLECTIONS }
+                    .mapNotNull(::toggleDescriptor)
 
             val recommendationDescriptors =
                 (actorDescriptors +
@@ -2604,15 +2941,7 @@ constructor(
                     it.type == HomeSectionType.GENRE_MOVIE || it.type == HomeSectionType.GENRE_SHOW
                 }
                 .shuffled()
-        val spotlights =
-            descriptors
-                .filter {
-                    it.type == HomeSectionType.SPOTLIGHT_GENRE_MOVIE ||
-                        it.type == HomeSectionType.SPOTLIGHT_GENRE_SHOW ||
-                        it.type == HomeSectionType.SPOTLIGHT_STUDIO ||
-                        it.type == HomeSectionType.SPOTLIGHT_BOXSET
-                }
-                .shuffled()
+        val spotlights = descriptors.filter { it.isCarousel() }.shuffled()
         val recommendations =
             descriptors
                 .filter {
@@ -2629,13 +2958,19 @@ constructor(
                         it.type == HomeSectionType.TRENDING_MOVIES ||
                         it.type == HomeSectionType.TRENDING_SHOWS ||
                         it.type == HomeSectionType.DECADE ||
-                        it.type == HomeSectionType.HIDDEN_GEMS ||
-                        it.type == HomeSectionType.FINISH_COLLECTIONS
+                        it.type == HomeSectionType.HIDDEN_GEMS
                 }
                 .shuffled()
 
         return interleave(genres, recommendations, spotlights)
     }
+
+    private fun HomeSectionDescriptor.isCarousel(): Boolean =
+        type == HomeSectionType.SPOTLIGHT_GENRE_MOVIE ||
+            type == HomeSectionType.SPOTLIGHT_GENRE_SHOW ||
+            type == HomeSectionType.SPOTLIGHT_STUDIO ||
+            type == HomeSectionType.SPOTLIGHT_BOXSET ||
+            type == HomeSectionType.FINISH_COLLECTIONS
 
     private fun interleave(
         genres: List<HomeSectionDescriptor>,
@@ -2788,6 +3123,47 @@ private const val PEOPLE_SCAN_MIN = 60
 private const val PEOPLE_SCAN_MAX = 250
 
 @Serializable
+private data class CachedWatchPathCard(
+    val packId: String,
+    val name: String,
+    val total: Int,
+    val watched: Int,
+    val nextTitle: String? = null,
+    val inProgress: Boolean = false,
+    val backdropItemId: String? = null,
+    val accent: String? = null,
+    val emblem: String? = null,
+) {
+    fun toCard(backdropItem: AfinityItem?): WatchPathCard =
+        WatchPathCard(
+            packId = packId,
+            name = name,
+            total = total,
+            watched = watched,
+            nextTitle = nextTitle,
+            inProgress = inProgress,
+            backdropItem = backdropItem,
+            accent = accent,
+            emblem = emblem,
+        )
+
+    companion object {
+        fun from(card: WatchPathCard) =
+            CachedWatchPathCard(
+                packId = card.packId,
+                name = card.name,
+                total = card.total,
+                watched = card.watched,
+                nextTitle = card.nextTitle,
+                inProgress = card.inProgress,
+                backdropItemId = card.backdropItem?.id?.toString(),
+                accent = card.accent,
+                emblem = card.emblem,
+            )
+    }
+}
+
+@Serializable
 private data class CachedStudio(
     val id: String,
     val name: String,
@@ -2899,5 +3275,7 @@ private val DISCOVERY_ITEM_TYPES = listOf("MOVIE", "SERIES")
 private const val DISCOVERY_POOL = 40
 private const val MIN_DISCOVERY_ITEMS = 5
 private const val FINISH_COLLECTIONS_MIN_ITEMS = 3
+private const val NEXT_IN_COLLECTION_PARALLELISM = 4
+private const val MAX_COLLECTION_LOOKUPS = 5
 private const val DECADE_PLAYED_SAMPLE = 100
 private const val FALLBACK_DECADES = 5

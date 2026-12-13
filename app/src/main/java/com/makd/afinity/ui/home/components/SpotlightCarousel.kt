@@ -62,6 +62,7 @@ fun SpotlightCarousel(
     onItemClick: (AfinityItem) -> Unit,
     onPlayClick: (AfinityItem) -> Unit,
     modifier: Modifier = Modifier,
+    supportingLines: (AfinityItem) -> List<String> = { emptyList() },
 ) {
     if (items.isEmpty()) return
 
@@ -224,6 +225,16 @@ fun SpotlightCarousel(
                                         )
                                     }
                                 }
+                            }
+
+                            supportingLines(item).forEach { line ->
+                                Text(
+                                    text = line,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
 

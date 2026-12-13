@@ -61,10 +61,12 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
@@ -74,6 +76,7 @@ import com.makd.afinity.data.repository.watchpath.WatchPathStop
 import com.makd.afinity.ui.components.AfinityBadge
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.PlayedBadge
+import com.makd.afinity.ui.theme.CardDimensions
 
 internal data class StripMetrics(val posterWidth: Dp, val posterHeight: Dp, val slotWidth: Dp)
 
@@ -107,18 +110,25 @@ private fun Modifier.halftone(): Modifier = drawWithCache {
     }
 }
 
-internal val PhoneStrip = StripMetrics(100.dp, 150.dp, 112.dp)
-internal val WideStrip = StripMetrics(112.dp, 168.dp, 126.dp)
-
 private const val SELECTED_SCALE = 1.14f
 private const val UNSELECTED_DIVIDER_ALPHA = 0.7f
+private val DividerNameMinSize = 12.sp
 
 @Composable
-internal fun WatchPathStrip(
-    state: WatchPathUiState,
-    onSelect: (Int) -> Unit,
-    metrics: StripMetrics,
-) {
+private fun rememberStripMetrics(): StripMetrics {
+    val posterWidth = CardDimensions.posterCardWidth
+    return remember(posterWidth) {
+        StripMetrics(
+            posterWidth = posterWidth,
+            posterHeight = posterWidth / CardDimensions.ASPECT_RATIO_PORTRAIT,
+            slotWidth = posterWidth + CardDimensions.RowGap,
+        )
+    }
+}
+
+@Composable
+internal fun WatchPathStrip(state: WatchPathUiState, onSelect: (Int) -> Unit) {
+    val metrics = rememberStripMetrics()
     val density = LocalDensity.current
     val slotPx = with(density) { metrics.slotWidth.toPx() }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = state.selectedEntry)
@@ -151,14 +161,16 @@ internal fun WatchPathStrip(
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val sidePadding = ((maxWidth - metrics.slotWidth) / 2).coerceAtLeast(0.dp)
-        Box(
-            modifier =
-                Modifier.align(Alignment.TopCenter)
-                    .padding(top = 2.dp)
-                    .width(2.dp)
-                    .height(metrics.posterHeight * SELECTED_SCALE + 18.dp)
-                    .background(watchPathAccent().copy(alpha = 0.5f)),
-        )
+        if (state.entries.getOrNull(state.selectedEntry) is WatchPathEntry.Stop) {
+            Box(
+                modifier =
+                    Modifier.align(Alignment.TopCenter)
+                        .padding(top = 2.dp)
+                        .width(2.dp)
+                        .height(metrics.posterHeight * SELECTED_SCALE + 18.dp)
+                        .background(watchPathAccent().copy(alpha = 0.5f)),
+            )
+        }
         LazyRow(
             state = listState,
             flingBehavior = fling,
@@ -185,12 +197,7 @@ internal fun WatchPathStrip(
                             val phaseStops = state.stops.subList(phase.start, phase.end + 1)
                             StripDivider(
                                 name = phase.name.orEmpty(),
-                                years =
-                                    stringResource(
-                                        R.string.watch_path_years,
-                                        phase.firstYear,
-                                        phase.lastYear,
-                                    ),
+                                years = watchPathYears(phase.firstYear, phase.lastYear),
                                 progress =
                                     stringResource(
                                         R.string.watch_path_progress,
@@ -485,15 +492,11 @@ private fun StripDivider(
                             fontWeight = FontWeight.Bold,
                             color = accent,
                         )
-                        Text(
-                            text = name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Black,
+                        DividerName(
+                            name = name,
                             color =
                                 if (selected) MaterialTheme.colorScheme.onSurface
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
                         )
                         if (selected) {
                             Text(
@@ -512,5 +515,44 @@ private fun StripDivider(
         Text(text = "", style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(6.dp))
         RulerStop(status = null, isNext = false, lit = lit)
+    }
+}
+
+@Composable
+private fun DividerName(name: String, color: Color) {
+    val measurer = rememberTextMeasurer()
+    val base = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val maxWidthPx = constraints.maxWidth
+        val style =
+            remember(name, base, maxWidthPx) {
+                val words = name.split(' ').filter { it.isNotEmpty() }
+                var size = base.fontSize
+                while (
+                    size > DividerNameMinSize &&
+                        words.any { word ->
+                            measurer
+                                .measure(word, base.copy(fontSize = size), softWrap = false)
+                                .size
+                                .width > maxWidthPx
+                        }
+                ) {
+                    size = (size.value - 1f).sp
+                }
+                val lineHeight =
+                    if (base.lineHeight.isSp && base.fontSize.isSp) {
+                        (base.lineHeight.value * size.value / base.fontSize.value).sp
+                    } else {
+                        base.lineHeight
+                    }
+                base.copy(fontSize = size, lineHeight = lineHeight)
+            }
+        Text(
+            text = name,
+            style = style,
+            color = color,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

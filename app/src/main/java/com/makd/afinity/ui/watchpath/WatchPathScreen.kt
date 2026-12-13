@@ -39,13 +39,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -63,6 +66,7 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.components.portraitHeroHeight
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
@@ -71,8 +75,6 @@ import kotlinx.coroutines.delay
 private val WIDE_LAYOUT_MIN_WIDTH = 840.dp
 private val WIDE_SIDE_PANEL_WIDTH = 440.dp
 private val WIDE_HERO_HEIGHT = 470.dp
-private val PORTRAIT_HERO_HEIGHT = 360.dp
-private val PORTRAIT_FILL_MIN_HEIGHT = 790.dp
 private const val HERO_SETTLE_MS = 150L
 
 @UnstableApi
@@ -258,7 +260,7 @@ private fun WatchPathContent(
                 onSelectStop = onSelectStop,
                 onCharactersClick = onCharactersClick,
             )
-            WatchPathStrip(state = state, onSelect = onSelect, metrics = WideStrip)
+            WatchPathStrip(state = state, onSelect = onSelect)
         }
     }
 }
@@ -278,11 +280,15 @@ private fun PortraitContent(
     onCharactersClick: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val fill = maxHeight - bottomPadding >= PORTRAIT_FILL_MIN_HEIGHT
+        val density = LocalDensity.current
+        val detailHeroHeight = portraitHeroHeight()
+        var belowHeroHeight by remember { mutableStateOf<Dp?>(null) }
+        val spareHeight = belowHeroHeight?.let { maxHeight - bottomPadding - 8.dp - it }
+        val heroHeight = spareHeight?.let { max(detailHeroHeight, it) } ?: detailHeroHeight
         Column(
             modifier =
                 Modifier.fillMaxSize()
-                    .then(if (fill) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                    .verticalScroll(rememberScrollState())
                     .padding(bottom = bottomPadding + 8.dp),
         ) {
             WatchPathHero(
@@ -293,20 +299,27 @@ private fun PortraitContent(
                 onItemClick = onItemClick,
                 onRequestClick = onRequestClick,
                 onMarkWatched = onMarkWatched,
-                modifier = if (fill) Modifier.weight(1f) else Modifier.height(PORTRAIT_HERO_HEIGHT),
+                modifier = Modifier.height(heroHeight),
             )
-            WatchPathCharacterChips(
-                state = heroState,
-                onCharactersClick = onCharactersClick,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            WatchPathSummary(
-                state = state,
-                onSelectStop = onSelectStop,
-                onCharactersClick = onCharactersClick,
-                showCharacters = false,
-            )
-            WatchPathStrip(state = state, onSelect = onSelect, metrics = PhoneStrip)
+            Column(
+                modifier =
+                    Modifier.onSizeChanged { size ->
+                        belowHeroHeight = with(density) { size.height.toDp() }
+                    },
+            ) {
+                WatchPathCharacterChips(
+                    state = heroState,
+                    onCharactersClick = onCharactersClick,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                WatchPathSummary(
+                    state = state,
+                    onSelectStop = onSelectStop,
+                    onCharactersClick = onCharactersClick,
+                    showCharacters = false,
+                )
+                WatchPathStrip(state = state, onSelect = onSelect)
+            }
         }
     }
 }

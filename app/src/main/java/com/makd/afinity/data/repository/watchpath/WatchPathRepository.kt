@@ -301,36 +301,47 @@ constructor(
     suspend fun cards(refresh: (WatchPathPack) -> Boolean = { true }): List<WatchPathCard> {
         val hidden = hiddenPacks()
         val marks = marksRepository.marks()
-        var fetched = false
-        val built =
+        val permits = Semaphore(PACK_CONCURRENCY)
+        val loaded = coroutineScope {
             packs
                 .filterNot { it.id in hidden }
-                .mapNotNull { pack ->
-                    val cached = cachedSnapshot(pack)
-                    val snapshot =
-                        cached?.takeUnless { refresh(pack) }
-                            ?: snapshot(pack)
-                                .also { fetched = true }
+                .map { pack ->
+                    async {
+                        permits.withPermit {
+                            val cached = cachedSnapshot(pack)
+                            if (cached != null && !refresh(pack)) {
+                                return@withPermit LoadedPack(pack, cached, fetched = false)
+                            }
+                            snapshot(pack)
+                                .map { LoadedPack(pack, it, fetched = true) }
                                 .getOrElse { e ->
                                     if (e is CancellationException) throw e
                                     Timber.w(e, "Failed to load watch path ${pack.id} for Home")
-                                    cached ?: return@mapNotNull null
+                                    cached?.let { LoadedPack(pack, it, fetched = true) }
                                 }
-                    if (snapshot.matches.isEmpty() || pack.routes.isEmpty()) {
-                        return@mapNotNull null
+                        }
                     }
-                    val stops =
-                        buildWatchPathStops(
-                            WatchPathRules.routeNodes(pack, routeFor(pack)),
-                            snapshot.matches,
-                            snapshot.items,
-                            snapshot.seasons,
-                            marks,
-                            snapshot.seasonFacts,
-                        )
-                    if (stops.none { it.isOwned() }) return@mapNotNull null
-                    Triple(pack, snapshot, stops)
                 }
+                .awaitAll()
+                .filterNotNull()
+        }
+        val fetched = loaded.any { it.fetched }
+        val built = loaded.mapNotNull { (pack, snapshot) ->
+            if (snapshot.matches.isEmpty() || pack.routes.isEmpty()) {
+                return@mapNotNull null
+            }
+            val stops =
+                buildWatchPathStops(
+                    WatchPathRules.routeNodes(pack, routeFor(pack)),
+                    snapshot.matches,
+                    snapshot.items,
+                    snapshot.seasons,
+                    marks,
+                    snapshot.seasonFacts,
+                )
+            if (stops.none { it.isOwned() }) return@mapNotNull null
+            Triple(pack, snapshot, stops)
+        }
         val ownsSeries = built.any { (pack, snapshot) ->
             pack.nodes.any { it.type == WatchPathNodeType.TV && it.key in snapshot.matches }
         }
@@ -604,10 +615,17 @@ constructor(
     private companion object {
         const val PACK_DIR = "watch_paths"
         const val SEASON_CONCURRENCY = 4
+        const val PACK_CONCURRENCY = 4
         const val MISSING_LAST_PLAYED_LIMIT = 10
         const val PLAYLIST_CHUNK = 50
     }
 }
+
+private data class LoadedPack(
+    val pack: WatchPathPack,
+    val snapshot: WatchPathSnapshot,
+    val fetched: Boolean,
+)
 
 data class WatchPathFranchise(
     val pack: WatchPathPack,
