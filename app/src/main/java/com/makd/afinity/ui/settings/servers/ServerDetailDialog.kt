@@ -26,6 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.makd.afinity.R
 import com.makd.afinity.data.models.server.ServerStorage
+import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.settings.servers.tabs.AudiobookshelfTabContent
@@ -83,6 +86,7 @@ internal fun ServerDetailContent(
     onControlPanelClick: () -> Unit,
     modifier: Modifier = Modifier,
     accountsSection: (@Composable () -> Unit)? = null,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
     val status = serverWithCount.currentUserServiceStatus
     val tabs = buildList {
@@ -93,113 +97,123 @@ internal fun ServerDetailContent(
 
     var selectedTabIndex by remember(serverWithCount.server.id) { mutableIntStateOf(0) }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(start = 24.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
                 modifier =
-                    Modifier.size(48.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            RoundedCornerShape(14.dp),
-                        ),
-                contentAlignment = Alignment.Center,
+                    Modifier.fillMaxWidth()
+                        .padding(start = 24.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_server),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = serverWithCount.server.name,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (serverWithCount.server.version != null) {
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.server_version_fmt,
-                                serverWithCount.server.version,
+                Box(
+                    modifier =
+                        Modifier.size(48.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primaryContainer,
+                                RoundedCornerShape(14.dp),
                             ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_server),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = serverWithCount.server.name,
+                        style =
+                            MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (serverWithCount.server.version != null) {
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.server_version_fmt,
+                                    serverWithCount.server.version,
+                                ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier =
+                        Modifier.background(
+                            MaterialTheme.colorScheme.surfaceContainerHigh,
+                            CircleShape,
+                        ),
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.action_close),
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
-            IconButton(
-                onClick = onDismiss,
-                modifier =
-                    Modifier.background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        CircleShape,
-                    ),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_close),
-                    contentDescription = stringResource(R.string.action_close),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
+
+            if (tabs.size > 1) {
+                SegmentedTabBar(
+                    tabs = tabs,
+                    selectedTabIndex = selectedTabIndex,
+                    onTabSelected = { selectedTabIndex = it },
                 )
+                Spacer(modifier = Modifier.height(8.dp))
             }
-        }
 
-        if (tabs.size > 1) {
-            SegmentedTabBar(
-                tabs = tabs,
-                selectedTabIndex = selectedTabIndex,
-                onTabSelected = { selectedTabIndex = it },
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        Crossfade(
-            targetState = tabs.getOrNull(selectedTabIndex) ?: DetailTab.JELLYFIN,
-            animationSpec = tween(300),
-            modifier = Modifier.weight(1f),
-            label = "TabContentCrossfade",
-        ) { currentTab ->
-            Column(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                if (currentTab == DetailTab.JELLYFIN) accountsSection?.invoke()
-                when (currentTab) {
-                    DetailTab.JELLYFIN ->
-                        JellyfinTabContent(
-                            serverWithCount = serverWithCount,
-                            jellyfinStats = stats?.jellyfinStats,
-                            statsLoading = statsLoading,
-                            serverStorage = serverStorage,
-                            isAdmin = isAdmin,
-                            onControlPanelClick = onControlPanelClick,
-                        )
-                    DetailTab.JELLYSEERR ->
-                        JellyseerrTabContent(
-                            serverWithCount = serverWithCount,
-                            jellyseerrStats = stats?.jellyseerrStats,
-                            statsLoading = statsLoading,
-                        )
-                    DetailTab.AUDIOBOOKSHELF ->
-                        AudiobookshelfTabContent(
-                            serverWithCount = serverWithCount,
-                            absStats = stats?.audiobookshelfStats,
-                            statsLoading = statsLoading,
-                        )
+            Crossfade(
+                targetState = tabs.getOrNull(selectedTabIndex) ?: DetailTab.JELLYFIN,
+                animationSpec = tween(300),
+                modifier = Modifier.weight(1f),
+                label = "TabContentCrossfade",
+            ) { currentTab ->
+                Column(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    if (currentTab == DetailTab.JELLYFIN) accountsSection?.invoke()
+                    when (currentTab) {
+                        DetailTab.JELLYFIN ->
+                            JellyfinTabContent(
+                                serverWithCount = serverWithCount,
+                                jellyfinStats = stats?.jellyfinStats,
+                                statsLoading = statsLoading,
+                                serverStorage = serverStorage,
+                                isAdmin = isAdmin,
+                                onControlPanelClick = onControlPanelClick,
+                            )
+                        DetailTab.JELLYSEERR ->
+                            JellyseerrTabContent(
+                                serverWithCount = serverWithCount,
+                                jellyseerrStats = stats?.jellyseerrStats,
+                                statsLoading = statsLoading,
+                            )
+                        DetailTab.AUDIOBOOKSHELF ->
+                            AudiobookshelfTabContent(
+                                serverWithCount = serverWithCount,
+                                absStats = stats?.audiobookshelfStats,
+                                statsLoading = statsLoading,
+                            )
+                    }
                 }
             }
+        }
+        snackbarHostState?.let { hostState ->
+            SnackbarHost(
+                hostState = hostState,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                snackbar = { AFinitySnackbar(it) },
+            )
         }
     }
 }
@@ -214,6 +228,7 @@ internal fun ServerDetailDialog(
     onDismiss: () -> Unit,
     onControlPanelClick: () -> Unit,
     accountsSection: (@Composable () -> Unit)? = null,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
     val dialogHeight = minOf(750.dp, windowHeightDp() * 0.92f)
     Dialog(
@@ -237,6 +252,7 @@ internal fun ServerDetailDialog(
                 onControlPanelClick = onControlPanelClick,
                 modifier = Modifier.fillMaxSize(),
                 accountsSection = accountsSection,
+                snackbarHostState = snackbarHostState,
             )
         }
     }

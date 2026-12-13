@@ -271,7 +271,7 @@ fun AppNavigationDrawerContent(
                                     accountSwitcherExpanded = false
                                     onCloseDrawer()
                                 },
-                                onSessionLongClick = { session -> sessionToForget = session },
+                                onForgetSession = { session -> sessionToForget = session },
                                 onAddAccountClick = { onAddAccountClick(sessionGroup.server) },
                             )
                         }

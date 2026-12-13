@@ -28,7 +28,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,12 +48,14 @@ import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
+import com.makd.afinity.ui.components.ForgetAccountDialog
 import com.makd.afinity.ui.components.SettingsGroupTitle
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.settings.ServerSessionGroup
 import com.makd.afinity.ui.settings.ServerSessionGroupItem
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
 import com.makd.afinity.ui.settings.SettingsPaneContentMaxWidth
+import com.makd.afinity.ui.settings.UserSession
 import com.makd.afinity.ui.settings.servers.components.DeleteServerConfirmationDialog
 import com.makd.afinity.ui.settings.servers.components.EmptyServersState
 import com.makd.afinity.ui.settings.servers.components.UnverifiedAddressDialog
@@ -71,18 +75,26 @@ fun ServerManagementScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sessionState by sessionViewModel.state.collectAsStateWithLifecycle()
+    var sessionToForget by remember { mutableStateOf<UserSession?>(null) }
 
     val accountsSection: @Composable (ServerWithUserCount) -> Unit = { detail ->
         val group =
             sessionState.sessionGroups.firstOrNull { it.server.id == detail.server.id }
                 ?: ServerSessionGroup(server = detail.server, sessions = emptyList())
+        sessionToForget?.let { session ->
+            ForgetAccountDialog(
+                userName = session.username,
+                onConfirm = { sessionViewModel.forgetSession(session) },
+                onDismiss = { sessionToForget = null },
+            )
+        }
         ServerSessionGroupItem(
             sessionGroup = group,
             onSessionClick = { session ->
                 viewModel.hideServerDetail()
                 sessionViewModel.switchSession(session.serverId, session.userId)
             },
-            onSessionLongClick = {},
+            onForgetSession = { session -> sessionToForget = session },
             onAddAccountClick = {
                 viewModel.hideServerDetail()
                 onLoginToServer(detail.server.address)
@@ -92,7 +104,9 @@ fun ServerManagementScreen(
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val detailSnackbarHostState = remember { SnackbarHostState() }
     val playerOffset = LocalPlayerOffset.current
+    val isDetailOpen = state.detailServer != null
 
     LaunchedEffect(Unit) { viewModel.loadServers() }
 
@@ -106,8 +120,13 @@ fun ServerManagementScreen(
     LaunchedEffect(sessionState.error) {
         sessionState.error?.let { error ->
             sessionViewModel.clearError()
-            snackbarHostState.showSnackbar(error)
+            if (isDetailOpen) detailSnackbarHostState.showSnackbar(error)
+            else snackbarHostState.showSnackbar(error)
         }
+    }
+
+    LaunchedEffect(isDetailOpen) {
+        if (!isDetailOpen) detailSnackbarHostState.currentSnackbarData?.dismiss()
     }
 
     val inlineDualPaneServer = if (isDualPane) state.detailServer else null
@@ -138,6 +157,7 @@ fun ServerManagementScreen(
                     onControlPanelClick = onOpenControlPanel,
                     modifier = Modifier.widthIn(max = SettingsPaneContentMaxWidth).fillMaxHeight(),
                     accountsSection = { accountsSection(inlineServer) },
+                    snackbarHostState = detailSnackbarHostState,
                 )
             }
         } else {
@@ -311,6 +331,7 @@ private fun ServerListPane(
                         onOpenControlPanel()
                     },
                     accountsSection = { accountsSection(detailServer) },
+                    snackbarHostState = detailSnackbarHostState,
                 )
             }
         }
