@@ -16,6 +16,7 @@ import com.makd.afinity.data.repository.watchpath.WatchPathNothingOwnedException
 import com.makd.afinity.data.repository.watchpath.WatchPathPhase
 import com.makd.afinity.data.repository.watchpath.WatchPathRepository
 import com.makd.afinity.data.repository.watchpath.WatchPathRules
+import com.makd.afinity.data.repository.watchpath.WatchPathSeasonFacts
 import com.makd.afinity.data.repository.watchpath.WatchPathStop
 import com.makd.afinity.data.store.ItemStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -56,6 +57,7 @@ data class WatchPathUiState(
     val matches: Map<String, UUID> = emptyMap(),
     val items: List<AfinityItem> = emptyList(),
     val seasons: List<AfinitySeason> = emptyList(),
+    val seasonFacts: WatchPathSeasonFacts = WatchPathSeasonFacts(),
     val marks: Set<String> = emptySet(),
     val missingArt: Map<String, WatchPathArt> = emptyMap(),
     val stops: List<WatchPathStop> = emptyList(),
@@ -155,6 +157,7 @@ constructor(
                                 matches = snapshot.matches,
                                 items = snapshot.items,
                                 seasons = snapshot.seasons,
+                                seasonFacts = snapshot.seasonFacts,
                                 marks = watchPathRepository.marks(refresh = true),
                                 isLoading = false,
                                 hasError = false,
@@ -225,7 +228,7 @@ constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isStartingPlayback = true) }
             try {
-                val target = watchPathRepository.playTarget(stop, state.seasons)
+                val target = watchPathRepository.playTarget(stop, state.seasons, state.seasonFacts)
                 val sourceId = target?.sources?.firstOrNull()?.id
                 if (target == null || sourceId == null) {
                     _messages.emit(R.string.watch_path_play_failed)
@@ -303,7 +306,7 @@ constructor(
 
 private fun WatchPathUiState.derived(): WatchPathUiState {
     val pack = pack ?: return this
-    val view = deriveWatchPath(pack, routeId, matches, items, seasons, marks)
+    val view = deriveWatchPath(pack, routeId, matches, items, seasons, marks, seasonFacts)
     val entries = buildList {
         view.phases.forEachIndexed { phaseIndex, phase ->
             if (phase.name != null) add(WatchPathEntry.Divider(phaseIndex))

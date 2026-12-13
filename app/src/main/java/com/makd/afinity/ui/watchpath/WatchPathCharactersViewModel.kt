@@ -9,6 +9,7 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.watchpath.WatchPathPack
 import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.watchpath.WatchPathRepository
+import com.makd.afinity.data.repository.watchpath.WatchPathSeasonFacts
 import com.makd.afinity.data.store.ItemStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
@@ -35,6 +36,7 @@ data class WatchPathCharactersUiState(
     val matches: Map<String, UUID> = emptyMap(),
     val items: List<AfinityItem> = emptyList(),
     val seasons: List<AfinitySeason> = emptyList(),
+    val seasonFacts: WatchPathSeasonFacts = WatchPathSeasonFacts(),
     val marks: Set<String> = emptySet(),
     val view: WatchPathView? = null,
     val groups: List<WatchPathCharacterGroup> = emptyList(),
@@ -104,6 +106,7 @@ constructor(
                         matches = snapshot.matches,
                         items = snapshot.items,
                         seasons = snapshot.seasons,
+                        seasonFacts = snapshot.seasonFacts,
                         marks = watchPathRepository.marks(),
                         isLoading = false,
                     )
@@ -123,7 +126,7 @@ constructor(
 
 private fun WatchPathCharactersUiState.derived(): WatchPathCharactersUiState {
     val pack = pack ?: return this
-    val view = deriveWatchPath(pack, routeId, matches, items, seasons, marks)
+    val view = deriveWatchPath(pack, routeId, matches, items, seasons, marks, seasonFacts)
     val groupOf = { stopIndex: Int -> view.stops.getOrNull(stopIndex)?.node?.group }
     val groups =
         view.characters

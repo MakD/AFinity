@@ -37,12 +37,23 @@ data class WatchPathCard(
     val emblem: String?,
 )
 
+data class WatchPathSeasonFacts(
+    val seriesBySeason: Map<UUID, UUID> = emptyMap(),
+    val placeholdersWithEpisodes: Set<UUID> = emptySet(),
+) {
+    fun seriesOf(season: AfinitySeason): UUID = seriesBySeason[season.id] ?: season.seriesId
+
+    fun isMissing(season: AfinitySeason): Boolean =
+        season.missing && season.id !in placeholdersWithEpisodes
+}
+
 data class WatchPathSnapshot(
     val pack: WatchPathPack,
     val matches: Map<String, UUID>,
     val items: List<AfinityItem>,
     val seasons: List<AfinitySeason>,
     val lastPlayed: Map<UUID, LocalDateTime> = emptyMap(),
+    val seasonFacts: WatchPathSeasonFacts = WatchPathSeasonFacts(),
 )
 
 fun buildWatchPathStops(
@@ -51,9 +62,10 @@ fun buildWatchPathStops(
     items: List<AfinityItem>,
     seasons: List<AfinitySeason>,
     marks: Set<String> = emptySet(),
+    seasonFacts: WatchPathSeasonFacts = WatchPathSeasonFacts(),
 ): List<WatchPathStop> {
     val itemsById = items.associateBy { it.id }
-    val seasonsBySeries = seasons.groupBy { it.seriesId }
+    val seasonsBySeries = seasons.groupBy { seasonFacts.seriesOf(it) }
     return nodes.map { node ->
         val item = matches[node.key]?.let { itemsById[it] }
         val progress =
@@ -70,7 +82,7 @@ fun buildWatchPathStops(
                                 episodes = season.episodeCount ?: 0,
                                 unplayed = season.unplayedItemCount,
                                 played = season.played,
-                                missing = season.missing,
+                                missing = seasonFacts.isMissing(season),
                             )
                         },
                     )

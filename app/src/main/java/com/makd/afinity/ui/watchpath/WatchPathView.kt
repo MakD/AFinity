@@ -9,6 +9,7 @@ import com.makd.afinity.data.models.watchpath.WatchPathPack
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
 import com.makd.afinity.data.repository.watchpath.WatchPathPhase
 import com.makd.afinity.data.repository.watchpath.WatchPathRules
+import com.makd.afinity.data.repository.watchpath.WatchPathSeasonFacts
 import com.makd.afinity.data.repository.watchpath.WatchPathStop
 import com.makd.afinity.data.repository.watchpath.buildWatchPathStops
 import java.util.UUID
@@ -34,9 +35,10 @@ fun deriveWatchPath(
     items: List<AfinityItem>,
     seasons: List<AfinitySeason>,
     marks: Set<String> = emptySet(),
+    seasonFacts: WatchPathSeasonFacts = WatchPathSeasonFacts(),
 ): WatchPathView {
     val nodes = WatchPathRules.routeNodes(pack, routeId)
-    val stops = buildWatchPathStops(nodes, matches, items, seasons, marks)
+    val stops = buildWatchPathStops(nodes, matches, items, seasons, marks, seasonFacts)
     val characters = stops.flatMapIndexed { index, stop ->
         stop.node.introduces.map { character ->
             WatchPathCharacterState(
