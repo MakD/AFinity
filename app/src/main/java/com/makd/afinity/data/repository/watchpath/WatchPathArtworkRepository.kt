@@ -50,7 +50,7 @@ constructor(
             actors.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
         val wanted = names.filter {
             val key = portraitKey(session, it)
-            key !in portraits && key !in portraitMisses
+            !portraits.containsKey(key) && key !in portraitMisses
         }
         if (wanted.isNotEmpty()) {
             val apiKey = if (jellyseerrRepository.isAuthenticated.value) null else tmdbApiKey()
