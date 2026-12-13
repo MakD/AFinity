@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +59,6 @@ import com.makd.afinity.ui.settings.servers.components.DeleteServerConfirmationD
 import com.makd.afinity.ui.settings.servers.components.EmptyServersState
 import com.makd.afinity.ui.settings.servers.components.UnverifiedAddressDialog
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServerManagementScreen(
     modifier: Modifier = Modifier,
@@ -166,6 +164,7 @@ fun ServerManagementScreen(
                 isOffline = isOffline,
                 isAdmin = isAdmin,
                 snackbarHostState = snackbarHostState,
+                detailSnackbarHostState = detailSnackbarHostState,
                 playerOffset = playerOffset,
                 showDetailDialog = !isDualPane,
                 onBackClick = onBackClick,
@@ -179,13 +178,13 @@ fun ServerManagementScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ServerListPane(
     state: ServerManagementState,
     isOffline: Boolean,
     isAdmin: Boolean?,
     snackbarHostState: SnackbarHostState,
+    detailSnackbarHostState: SnackbarHostState,
     playerOffset: androidx.compose.ui.unit.Dp,
     showDetailDialog: Boolean,
     onBackClick: () -> Unit,
