@@ -19,6 +19,9 @@ interface HomeLayoutPreferenceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: HomeLayoutPreferenceEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(entities: List<HomeLayoutPreferenceEntity>)
+
     @Query("DELETE FROM home_layout_preferences WHERE sessionKey = :sessionKey")
     suspend fun deleteForSession(sessionKey: String)
 }

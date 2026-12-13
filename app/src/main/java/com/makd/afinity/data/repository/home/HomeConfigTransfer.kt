@@ -4,6 +4,7 @@ import com.makd.afinity.data.models.CustomHomeSection
 import com.makd.afinity.data.models.CustomSectionCardStyle
 import com.makd.afinity.data.models.CustomSectionExport
 import com.makd.afinity.data.models.CustomSectionSourceType
+import com.makd.afinity.data.models.DecadePicks
 import com.makd.afinity.data.models.DiscoveryConfig
 import com.makd.afinity.data.models.DiscoveryDensity
 import com.makd.afinity.data.models.DiscoveryExport
@@ -54,6 +55,7 @@ constructor(
                         disabled = discovery.disabled.map { it.key },
                         overrides =
                             discovery.overrides.entries.associate { it.key.key to it.value },
+                        decades = discovery.pickedDecades.sorted(),
                     ),
                 customSections = customHomeSectionsRepository.getAll().map { it.toExport() },
             )
@@ -106,6 +108,7 @@ constructor(
                     maxCount = plan.discovery.overrides[section],
                 )
             }
+            homeLayoutPreferencesRepository.setDecades(plan.discovery.pickedDecades)
         }
 
     private suspend fun sourceExists(section: CustomHomeSection): Boolean {
@@ -170,4 +173,5 @@ private fun DiscoveryExport.toDomain(): DiscoveryConfig =
                     DiscoverySection.fromKey(key)?.let { it to value.coerceIn(0, it.ceiling) }
                 }
                 .toMap(),
+        pickedDecades = decades.filter(DecadePicks::isValid).toSet(),
     )

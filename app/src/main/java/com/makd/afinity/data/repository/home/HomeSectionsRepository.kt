@@ -28,6 +28,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
+import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.toItemFilterCriteria
 import com.makd.afinity.data.models.media.withBaseUrl
 import com.makd.afinity.data.repository.FieldSets
@@ -42,6 +43,7 @@ import com.makd.afinity.data.repository.watchpath.WatchPathRepository
 import com.makd.afinity.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
+import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -948,22 +950,35 @@ constructor(
         before: DiscoveryConfig,
         after: DiscoveryConfig,
     ): Boolean {
-        val (toggles, others) = DiscoverySection.entries.partition { it.isToggle }
+        val (toggles, others) =
+            DiscoverySection.entries
+                .filterNot { it == DiscoverySection.DECADES }
+                .partition { it.isToggle }
         if (others.any { before.countFor(it) != after.countFor(it) }) return false
         val sk = sessionKey() ?: return false
         if (sk != layoutSessionKey || buildJob?.isActive == true || restoreJob?.isActive == true) {
             return false
         }
 
+        val decadesChanged =
+            before.pickedDecades != after.pickedDecades ||
+                before.countFor(DiscoverySection.DECADES) !=
+                    after.countFor(DiscoverySection.DECADES)
+        val currentDecadeKeys =
+            _layout.value.filter { it.type == HomeSectionType.DECADE }.map { it.key }.toSet()
+        val freshDecades = if (decadesChanged) decadeDescriptors(after) else emptyList()
+        val freshDecadeKeys = freshDecades.map { it.key }.toSet()
+
         val removedKeys =
             toggles
                 .filter { before.countFor(it) > 0 && after.countFor(it) == 0 }
                 .mapNotNull { toggleDescriptor(it)?.key }
-                .toSet()
+                .toSet() + if (decadesChanged) currentDecadeKeys - freshDecadeKeys else emptySet()
         val added =
             toggles
                 .filter { before.countFor(it) == 0 && after.countFor(it) > 0 }
-                .mapNotNull(::toggleDescriptor)
+                .mapNotNull(::toggleDescriptor) +
+                freshDecades.filterNot { it.key in currentDecadeKeys }
         if (removedKeys.isEmpty() && added.isEmpty()) return true
 
         val updated = _layout.updateAndGet { current ->
@@ -1003,6 +1018,18 @@ constructor(
                     key = TRENDING_SHOWS_KEY,
                     type = HomeSectionType.TRENDING_SHOWS,
                     title = context.getString(R.string.discovery_section_trending_shows),
+                )
+            DiscoverySection.HIDDEN_GEMS ->
+                HomeSectionDescriptor(
+                    key = HIDDEN_GEMS_KEY,
+                    type = HomeSectionType.HIDDEN_GEMS,
+                    title = context.getString(R.string.discovery_section_hidden_gems),
+                )
+            DiscoverySection.FINISH_COLLECTIONS ->
+                HomeSectionDescriptor(
+                    key = FINISH_COLLECTIONS_KEY,
+                    type = HomeSectionType.FINISH_COLLECTIONS,
+                    title = context.getString(R.string.discovery_section_finish_collections),
                 )
             else -> null
         }
@@ -1526,6 +1553,9 @@ constructor(
                 hydrateRankedList(descriptor, RankedList.TRENDING_MOVIES, bypassCache)
             HomeSectionType.TRENDING_SHOWS ->
                 hydrateRankedList(descriptor, RankedList.TRENDING_SHOWS, bypassCache)
+            HomeSectionType.HIDDEN_GEMS -> hydrateHiddenGems(descriptor, bypassCache)
+            HomeSectionType.DECADE -> hydrateDecade(descriptor, bypassCache)
+            HomeSectionType.FINISH_COLLECTIONS -> hydrateFinishCollections()
             HomeSectionType.CUSTOM -> hydrateCustomSection(descriptor, bypassCache)
             HomeSectionType.SPOTLIGHT_GENRE_MOVIE,
             HomeSectionType.SPOTLIGHT_GENRE_SHOW,
@@ -1758,6 +1788,142 @@ constructor(
                 else -> 0f
             }
         }
+
+    private suspend fun hydrateHiddenGems(
+        descriptor: HomeSectionDescriptor,
+        bypassCache: Boolean = false,
+    ): HomeSectionContent =
+        hydrateDiscoveryQuery(
+            descriptor = descriptor,
+            bypassCache = bypassCache,
+            criteria =
+                ItemFilterCriteria(isPlayed = false, minCommunityRating = HIDDEN_GEMS_MIN_RATING),
+            present = { pool ->
+                presentationSample(descriptor.key, pool.filterNot { it.played }, ROW_SIZE)
+            },
+        )
+
+    private suspend fun hydrateDecade(
+        descriptor: HomeSectionDescriptor,
+        bypassCache: Boolean = false,
+    ): HomeSectionContent {
+        val decadeStart = descriptor.decadeStart ?: return HomeSectionContent.Empty
+        return hydrateDiscoveryQuery(
+            descriptor = descriptor,
+            bypassCache = bypassCache,
+            criteria = ItemFilterCriteria(years = (decadeStart until decadeStart + 10).toList()),
+            present = { pool -> rankByRating(presentationSample(descriptor.key, pool, ROW_SIZE)) },
+        )
+    }
+
+    private suspend fun hydrateDiscoveryQuery(
+        descriptor: HomeSectionDescriptor,
+        bypassCache: Boolean,
+        criteria: ItemFilterCriteria,
+        present: (List<AfinityItem>) -> List<AfinityItem>,
+    ): HomeSectionContent {
+        val sk = sessionKey() ?: return HomeSectionContent.Empty
+        val cacheKey = contentCacheKey(sk, descriptor.key)
+        val baseUrl = mediaRepository.getBaseUrl()
+        val cachedItems =
+            if (bypassCache) null
+            else homeCacheRepository.getItems(cacheKey, baseUrl, recentCacheTTL)
+        if (!cachedItems.isNullOrEmpty()) {
+            val shown = present(cachedItems)
+            if (shown.size >= MIN_DISCOVERY_ITEMS) return HomeSectionContent.Items(shown)
+        }
+
+        val excluded = hydrationMutex.withLock { renderedItemIds.toSet() }
+        val pool =
+            mediaRepository
+                .getItems(
+                    sortBy = SortBy.RANDOM,
+                    limit = DISCOVERY_POOL,
+                    includeItemTypes = DISCOVERY_ITEM_TYPES,
+                    fields = FieldSets.MEDIA_ITEM_CARDS,
+                    criteria = criteria,
+                )
+                .items
+                .mapNotNull { it.toAfinityItem(baseUrl) }
+                .filterNot { it.id in excluded }
+        val shown = present(pool)
+        if (shown.size < MIN_DISCOVERY_ITEMS) return HomeSectionContent.Empty
+
+        homeCacheRepository.putItems(cacheKey, pool)
+        return HomeSectionContent.Items(shown)
+    }
+
+    private suspend fun hydrateFinishCollections(): HomeSectionContent {
+        val items =
+            boxSetPool()
+                .filter { boxSet ->
+                    val watched = boxSet.playedPercentage ?: return@filter false
+                    watched > 0.0 && watched < 100.0
+                }
+                .sortedByDescending { it.playedPercentage }
+                .take(ROW_SIZE)
+        return if (items.size < FINISH_COLLECTIONS_MIN_ITEMS) HomeSectionContent.Empty
+        else HomeSectionContent.Items(items)
+    }
+
+    private suspend fun decadeDescriptors(discovery: DiscoveryConfig): List<HomeSectionDescriptor> {
+        if (discovery.isDiscoveryOff) return emptyList()
+        if (discovery.pickedDecades.isNotEmpty()) {
+            return discovery.pickedDecades.sorted().map(::decadeDescriptor)
+        }
+        val count = discovery.countFor(DiscoverySection.DECADES)
+        if (count == 0) return emptyList()
+        val scores =
+            backgroundWorkQueue
+                .run("decade history") {
+                    mediaRepository.getItemsResult(
+                        sortBy = SortBy.DATE_PLAYED,
+                        sortDescending = true,
+                        limit = DECADE_PLAYED_SAMPLE,
+                        includeItemTypes = DISCOVERY_ITEM_TYPES,
+                        fields = emptyList(),
+                        criteria = ItemFilterCriteria(isPlayed = true),
+                        enableImages = false,
+                        enableUserData = false,
+                    )
+                }
+                .getOrNull()
+                ?.items
+                .orEmpty()
+                .mapNotNull { it.productionYear?.let { year -> year / 10 * 10 } }
+                .groupingBy { it }
+                .eachCount()
+        val currentDecade = LocalDate.now().year / 10 * 10
+        val recentDecades = (0 until FALLBACK_DECADES).map { currentDecade - it * 10 }
+        val available = (scores.keys + recentDecades).toSet()
+
+        val picked = mutableListOf<Int>()
+        while (picked.size < count) {
+            val candidates = available.filterNot { it in picked }
+            if (candidates.isEmpty()) break
+            val watched = candidates.filter { (scores[it] ?: 0) > 0 }
+            picked +=
+                if (watched.isEmpty()) {
+                    candidates.random()
+                } else {
+                    var roll = Random.nextInt(watched.sumOf { scores.getValue(it) })
+                    watched.first { decade ->
+                        roll -= scores.getValue(decade)
+                        roll < 0
+                    }
+                }
+        }
+
+        return picked.map(::decadeDescriptor)
+    }
+
+    private fun decadeDescriptor(decade: Int): HomeSectionDescriptor =
+        HomeSectionDescriptor(
+            key = "decade_$decade",
+            type = HomeSectionType.DECADE,
+            title = context.getString(R.string.home_decade_fmt, decade),
+            decadeStart = decade,
+        )
 
     private suspend fun hydrateRankedList(
         descriptor: HomeSectionDescriptor,
@@ -2173,6 +2339,7 @@ constructor(
                 if (spotlightCap == 0) emptyList()
                 else boxSetPool().filter { (it.itemCount ?: 0) >= 3 }
             }
+            val decadesDeferred = async { decadeDescriptors(discovery) }
 
             val usedPeopleNames = mutableSetOf<String>()
             val usedPeopleIds = mutableSetOf<UUID>()
@@ -2407,6 +2574,7 @@ constructor(
                         becauseYouWatchedDescriptors +
                         becauseYouLikedDescriptors +
                         personFromMovieDescriptors +
+                        decadesDeferred.await() +
                         toggleDescriptors)
                     .shuffled()
 
@@ -2459,7 +2627,10 @@ constructor(
                         it.type == HomeSectionType.TOP_IMDB_MOVIES ||
                         it.type == HomeSectionType.TOP_IMDB_SHOWS ||
                         it.type == HomeSectionType.TRENDING_MOVIES ||
-                        it.type == HomeSectionType.TRENDING_SHOWS
+                        it.type == HomeSectionType.TRENDING_SHOWS ||
+                        it.type == HomeSectionType.DECADE ||
+                        it.type == HomeSectionType.HIDDEN_GEMS ||
+                        it.type == HomeSectionType.FINISH_COLLECTIONS
                 }
                 .shuffled()
 
@@ -2721,3 +2892,12 @@ private const val TOP_IMDB_SHOWS_KEY = "top_imdb_shows"
 private const val TRENDING_MOVIES_KEY = "trending_movies"
 private const val TRENDING_SHOWS_KEY = "trending_shows"
 private const val RANKED_ROW_SIZE = 15
+private const val HIDDEN_GEMS_KEY = "hidden_gems"
+private const val FINISH_COLLECTIONS_KEY = "finish_collections"
+private const val HIDDEN_GEMS_MIN_RATING = 7.5
+private val DISCOVERY_ITEM_TYPES = listOf("MOVIE", "SERIES")
+private const val DISCOVERY_POOL = 40
+private const val MIN_DISCOVERY_ITEMS = 5
+private const val FINISH_COLLECTIONS_MIN_ITEMS = 3
+private const val DECADE_PLAYED_SAMPLE = 100
+private const val FALLBACK_DECADES = 5

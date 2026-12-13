@@ -79,6 +79,7 @@ import com.makd.afinity.data.models.CustomSectionCardStyle
 import com.makd.afinity.data.models.CustomSectionItemType
 import com.makd.afinity.data.models.CustomSectionSourceType
 import com.makd.afinity.data.models.CustomSectionTypeGroup
+import com.makd.afinity.data.models.DecadePicks
 import com.makd.afinity.data.models.DiscoveryConfig
 import com.makd.afinity.data.models.DiscoveryDensity
 import com.makd.afinity.data.models.DiscoverySection
@@ -141,6 +142,7 @@ fun CustomSectionsScreen(
     var choosingTemplate by remember { mutableStateOf(false) }
     var editingHero by remember { mutableStateOf(false) }
     var editingWatchPaths by remember { mutableStateOf(false) }
+    var editingDecades by remember { mutableStateOf(false) }
 
     val lazyListState = rememberLazyListState()
     val reorderState =
@@ -296,6 +298,12 @@ fun CustomSectionsScreen(
                             onSelect = { viewModel.setDensity(it) },
                         )
                         if (!uiState.discovery.isDiscoveryOff) {
+                            SettingsDivider()
+                            SettingsItem(
+                                title = stringResource(R.string.discovery_section_decades),
+                                subtitle = decadesSummary(uiState.discovery),
+                                onClick = { editingDecades = true },
+                            )
                             DiscoverySection.entries
                                 .filter { it.isToggle }
                                 .forEach { section ->
@@ -314,7 +322,7 @@ fun CustomSectionsScreen(
                             SettingsDivider()
                             AdvancedHeader()
                             DiscoverySection.entries
-                                .filterNot { it.isToggle }
+                                .filterNot { it.isToggle || it == DiscoverySection.DECADES }
                                 .forEach { section ->
                                     SettingsDivider()
                                     DiscoveryCountItem(
@@ -380,6 +388,22 @@ fun CustomSectionsScreen(
                 onSave = {
                     viewModel.saveHeroSource(it)
                     editingHero = false
+                },
+            )
+        }
+    }
+
+    if (editingDecades) {
+        ListPickerDialog(
+            title = stringResource(R.string.discovery_section_decades),
+            onDismiss = { editingDecades = false },
+            height = min(DECADE_DIALOG_HEIGHT, dialogHeight),
+        ) {
+            DecadePickerEditor(
+                config = uiState.discovery,
+                onSave = { picks, autoCount ->
+                    viewModel.setDecades(picks, autoCount)
+                    editingDecades = false
                 },
             )
         }
@@ -1306,6 +1330,100 @@ private fun AdvancedHeader() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp),
         )
+    }
+}
+
+private val DECADE_DIALOG_HEIGHT = 560.dp
+
+@Composable
+private fun decadesSummary(config: DiscoveryConfig): String {
+    if (config.pickedDecades.isNotEmpty()) {
+        return config.pickedDecades
+            .sorted()
+            .map { stringResource(R.string.decade_label_fmt, it) }
+            .joinToString(", ")
+    }
+    val count = config.countFor(DiscoverySection.DECADES)
+    return if (count == 0) stringResource(R.string.discovery_off)
+    else pluralStringResource(R.plurals.discovery_decades_auto_fmt, count, count)
+}
+
+@Composable
+private fun ColumnScope.DecadePickerEditor(
+    config: DiscoveryConfig,
+    onSave: (picks: Set<Int>, autoCount: Int?) -> Unit,
+) {
+    val initialCount = config.countFor(DiscoverySection.DECADES)
+    val decades = remember { DecadePicks.offered() }
+    var pickForMe by remember { mutableStateOf(config.pickedDecades.isEmpty()) }
+    var picks by remember { mutableStateOf(config.pickedDecades) }
+    var count by remember { mutableIntStateOf(initialCount) }
+
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        SettingsGroup {
+            SettingsSwitchItem(
+                title = stringResource(R.string.discovery_decades_pick_for_me),
+                subtitle = stringResource(R.string.discovery_decades_pick_for_me_summary),
+                checked = pickForMe,
+                onCheckedChange = { pickForMe = it },
+            )
+            if (pickForMe) {
+                SettingsDivider()
+                CountSettingItem(
+                    label = stringResource(R.string.discovery_decades_rows),
+                    value = count,
+                    max = DiscoverySection.DECADES.ceiling,
+                    onCount = { count = it },
+                )
+            }
+        }
+        if (!pickForMe) {
+            SettingsGroup(title = stringResource(R.string.discovery_decades_your_picks)) {
+                Text(
+                    text = stringResource(R.string.discovery_decades_picks_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                )
+                AfinityToggleChipFlow {
+                    decades.forEach { decade ->
+                        AfinityToggleChip(
+                            label = stringResource(R.string.decade_label_fmt, decade),
+                            selected = decade in picks,
+                            onSelectedChange = { selected ->
+                                picks = if (selected) picks + decade else picks - decade
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(
+            onClick = {
+                onSave(
+                    if (pickForMe) emptySet() else picks,
+                    count.takeIf { it != initialCount },
+                )
+            },
+        ) {
+            Text(text = stringResource(R.string.custom_sections_save))
+        }
     }
 }
 

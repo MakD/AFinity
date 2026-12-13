@@ -252,6 +252,7 @@ fun BaseItemDto.toAfinityBoxSet(baseUrl: String): AfinityBoxSet {
         chapters = toAfinityChapters(),
         items = emptyList(),
         itemCount = childCount,
+        playedPercentage = userData?.playedPercentage,
         productionYear = productionYear,
         genres = genres ?: emptyList(),
         communityRating = communityRating,

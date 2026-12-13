@@ -5,6 +5,7 @@ import androidx.room.TypeConverter
 import com.makd.afinity.data.models.lastfm.LastFmTrackPopularity
 import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
+import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityExternalUrl
 import com.makd.afinity.data.models.media.AfinityImages
@@ -486,9 +487,61 @@ class AfinityTypeConverters {
         return when (item) {
             is AfinityMovie -> "MOVIE::${fromAfinityMovie(item)}"
             is AfinityShow -> "SHOW::${fromAfinityShow(item)}"
+            is AfinityBoxSet -> "BOXSET::${fromAfinityBoxSet(item)}"
             else -> null
         }
     }
+
+    private fun fromAfinityBoxSet(boxSet: AfinityBoxSet): String =
+        json.encodeToString(
+            SerializableAfinityBoxSet(
+                id = boxSet.id.toString(),
+                name = boxSet.name,
+                originalTitle = boxSet.originalTitle,
+                overview = boxSet.overview,
+                played = boxSet.played,
+                favorite = boxSet.favorite,
+                liked = boxSet.liked,
+                canPlay = boxSet.canPlay,
+                canDownload = boxSet.canDownload,
+                unplayedItemCount = boxSet.unplayedItemCount,
+                itemCount = boxSet.itemCount,
+                playedPercentage = boxSet.playedPercentage,
+                productionYear = boxSet.productionYear,
+                genres = boxSet.genres,
+                communityRating = boxSet.communityRating,
+                officialRating = boxSet.officialRating,
+                imagesJson = fromAfinityImages(boxSet.images),
+            ),
+        )
+
+    private fun toAfinityBoxSet(boxSetString: String): AfinityBoxSet? =
+        try {
+            val serializable = json.decodeFromString<SerializableAfinityBoxSet>(boxSetString)
+            AfinityBoxSet(
+                id = UUID.fromString(serializable.id),
+                name = serializable.name,
+                originalTitle = serializable.originalTitle,
+                overview = serializable.overview,
+                played = serializable.played,
+                favorite = serializable.favorite,
+                liked = serializable.liked,
+                canPlay = serializable.canPlay,
+                canDownload = serializable.canDownload,
+                unplayedItemCount = serializable.unplayedItemCount,
+                itemCount = serializable.itemCount,
+                playedPercentage = serializable.playedPercentage,
+                productionYear = serializable.productionYear,
+                genres = serializable.genres,
+                communityRating = serializable.communityRating,
+                officialRating = serializable.officialRating,
+                images = toAfinityImages(serializable.imagesJson) ?: AfinityImages(),
+                providerIds = null,
+                externalUrls = null,
+            )
+        } catch (e: Exception) {
+            null
+        }
 
     @TypeConverter
     fun toAfinityItem(itemString: String?): AfinityItem? {
@@ -500,6 +553,9 @@ class AfinityTypeConverters {
             }
             itemString.startsWith("SHOW::") -> {
                 toAfinityShow(itemString.removePrefix("SHOW::"))
+            }
+            itemString.startsWith("BOXSET::") -> {
+                toAfinityBoxSet(itemString.removePrefix("BOXSET::"))
             }
             else -> {
                 toAfinityMovie(itemString)
@@ -697,4 +753,25 @@ private data class SerializableAfinityShow(
     val episodeCount: Int?,
     val imagesJson: String?,
     val peopleJson: String?,
+)
+
+@Serializable
+private data class SerializableAfinityBoxSet(
+    val id: String,
+    val name: String,
+    val originalTitle: String? = null,
+    val overview: String = "",
+    val played: Boolean = false,
+    val favorite: Boolean = false,
+    val liked: Boolean = false,
+    val canPlay: Boolean = false,
+    val canDownload: Boolean = false,
+    val unplayedItemCount: Int? = null,
+    val itemCount: Int? = null,
+    val playedPercentage: Double? = null,
+    val productionYear: Int? = null,
+    val genres: List<String> = emptyList(),
+    val communityRating: Float? = null,
+    val officialRating: String? = null,
+    val imagesJson: String? = null,
 )

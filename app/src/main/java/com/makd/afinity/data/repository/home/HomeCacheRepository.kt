@@ -3,6 +3,7 @@ package com.makd.afinity.data.repository.home
 import com.makd.afinity.data.database.AfinityTypeConverters
 import com.makd.afinity.data.database.dao.HomeCacheDao
 import com.makd.afinity.data.database.entities.HomeCacheEntity
+import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
@@ -38,6 +39,7 @@ constructor(
             is AfinityMovie -> copy(images = images.withBaseUrl(baseUrl))
             is AfinityShow -> copy(images = images.withBaseUrl(baseUrl))
             is AfinityEpisode -> copy(images = images.withBaseUrl(baseUrl))
+            is AfinityBoxSet -> copy(images = images.withBaseUrl(baseUrl))
             else -> this
         }
     }

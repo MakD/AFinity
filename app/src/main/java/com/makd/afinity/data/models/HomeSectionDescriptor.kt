@@ -25,6 +25,9 @@ enum class HomeSectionType {
     TOP_IMDB_SHOWS,
     TRENDING_MOVIES,
     TRENDING_SHOWS,
+    DECADE,
+    HIDDEN_GEMS,
+    FINISH_COLLECTIONS,
     CUSTOM,
 }
 
@@ -38,6 +41,7 @@ data class HomeSectionDescriptor(
     val genreName: String? = null,
     val studioName: String? = null,
     val boxSetId: String? = null,
+    val decadeStart: Int? = null,
     val customSectionId: String? = null,
     val cardStyle: String? = null,
     val supportsFullList: Boolean = false,

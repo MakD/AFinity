@@ -27,6 +27,7 @@ data class ItemFilterCriteria(
     val audioLanguages: List<String> = emptyList(),
     val subtitleLanguages: List<String> = emptyList(),
     val maxOfficialRating: String? = null,
+    val minCommunityRating: Double? = null,
     val ids: List<UUID> = emptyList(),
     val minDateLastSaved: LocalDateTime? = null,
 )

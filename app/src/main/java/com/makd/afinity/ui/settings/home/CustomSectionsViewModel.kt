@@ -224,6 +224,10 @@ constructor(
         }
     }
 
+    fun setDecades(picks: Set<Int>, autoCount: Int?) {
+        viewModelScope.launch { homeLayoutPreferencesRepository.setDecades(picks, autoCount) }
+    }
+
     fun requestPreset(preset: SeasonalPreset, title: String) {
         viewModelScope.launch {
             awaitSources(CustomSectionSourceType.TAG)

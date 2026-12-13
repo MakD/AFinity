@@ -1389,6 +1389,7 @@ constructor(
                 studios = criteria.studios.ifEmpty { null },
                 officialRatings = criteria.officialRatings.ifEmpty { null },
                 maxOfficialRating = criteria.maxOfficialRating,
+                minCommunityRating = criteria.minCommunityRating,
                 ids = criteria.ids.ifEmpty { null },
                 minDateLastSaved = criteria.minDateLastSaved,
                 tags = criteria.tags.ifEmpty { null },

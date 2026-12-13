@@ -20,6 +20,7 @@ data class AfinityBoxSet(
     override val chapters: List<AfinityChapter> = emptyList(),
     val items: List<AfinityItem> = emptyList(),
     val itemCount: Int? = null,
+    val playedPercentage: Double? = null,
     val productionYear: Int? = null,
     val genres: List<String> = emptyList(),
     val communityRating: Float? = null,

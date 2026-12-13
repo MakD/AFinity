@@ -3,6 +3,7 @@ package com.makd.afinity.data.repository.home
 import com.makd.afinity.data.database.dao.HomeLayoutPreferenceDao
 import com.makd.afinity.data.database.entities.HomeLayoutPreferenceEntity
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.models.DecadePicks
 import com.makd.afinity.data.models.DiscoveryConfig
 import com.makd.afinity.data.models.DiscoveryDensity
 import com.makd.afinity.data.models.DiscoverySection
@@ -96,12 +97,53 @@ constructor(
                 ?: DiscoveryDensity.default
         val disabled = mutableSetOf<DiscoverySection>()
         val overrides = mutableMapOf<DiscoverySection, Int>()
+        val pickedDecades = mutableSetOf<Int>()
         forEach { row ->
+            DecadePicks.fromKey(row.sectionKey)?.let { decade ->
+                if (row.visible) pickedDecades.add(decade)
+                return@forEach
+            }
             val section = DiscoverySection.fromKey(row.sectionKey) ?: return@forEach
             if (!row.visible) disabled.add(section)
             row.maxCount?.let { overrides[section] = it }
         }
-        return DiscoveryConfig(density = density, disabled = disabled, overrides = overrides)
+        return DiscoveryConfig(
+            density = density,
+            disabled = disabled,
+            overrides = overrides,
+            pickedDecades = pickedDecades,
+        )
+    }
+
+    suspend fun setDecades(picks: Set<Int>, autoCount: Int? = null) {
+        val key = sessionKey() ?: return
+        try {
+            val pickRows =
+                (DecadePicks.offered() + picks).distinct().map { decade ->
+                    HomeLayoutPreferenceEntity(
+                        sessionKey = key,
+                        sectionKey = DecadePicks.key(decade),
+                        position = decade,
+                        visible = decade in picks,
+                        maxCount = null,
+                    )
+                }
+            val countRow = autoCount?.let { count ->
+                HomeLayoutPreferenceEntity(
+                    sessionKey = key,
+                    sectionKey = DiscoverySection.DECADES.key,
+                    position = DiscoverySection.DECADES.ordinal,
+                    visible = count > 0,
+                    maxCount =
+                        count.takeIf { it > 0 }?.coerceAtMost(DiscoverySection.DECADES.ceiling),
+                )
+            }
+            dao.upsertAll(pickRows + listOfNotNull(countRow))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to save decade picks")
+        }
     }
 
     suspend fun setDiscoveryDensity(density: DiscoveryDensity) {

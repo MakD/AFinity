@@ -9,6 +9,7 @@ data class DiscoveryExport(
     val density: String = DiscoveryDensity.default.key,
     val disabled: List<String> = emptyList(),
     val overrides: Map<String, Int> = emptyMap(),
+    val decades: List<Int> = emptyList(),
 )
 
 @Serializable

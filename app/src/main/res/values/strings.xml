@@ -131,6 +131,22 @@
     <string name="discovery_section_trending_movies_summary">Movies trending worldwide on Cinemeta that are in your library</string>
     <string name="discovery_section_trending_shows">What Everyone\'s Bingeing</string>
     <string name="discovery_section_trending_shows_summary">Series trending worldwide on Cinemeta that are in your library</string>
+    <string name="discovery_section_decades">Decades</string>
+    <string name="discovery_section_hidden_gems">Hidden Gems</string>
+    <string name="discovery_section_hidden_gems_summary">Unwatched movies and series rated 7.5 or higher</string>
+    <string name="discovery_section_finish_collections">Finish These Collections</string>
+    <string name="discovery_section_finish_collections_summary">Collections you have started but not finished</string>
+    <string name="home_decade_fmt">Best of the %1$ds</string>
+    <string name="decade_label_fmt">%1$ds</string>
+    <string name="discovery_decades_pick_for_me">Pick for me</string>
+    <string name="discovery_decades_pick_for_me_summary">Rows come from the decades you watch most</string>
+    <string name="discovery_decades_rows">Rows</string>
+    <string name="discovery_decades_your_picks">Your decades</string>
+    <string name="discovery_decades_picks_hint">Each picked decade always gets its own row. A decade with fewer than 5 titles is skipped.</string>
+    <plurals name="discovery_decades_auto_fmt">
+        <item quantity="one">Picked for you · %1$d row</item>
+        <item quantity="other">Picked for you · %1$d rows</item>
+    </plurals>
     <string name="home_row_popular_studios">Popular Studios</string>
     <string name="home_row_hero_carousel">Spotlight carousel</string>
     <string name="hero_content_title">Spotlight carousel content</string>
