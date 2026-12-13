@@ -1,0 +1,394 @@
+{
+  "$schema": "./schema.json",
+  "id": "fast-and-furious",
+  "name": "Fast & Furious",
+  "shortName": "Fast & Furious",
+  "version": 1,
+  "category": "other",
+  "popularity": 72,
+  "theme": {
+    "accent": "#14c8a8",
+    "emblem": "steering-wheel"
+  },
+  "finale": {
+    "title": "Fast Forever",
+    "tmdb": 755679,
+    "type": "movie",
+    "releaseDate": "2028-03-15"
+  },
+  "nodes": [
+    {
+      "key": "the-fast-and-the-furious",
+      "tmdb": 9799,
+      "imdb": "tt0232500",
+      "type": "movie",
+      "title": "The Fast and the Furious",
+      "year": 2001,
+      "group": "Street racing",
+      "introduces": [
+        {
+          "name": "Brian O'Conner",
+          "actor": "Paul Walker"
+        },
+        {
+          "name": "Dominic Toretto",
+          "actor": "Vin Diesel"
+        },
+        {
+          "name": "Letty Ortiz",
+          "actor": "Michelle Rodriguez"
+        },
+        {
+          "name": "Mia Toretto",
+          "actor": "Jordana Brewster"
+        },
+        {
+          "name": "Johnny Tran",
+          "actor": "Rick Yune"
+        },
+        {
+          "name": "Jesse",
+          "actor": "Chad Lindberg"
+        },
+        {
+          "name": "Leon",
+          "actor": "Johnny Strong"
+        },
+        {
+          "name": "Vince",
+          "actor": "Matt Schulze"
+        },
+        {
+          "name": "Edwin",
+          "actor": "Ja Rule"
+        },
+        {
+          "name": "Sgt. Tanner",
+          "actor": "Ted Levine"
+        }
+      ]
+    },
+    {
+      "key": "2-fast-2-furious",
+      "tmdb": 584,
+      "imdb": "tt0322259",
+      "type": "movie",
+      "title": "2 Fast 2 Furious",
+      "year": 2003,
+      "group": "Street racing",
+      "introduces": [
+        {
+          "name": "Roman Pearce",
+          "actor": "Tyrese Gibson"
+        },
+        {
+          "name": "Monica Fuentes",
+          "actor": "Eva Mendes"
+        },
+        {
+          "name": "Carter Verone",
+          "actor": "Cole Hauser"
+        },
+        {
+          "name": "Tej Parker",
+          "actor": "Ludacris"
+        },
+        {
+          "name": "Suki",
+          "actor": "Devon Aoki"
+        }
+      ]
+    },
+    {
+      "key": "tokyo-drift",
+      "tmdb": 9615,
+      "imdb": "tt0463985",
+      "type": "movie",
+      "title": "The Fast and the Furious: Tokyo Drift",
+      "year": 2006,
+      "group": "Street racing",
+      "introduces": [
+        {
+          "name": "Sean Boswell",
+          "actor": "Lucas Black"
+        },
+        {
+          "name": "Neela",
+          "actor": "Nathalie Kelley"
+        },
+        {
+          "name": "Han Lue",
+          "actor": "Sung Kang"
+        },
+        {
+          "name": "Twinkie",
+          "actor": "Shad Moss"
+        },
+        {
+          "name": "Takashi",
+          "actor": "Brian Tee"
+        }
+      ]
+    },
+    {
+      "key": "fast-and-furious",
+      "tmdb": 13804,
+      "imdb": "tt1013752",
+      "type": "movie",
+      "title": "Fast & Furious",
+      "year": 2009,
+      "group": "Heists",
+      "introduces": [
+        {
+          "name": "Arturo Braga",
+          "actor": "John Ortiz"
+        },
+        {
+          "name": "Fenix Calderon",
+          "actor": "Laz Alonso"
+        },
+        {
+          "name": "Gisele Yashar",
+          "actor": "Gal Gadot"
+        },
+        {
+          "name": "Tego Leo",
+          "actor": "Tego Calderon"
+        },
+        {
+          "name": "Rico Santos",
+          "actor": "Don Omar"
+        }
+      ]
+    },
+    {
+      "key": "fast-five",
+      "tmdb": 51497,
+      "imdb": "tt1596343",
+      "type": "movie",
+      "title": "Fast Five",
+      "year": 2011,
+      "group": "Heists",
+      "introduces": [
+        {
+          "name": "Hernan Reyes",
+          "actor": "Joaquim de Almeida"
+        },
+        {
+          "name": "Luke Hobbs",
+          "actor": "Dwayne Johnson"
+        },
+        {
+          "name": "Elena Neves",
+          "actor": "Elsa Pataky"
+        }
+      ]
+    },
+    {
+      "key": "fast-and-furious-6",
+      "tmdb": 82992,
+      "imdb": "tt1905041",
+      "type": "movie",
+      "title": "Fast & Furious 6",
+      "year": 2013,
+      "group": "Heists",
+      "introduces": [
+        {
+          "name": "Owen Shaw",
+          "actor": "Luke Evans"
+        },
+        {
+          "name": "Riley Hicks",
+          "actor": "Gina Carano"
+        },
+        {
+          "name": "Jah",
+          "actor": "Joe Taslim"
+        },
+        {
+          "name": "Deckard Shaw",
+          "actor": "Jason Statham"
+        }
+      ]
+    },
+    {
+      "key": "furious-7",
+      "tmdb": 168259,
+      "imdb": "tt2820852",
+      "type": "movie",
+      "title": "Furious 7",
+      "year": 2015,
+      "group": "The Shaws",
+      "introduces": [
+        {
+          "name": "Mr. Nobody",
+          "actor": "Kurt Russell"
+        },
+        {
+          "name": "Ramsey",
+          "actor": "Nathalie Emmanuel"
+        },
+        {
+          "name": "Mose Jakande",
+          "actor": "Djimon Hounsou"
+        },
+        {
+          "name": "Kiet",
+          "actor": "Tony Jaa"
+        },
+        {
+          "name": "Samantha Hobbs",
+          "actor": "Eden Estrella"
+        }
+      ]
+    },
+    {
+      "key": "the-fate-of-the-furious",
+      "tmdb": 337339,
+      "imdb": "tt4630562",
+      "type": "movie",
+      "title": "The Fate of the Furious",
+      "year": 2017,
+      "group": "The Shaws",
+      "introduces": [
+        {
+          "name": "Cipher",
+          "actor": "Charlize Theron"
+        },
+        {
+          "name": "Rhodes",
+          "actor": "Kristofer Hivju"
+        },
+        {
+          "name": "Little Nobody",
+          "actor": "Scott Eastwood"
+        },
+        {
+          "name": "Little Brian",
+          "actor": "James Ayoub"
+        },
+        {
+          "name": "Queenie Shaw",
+          "actor": "Helen Mirren"
+        }
+      ]
+    },
+    {
+      "key": "hobbs-and-shaw",
+      "tmdb": 384018,
+      "imdb": "tt6806448",
+      "type": "movie",
+      "title": "Hobbs & Shaw",
+      "year": 2019,
+      "group": "The Shaws",
+      "introduces": [
+        {
+          "name": "Brixton Lore",
+          "actor": "Idris Elba"
+        },
+        {
+          "name": "Hattie Shaw",
+          "actor": "Vanessa Kirby"
+        },
+        {
+          "name": "Jonah Hobbs",
+          "actor": "Cliff Curtis"
+        },
+        {
+          "name": "Victor Locke",
+          "actor": "Ryan Reynolds"
+        }
+      ]
+    },
+    {
+      "key": "f9",
+      "tmdb": 385128,
+      "imdb": "tt5433138",
+      "type": "movie",
+      "title": "F9",
+      "year": 2021,
+      "group": "Family",
+      "introduces": [
+        {
+          "name": "Jakob Toretto",
+          "actor": "John Cena"
+        },
+        {
+          "name": "Otto",
+          "actor": "Thue Ersted Rasmussen"
+        },
+        {
+          "name": "Elle",
+          "actor": "Anna Sawai"
+        }
+      ]
+    },
+    {
+      "key": "fast-x",
+      "tmdb": 385687,
+      "imdb": "tt5433140",
+      "type": "movie",
+      "title": "Fast X",
+      "year": 2023,
+      "group": "Family",
+      "introduces": [
+        {
+          "name": "Dante Reyes",
+          "actor": "Jason Momoa"
+        },
+        {
+          "name": "Isabel Neves",
+          "actor": "Daniela Melchior"
+        },
+        {
+          "name": "Aimes",
+          "actor": "Alan Ritchson"
+        },
+        {
+          "name": "Tess",
+          "actor": "Brie Larson"
+        },
+        {
+          "name": "Abuelita",
+          "actor": "Rita Moreno"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every Fast & Furious movie in the order it hit theaters, from the LA street races to Fast X.",
+      "keys": [
+        "the-fast-and-the-furious",
+        "2-fast-2-furious",
+        "tokyo-drift",
+        "fast-and-furious",
+        "fast-five",
+        "fast-and-furious-6",
+        "furious-7",
+        "the-fate-of-the-furious",
+        "hobbs-and-shaw",
+        "f9",
+        "fast-x"
+      ]
+    },
+    "chronological": {
+      "name": "Chronological",
+      "description": "Story order: Tokyo Drift moves to after Fast & Furious 6, where Han's story actually lands, so Furious 7 picks up right after it.",
+      "keys": [
+        "the-fast-and-the-furious",
+        "2-fast-2-furious",
+        "fast-and-furious",
+        "fast-five",
+        "fast-and-furious-6",
+        "tokyo-drift",
+        "furious-7",
+        "the-fate-of-the-furious",
+        "hobbs-and-shaw",
+        "f9",
+        "fast-x"
+      ]
+    }
+  }
+}

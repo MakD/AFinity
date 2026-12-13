@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.watchpath
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -108,6 +111,7 @@ internal val PhoneStrip = StripMetrics(100.dp, 150.dp, 112.dp)
 internal val WideStrip = StripMetrics(112.dp, 168.dp, 126.dp)
 
 private const val SELECTED_SCALE = 1.14f
+private const val UNSELECTED_DIVIDER_ALPHA = 0.7f
 
 @Composable
 internal fun WatchPathStrip(
@@ -178,6 +182,7 @@ internal fun WatchPathStrip(
                         }
                     is WatchPathEntry.Divider ->
                         state.phases.getOrNull(entry.phaseIndex)?.let { phase ->
+                            val phaseStops = state.stops.subList(phase.start, phase.end + 1)
                             StripDivider(
                                 name = phase.name.orEmpty(),
                                 years =
@@ -186,6 +191,13 @@ internal fun WatchPathStrip(
                                         phase.firstYear,
                                         phase.lastYear,
                                     ),
+                                progress =
+                                    stringResource(
+                                        R.string.watch_path_progress,
+                                        phaseStops.count { it.status == WatchPathStatus.WATCHED },
+                                        phaseStops.size,
+                                    ),
+                                emblem = watchPathEmblemRes(state.pack?.theme?.emblem),
                                 selected = selected,
                                 lit = state.nextIndex?.let { phase.start <= it } ?: true,
                                 metrics = metrics,
@@ -402,16 +414,19 @@ private fun RulerStop(status: WatchPathStatus?, isNext: Boolean, lit: Boolean) {
 private fun StripDivider(
     name: String,
     years: String,
+    progress: String,
+    @DrawableRes emblem: Int?,
     selected: Boolean,
     lit: Boolean,
     metrics: StripMetrics,
     onClick: () -> Unit,
 ) {
     val select = onClick
+    val accent = watchPathAccent()
     Column(
         modifier =
             Modifier.width(metrics.slotWidth).clearAndSetSemantics {
-                contentDescription = "$name, $years"
+                contentDescription = "$name, $years, $progress"
                 this.selected = selected
                 role = Role.Button
                 onClick(label = null) {
@@ -425,34 +440,72 @@ private fun StripDivider(
             modifier = Modifier.height(metrics.posterHeight * SELECTED_SCALE).fillMaxWidth(),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            Column(
+            Row(
                 modifier =
-                    Modifier.size(metrics.posterWidth, metrics.posterHeight)
+                    Modifier.graphicsLayer {
+                            val scale = if (selected) SELECTED_SCALE else 1f
+                            scaleX = scale
+                            scaleY = scale
+                            transformOrigin = TransformOrigin(0.5f, 1f)
+                        }
+                        .size(metrics.posterWidth, metrics.posterHeight)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        )
                         .clickable(onClick = onClick)
-                        .padding(10.dp),
-                verticalArrangement = Arrangement.Bottom,
+                        .alpha(if (selected) 1f else UNSELECTED_DIVIDER_ALPHA),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = years,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                Box(
+                    modifier =
+                        Modifier.width(if (selected) 3.dp else 2.dp)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                if (selected) accent else MaterialTheme.colorScheme.outlineVariant,
+                            ),
                 )
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color =
-                        if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(
+                    modifier =
+                        Modifier.weight(1f).fillMaxHeight().padding(top = 2.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    if (emblem != null) {
+                        Icon(
+                            painter = painterResource(emblem),
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(34.dp),
+                        )
+                    } else {
+                        Spacer(Modifier.height(0.dp))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = years,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                        )
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Black,
+                            color =
+                                if (selected) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (selected) {
+                            Text(
+                                text = progress,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
         Spacer(Modifier.height(10.dp))

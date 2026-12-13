@@ -9,12 +9,17 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -72,15 +77,24 @@ internal fun WatchPathHero(
     val phase =
         (entry as? WatchPathEntry.Divider)?.let { state.phases.getOrNull(it.phaseIndex) }
             ?: stopIndex?.let { state.phases.getOrNull(state.phaseOfStop(it)) }
+    val phaseStops = phase?.let { state.stops.subList(it.start, it.end + 1) }.orEmpty()
+    val phaseScene =
+        if (stop == null) {
+            phaseStops.lastOrNull { it.item?.images?.backdropImageUrl != null }?.item
+        } else {
+            null
+        }
     val missingBackdrop =
-        stop?.takeIf { it.item == null }?.let { state.missingArt[it.node.key]?.backdropUrl }
+        if (stop != null) {
+            stop.takeIf { it.item == null }?.let { state.missingArt[it.node.key]?.backdropUrl }
+        } else if (phaseScene == null) {
+            phaseStops.lastOrNull()?.let { state.missingArt[it.node.key]?.backdropUrl }
+        } else {
+            null
+        }
     val backdropItem =
         if (missingBackdrop != null) null
-        else
-            stop?.item
-                ?: phase?.let { p ->
-                    state.stops.subList(p.start, p.end + 1).firstNotNullOfOrNull { it.item }
-                }
+        else stop?.item ?: phaseScene ?: phaseStops.firstNotNullOfOrNull { it.item }
     val imageUrl =
         missingBackdrop
             ?: backdropItem?.images?.backdropImageUrl
@@ -147,6 +161,15 @@ internal fun WatchPathHero(
             modifier =
                 Modifier.align(Alignment.BottomStart)
                     .fillMaxWidth()
+                    .then(
+                        if (wide) {
+                            Modifier.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(horizontal = CardDimensions.RowGutter),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.Bottom,
