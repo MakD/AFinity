@@ -2631,8 +2631,10 @@ constructor(
         val cachedItems =
             if (bypassCache) null
             else
-                homeCacheRepository.getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
-        if (!cachedItems.isNullOrEmpty()) {
+                homeCacheRepository
+                    .getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
+                    ?.filter { it is AfinityMovie || it is AfinityShow }
+        if (cachedItems != null && cachedItems.size >= 3) {
             return HomeSectionContent.Spotlight(
                 presentationSample(descriptor.key, cachedItems, SPOTLIGHT_ROW_SIZE),
             )
@@ -2673,6 +2675,7 @@ constructor(
                         .getItems(
                             parentId = boxSetId,
                             sortBy = SortBy.RELEASE_DATE,
+                            includeItemTypes = DISCOVERY_ITEM_TYPES,
                             fields = FieldSets.MEDIA_ITEM_CARDS,
                         )
                         .items

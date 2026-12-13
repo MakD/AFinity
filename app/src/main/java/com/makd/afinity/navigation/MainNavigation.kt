@@ -83,11 +83,15 @@ import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
+import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityMovie
+import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPhoto
 import com.makd.afinity.data.models.media.AfinityPhotoAlbum
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
 import com.makd.afinity.data.models.media.BookFormat
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
@@ -596,6 +600,16 @@ fun MainNavigation(
                                                         Timber.w(
                                                             "Could not playbackCompletionResolved playable item for: ${item.name}",
                                                         )
+                                                        return@launch
+                                                    }
+
+                                                    if (
+                                                        playableItem !is AfinityMovie &&
+                                                            playableItem !is AfinityEpisode &&
+                                                            playableItem !is AfinityVideo &&
+                                                            playableItem !is AfinityMusicVideo
+                                                    ) {
+                                                        navController.navigateToItem(item)
                                                         return@launch
                                                     }
 
