@@ -1796,7 +1796,11 @@ constructor(
                     } else {
                         currentTranscodingInfo = null
                     }
-                    updateUiState { it.copy(playbackStats = gatherPlaybackStats()) }
+                    val mpvStats =
+                        (player as? MPVPlayer)?.let { mpvPlayer ->
+                            withContext(Dispatchers.IO) { mpvPlayer.readStats() }
+                        }
+                    updateUiState { it.copy(playbackStats = gatherPlaybackStats(mpvStats)) }
                     tick++
                 } else {
                     tick = 0
@@ -1807,7 +1811,7 @@ constructor(
         }
     }
 
-    private fun gatherPlaybackStats(): PlaybackStats {
+    private fun gatherPlaybackStats(mpvStats: MPVPlayer.Stats?): PlaybackStats {
         val state = _uiState.value
         val currentSource =
             state.currentItem?.sources?.firstOrNull { it.id == state.currentMediaSourceId }
@@ -1951,15 +1955,12 @@ constructor(
                 )
             }
             is MPVPlayer -> {
-                val mpv = currentPlayer.mpv
+                val mpv = mpvStats ?: return state.playbackStats
 
-                val bufferSeconds = mpv.getPropertyInt("demuxer-cache-duration") ?: 0
-                val bitrateBps = mpv.getPropertyInt("video-bitrate") ?: 0
+                val bufferSeconds = mpv.demuxerCacheDuration ?: 0
+                val bitrateBps = mpv.videoBitrate ?: 0
                 val bitrateMbps = bitrateBps / 1_000_000f
-                val fps =
-                    (mpv.getPropertyDouble("estimated-vf-fps")
-                            ?: mpv.getPropertyDouble("container-fps"))
-                        ?.takeIf { it > 0.0 }
+                val fps = mpv.fps?.takeIf { it > 0.0 }
                 val frameRate =
                     when {
                         fps != null && displayRefresh.isNotBlank() ->
@@ -1968,7 +1969,7 @@ constructor(
                         else -> ""
                     }
 
-                val hwdecCurrent = mpv.getPropertyString("hwdec-current")
+                val hwdecCurrent = mpv.hwdecCurrent
                 val decoderName =
                     if (
                         hwdecCurrent.isNullOrBlank() ||
@@ -1980,22 +1981,17 @@ constructor(
 
                 val networkSpeed =
                     if (!isLocal) {
-                        mpv.getPropertyInt("cache-speed")
+                        mpv.cacheSpeed
                             ?.takeIf { it > 0 }
                             ?.let { String.format(Locale.US, "%.1f Mbps", it * 8f / 1_000_000f) }
                             ?: ""
                     } else ""
 
                 val colorInfo =
-                    listOfNotNull(
-                            mpv.getPropertyString("video-params/pixelformat"),
-                            mpv.getPropertyString("video-params/colormatrix"),
-                            mpv.getPropertyString("video-params/gamma"),
-                        )
-                        .joinToString(" • ")
+                    listOfNotNull(mpv.pixelFormat, mpv.colorMatrix, mpv.gamma).joinToString(" • ")
 
-                val sourceGamma = mpv.getPropertyString("video-params/gamma")
-                val targetGamma = mpv.getPropertyString("video-target-params/gamma")
+                val sourceGamma = mpv.gamma
+                val targetGamma = mpv.targetGamma
                 val isSourceHdr = sourceGamma == "pq" || sourceGamma == "hlg"
                 val mpvVideoRange =
                     effectiveVideoRange(
@@ -2010,10 +2006,7 @@ constructor(
                     videoOutput = mpvVideoOutputValue,
                     connection = connection,
                     decoderName = decoderName,
-                    avSync =
-                        mpv.getPropertyDouble("avsync")?.let {
-                            String.format(Locale.US, "%+.3f s", it)
-                        } ?: "",
+                    avSync = mpv.avSync?.let { String.format(Locale.US, "%+.3f s", it) } ?: "",
                     networkSpeed = networkSpeed,
                     videoRange = mpvVideoRange,
                     colorInfo = colorInfo,
@@ -2021,16 +2014,13 @@ constructor(
                     container = container,
                     subtitleTrack = subtitleTrack,
                     audioBitrate =
-                        mpv.getPropertyInt("audio-bitrate")
-                            ?.takeIf { it > 0 }
-                            ?.let { "${it / 1000} kbps" } ?: "",
-                    videoResolution =
-                        "${mpv.getPropertyInt("width") ?: 0}x${mpv.getPropertyInt("height") ?: 0}",
-                    videoCodec = mpv.getPropertyString("video-codec")?.uppercase() ?: "UNKNOWN",
-                    audioCodec = mpv.getPropertyString("audio-codec")?.uppercase() ?: "UNKNOWN",
-                    audioChannels = mpv.getPropertyInt("audio-params/channel-count") ?: 0,
-                    audioSampleRate = mpv.getPropertyInt("audio-params/samplerate") ?: 0,
-                    droppedFrames = mpv.getPropertyInt("frame-drop-count") ?: 0,
+                        mpv.audioBitrate?.takeIf { it > 0 }?.let { "${it / 1000} kbps" } ?: "",
+                    videoResolution = "${mpv.width ?: 0}x${mpv.height ?: 0}",
+                    videoCodec = mpv.videoCodec?.uppercase() ?: "UNKNOWN",
+                    audioCodec = mpv.audioCodec?.uppercase() ?: "UNKNOWN",
+                    audioChannels = mpv.audioChannels ?: 0,
+                    audioSampleRate = mpv.audioSampleRate ?: 0,
+                    droppedFrames = mpv.droppedFrames ?: 0,
                     hwDec =
                         if ((hwdecCurrent ?: "no").contains("mediacodec")) "H/W Dec" else "S/W Dec",
                     bufferHealth =
@@ -4402,10 +4392,7 @@ constructor(
     private fun getInternalVolume(): Float {
         return when (val currentPlayer = player) {
             is ExoPlayer -> currentPlayer.volume
-            is MPVPlayer -> {
-                val mpvVol = currentPlayer.mpv.getPropertyDouble("volume") ?: 100.0
-                (mpvVol / 100.0).toFloat()
-            }
+            is MPVPlayer -> currentPlayer.volume
             else -> 1f
         }
     }
@@ -4414,9 +4401,7 @@ constructor(
         val clampedVolume = volume.coerceIn(0f, 1f)
         when (val currentPlayer = player) {
             is ExoPlayer -> currentPlayer.volume = clampedVolume
-            is MPVPlayer -> {
-                currentPlayer.mpv.setPropertyDouble("volume", (clampedVolume * 100.0))
-            }
+            is MPVPlayer -> currentPlayer.volume = clampedVolume
         }
     }
 

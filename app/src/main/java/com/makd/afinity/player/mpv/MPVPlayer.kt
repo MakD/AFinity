@@ -11,6 +11,7 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.TextureView
 import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.media3.common.AdPlaybackState
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.BasePlayer
@@ -48,6 +49,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
+import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -74,7 +76,9 @@ class MPVPlayer(
     private val initialOptions: List<Pair<String, String>> = emptyList(),
 ) : BasePlayer(), MPVLib.EventObserver, AudioManager.OnAudioFocusChangeListener {
 
-    val mpv: MPVLib
+    @Volatile private var lib: MPVLib? = null
+    private val calls = MpvCallQueue()
+    private val mpv = MpvCalls()
     private val audioManager: AudioManager by lazy { context.getSystemService()!! }
     private var audioFocusCallback: () -> Unit = {}
     private var resumeOnFocusGain = false
@@ -88,8 +92,8 @@ class MPVPlayer(
     }
     private val nativeLock = ReentrantReadWriteLock()
     private val subtitleGeneration = AtomicInteger()
-    private val effectiveVideoOutput: String
-    private val boundInputKeys: Set<String>
+    @Volatile private var effectiveVideoOutput: String = videoOutput
+    @Volatile private var boundInputKeys: Set<String> = emptySet()
 
     private constructor(
         builder: Builder,
@@ -208,13 +212,24 @@ class MPVPlayer(
         fun build() = MPVPlayer(this)
     }
 
-    init {
+    private fun buildNative(context: Context) {
         val configDir = File(context.filesDir, "mpv")
         val cacheDir = File(context.cacheDir, "mpv")
 
         setupDirectories(context, configDir, cacheDir)
 
-        mpv = MPVLib.create(context) ?: throw IllegalStateException("MPVLib.create() returned null")
+        val mpv =
+            MPVLib.create(context) ?: throw IllegalStateException("MPVLib.create() returned null")
+        try {
+            configureAndStart(mpv, configDir, cacheDir)
+        } catch (e: RuntimeException) {
+            runCatching { mpv.destroy() }
+            throw e
+        }
+        lib = mpv
+    }
+
+    private fun configureAndStart(mpv: MPVLib, configDir: File, cacheDir: File) {
         mpv.requestLogMessages(if (BuildConfig.DEBUG) "v" else "warn")
 
         val useVulkan = gpuApi == "vulkan"
@@ -297,20 +312,10 @@ class MPVPlayer(
                 Property("video-params/h", MPVLib.MpvFormat.MPV_FORMAT_INT64),
                 Property("video-params/gamma", MPVLib.MpvFormat.MPV_FORMAT_STRING),
                 Property("video-params/primaries", MPVLib.MpvFormat.MPV_FORMAT_STRING),
+                Property("volume", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE),
+                Property("mute", MPVLib.MpvFormat.MPV_FORMAT_FLAG),
             )
             .forEach { (name, format) -> mpv.observeProperty(name, format) }
-
-        if (handleAudioFocus) {
-            audioFocusRequest =
-                AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN)
-                    .setAudioAttributes(audioAttributes)
-                    .setOnAudioFocusChangeListener(this)
-                    .build()
-            val res = AudioManagerCompat.requestAudioFocus(audioManager, audioFocusRequest)
-            if (res != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                mpv.setPropertyBoolean("pause", true)
-            }
-        }
     }
 
     private fun readBoundInputKeys(configDir: File): Set<String> {
@@ -452,6 +457,12 @@ class MPVPlayer(
     private var oldMediaItem: MediaItem? = null
     private var currentVideoWidth: Int = 0
     private var currentVideoHeight: Int = 0
+    private var currentSurfaceSize: Size = Size.UNKNOWN
+    private var playlistCount: Long = 0L
+    private var playlistPosition: Long = -1L
+    private var buildFailed = false
+    @Volatile private var volumePercent: Double = 100.0
+    @Volatile private var muted: Boolean = false
 
     override fun eventProperty(property: String) {}
 
@@ -472,6 +483,10 @@ class MPVPlayer(
     }
 
     override fun eventProperty(property: String, value: Boolean) {
+        if (property == "mute") {
+            muted = value
+            return
+        }
         handler.post {
             if (isReleased) return@post
             when (property) {
@@ -553,6 +568,7 @@ class MPVPlayer(
                 }
 
                 "playlist-count" -> {
+                    playlistCount = value
                     if (!isPlayerReady && value > 0) {
                         listeners.sendEvent(EVENT_TIMELINE_CHANGED) { listener ->
                             listener.onTimelineChanged(
@@ -564,6 +580,7 @@ class MPVPlayer(
                 }
 
                 "playlist-current-pos" -> {
+                    playlistPosition = value
                     if (value < 0) {
                         reportLoadFailureIfNeeded()
                         return@post
@@ -604,6 +621,10 @@ class MPVPlayer(
     }
 
     override fun eventProperty(property: String, value: Double) {
+        if (property == "volume") {
+            volumePercent = value
+            return
+        }
         if (property == "demuxer-cache-time") {
             if (kotlin.math.abs(value - lastPostedCacheTime) < CACHE_TIME_POST_STEP_S) return
             lastPostedCacheTime = value
@@ -625,12 +646,15 @@ class MPVPlayer(
         }
     }
 
-    override fun endFile(reason: Int, error: Int) {
+    override fun eventEndFile(reason: Int, error: Int) {
         Timber.d("MPV end-file: reason=$reason, error=$error")
         handler.post {
+            if (isReleased) return@post
             lastEndFileError =
                 if (reason == MPVLib.MpvEndFileReason.MPV_END_FILE_REASON_ERROR) error
                 else MPVLib.MpvError.MPV_ERROR_SUCCESS
+            reportLoadFailureIfNeeded()
+            reportOutputFailureIfNeeded()
         }
     }
 
@@ -642,11 +666,6 @@ class MPVPlayer(
                     if (!isPlayerReady) {
                         runSubtitleCommandsInBackground(initialCommands.toList())
                     }
-                }
-
-                MPVLib.MpvEvent.MPV_EVENT_END_FILE -> {
-                    reportLoadFailureIfNeeded()
-                    reportOutputFailureIfNeeded()
                 }
 
                 MPVLib.MpvEvent.MPV_EVENT_SEEK -> {
@@ -679,7 +698,7 @@ class MPVPlayer(
             for (command in commands) {
                 nativeLock.read {
                     if (isReleased || generation != subtitleGeneration.get()) return@execute
-                    mpv.command(command)
+                    lib?.command(command)
                 }
             }
         }
@@ -687,8 +706,6 @@ class MPVPlayer(
 
     private fun reportLoadFailureIfNeeded() {
         if (isPlayerReady || playbackState != STATE_BUFFERING) return
-        val playlistCount = mpv.getPropertyInt("playlist-count") ?: return
-        val playlistPosition = mpv.getPropertyInt("playlist-current-pos") ?: return
         if (playlistCount <= 0 || playlistPosition >= 0) return
 
         Timber.e("MPV could not load ${currentMediaItem?.mediaId} (mpv error $lastEndFileError)")
@@ -735,7 +752,6 @@ class MPVPlayer(
         playWhenReadyChangeReason: Int = PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
         @Player.State playbackState: Int = getPlaybackState(),
     ) {
-        var playerStateChanged = false
         val wasPlaying = isPlaying
         val positionWhilePlaying = if (wasPlaying) getCurrentPosition() else null
         if (playbackState != getPlaybackState()) {
@@ -743,18 +759,11 @@ class MPVPlayer(
             listeners.queueEvent(EVENT_PLAYBACK_STATE_CHANGED) { listener ->
                 listener.onPlaybackStateChanged(playbackState)
             }
-            playerStateChanged = true
         }
         if (playWhenReady != getPlayWhenReady()) {
             this.currentPlayWhenReady = playWhenReady
             listeners.queueEvent(EVENT_PLAY_WHEN_READY_CHANGED) { listener ->
                 listener.onPlayWhenReadyChanged(playWhenReady, playWhenReadyChangeReason)
-            }
-            playerStateChanged = true
-        }
-        if (playerStateChanged) {
-            listeners.queueEvent(C.INDEX_UNSET) { listener ->
-                listener.onPlaybackStateChanged(playbackState)
             }
         }
         if (wasPlaying != isPlaying) {
@@ -896,6 +905,10 @@ class MPVPlayer(
     override fun removeMediaItems(fromIndex: Int, toIndex: Int) {}
 
     override fun prepare() {
+        if (buildFailed) {
+            reportBuildFailure()
+            return
+        }
         applyServerAuthFor(
             (internalMediaItems.getOrNull(initialIndex) ?: internalMediaItems.firstOrNull())
                 ?.localConfiguration
@@ -1054,7 +1067,7 @@ class MPVPlayer(
 
     override fun release() {
         if (isReleased) return
-        detachVideoSurface()
+        postSurfaceDetach()
         isReleased = true
         handler.removeCallbacksAndMessages(null)
         listeners.release()
@@ -1062,11 +1075,17 @@ class MPVPlayer(
         if (handleAudioFocus) {
             AudioManagerCompat.abandonAudioFocusRequest(audioManager, audioFocusRequest)
         }
-        mpv.removeObserver(this)
         subtitleGeneration.incrementAndGet()
         subtitleExecutor.shutdown()
-        runCatching { mpv.command(arrayOf("stop")) }
-        nativeLock.write { mpv.destroy() }
+        calls.close("release") {
+            val native = lib ?: return@close
+            native.removeObserver(this)
+            runCatching { native.command(arrayOf("stop")) }
+            nativeLock.write {
+                lib = null
+                native.destroy()
+            }
+        }
     }
 
     override fun getCurrentTracks(): Tracks = currentTracks
@@ -1081,10 +1100,10 @@ class MPVPlayer(
 
         val notOverriddenTypes =
             mutableSetOf(MPVTrackType.VIDEO, MPVTrackType.AUDIO, MPVTrackType.SUBTITLE)
-        for (override in parameters.overrides) {
-            val trackType = MPVTrackType.fromMedia3TrackType(override.key.type)
+        for ((key) in parameters.overrides) {
+            val trackType = MPVTrackType.fromMedia3TrackType(key.type)
             notOverriddenTypes.remove(trackType)
-            val id = override.key.getFormat(0).id ?: continue
+            val id = key.getFormat(0).id ?: continue
 
             selectTrack(trackType, id)
         }
@@ -1160,10 +1179,12 @@ class MPVPlayer(
     override fun getAudioAttributes(): AudioAttributes = audioAttributes
 
     override fun setVolume(audioVolume: Float) {
-        mpv.setPropertyInt("volume", (audioVolume * 100).toInt())
+        val percent = audioVolume * 100.0
+        volumePercent = percent
+        mpv.setPropertyDouble("volume", percent)
     }
 
-    override fun getVolume(): Float = (mpv.getPropertyInt("volume") ?: 0) / 100F
+    override fun getVolume(): Float = (volumePercent / 100.0).toFloat()
 
     override fun clearVideoSurface() {}
 
@@ -1187,21 +1208,14 @@ class MPVPlayer(
 
     override fun clearVideoTextureView(textureView: TextureView?) {}
 
-    override fun getVideoSize(): VideoSize {
-        val width = mpv.getPropertyInt("width")
-        val height = mpv.getPropertyInt("height")
-        if (width == null || height == null) return VideoSize.UNKNOWN
-        return VideoSize(width, height)
-    }
-
-    override fun getSurfaceSize(): Size {
-        val mpvSize = (mpv.getPropertyString("android-surface-size") ?: "").split("x")
-        return try {
-            Size(mpvSize[0].toInt(), mpvSize[1].toInt())
-        } catch (_: IndexOutOfBoundsException) {
-            Size.UNKNOWN
+    override fun getVideoSize(): VideoSize =
+        if (currentVideoWidth > 0 && currentVideoHeight > 0) {
+            VideoSize(currentVideoWidth, currentVideoHeight)
+        } else {
+            VideoSize.UNKNOWN
         }
-    }
+
+    override fun getSurfaceSize(): Size = currentSurfaceSize
 
     override fun getCurrentCues(): CueGroup = CueGroup(emptyList(), 0)
 
@@ -1212,24 +1226,25 @@ class MPVPlayer(
             .build()
     }
 
-    override fun getDeviceVolume(): Int = mpv.getPropertyInt("volume") ?: 0
+    override fun getDeviceVolume(): Int = volumePercent.roundToInt()
 
-    override fun isDeviceMuted(): Boolean = mpv.getPropertyBoolean("mute") ?: false
+    override fun isDeviceMuted(): Boolean = muted
 
     override fun mute() {
-        mpv.setPropertyBoolean("mute", true)
+        setDeviceMuted(true, 0)
     }
 
     override fun unmute() {
-        mpv.setPropertyBoolean("mute", false)
+        setDeviceMuted(false, 0)
     }
 
     @Deprecated("Deprecated in Java")
     override fun setDeviceVolume(volume: Int) {
-        mpv.setPropertyInt("volume", volume)
+        setDeviceVolume(volume, 0)
     }
 
     override fun setDeviceVolume(volume: Int, flags: Int) {
+        volumePercent = volume.toDouble()
         mpv.setPropertyInt("volume", volume)
     }
 
@@ -1257,6 +1272,7 @@ class MPVPlayer(
     }
 
     override fun setDeviceMuted(muted: Boolean, flags: Int) {
+        this.muted = muted
         mpv.setPropertyBoolean("mute", muted)
     }
 
@@ -1353,33 +1369,147 @@ class MPVPlayer(
 
     fun attachVideoSurface(surface: Surface) {
         if (isReleased) return
-        mpv.attachSurface(surface)
-        mpv.setOptionString("force-window", "yes")
-        mpv.setOptionString("vo", effectiveVideoOutput)
-        mpv.setOptionString("vid", "auto")
         videoSurfaceAttached = true
+        calls.post("attach surface") {
+            val native = lib ?: return@post
+            native.attachSurface(surface)
+            native.setOptionString("force-window", "yes")
+            native.setOptionString("vo", effectiveVideoOutput)
+            native.setOptionString("vid", "auto")
+        }
     }
 
     fun setVideoSurfaceSize(width: Int, height: Int) {
         if (isReleased) return
+        currentSurfaceSize = Size(width, height)
         mpv.setPropertyString("android-surface-size", "${width}x$height")
     }
 
     fun detachVideoSurface() {
-        if (isReleased || !videoSurfaceAttached) return
-        mpv.setOptionString("vid", "no")
-        mpv.setOptionString("vo", "null")
-        mpv.setOptionString("force-window", "no")
-        mpv.detachSurface()
+        if (!isReleased) postSurfaceDetach()
+        if (!calls.awaitIdle(SURFACE_DETACH_TIMEOUT_MS)) {
+            Timber.w("mpv did not let go of the surface within $SURFACE_DETACH_TIMEOUT_MS ms")
+        }
+    }
+
+    private fun postSurfaceDetach() {
+        if (!videoSurfaceAttached) return
         videoSurfaceAttached = false
+        calls.post("detach surface") {
+            val native = lib ?: return@post
+            native.setOptionString("vid", "no")
+            native.setOptionString("vo", "null")
+            native.setOptionString("force-window", "no")
+            native.detachSurface()
+        }
     }
 
     fun setOption(name: String, value: String) {
-        try {
-            mpv.setPropertyString(name, value)
-            Timber.d("MPV option set: $name = $value")
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to set MPV option: $name = $value")
+        mpv.setPropertyString(name, value)
+        Timber.d("MPV option set: $name = $value")
+    }
+
+    data class Stats(
+        val demuxerCacheDuration: Int?,
+        val videoBitrate: Int?,
+        val fps: Double?,
+        val hwdecCurrent: String?,
+        val cacheSpeed: Int?,
+        val pixelFormat: String?,
+        val colorMatrix: String?,
+        val gamma: String?,
+        val targetGamma: String?,
+        val avSync: Double?,
+        val audioBitrate: Int?,
+        val width: Int?,
+        val height: Int?,
+        val videoCodec: String?,
+        val audioCodec: String?,
+        val audioChannels: Int?,
+        val audioSampleRate: Int?,
+        val droppedFrames: Int?,
+    )
+
+    fun readStats(): Stats? =
+        calls.read("stats") {
+            val native = lib ?: return@read null
+            Stats(
+                demuxerCacheDuration = native.getPropertyInt("demuxer-cache-duration"),
+                videoBitrate = native.getPropertyInt("video-bitrate"),
+                fps =
+                    native.getPropertyDouble("estimated-vf-fps")
+                        ?: native.getPropertyDouble("container-fps"),
+                hwdecCurrent = native.getPropertyString("hwdec-current"),
+                cacheSpeed = native.getPropertyInt("cache-speed"),
+                pixelFormat = native.getPropertyString("video-params/pixelformat"),
+                colorMatrix = native.getPropertyString("video-params/colormatrix"),
+                gamma = native.getPropertyString("video-params/gamma"),
+                targetGamma = native.getPropertyString("video-target-params/gamma"),
+                avSync = native.getPropertyDouble("avsync"),
+                audioBitrate = native.getPropertyInt("audio-bitrate"),
+                width = native.getPropertyInt("width"),
+                height = native.getPropertyInt("height"),
+                videoCodec = native.getPropertyString("video-codec"),
+                audioCodec = native.getPropertyString("audio-codec"),
+                audioChannels = native.getPropertyInt("audio-params/channel-count"),
+                audioSampleRate = native.getPropertyInt("audio-params/samplerate"),
+                droppedFrames = native.getPropertyInt("frame-drop-count"),
+            )
+        }
+
+    private fun onBuildFailed() {
+        if (isReleased) return
+        buildFailed = true
+        if (playbackState != STATE_IDLE) reportBuildFailure()
+    }
+
+    private fun reportBuildFailure() {
+        reportPlayerError(
+            "MPV could not be started",
+            PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK,
+        )
+    }
+
+    private inner class MpvCalls {
+        fun command(command: Array<String>) =
+            post("command ${command.firstOrNull()}") { it.command(command) }
+
+        fun setPropertyString(name: String, value: String) =
+            post("set $name") { it.setPropertyString(name, value) }
+
+        fun setPropertyBoolean(name: String, value: Boolean) =
+            post("set $name") { it.setPropertyBoolean(name, value) }
+
+        fun setPropertyDouble(name: String, value: Double) =
+            post("set $name") { it.setPropertyDouble(name, value) }
+
+        fun setPropertyInt(name: String, value: Int) =
+            post("set $name") { it.setPropertyInt(name, value) }
+
+        private fun post(label: String, block: (MPVLib) -> Unit) {
+            calls.post(label) { lib?.let(block) }
+        }
+    }
+
+    init {
+        calls.post("build") {
+            try {
+                buildNative(context)
+            } catch (e: Throwable) {
+                Timber.e(e, "MPV could not be started")
+                handler.post { onBuildFailed() }
+            }
+        }
+        if (handleAudioFocus) {
+            audioFocusRequest =
+                AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(audioAttributes)
+                    .setOnAudioFocusChangeListener(this)
+                    .build()
+            val res = AudioManagerCompat.requestAudioFocus(audioManager, audioFocusRequest)
+            if (res != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                mpv.setPropertyBoolean("pause", true)
+            }
         }
     }
 
@@ -1391,10 +1521,11 @@ class MPVPlayer(
         private const val GESTURE_KEYCODE_LONG_PRESS = 0x10004
         private const val MAX_EXTRAPOLATION_MS = 999L
         private const val CACHE_TIME_POST_STEP_S = 0.5
+        private const val SURFACE_DETACH_TIMEOUT_MS = 2_000L
         private val TOKEN_QUERY_KEYS = setOf("apikey", "api_key")
 
         private fun originOf(url: String): String? {
-            val uri = android.net.Uri.parse(url)
+            val uri = url.toUri()
             val scheme = uri.scheme?.lowercase() ?: return null
             if (scheme != "http" && scheme != "https") return null
             val host = uri.host?.lowercase() ?: return null
