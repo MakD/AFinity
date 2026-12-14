@@ -913,21 +913,33 @@ constructor(
                 }
             }
             launch {
-                runCatching {
+                try {
                     val a = musicRepository.getFavoriteAlbums(limit = 15)
                     if (a.isNotEmpty()) _uiState.update { it.copy(favoriteAlbums = a) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load favorite albums")
                 }
             }
             launch {
-                runCatching {
+                try {
                     val a = musicRepository.getRandomArtists(limit = 20, parentId = libraryId)
                     if (a.isNotEmpty()) _uiState.update { it.copy(randomArtists = a) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load random artists")
                 }
             }
             launch {
-                runCatching {
+                try {
                     val a = musicRepository.getTopRatedAlbums(limit = 15)
                     if (a.isNotEmpty()) _uiState.update { it.copy(topRatedAlbums = a) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load top rated albums")
                 }
             }
             launch {
@@ -953,13 +965,17 @@ constructor(
                 }
             }
             launch {
-                runCatching {
+                try {
                     val p = musicRepository.getPlaylists()
                     if (p.isNotEmpty()) _uiState.update { it.copy(homePlaylists = p) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load playlists")
                 }
             }
             launch {
-                runCatching {
+                try {
                     val ids = mostPlayedTracksJob.await().topArtistIds(15)
                     val byId =
                         musicRepository.getArtistsByIds(ids, fields = emptyList()).associateBy {
@@ -967,12 +983,20 @@ constructor(
                         }
                     val a = ids.mapNotNull { byId[it] }
                     if (a.isNotEmpty()) _uiState.update { it.copy(topArtists = a) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load top artists")
                 }
             }
             launch {
-                runCatching {
+                try {
                     val a = musicRepository.getFavoriteArtists(limit = 15, parentId = libraryId)
                     if (a.isNotEmpty()) _uiState.update { it.copy(favoriteArtists = a) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load favorite artists")
                 }
             }
             launch {

@@ -113,7 +113,7 @@ constructor(
         tmdbId: String,
         awards: WikidataAwards,
     ) {
-        runCatching {
+        try {
             databaseRepository.insertWikidataAwards(
                 WikidataAwardsCacheEntity(
                     subjectType = subjectType.value,
@@ -122,6 +122,10 @@ constructor(
                     confirmed = awards.confirmed,
                 ),
             )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to cache Wikidata awards for ${subjectType.value}:$tmdbId")
         }
     }
 

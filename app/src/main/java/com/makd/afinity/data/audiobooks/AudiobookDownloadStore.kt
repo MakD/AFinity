@@ -62,7 +62,8 @@ constructor(
     }
 
     private suspend fun read(download: DownloadDto, userId: UUID): AfinityAudiobook? {
-        download.filePath?.let(::File)?.takeIf { it.exists() } ?: return null
+        val path = download.filePath ?: return null
+        if (!File(path).exists()) return null
         return databaseRepository.getAudiobookPart(download.itemId, userId)
     }
 }

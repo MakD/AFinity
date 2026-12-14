@@ -363,8 +363,8 @@ constructor(
         val sorted = perDay.keys.sorted()
         var longest = 1
         var current = 1
-        sorted.zipWithNext { previous, next ->
-            current = if (previous.plusDays(1) == next) current + 1 else 1
+        for (index in 1 until sorted.size) {
+            current = if (sorted[index - 1].plusDays(1) == sorted[index]) current + 1 else 1
             longest = maxOf(longest, current)
         }
         val total = months.sum()

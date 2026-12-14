@@ -592,11 +592,15 @@ constructor(
         cachedStudios = fetched
         studiosFetchedAt = now
         if (sk != null) {
-            runCatching {
+            try {
                 homeCacheRepository.putRaw(
                     studiosCacheKey(sk),
                     json.encodeToString(fetched.map { CachedStudio.from(it) }),
                 )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to cache studios")
             }
         }
         fetched

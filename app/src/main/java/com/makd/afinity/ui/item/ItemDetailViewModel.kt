@@ -44,7 +44,6 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
-import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
@@ -101,7 +100,6 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -131,7 +129,6 @@ import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 
-@OptIn(FlowPreview::class)
 @HiltViewModel
 class ItemDetailViewModel
 @Inject
@@ -155,7 +152,7 @@ constructor(
     private val itemUserDataDelegate: ItemUserDataDelegate,
     private val preferencesRepository: PreferencesRepository,
     private val storageLocationProvider: StorageLocationProvider,
-    private val networkMonitor: NetworkConnectivityMonitor,
+    networkMonitor: NetworkConnectivityMonitor,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
     private val queryInvalidator: QueryInvalidator,
@@ -279,7 +276,6 @@ constructor(
     private val _selectedMediaSource = MutableStateFlow<MediaSourceOption?>(null)
     val selectedMediaSource = _selectedMediaSource.asStateFlow()
     private var versionPositionsJob: Job? = null
-    private val backgroundSyncTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private val _collectionPlaybackEvents = MutableSharedFlow<CollectionPlaybackEvent>()
     val collectionPlaybackEvents: SharedFlow<CollectionPlaybackEvent> =
@@ -395,7 +391,7 @@ constructor(
                 if (at <= itemLastLoadedAt) return@collect
                 Timber.d("Resync after reconnect — refreshing item detail")
                 itemLastLoadedAt = System.currentTimeMillis()
-                refreshFromCacheImmediate(skipNetworkSync = false)
+                refreshFromCacheImmediate()
                 refreshVersionPositions()
             }
         }
@@ -453,7 +449,7 @@ constructor(
                         event.parentItem == null &&
                         uiState.value.similarItems.any { it.id == trueSeriesId }
                 ) {
-                    launch {
+                    this@launch.launch {
                         try {
                             mediaRepository.refreshItemUserData(trueSeriesId)?.let {
                                 itemStore.putUserDataFrom(listOf(it))
@@ -481,7 +477,7 @@ constructor(
                                 event.source != MediaChangeSource.PLAYBACK &&
                                 !event.isUserDataChange
                         if (membershipMayHaveChanged) {
-                            launch {
+                            this@launch.launch {
                                 try {
                                     val freshBoxSets =
                                         mediaRepository.getBoxSetsContaining(
@@ -523,8 +519,7 @@ constructor(
                         batch.affects(currentItem.id) ||
                         (currentItem is AfinityShow &&
                             batch.affectsAny(state.seasons.map { it.id })) ||
-                        ((currentItem is AfinityShow || currentItem is AfinitySeason) &&
-                            batch.changes.any { it.isUserDataChange && it.seriesId != null })
+                        batch.changes.any { it.isUserDataChange && it.seriesId != null }
                 if (!concernsPage) return@collect
 
                 try {
@@ -566,7 +561,7 @@ constructor(
                     if (freshMainItem != null && freshMainItem != _uiState.value.item) {
                         _uiState.update { it.copy(item = freshMainItem) }
 
-                        if (currentItem is AfinityBoxSet && isInBoxSet) {
+                        if (currentItem is AfinityBoxSet) {
                             mediaChangeManager.notifyItemChanged(currentItem.id, null, null)
                         }
                     }
@@ -669,7 +664,6 @@ constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (e is CancellationException) throw e
                 Timber.e(e, "Failed to observe download status")
             }
         }
@@ -785,7 +779,7 @@ constructor(
         )
     }
 
-    private fun refreshFromCacheImmediate(skipNetworkSync: Boolean = false) {
+    private fun refreshFromCacheImmediate() {
         viewModelScope.launch {
             try {
                 val cachedItem = loadItemFromDatabase()
@@ -807,9 +801,7 @@ constructor(
                     }
                 }
 
-                if (!skipNetworkSync) {
-                    launch { syncWithServerInBackground() }
-                }
+                launch { syncWithServerInBackground() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1677,7 +1669,7 @@ constructor(
             is AfinityMovie -> item.people
             is AfinityShow -> item.people
             is AfinityEpisode -> item.people
-            else -> emptyList<AfinityPerson>()
+            else -> emptyList()
         }.mapTo(HashSet()) { it.id.toString() }
 
     private suspend fun refreshCastImages() {
@@ -1707,7 +1699,7 @@ constructor(
 
     fun onScreenResumed() {
         if (appDataRepository.lastUserDataChangedAt.value > itemLastLoadedAt) {
-            refreshFromCacheImmediate(skipNetworkSync = false)
+            refreshFromCacheImmediate()
             itemLastLoadedAt = System.currentTimeMillis()
         }
         refreshVersionPositions()
@@ -2170,7 +2162,7 @@ constructor(
                             currentItem is AfinityBoxSet
                     ) {
                         currentEpisodesPagingSource?.invalidate()
-                        refreshFromCacheImmediate(skipNetworkSync = false)
+                        refreshFromCacheImmediate()
                         if (currentItem is AfinityBoxSet) {
                             loadBoxSetItems(currentItem.id)
                         }
@@ -2267,7 +2259,7 @@ constructor(
                 _deletableItemIds.update { it - targetItemId }
                 if (target == null) {
                     currentEpisodesPagingSource?.invalidate()
-                    refreshFromCacheImmediate(skipNetworkSync = false)
+                    refreshFromCacheImmediate()
                 }
             }
             onResult(outcome)

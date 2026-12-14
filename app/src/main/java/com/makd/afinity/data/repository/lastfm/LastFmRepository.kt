@@ -104,7 +104,7 @@ constructor(
 
     suspend fun saveRanking(artistId: UUID, ranking: PopularRanking) {
         val session = sessionManager.currentSession.value ?: return
-        runCatching {
+        try {
             databaseRepository.insertLastFmPopular(
                 LastFmPopularCacheEntity(
                     serverId = session.serverId,
@@ -115,6 +115,10 @@ constructor(
                     lastFmVersion = ranking.lastFmVersion,
                 ),
             )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to cache Last.fm ranking for artist $artistId")
         }
     }
 
@@ -132,16 +136,26 @@ constructor(
                 if (!succeeded) {
                     if (fetched.persist) failedAt[key] = System.currentTimeMillis()
                     if (current != null || !fetched.persist) return null
-                    runCatching { databaseRepository.insertLastFmArtist(entity) }
+                    try {
+                        databaseRepository.insertLastFmArtist(entity)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.w(e, "Failed to cache Last.fm artist $name")
+                    }
                     return rememberIndex(key, entity)
                 }
 
                 failedAt.remove(key)
-                runCatching {
+                try {
                     databaseRepository.insertLastFmArtist(entity)
                     databaseRepository.deleteLastFmArtistsOlderThan(
                         System.currentTimeMillis() - PRUNE_AFTER_MS,
                     )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to cache Last.fm artist $name")
                 }
                 return rememberIndex(key, entity)
             }
