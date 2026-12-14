@@ -536,6 +536,7 @@ constructor(
                         playbackOrder = PlaybackOrder.DEFAULT,
                     ),
                 )
+                if (!isMusic) applyReportedState(target.owner, itemId, positionTicks)
                 true
             } catch (e: ApiClientException) {
                 Timber.e(e, "Failed to report playback progress for item: $itemId, saving locally")
@@ -636,7 +637,18 @@ constructor(
                         failed = false,
                     ),
                 )
-                if (!isMusic) clearPendingSync(itemId, target.owner)
+                if (!isMusic) {
+                    applyReportedState(
+                        target.owner,
+                        itemId = itemId,
+                        positionTicks = positionTicks,
+                        isStop = true,
+                        runtimeTicks = runtimeTicks,
+                        isEnded = isEnded,
+                        isAudiobook = isAudiobook,
+                        isBook = isBook,
+                    )
+                }
                 true
             } catch (e: ApiClientException) {
                 Timber.e(e, "Failed to report playback stop for item: $itemId, saving locally")
@@ -733,27 +745,16 @@ constructor(
             }
 
             val resolved =
-                if (isBook) {
-                    PlaybackCompletion.Resolved(positionTicks.coerceAtLeast(0L), false)
-                } else if (isStop) {
-                    val resolvedRuntimeTicks =
-                        if (runtimeTicks > 0L) runtimeTicks else resolveRuntimeTicks(itemId, userId)
-                    if (isAudiobook) {
-                        PlaybackCompletion.audiobookCompletionResolved(
-                            positionTicks,
-                            resolvedRuntimeTicks,
-                            isEnded,
-                        )
-                    } else {
-                        PlaybackCompletion.playbackCompletionResolved(
-                            positionTicks,
-                            resolvedRuntimeTicks,
-                            isEnded,
-                        )
-                    }
-                } else {
-                    PlaybackCompletion.Resolved(positionTicks.coerceAtLeast(0L), false)
-                }
+                resolveReportedState(
+                    itemId = itemId,
+                    userId = userId,
+                    positionTicks = positionTicks,
+                    isStop = isStop,
+                    runtimeTicks = runtimeTicks,
+                    isEnded = isEnded,
+                    isAudiobook = isAudiobook,
+                    isBook = isBook,
+                )
 
             val existingData = databaseRepository.getUserData(userId, itemId)
             val updatedData =
@@ -781,14 +782,70 @@ constructor(
         }
     }
 
-    private suspend fun clearPendingSync(itemId: UUID, owner: SessionOwner?) {
+    private suspend fun resolveReportedState(
+        itemId: UUID,
+        userId: UUID,
+        positionTicks: Long,
+        isStop: Boolean,
+        runtimeTicks: Long,
+        isEnded: Boolean,
+        isAudiobook: Boolean,
+        isBook: Boolean,
+    ): PlaybackCompletion.Resolved {
+        if (isBook || !isStop) {
+            return PlaybackCompletion.Resolved(positionTicks.coerceAtLeast(0L), false)
+        }
+        val resolvedRuntimeTicks =
+            if (runtimeTicks > 0L) runtimeTicks else resolveRuntimeTicks(itemId, userId)
+        return if (isAudiobook) {
+            PlaybackCompletion.audiobookCompletionResolved(
+                positionTicks,
+                resolvedRuntimeTicks,
+                isEnded,
+            )
+        } else {
+            PlaybackCompletion.playbackCompletionResolved(
+                positionTicks,
+                resolvedRuntimeTicks,
+                isEnded,
+            )
+        }
+    }
+
+    private suspend fun applyReportedState(
+        owner: SessionOwner?,
+        itemId: UUID,
+        positionTicks: Long,
+        isStop: Boolean = false,
+        runtimeTicks: Long = 0L,
+        isEnded: Boolean = false,
+        isAudiobook: Boolean = false,
+        isBook: Boolean = false,
+    ) {
         try {
             if (owner == null) return
-            databaseRepository.markUserDataSynced(owner.userId, itemId, owner.serverId)
+            val resolved =
+                resolveReportedState(
+                    itemId = itemId,
+                    userId = owner.userId,
+                    positionTicks = positionTicks,
+                    isStop = isStop,
+                    runtimeTicks = runtimeTicks,
+                    isEnded = isEnded,
+                    isAudiobook = isAudiobook,
+                    isBook = isBook,
+                )
+            databaseRepository.applyReportedPlaybackState(
+                userId = owner.userId,
+                itemId = itemId,
+                serverId = owner.serverId,
+                positionTicks = resolved.positionTicks,
+                played = resolved.played,
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Timber.w(e, "Failed to clear pending sync flag for item: $itemId")
+            Timber.w(e, "Failed to update local playback state for item: $itemId")
         }
     }
 

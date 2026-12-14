@@ -723,6 +723,23 @@ constructor(
         userDataDao.markUserDataSynced(userId, itemId, serverId)
     }
 
+    override suspend fun applyReportedPlaybackState(
+        userId: UUID,
+        itemId: UUID,
+        serverId: String,
+        positionTicks: Long,
+        played: Boolean,
+    ) {
+        userDataDao.applyReportedPlaybackState(
+            userId = userId,
+            itemId = itemId,
+            serverId = serverId,
+            positionTicks = positionTicks.coerceAtLeast(0L),
+            played = played,
+            lastPlayedAt = System.currentTimeMillis(),
+        )
+    }
+
     override suspend fun markUserDataSyncedIfUnchanged(uploaded: AfinityUserDataDto) {
         userDataDao.markUserDataSyncedIfUnchanged(
             userId = uploaded.userId,

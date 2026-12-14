@@ -249,6 +249,14 @@ interface DatabaseRepository {
 
     suspend fun markUserDataSyncedIfUnchanged(uploaded: AfinityUserDataDto)
 
+    suspend fun applyReportedPlaybackState(
+        userId: UUID,
+        itemId: UUID,
+        serverId: String,
+        positionTicks: Long,
+        played: Boolean,
+    )
+
     suspend fun getFavoriteMovies(userId: UUID): List<AfinityMovie>
 
     suspend fun getFavoriteShows(userId: UUID): List<AfinityShow>
