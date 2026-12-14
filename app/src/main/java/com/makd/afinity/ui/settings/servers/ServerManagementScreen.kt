@@ -167,6 +167,7 @@ fun ServerManagementScreen(
                 detailSnackbarHostState = detailSnackbarHostState,
                 playerOffset = playerOffset,
                 showDetailDialog = !isDualPane,
+                showBackButton = !isDualPane,
                 onBackClick = onBackClick,
                 onAddServerClick = onAddServerClick,
                 onEditServerClick = onEditServerClick,
@@ -187,6 +188,7 @@ private fun ServerListPane(
     detailSnackbarHostState: SnackbarHostState,
     playerOffset: androidx.compose.ui.unit.Dp,
     showDetailDialog: Boolean,
+    showBackButton: Boolean,
     onBackClick: () -> Unit,
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
@@ -198,7 +200,7 @@ private fun ServerListPane(
         topBar = { backgroundOpacity ->
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.server_management_title)) },
-                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
         },

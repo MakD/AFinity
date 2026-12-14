@@ -48,7 +48,7 @@ data class MusicArtistUiState(
     val appearsOn: List<AfinityAlbum> = emptyList(),
     val musicVideos: List<AfinityMusicVideo> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null,
+    val loadFailed: Boolean = false,
     val trackDownloadInfos: Map<UUID, DownloadInfo> = emptyMap(),
     val popularFromLastFm: Boolean = false,
     val hotTrackIds: Set<UUID> = emptySet(),
@@ -182,9 +182,9 @@ constructor(
 
     private fun load(showLoading: Boolean = true) {
         viewModelScope.launch {
-            if (showLoading) _uiState.update { it.copy(isLoading = true) }
+            if (showLoading) _uiState.update { it.copy(isLoading = true, loadFailed = false) }
             try {
-                val artistDeferred = async { musicRepository.getArtistById(artistId) }
+                val artistDeferred = async { musicRepository.getArtistByIdResult(artistId) }
                 val tracksDeferred = async {
                     musicRepository.getArtistTopTracks(artistId, limit = POPULAR_COUNT)
                 }
@@ -206,7 +206,11 @@ constructor(
                     cached.trackIds.mapNotNull { byId[it] }
                 }
 
-                val artist = artistDeferred.await()
+                val artistResult = artistDeferred.await()
+                if (artistResult.isFailure && !showLoading && _uiState.value.artist != null) {
+                    return@launch
+                }
+                val artist = artistResult.getOrNull()
                 val topTracks = tracksDeferred.await()
                 val albums = albumsDeferred.await()
                 val appearsOn = appearsDeferred.await()
@@ -227,6 +231,7 @@ constructor(
                         musicVideos = musicVideos,
                         popularFromLastFm = ranked.isNotEmpty(),
                         isLoading = false,
+                        loadFailed = artistResult.isFailure,
                     )
                 }
                 artist?.let { observeLastFm(it.name, albums) }
@@ -234,10 +239,12 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load artist $artistId")
-                _uiState.update { it.copy(isLoading = false, error = e.message) }
+                _uiState.update { it.copy(isLoading = false, loadFailed = true) }
             }
         }
     }
+
+    fun refresh() = load()
 
     private fun observeLastFm(artistName: String, albums: List<AfinityAlbum>) {
         if (sortByLastFm) observePopularity(artistName, albums) else observeHits(artistName, albums)

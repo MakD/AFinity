@@ -76,8 +76,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.core.os.bundleOf
+import androidx.hilt.lifecycle.viewmodel.compose.createHiltViewModelFactory
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.DEFAULT_ARGS_KEY
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.makd.afinity.R
 import com.makd.afinity.core.AppConstants
 import com.makd.afinity.data.manager.Connectivity
@@ -91,6 +99,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.ConnectionIndicatorBadge
+import com.makd.afinity.ui.components.PaneSubPageHost
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
@@ -100,6 +109,7 @@ import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.listDetailPaneDirective
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.onboarding.ServicesHubScreen
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
 import com.makd.afinity.ui.settings.backup.BackupScreen
@@ -108,8 +118,11 @@ import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
 import com.makd.afinity.ui.settings.home.CustomSectionsScreen
 import com.makd.afinity.ui.settings.logs.LogViewerScreen
 import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
+import com.makd.afinity.ui.settings.servers.AddEditServerScreen
+import com.makd.afinity.ui.settings.servers.AddEditServerViewModel
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.settings.update.CurrentChangelogDialog
+import com.makd.afinity.ui.settings.update.CurrentChangelogPane
 import com.makd.afinity.ui.settings.update.UpdateSection
 import java.text.Collator
 import kotlin.time.Duration.Companion.milliseconds
@@ -582,7 +595,12 @@ fun SettingsScreen(
                                         title = stringResource(R.string.pref_connect_services),
                                         subtitle =
                                             stringResource(R.string.pref_connect_services_summary),
-                                        onClick = onServicesHubClick,
+                                        onClick = {
+                                            openSection(
+                                                SettingsPaneDestination.ServicesHub,
+                                                onServicesHubClick,
+                                            )
+                                        },
                                     )
                                     SettingsDivider()
                                     SettingsItem(
@@ -661,7 +679,11 @@ fun SettingsScreen(
                                                     "v" +
                                                         AppConstants.VERSION_NAME.removePrefix("v"),
                                                 ),
-                                            onClick = { showChangelog = true },
+                                            onClick = {
+                                                openSection(SettingsPaneDestination.Changelog) {
+                                                    showChangelog = true
+                                                }
+                                            },
                                         )
                                         if (showChangelog) {
                                             CurrentChangelogDialog(
@@ -731,170 +753,254 @@ fun SettingsScreen(
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                     ),
             ) {
-                when (navigator.currentDestination?.contentKey) {
-                    is SettingsPaneDestination.Appearance ->
-                        AppearanceOptionsScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                            onCustomSectionsClick = {
-                                scope.launch {
-                                    navigator.navigateTo(
-                                        ListDetailPaneScaffoldRole.Detail,
-                                        SettingsPaneDestination.CustomSections,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.CustomSections ->
-                        CustomSectionsScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.Backup ->
-                        BackupScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.Player ->
-                        PlayerOptionsScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.Downloads ->
-                        DownloadSettingsScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                            onNavigateToAbsItem = onAbsItemClick,
-                        )
-                    is SettingsPaneDestination.StorageSettings ->
-                        StorageSettingsScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.ServerManagement ->
-                        ServerManagementScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                            onAddServerClick = onAddServerClick,
-                            onEditServerClick = onEditServerClick,
-                            onOpenControlPanel = onControlPanelClick,
-                            isDualPane = isDualPane,
-                            onLoginToServer = onAddAccountClick,
-                        )
-                    is SettingsPaneDestination.Licenses ->
-                        LicensesScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.Logs ->
-                        LogViewerScreen(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.SessionSwitcher ->
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.TopCenter,
-                        ) {
-                            SessionSwitcherContent(
-                                modifier =
-                                    Modifier.widthIn(max = SettingsPaneContentMaxWidth)
-                                        .fillMaxHeight(),
-                                onClose = {
+                PaneSubPageHost {
+                    when (val destination = navigator.currentDestination?.contentKey) {
+                        is SettingsPaneDestination.Appearance ->
+                            AppearanceOptionsScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
                                     scope.launch {
                                         navigator.navigateBack(
                                             BackNavigationBehavior.PopUntilContentChange,
                                         )
                                     }
                                 },
-                                onDismiss = {
+                                onCustomSectionsClick = {
                                     scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
+                                        navigator.navigateTo(
+                                            ListDetailPaneScaffoldRole.Detail,
+                                            SettingsPaneDestination.CustomSections,
                                         )
                                     }
-                                },
-                                onAddAccountClick = { server ->
-                                    scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
-                                    }
-                                    onAddAccountClick(server.address)
                                 },
                             )
-                        }
-                    is SettingsPaneDestination.Language ->
-                        LanguagePickerPane(
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                            },
-                        )
-                    is SettingsPaneDestination.QuickConnect ->
-                        QuickConnectPane(
-                            isAuthorizing = uiState.isAuthorizingQuickConnect,
-                            isSuccess = uiState.quickConnectAuthSuccess,
-                            errorMessage = uiState.quickConnectAuthError,
-                            onAuthorize = { code -> viewModel.authorizeQuickConnect(code) },
-                            onBackClick = {
-                                scope.launch {
-                                    navigator.navigateBack(
-                                        BackNavigationBehavior.PopUntilContentChange,
-                                    )
-                                }
-                                viewModel.clearQuickConnectAuthState()
-                            },
-                        )
-                    null -> Box(modifier = Modifier.fillMaxSize())
+                        is SettingsPaneDestination.CustomSections ->
+                            CustomSectionsScreen(
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.Backup ->
+                            BackupScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.Player ->
+                            PlayerOptionsScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.Downloads ->
+                            DownloadSettingsScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                                onNavigateToAbsItem = onAbsItemClick,
+                            )
+                        is SettingsPaneDestination.StorageSettings ->
+                            StorageSettingsScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.ServerManagement ->
+                            ServerManagementScreen(
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                                onAddServerClick = {
+                                    if (isDualPane) {
+                                        scope.launch {
+                                            navigator.navigateTo(
+                                                ListDetailPaneScaffoldRole.Detail,
+                                                SettingsPaneDestination.AddEditServer(
+                                                    serverId = null,
+                                                    openedAt = System.currentTimeMillis(),
+                                                ),
+                                            )
+                                        }
+                                    } else {
+                                        onAddServerClick()
+                                    }
+                                },
+                                onEditServerClick = { serverId ->
+                                    if (isDualPane) {
+                                        scope.launch {
+                                            navigator.navigateTo(
+                                                ListDetailPaneScaffoldRole.Detail,
+                                                SettingsPaneDestination.AddEditServer(
+                                                    serverId = serverId,
+                                                    openedAt = System.currentTimeMillis(),
+                                                ),
+                                            )
+                                        }
+                                    } else {
+                                        onEditServerClick(serverId)
+                                    }
+                                },
+                                onOpenControlPanel = onControlPanelClick,
+                                isDualPane = isDualPane,
+                                onLoginToServer = onAddAccountClick,
+                            )
+                        is SettingsPaneDestination.Licenses ->
+                            LicensesScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.Logs ->
+                            LogViewerScreen(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.SessionSwitcher ->
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.TopCenter,
+                            ) {
+                                SessionSwitcherContent(
+                                    modifier =
+                                        Modifier.widthIn(max = SettingsPaneContentMaxWidth)
+                                            .fillMaxHeight(),
+                                    onClose = {
+                                        scope.launch {
+                                            navigator.navigateBack(
+                                                BackNavigationBehavior.PopUntilContentChange,
+                                            )
+                                        }
+                                    },
+                                    onDismiss = {
+                                        scope.launch {
+                                            navigator.navigateBack(
+                                                BackNavigationBehavior.PopUntilContentChange,
+                                            )
+                                        }
+                                    },
+                                    onAddAccountClick = { server ->
+                                        scope.launch {
+                                            navigator.navigateBack(
+                                                BackNavigationBehavior.PopUntilContentChange,
+                                            )
+                                        }
+                                        onAddAccountClick(server.address)
+                                    },
+                                )
+                            }
+                        is SettingsPaneDestination.Language ->
+                            LanguagePickerPane(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.QuickConnect ->
+                            QuickConnectPane(
+                                isAuthorizing = uiState.isAuthorizingQuickConnect,
+                                isSuccess = uiState.quickConnectAuthSuccess,
+                                errorMessage = uiState.quickConnectAuthError,
+                                onAuthorize = { code -> viewModel.authorizeQuickConnect(code) },
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                    viewModel.clearQuickConnectAuthState()
+                                },
+                            )
+                        is SettingsPaneDestination.Changelog ->
+                            CurrentChangelogPane(
+                                showBackButton = !isDualPane,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        is SettingsPaneDestination.ServicesHub ->
+                            ServicesHubScreen(
+                                onFinish = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                                onNavigateToServerManagement = {
+                                    scope.launch {
+                                        navigator.navigateTo(
+                                            ListDetailPaneScaffoldRole.Detail,
+                                            SettingsPaneDestination.ServerManagement,
+                                        )
+                                    }
+                                },
+                                finishLabel = R.string.services_hub_finish_done,
+                                showRatings = true,
+                                showAppBar = true,
+                                showBackButton = !isDualPane,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        is SettingsPaneDestination.AddEditServer ->
+                            AddEditServerPane(
+                                destination = destination,
+                                onBackClick = {
+                                    scope.launch {
+                                        navigator.navigateBack(
+                                            BackNavigationBehavior.PopUntilContentChange,
+                                        )
+                                    }
+                                },
+                            )
+                        null -> Box(modifier = Modifier.fillMaxSize())
+                    }
                 }
             }
         },
@@ -1114,7 +1220,7 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LanguagePickerPane(onBackClick: () -> Unit) {
+private fun LanguagePickerPane(onBackClick: () -> Unit, showBackButton: Boolean) {
     val context = LocalContext.current
     val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
     val supportedLocales = remember { LocaleConfig(context).supportedLocales.sortedByName() }
@@ -1126,7 +1232,7 @@ private fun LanguagePickerPane(onBackClick: () -> Unit) {
         topBar = { backgroundOpacity ->
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.pref_app_language)) },
-                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
         },
@@ -1176,6 +1282,7 @@ private fun QuickConnectPane(
     isSuccess: Boolean,
     errorMessage: String?,
     onAuthorize: (String) -> Unit,
+    showBackButton: Boolean,
     onBackClick: () -> Unit,
 ) {
     val codeState = rememberQuickConnectCode()
@@ -1192,7 +1299,7 @@ private fun QuickConnectPane(
                 title = {
                     AfinityTopAppBarTitle(stringResource(R.string.pref_authorize_quickconnect))
                 },
-                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
         },
@@ -1318,4 +1425,30 @@ private fun LanguageOption(name: String, isSelected: Boolean, onClick: () -> Uni
                 else MaterialTheme.colorScheme.onSurface,
         )
     }
+}
+
+@Composable
+private fun AddEditServerPane(
+    destination: SettingsPaneDestination.AddEditServer,
+    onBackClick: () -> Unit,
+) {
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val factory = createHiltViewModelFactory(owner)
+    val baseExtras =
+        (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras
+            ?: CreationExtras.Empty
+    val extras =
+        remember(baseExtras, destination) {
+            MutableCreationExtras(baseExtras).apply {
+                set(DEFAULT_ARGS_KEY, bundleOf("serverId" to destination.serverId))
+            }
+        }
+    val viewModel: AddEditServerViewModel =
+        viewModel(
+            viewModelStoreOwner = owner,
+            key = "add_edit_server_${destination.openedAt}",
+            factory = factory,
+            extras = extras,
+        )
+    AddEditServerScreen(onBackClick = onBackClick, viewModel = viewModel)
 }

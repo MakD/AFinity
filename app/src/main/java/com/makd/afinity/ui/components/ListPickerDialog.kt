@@ -39,6 +39,10 @@ fun ListPickerDialog(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (LocalPaneSubPageHost.current != null) {
+        PaneSubPage(title = title, onDismiss = onDismiss, actions = actions, content = content)
+        return
+    }
     Dialog(onDismissRequest = onDismiss, properties = afinityDialogProperties()) {
         Surface(
             modifier = Modifier.fillMaxWidth().height(height),

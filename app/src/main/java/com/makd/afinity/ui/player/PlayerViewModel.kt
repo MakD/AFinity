@@ -209,6 +209,14 @@ constructor(
     lateinit var player: Player
         private set
 
+    private val createdAtMs = SystemClock.elapsedRealtime()
+    private var firstFrameRendered = false
+
+    private fun logStartPhase(phase: String) {
+        if (!BuildConfig.DEBUG || firstFrameRendered) return
+        Timber.d("PlayerStart +%d ms: %s", SystemClock.elapsedRealtime() - createdAtMs, phase)
+    }
+
     private var assHandler: AssHandler? = null
 
     val assOverlayHandler: AssHandler?
@@ -347,6 +355,7 @@ constructor(
             Timber.d("PlayerViewModel: starting async player init")
             initializePlayer()
             Timber.d("PlayerViewModel: player ready, starting observers and loops")
+            logStartPhase("player built")
             updateUiState { it.copy(isPlayerReady = true) }
             restoreSleepTimer()
             launch {
@@ -1031,6 +1040,11 @@ constructor(
                 .build()
 
         return mpvPlayer
+    }
+
+    override fun onRenderedFirstFrame() {
+        logStartPhase("first frame rendered")
+        firstFrameRendered = true
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
@@ -2761,6 +2775,7 @@ constructor(
                         enableDirectPlay = !forceTranscodeFallback,
                         allowTranscoding = allowTranscoding,
                     )
+            logStartPhase("PlaybackInfo fetched")
             val negotiatedSource =
                 playbackInfo?.mediaSources?.firstOrNull { it.id == actualMediaSourceId }
                     ?: playbackInfo?.mediaSources?.firstOrNull()
@@ -2810,6 +2825,7 @@ constructor(
             }
             val serverAddedFiles =
                 subtitleScope?.let { serverAddedSubtitleFiles(it, fullItem.id) }.orEmpty()
+            logStartPhase("device subtitles looked up")
 
             val isResuming = startPositionMs > 0
 
@@ -3098,6 +3114,7 @@ constructor(
 
                 withContext(Dispatchers.Main) {
                     startedItemId = fullItem.id
+                    logStartPhase("stream URL handed to the player")
                     applyMpvServerAuth()
                     player.setMediaItems(listOf(mediaItem), 0, startPositionMs)
                     player.prepare()
@@ -3929,6 +3946,7 @@ constructor(
         attachToCast: Boolean = false,
         explicitStart: Boolean = false,
     ) {
+        logStartPhase("start requested")
         attachToCastItemId = if (attachToCast) item.id else null
         queueInitJob?.cancel()
         queueInitJob = null

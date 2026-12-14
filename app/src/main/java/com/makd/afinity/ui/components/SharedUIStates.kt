@@ -31,6 +31,21 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.WindowPreviews
 
+@Composable
+fun DetailStateScreen(
+    onHomeClick: (() -> Unit)?,
+    onBackClick: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    AfinityScreen(
+        topBar = {
+            AfinityTopAppBar(title = {}, onHomeClick = onHomeClick, onBackClick = onBackClick)
+        },
+    ) {
+        content()
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FullScreenLoading(modifier: Modifier = Modifier) {

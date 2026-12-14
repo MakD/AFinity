@@ -95,6 +95,7 @@ import kotlinx.coroutines.launch
 fun LogViewerScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
     viewModel: LogViewerViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -163,7 +164,9 @@ fun LogViewerScreen(
                     }
                 },
                 navigationIcon = {
-                    AfinityBackButton(onClick = { closeOverlay?.invoke() ?: onBackClick() })
+                    if (showBackButton || closeOverlay != null) {
+                        AfinityBackButton(onClick = { closeOverlay?.invoke() ?: onBackClick() })
+                    }
                 },
                 backgroundOpacity = backgroundOpacity,
                 actions = {

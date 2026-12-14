@@ -77,6 +77,7 @@ fun AppearanceOptionsScreen(
     onBackClick: () -> Unit,
     onCustomSectionsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -109,7 +110,7 @@ fun AppearanceOptionsScreen(
         topBar = { backgroundOpacity ->
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.appearance_title)) },
-                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
         },

@@ -1571,7 +1571,7 @@ private fun BottomControls(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             LabeledControl(
-                                painter = painterResource(id = R.drawable.ic_settings),
+                                painter = painterResource(id = R.drawable.ic_subtitles),
                                 label = stringResource(R.string.player_tracks_label),
                                 showLabel = false,
                                 onClick = onTrackPanelToggle,
@@ -1619,7 +1619,7 @@ private fun BottomControls(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             LabeledControl(
-                                painter = painterResource(id = R.drawable.ic_settings),
+                                painter = painterResource(id = R.drawable.ic_subtitles),
                                 label = stringResource(R.string.player_tracks_label),
                                 showLabel = false,
                                 onClick = onTrackPanelToggle,

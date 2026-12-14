@@ -67,6 +67,7 @@ import kotlinx.coroutines.launch
 fun StorageSettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -154,7 +155,7 @@ fun StorageSettingsScreen(
                 title = {
                     AfinityTopAppBarTitle(stringResource(R.string.pref_downloads_and_storage))
                 },
-                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
         },

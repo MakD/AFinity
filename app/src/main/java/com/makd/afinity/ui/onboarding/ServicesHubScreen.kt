@@ -154,6 +154,7 @@ fun ServicesHubScreen(
     @StringRes finishLabel: Int = R.string.services_hub_finish_go_to_app,
     showRatings: Boolean = false,
     showAppBar: Boolean = false,
+    showBackButton: Boolean = true,
     viewModel: ServicesHubViewModel = hiltViewModel(),
 ) {
     val serverName by viewModel.serverName.collectAsStateWithLifecycle()
@@ -280,7 +281,9 @@ fun ServicesHubScreen(
             if (showAppBar) {
                 AfinityTopBar(
                     title = { AfinityTopAppBarTitle(stringResource(R.string.services_hub_title)) },
-                    navigationIcon = { AfinityBackButton(onClick = onFinish) },
+                    navigationIcon = {
+                        if (showBackButton) AfinityBackButton(onClick = onFinish)
+                    },
                 )
             }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

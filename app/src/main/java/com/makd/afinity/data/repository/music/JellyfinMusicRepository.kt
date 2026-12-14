@@ -375,14 +375,17 @@ constructor(
             )
         }
 
-    override suspend fun getAlbumById(albumId: UUID): AfinityAlbum? {
+    override suspend fun getAlbumById(albumId: UUID): AfinityAlbum? =
+        getAlbumByIdResult(albumId).getOrNull()
+
+    override suspend fun getAlbumByIdResult(albumId: UUID): Result<AfinityAlbum?> {
         suspend fun fromDb(): AfinityAlbum? {
             val userId = sessionManager.currentSession.value?.userId ?: return null
             return databaseRepository.getAllMusicAlbumsByUser(userId).firstOrNull {
                 it.id == albumId
             }
         }
-        if (isOffline()) return fromDb()
+        if (isOffline()) return Result.success(fromDb())
         val fetched =
             apiInvoker
                 .apiResult { apiClient, userId ->
@@ -395,10 +398,10 @@ constructor(
                     if (e !is NoActiveSessionException) {
                         Timber.e(e, "Failed to fetch album: $albumId — trying DB cache")
                     }
-                    null
-                } ?: return fromDb()
+                    return fromDb()?.let { Result.success(it) } ?: Result.failure(e)
+                } ?: return Result.success(fromDb())
         backfillStoredAlbum(fetched)
-        return fetched
+        return Result.success(fetched)
     }
 
     private suspend fun backfillStoredAlbum(album: AfinityAlbum) {
@@ -519,9 +522,15 @@ constructor(
     }
 
     override suspend fun getArtistById(artistId: UUID): AfinityArtist? =
-        if (isOffline()) storedArtist(artistId)
+        getArtistByIdResult(artistId).getOrElse { e ->
+            if (e !is NoActiveSessionException) Timber.e(e, "Failed to fetch artist: $artistId")
+            null
+        }
+
+    override suspend fun getArtistByIdResult(artistId: UUID): Result<AfinityArtist?> =
+        if (isOffline()) Result.success(storedArtist(artistId))
         else
-            apiCall(null, "Failed to fetch artist: $artistId") { apiClient, userId ->
+            apiInvoker.apiResult { apiClient, userId ->
                 val baseUrl = getBaseUrlInternal()
                 LibraryApi(apiClient).getItem(itemId = artistId, userId = userId).content.let {
                     runCatching { it.toAfinityArtist(baseUrl) }.getOrNull()
@@ -1193,53 +1202,75 @@ constructor(
         limit: Int,
         parentId: UUID?,
     ): List<AfinityAlbum> =
-        apiCall(emptyList(), "Failed to fetch albums for genre: $genreName") { apiClient, userId ->
-            val baseUrl = getBaseUrlInternal()
-
-            val response =
-                LibraryApi(apiClient)
-                    .getItems(
-                        userId = userId,
-                        includeItemTypes = listOf(BaseItemKind.MUSIC_ALBUM),
-                        parentId = parentId,
-                        genres = listOf(genreName),
-                        sortBy = listOf(ItemSortBy.RANDOM),
-                        limit = limit,
-                        fields = FieldSets.MUSIC_ALBUM,
-                        enableUserData = true,
-                        recursive = true,
-                        enableTotalRecordCount = false,
-                    )
-            response.content.items.mapNotNull { dto ->
-                runCatching { dto.toAfinityAlbum(baseUrl) }.getOrNull()
+        getAlbumsByGenreResult(genreName, limit, parentId).getOrElse { e ->
+            if (e !is NoActiveSessionException) {
+                Timber.e(e, "Failed to fetch albums for genre: $genreName")
             }
+            emptyList()
         }
+
+    override suspend fun getAlbumsByGenreResult(
+        genreName: String,
+        limit: Int,
+        parentId: UUID?,
+    ): Result<List<AfinityAlbum>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrlInternal()
+
+        val response =
+            LibraryApi(apiClient)
+                .getItems(
+                    userId = userId,
+                    includeItemTypes = listOf(BaseItemKind.MUSIC_ALBUM),
+                    parentId = parentId,
+                    genres = listOf(genreName),
+                    sortBy = listOf(ItemSortBy.RANDOM),
+                    limit = limit,
+                    fields = FieldSets.MUSIC_ALBUM,
+                    enableUserData = true,
+                    recursive = true,
+                    enableTotalRecordCount = false,
+                )
+        response.content.items.mapNotNull { dto ->
+            runCatching { dto.toAfinityAlbum(baseUrl) }.getOrNull()
+        }
+    }
 
     override suspend fun getArtistsByGenre(
         genreName: String,
         limit: Int,
         parentId: UUID?,
     ): List<AfinityArtist> =
-        apiCall(emptyList(), "Failed to fetch artists for genre: $genreName") { apiClient, userId ->
-            val baseUrl = getBaseUrlInternal()
-
-            val response =
-                ArtistApi(apiClient)
-                    .getAlbumArtists(
-                        userId = userId,
-                        parentId = parentId,
-                        genres = listOf(genreName),
-                        sortBy = listOf(ItemSortBy.SORT_NAME),
-                        sortOrder = listOf(SortOrder.ASCENDING),
-                        limit = limit,
-                        fields = FieldSets.MUSIC_ARTIST,
-                        enableUserData = true,
-                        enableTotalRecordCount = false,
-                    )
-            response.content.items.mapNotNull { dto ->
-                runCatching { dto.toAfinityArtist(baseUrl) }.getOrNull()
+        getArtistsByGenreResult(genreName, limit, parentId).getOrElse { e ->
+            if (e !is NoActiveSessionException) {
+                Timber.e(e, "Failed to fetch artists for genre: $genreName")
             }
+            emptyList()
         }
+
+    override suspend fun getArtistsByGenreResult(
+        genreName: String,
+        limit: Int,
+        parentId: UUID?,
+    ): Result<List<AfinityArtist>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrlInternal()
+
+        val response =
+            ArtistApi(apiClient)
+                .getAlbumArtists(
+                    userId = userId,
+                    parentId = parentId,
+                    genres = listOf(genreName),
+                    sortBy = listOf(ItemSortBy.SORT_NAME),
+                    sortOrder = listOf(SortOrder.ASCENDING),
+                    limit = limit,
+                    fields = FieldSets.MUSIC_ARTIST,
+                    enableUserData = true,
+                    enableTotalRecordCount = false,
+                )
+        response.content.items.mapNotNull { dto ->
+            runCatching { dto.toAfinityArtist(baseUrl) }.getOrNull()
+        }
+    }
 
     override suspend fun getFavoriteArtists(limit: Int, parentId: UUID?): List<AfinityArtist> =
         apiCall(emptyList(), "Failed to fetch favorite artists") { apiClient, userId ->
@@ -1375,26 +1406,37 @@ constructor(
         limit: Int,
         parentId: UUID?,
     ): List<AfinityTrack> =
-        apiCall(emptyList(), "Failed to fetch tracks by genre: $genreName") { apiClient, userId ->
-            val baseUrl = getBaseUrlInternal()
-            val response =
-                LibraryApi(apiClient)
-                    .getItems(
-                        userId = userId,
-                        includeItemTypes = listOf(BaseItemKind.AUDIO),
-                        parentId = parentId,
-                        genres = listOf(genreName),
-                        sortBy = listOf(ItemSortBy.RANDOM),
-                        limit = limit,
-                        fields = FieldSets.MUSIC_TRACK,
-                        enableUserData = true,
-                        recursive = true,
-                        enableTotalRecordCount = false,
-                    )
-            response.content.items.mapNotNull {
-                runCatching { it.toAfinityTrack(baseUrl) }.getOrNull()
+        getTracksByGenreResult(genreName, limit, parentId).getOrElse { e ->
+            if (e !is NoActiveSessionException) {
+                Timber.e(e, "Failed to fetch tracks by genre: $genreName")
             }
+            emptyList()
         }
+
+    override suspend fun getTracksByGenreResult(
+        genreName: String,
+        limit: Int,
+        parentId: UUID?,
+    ): Result<List<AfinityTrack>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrlInternal()
+        val response =
+            LibraryApi(apiClient)
+                .getItems(
+                    userId = userId,
+                    includeItemTypes = listOf(BaseItemKind.AUDIO),
+                    parentId = parentId,
+                    genres = listOf(genreName),
+                    sortBy = listOf(ItemSortBy.RANDOM),
+                    limit = limit,
+                    fields = FieldSets.MUSIC_TRACK,
+                    enableUserData = true,
+                    recursive = true,
+                    enableTotalRecordCount = false,
+                )
+        response.content.items.mapNotNull {
+            runCatching { it.toAfinityTrack(baseUrl) }.getOrNull()
+        }
+    }
 
     override suspend fun getRandomTracks(limit: Int): List<AfinityTrack> =
         apiCall(emptyList(), "Failed to fetch random tracks") { apiClient, userId ->
@@ -1442,29 +1484,38 @@ constructor(
         limit: Int,
         parentId: UUID?,
     ): List<AfinityAlbum> =
-        apiCall(emptyList(), "Failed to fetch recently added albums for genre: $genreName") {
-            apiClient,
-            userId ->
-            val baseUrl = getBaseUrlInternal()
-            val response =
-                LibraryApi(apiClient)
-                    .getItems(
-                        userId = userId,
-                        includeItemTypes = listOf(BaseItemKind.MUSIC_ALBUM),
-                        parentId = parentId,
-                        genres = listOf(genreName),
-                        sortBy = listOf(ItemSortBy.DATE_CREATED),
-                        sortOrder = listOf(SortOrder.DESCENDING),
-                        limit = limit,
-                        fields = FieldSets.MUSIC_ALBUM,
-                        enableUserData = true,
-                        recursive = true,
-                        enableTotalRecordCount = false,
-                    )
-            response.content.items.mapNotNull {
-                runCatching { it.toAfinityAlbum(baseUrl) }.getOrNull()
+        getRecentlyAddedAlbumsByGenreResult(genreName, limit, parentId).getOrElse { e ->
+            if (e !is NoActiveSessionException) {
+                Timber.e(e, "Failed to fetch recently added albums for genre: $genreName")
             }
+            emptyList()
         }
+
+    override suspend fun getRecentlyAddedAlbumsByGenreResult(
+        genreName: String,
+        limit: Int,
+        parentId: UUID?,
+    ): Result<List<AfinityAlbum>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrlInternal()
+        val response =
+            LibraryApi(apiClient)
+                .getItems(
+                    userId = userId,
+                    includeItemTypes = listOf(BaseItemKind.MUSIC_ALBUM),
+                    parentId = parentId,
+                    genres = listOf(genreName),
+                    sortBy = listOf(ItemSortBy.DATE_CREATED),
+                    sortOrder = listOf(SortOrder.DESCENDING),
+                    limit = limit,
+                    fields = FieldSets.MUSIC_ALBUM,
+                    enableUserData = true,
+                    recursive = true,
+                    enableTotalRecordCount = false,
+                )
+        response.content.items.mapNotNull {
+            runCatching { it.toAfinityAlbum(baseUrl) }.getOrNull()
+        }
+    }
 
     override suspend fun getAlbumsByDecade(decade: Int, limit: Int): List<AfinityAlbum> =
         apiCall(emptyList(), "Failed to fetch albums by decade: $decade") { apiClient, userId ->

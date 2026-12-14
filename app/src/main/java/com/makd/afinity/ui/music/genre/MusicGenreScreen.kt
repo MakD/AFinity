@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -59,6 +58,9 @@ import com.makd.afinity.ui.components.DetailActionRow
 import com.makd.afinity.ui.components.DetailCoverSize
 import com.makd.afinity.ui.components.DetailCoverTitle
 import com.makd.afinity.ui.components.DetailGutter
+import com.makd.afinity.ui.components.DetailStateScreen
+import com.makd.afinity.ui.components.FullScreenEmpty
+import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
@@ -137,8 +139,31 @@ fun MusicGenreScreen(
     )
 
     if (uiState.isLoading) {
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        DetailStateScreen(onHomeClick = onHomeClick, onBackClick = onBackClick) {
             FullScreenLoading()
+        }
+        return
+    }
+
+    if (
+        uiState.albums.isEmpty() &&
+            uiState.artists.isEmpty() &&
+            uiState.tracks.isEmpty() &&
+            uiState.recentlyAdded.isEmpty()
+    ) {
+        DetailStateScreen(onHomeClick = onHomeClick, onBackClick = onBackClick) {
+            if (uiState.loadFailed) {
+                FullScreenError(
+                    message = stringResource(R.string.error_load_content_generic),
+                    actionText = stringResource(R.string.action_retry),
+                    onActionClick = viewModel::refresh,
+                )
+            } else {
+                FullScreenEmpty(
+                    title = stringResource(R.string.error_no_content),
+                    message = stringResource(R.string.empty_content_message),
+                )
+            }
         }
         return
     }

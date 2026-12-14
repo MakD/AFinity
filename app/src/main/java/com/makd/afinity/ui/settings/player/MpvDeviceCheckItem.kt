@@ -15,9 +15,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -52,6 +56,8 @@ import com.makd.afinity.R
 import com.makd.afinity.player.mpv.MpvDeviceCapabilities
 import com.makd.afinity.player.mpv.MpvDeviceSupport
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.LocalPaneSubPageHost
+import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.afinityDialogProperties
@@ -118,6 +124,26 @@ fun MpvDeviceCheckEntry(
 @Composable
 private fun MpvDeviceCheckDialog(check: MpvDeviceCheck, onStart: () -> Unit, onClose: () -> Unit) {
     LaunchedEffect(Unit) { if (check.status == MpvDeviceCheckStatus.IDLE) onStart() }
+
+    if (LocalPaneSubPageHost.current != null) {
+        PaneSubPage(
+            title = stringResource(R.string.pref_mpv_device_check_title),
+            onDismiss = onClose,
+        ) {
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                DeviceCheckAnimation(status = check.status)
+                DeviceCheckConsole(check = check)
+            }
+        }
+        return
+    }
 
     AlertDialog(
         properties = afinityDialogProperties(),

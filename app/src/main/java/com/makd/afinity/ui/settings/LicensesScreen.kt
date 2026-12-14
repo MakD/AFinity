@@ -77,7 +77,11 @@ private val aboutLinks =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LicensesScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier) {
+fun LicensesScreen(
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
+) {
     val libraries by produceLibraries(R.raw.aboutlibraries)
     val playerOffset = LocalPlayerOffset.current
     val uriHandler = LocalUriHandler.current
@@ -92,7 +96,7 @@ fun LicensesScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier) {
         topBar = { backgroundOpacity ->
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.pref_group_about)) },
-                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
         },

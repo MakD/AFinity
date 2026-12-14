@@ -49,7 +49,7 @@ data class MusicAlbumUiState(
     val tracks: List<AfinityTrack> = emptyList(),
     val artistImageUrl: String? = null,
     val isLoading: Boolean = true,
-    val error: String? = null,
+    val loadFailed: Boolean = false,
     val albumDownloadInfo: DownloadInfo? = null,
     val trackDownloadInfos: Map<UUID, DownloadInfo> = emptyMap(),
     val moreFromArtist: List<AfinityAlbum> = emptyList(),
@@ -162,11 +162,15 @@ constructor(
 
     private fun load(showLoading: Boolean = true) {
         viewModelScope.launch {
-            if (showLoading) _uiState.update { it.copy(isLoading = true) }
+            if (showLoading) _uiState.update { it.copy(isLoading = true, loadFailed = false) }
             try {
-                val albumDeferred = async { musicRepository.getAlbumById(albumId) }
+                val albumDeferred = async { musicRepository.getAlbumByIdResult(albumId) }
                 val tracksDeferred = async { musicRepository.getAlbumTracks(albumId) }
-                val album = albumDeferred.await()
+                val albumResult = albumDeferred.await()
+                if (albumResult.isFailure && !showLoading && _uiState.value.album != null) {
+                    return@launch
+                }
+                val album = albumResult.getOrNull()
                 val artistDeferred = async {
                     album?.artistId?.let {
                         musicRepository.getArtistsByIds(listOf(it)).firstOrNull()
@@ -181,6 +185,7 @@ constructor(
                         tracks = tracks,
                         artistImageUrl = artistImageUrl,
                         isLoading = false,
+                        loadFailed = albumResult.isFailure,
                         hasInternet = hasInternet,
                     )
                 }
@@ -191,7 +196,7 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load album $albumId")
-                _uiState.update { it.copy(isLoading = false, error = e.message) }
+                _uiState.update { it.copy(isLoading = false, loadFailed = true) }
             }
         }
     }

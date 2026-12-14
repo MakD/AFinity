@@ -57,9 +57,12 @@ import com.makd.afinity.ui.components.DetailCoverImage
 import com.makd.afinity.ui.components.DetailCoverTitle
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.components.DetailStateScreen
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadConfirmKind
+import com.makd.afinity.ui.components.FullScreenEmpty
+import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
@@ -162,8 +165,26 @@ fun MusicAlbumScreen(
     )
 
     if (uiState.isLoading) {
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        DetailStateScreen(onHomeClick = onHomeClick, onBackClick = onBackClick) {
             FullScreenLoading()
+        }
+        return
+    }
+
+    if (uiState.album == null && uiState.tracks.isEmpty()) {
+        DetailStateScreen(onHomeClick = onHomeClick, onBackClick = onBackClick) {
+            if (uiState.loadFailed) {
+                FullScreenError(
+                    message = stringResource(R.string.error_load_content_generic),
+                    actionText = stringResource(R.string.action_retry),
+                    onActionClick = viewModel::refresh,
+                )
+            } else {
+                FullScreenEmpty(
+                    title = stringResource(R.string.error_no_content),
+                    message = stringResource(R.string.empty_content_message),
+                )
+            }
         }
         return
     }

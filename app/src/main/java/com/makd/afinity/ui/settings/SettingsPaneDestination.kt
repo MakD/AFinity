@@ -27,4 +27,11 @@ sealed interface SettingsPaneDestination : Parcelable {
     @Parcelize data object Language : SettingsPaneDestination
 
     @Parcelize data object QuickConnect : SettingsPaneDestination
+
+    @Parcelize data object Changelog : SettingsPaneDestination
+
+    @Parcelize data object ServicesHub : SettingsPaneDestination
+
+    @Parcelize
+    data class AddEditServer(val serverId: String?, val openedAt: Long) : SettingsPaneDestination
 }

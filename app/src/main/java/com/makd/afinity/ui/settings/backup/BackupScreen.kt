@@ -53,6 +53,7 @@ import timber.log.Timber
 fun BackupScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
     viewModel: BackupViewModel = hiltViewModel(),
 ) {
     val playerClearance = playerClearance()
@@ -61,7 +62,7 @@ fun BackupScreen(
         topBar = { backgroundOpacity ->
             AfinityTopBar(
                 title = { AfinityTopAppBarTitle(stringResource(R.string.backup_title)) },
-                navigationIcon = { AfinityBackButton(onClick = onBackClick) },
+                navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
         },

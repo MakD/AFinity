@@ -31,8 +31,8 @@ data class MusicGenreUiState(
     val artists: List<AfinityArtist> = emptyList(),
     val tracks: List<AfinityTrack> = emptyList(),
     val recentlyAdded: List<AfinityAlbum> = emptyList(),
-    val isLoading: Boolean = false,
-    val error: String? = null,
+    val isLoading: Boolean = true,
+    val loadFailed: Boolean = false,
     val trackDownloadInfos: Map<UUID, DownloadInfo> = emptyMap(),
 )
 
@@ -142,40 +142,76 @@ constructor(
     }
 
     private suspend fun loadGenreContent(showLoading: Boolean = true) {
-        if (genreName.isBlank()) return
-        if (showLoading) _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+        if (genreName.isBlank()) {
+            _uiState.value = _uiState.value.copy(isLoading = false)
+            return
+        }
+        if (showLoading) _uiState.value = _uiState.value.copy(isLoading = true, loadFailed = false)
         try {
             coroutineScope {
                 val albumsJob = async {
-                    musicRepository.getAlbumsByGenre(genreName, limit = 50, parentId = libraryId)
+                    musicRepository.getAlbumsByGenreResult(
+                        genreName,
+                        limit = 50,
+                        parentId = libraryId,
+                    )
                 }
                 val artistsJob = async {
-                    musicRepository.getArtistsByGenre(genreName, limit = 50, parentId = libraryId)
+                    musicRepository.getArtistsByGenreResult(
+                        genreName,
+                        limit = 50,
+                        parentId = libraryId,
+                    )
                 }
                 val tracksJob = async {
-                    musicRepository.getTracksByGenre(genreName, limit = 50, parentId = libraryId)
+                    musicRepository.getTracksByGenreResult(
+                        genreName,
+                        limit = 50,
+                        parentId = libraryId,
+                    )
                 }
                 val recentJob = async {
-                    musicRepository.getRecentlyAddedAlbumsByGenre(
+                    musicRepository.getRecentlyAddedAlbumsByGenreResult(
                         genreName,
                         limit = 20,
                         parentId = libraryId,
                     )
                 }
+                val albums = albumsJob.await()
+                val artists = artistsJob.await()
+                val tracks = tracksJob.await()
+                val recent = recentJob.await()
+                val anyFailed =
+                    albums.isFailure || artists.isFailure || tracks.isFailure || recent.isFailure
+                if (anyFailed) {
+                    listOf(albums, artists, tracks, recent).forEach { result ->
+                        result.exceptionOrNull()?.let {
+                            Timber.e(it, "Failed to load genre content for: $genreName")
+                        }
+                    }
+                }
+                val current = _uiState.value
+                val hasContent =
+                    current.albums.isNotEmpty() ||
+                        current.artists.isNotEmpty() ||
+                        current.tracks.isNotEmpty() ||
+                        current.recentlyAdded.isNotEmpty()
+                if (anyFailed && !showLoading && hasContent) return@coroutineScope
                 _uiState.value =
-                    _uiState.value.copy(
-                        albums = albumsJob.await(),
-                        artists = artistsJob.await(),
-                        tracks = tracksJob.await(),
-                        recentlyAdded = recentJob.await(),
+                    current.copy(
+                        albums = albums.getOrDefault(emptyList()),
+                        artists = artists.getOrDefault(emptyList()),
+                        tracks = tracks.getOrDefault(emptyList()),
+                        recentlyAdded = recent.getOrDefault(emptyList()),
                         isLoading = false,
+                        loadFailed = anyFailed,
                     )
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to load genre content for: $genreName")
-            _uiState.value = _uiState.value.copy(isLoading = false, error = e.message)
+            _uiState.value = _uiState.value.copy(isLoading = false, loadFailed = true)
         }
     }
 

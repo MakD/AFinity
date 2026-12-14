@@ -6,13 +6,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -70,6 +68,9 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.DetailActionRow
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.components.DetailStateScreen
+import com.makd.afinity.ui.components.FullScreenEmpty
+import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.ImageHeroKind
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
@@ -170,8 +171,26 @@ fun MusicArtistScreen(
     )
 
     if (uiState.isLoading) {
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        DetailStateScreen(onHomeClick = onHomeClick, onBackClick = onBackClick) {
             FullScreenLoading()
+        }
+        return
+    }
+
+    if (uiState.artist == null && uiState.topTracks.isEmpty() && uiState.albums.isEmpty()) {
+        DetailStateScreen(onHomeClick = onHomeClick, onBackClick = onBackClick) {
+            if (uiState.loadFailed) {
+                FullScreenError(
+                    message = stringResource(R.string.error_load_content_generic),
+                    actionText = stringResource(R.string.action_retry),
+                    onActionClick = viewModel::refresh,
+                )
+            } else {
+                FullScreenEmpty(
+                    title = stringResource(R.string.error_no_content),
+                    message = stringResource(R.string.empty_content_message),
+                )
+            }
         }
         return
     }
