@@ -286,6 +286,8 @@ constructor(
         _collectionPlaybackEvents.asSharedFlow()
     private var collectionPlaybackJob: Job? = null
 
+    private val showKeys = MutableStateFlow<Map<UUID, UUID>>(emptyMap())
+
     fun selectMediaSource(source: MediaSourceOption) {
         _selectedMediaSource.value = source
     }
@@ -576,8 +578,6 @@ constructor(
             }
         }
     }
-
-    private val showKeys = MutableStateFlow<Map<UUID, UUID>>(emptyMap())
 
     private fun showKeyOf(seriesId: UUID): String =
         (showKeys.value[seriesId] ?: seriesId).toString()
