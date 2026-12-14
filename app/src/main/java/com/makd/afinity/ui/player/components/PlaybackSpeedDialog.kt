@@ -103,14 +103,12 @@ fun PlaybackSpeedPanel(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = stringResource(R.string.player_speed_title_fmt, sliderSpeed),
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium,
+            PlayerPanelHeader(
+                title = stringResource(R.string.player_speed_title_fmt, sliderSpeed),
+                onClose = onDismiss,
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

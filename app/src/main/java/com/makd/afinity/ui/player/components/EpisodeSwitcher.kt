@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -167,65 +166,30 @@ fun EpisodeSwitcher(
                 shadowElevation = 8.dp,
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    Row(
+                    val currentSeason =
+                        (displayEpisodes.getOrNull(activeEpisodeIndex) as? AfinityEpisode)
+                            ?.parentIndexNumber
+                    PlayerPanelHeader(
+                        title =
+                            if (collectionName != null) {
+                                stringResource(R.string.player_collection_title)
+                            } else {
+                                stringResource(R.string.player_up_next)
+                            },
+                        subtitle =
+                            collectionName
+                                ?: currentSeason?.let {
+                                    stringResource(R.string.player_season_fmt, it)
+                                },
+                        onClose = onDismiss,
                         modifier =
-                            Modifier.fillMaxWidth()
-                                .padding(top = 24.dp, start = 24.dp, end = 16.dp, bottom = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column {
-                            Text(
-                                text =
-                                    if (collectionName != null) {
-                                        stringResource(R.string.player_collection_title)
-                                    } else {
-                                        stringResource(R.string.player_up_next)
-                                    },
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-
-                            val currentSeason =
-                                (displayEpisodes.getOrNull(activeEpisodeIndex) as? AfinityEpisode)
-                                    ?.parentIndexNumber
-                            val subtitle =
-                                collectionName
-                                    ?: currentSeason?.let {
-                                        stringResource(R.string.player_season_fmt, it)
-                                    }
-                            if (subtitle != null) {
-                                Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-
-                        IconButton(
-                            onClick = onDismiss,
-                            modifier =
-                                Modifier.background(
-                                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(
-                                            alpha = 0.5f,
-                                        ),
-                                        CircleShape,
-                                    )
-                                    .size(32.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_close),
-                                contentDescription = stringResource(R.string.cd_close),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
+                            Modifier.padding(
+                                top = 16.dp,
+                                start = 24.dp,
+                                end = 12.dp,
+                                bottom = 8.dp,
+                            ),
+                    )
 
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 24.dp),

@@ -85,6 +85,7 @@ fun SyncPlayGroupSheet(
                         onLeaveGroup()
                         onDismiss()
                     },
+                    onClose = onDismiss,
                 )
             } else {
                 NotInGroupContent(
@@ -103,13 +104,10 @@ fun SyncPlayGroupSheet(
 private fun InGroupContent(
     syncPlayState: SyncPlayState,
     onLeaveGroup: () -> Unit,
+    onClose: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Text(
-            text = stringResource(R.string.syncplay_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
+        PlayerPanelHeader(title = stringResource(R.string.syncplay_title), onClose = onClose)
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -181,10 +179,9 @@ private fun NotInGroupContent(
     val isJoining = uiState.isJoining
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Text(
-            text = stringResource(R.string.syncplay_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+        PlayerPanelHeader(
+            title = stringResource(R.string.syncplay_title),
+            onClose = { if (!isJoining) onDismiss() },
         )
 
         Spacer(modifier = Modifier.height(16.dp))

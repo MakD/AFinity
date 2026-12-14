@@ -34,11 +34,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.player.components.rememberSleepTimerRemainingMs
@@ -64,13 +63,9 @@ fun MusicSleepTimerSheet(
         Column(
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 48.dp),
         ) {
-            Text(
-                text = stringResource(R.string.abs_sleep_timer_title),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                letterSpacing = 2.sp,
+            AfinitySheetTitle(
+                text = stringResource(R.string.player_sleep_timer_title),
+                horizontalPadding = 0.dp,
             )
 
             Spacer(modifier = Modifier.height(24.dp))

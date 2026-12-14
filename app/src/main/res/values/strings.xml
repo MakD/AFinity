@@ -553,7 +553,6 @@
     <string name="abs_on_audible">on Audible</string>
     <string name="abs_books">Books</string>
     <string name="abs_chapters_header">CHAPTERS</string>
-    <string name="abs_equalizer_header">EQUALIZER</string>
     <string name="abs_skip_silence_summary">Auto-skip quiet sections</string>
     <string name="abs_speed_normal">Normal</string>
 
@@ -2983,7 +2982,6 @@
 
     <!--Audiobookshelf Player-->
     <string name="abs_now_playing">NOW PLAYING</string>
-    <string name="abs_sleep_timer_title">SLEEP TIMER</string>
     <string name="abs_sleep_timer_stop">Stop Timer</string>
     <string name="abs_sleep_timer_set_new">Set New Timer</string>
     <string name="abs_sleep_timer_end_of_chapter">End of chapter</string>

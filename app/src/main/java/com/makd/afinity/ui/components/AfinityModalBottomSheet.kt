@@ -22,6 +22,8 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,11 +64,15 @@ fun AfinityModalBottomSheet(
 }
 
 @Composable
-fun AfinitySheetTitle(text: String, modifier: Modifier = Modifier) {
+fun AfinitySheetTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 24.dp,
+) {
     Text(
         text = text,
-        modifier = modifier.padding(horizontal = 24.dp),
-        style = MaterialTheme.typography.titleLarge,
+        modifier = modifier.padding(horizontal = horizontalPadding),
+        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
     )
 }
 

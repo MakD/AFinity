@@ -100,29 +100,26 @@ fun SleepTimerPanel(
                     .widthIn(max = 560.dp),
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Text(
-                        text = stringResource(R.string.player_sleep_timer_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    if (armed) {
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.player_time_left,
-                                    formatClock(uiState.sleepTimerRemainingMs),
-                                ),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
+                PlayerPanelHeader(
+                    title = stringResource(R.string.player_sleep_timer_title),
+                    onClose = onDismiss,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    trailing =
+                        if (armed) {
+                            {
+                                Text(
+                                    text =
+                                        stringResource(
+                                            R.string.player_time_left,
+                                            formatClock(uiState.sleepTimerRemainingMs),
+                                        ),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        } else null,
+                )
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SLEEP_TIMER_DURATION_OPTIONS.chunked(3).forEach { rowOptions ->

@@ -45,6 +45,7 @@ import com.makd.afinity.player.common.EQ_MIN_DB
 import com.makd.afinity.player.common.EqualizerPreset
 import com.makd.afinity.player.common.EqualizerState
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.rememberAfinitySheetState
@@ -77,12 +78,9 @@ fun EqualizerBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.abs_equalizer_header),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 2.sp,
-                    fontWeight = FontWeight.SemiBold,
+                AfinitySheetTitle(
+                    text = stringResource(R.string.cd_equalizer),
+                    horizontalPadding = 0.dp,
                     modifier = Modifier.weight(1f).padding(end = 16.dp),
                 )
                 AfinitySwitch(checked = state.isEnabled, onCheckedChange = onEnabled)

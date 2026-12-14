@@ -2,6 +2,7 @@ package com.makd.afinity.ui.settings
 
 import android.app.LocaleConfig
 import android.app.LocaleManager
+import android.os.Bundle
 import android.os.LocaleList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,9 +77,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import androidx.core.os.bundleOf
-import androidx.hilt.lifecycle.viewmodel.compose.createHiltViewModelFactory
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.rememberHiltViewModelFactory
 import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1218,7 +1218,6 @@ private fun LanguagePickerDialog(onDismiss: () -> Unit) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LanguagePickerPane(onBackClick: () -> Unit, showBackButton: Boolean) {
     val context = LocalContext.current
@@ -1275,7 +1274,6 @@ private fun LanguagePickerPane(onBackClick: () -> Unit, showBackButton: Boolean)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuickConnectPane(
     isAuthorizing: Boolean,
@@ -1433,14 +1431,17 @@ private fun AddEditServerPane(
     onBackClick: () -> Unit,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
-    val factory = createHiltViewModelFactory(owner)
+    val factory = rememberHiltViewModelFactory()
     val baseExtras =
         (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras
             ?: CreationExtras.Empty
     val extras =
         remember(baseExtras, destination) {
             MutableCreationExtras(baseExtras).apply {
-                set(DEFAULT_ARGS_KEY, bundleOf("serverId" to destination.serverId))
+                set(
+                    DEFAULT_ARGS_KEY,
+                    Bundle().apply { putString("serverId", destination.serverId) },
+                )
             }
         }
     val viewModel: AddEditServerViewModel =
