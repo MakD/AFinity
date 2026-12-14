@@ -7,7 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.makd.afinity.R
@@ -29,12 +29,15 @@ fun NextUpSection(
 
     val scrollState = rememberLazyListState()
 
-    LaunchedEffect(episodes.firstOrNull()?.id) {
-        if (episodes.isNotEmpty()) {
-            if (scrollState.firstVisibleItemIndex == 0 && !scrollState.isScrollInProgress) {
-                scrollState.scrollToItem(0)
-            }
+    DisposableEffect(episodes.firstOrNull()?.id) {
+        if (
+            episodes.isNotEmpty() &&
+                scrollState.firstVisibleItemIndex == 0 &&
+                !scrollState.isScrollInProgress
+        ) {
+            scrollState.requestScrollToItem(0)
         }
+        onDispose {}
     }
 
     Column(modifier = Modifier.padding(horizontal = CardDimensions.RowGutter)) {
