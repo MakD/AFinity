@@ -71,7 +71,6 @@
     <string name="meta_res_sd">SD</string>
     <string name="pref_cast_max_bitrate_title">Max Bitrate</string>
     <string name="login_btn_sign_in">Registrazione</string>
-    <string name="login_method_jellyfin">Jellyfin Account</string>
     <string name="home_episode_count_fmt">%1$d EP</string>
     <string name="cd_rotten_tomatoes">Rotten Tomatoes</string>
     <string name="favorites_empty_title">Ancora Nessun Preferito</string>
@@ -92,9 +91,6 @@
     <string name="extra_type_sample">Campione</string>
     <string name="extra_type_featurette">Caratteristica</string>
     <string name="extra_type_short">Cortometraggio</string>
-    <string name="episode_season_episode_fmt">S%1$d:E%2$s • %3$s</string>
-    <string name="episode_play">Play</string>
-    <string name="episode_resume">Riprendere</string>
     <string name="cd_air_date">Messa in Onda</string>
     <string name="cd_duration">Durata</string>
     <string name="cd_go_to_series">Vai alle Serie</string>
@@ -111,7 +107,6 @@
     <string name="seasons_title">Stagioni</string>
     <string name="action_play">Play</string>
     <string name="action_rewatch">Rivedere</string>
-    <string name="action_resume_playback">Riprendi la riproduzione</string>
     <string name="status_loading">Loading...</string>
     <string name="cd_logo_fmt">%1$s logo</string>
     <string name="cd_shuffle_play">Riproduzione casuale</string>
@@ -165,15 +160,11 @@
     <string name="person_died_no_age_fmt">Morto: %1$s</string>
     <string name="person_birthplace_fmt">Luogo di Nascita: %1$s</string>
     <string name="person_date_fmt">MMMM d, yyyy</string>
-    <string name="action_show_more">Mostra di più</string>
-    <string name="action_show_less">Mostra meno</string>
     <string name="cd_external_link">Link esterno</string>
     <string name="action_retry">Riprova</string>
     <string name="player_season_fmt">Stagione %1$d</string>
-    <string name="player_season_episode_fmt">Stagione %1$d : Episodio %2$s</string>
     <string name="player_subtitle_title">Sottotitoli</string>
     <string name="player_version_default_label">Default</string>
-    <string name="player_episode_header_fmt">S%1$s:E%2$s: %3$s</string>
     <string name="track_unknown">Sconosciuto</string>
     <string name="track_none">Nessuno</string>
     <string name="cd_logo">Logo</string>
@@ -189,10 +180,6 @@
     <string name="cd_pause">Pause</string>
     <string name="cd_episodes">Episodi</string>
     <string name="cd_screen_rotation">Rotazione schermo</string>
-    <string name="cd_fast_forward">Avanti Veloce</string>
-    <string name="cd_rewind">Rewind</string>
-    <string name="seek_forward_text">+10s</string>
-    <string name="seek_rewind_text">-10s</string>
     <string name="cd_volume">Volume</string>
     <string name="percent_fmt">%1$d%%</string>
     <string name="cd_skip_button_icon">Salta</string>
@@ -251,7 +238,6 @@
     <string name="status_available">Disponibile</string>
     <string name="status_deleted">Cancellato</string>
     <string name="cd_tmdb_rating">Valutazione TMDB</string>
-    <string name="error_title">Errore</string>
     <string name="error_no_content">Nessun contenuto dispobile</string>
     <string name="error_load_content_generic">Caricamento del contenuto fallito</string>
     <string name="cd_approve">Approvare</string>
@@ -262,15 +248,12 @@
     <string name="layout_vertical">Verticale</string>
     <string name="pref_downloads_and_storage">Downloads &amp; Storage</string>
     <string name="active_downloads_header_fmt">Downloads attivi (%1$d)</string>
-    <string name="completed_downloads_header_fmt">Downloads Completati (%1$d)</string>
     <string name="download_status_queued">In coda</string>
     <string name="download_status_downloading">Scaricando</string>
     <string name="download_status_paused">In Pausa</string>
     <string name="download_status_failed_fmt">Fallito: %1$s</string>
     <string name="empty_downloads_title">Nessun download</string>
     <string name="empty_downloads_message">I contenuti scaricati appariranno qui</string>
-    <string name="storage_free_on_device_fmt">%1$s libero sul dispositivo</string>
-    <string name="storage_this_server">Questo server</string>
     <string name="pref_download_wifi_only_title">Solo Wi-Fi</string>
     <string name="pref_mpv_video_output_title">Video Output</string>
     <string name="cd_profile_picture">Foto Profilo</string>
@@ -332,10 +315,8 @@
     <string name="tab_tv_shows">Show Televisivi</string>
     <string name="empty_genre_movies">Nessun film trovato per questo genere</string>
     <string name="pref_switch_session_summary">Cambia utente o server</string>
-    <string name="pref_group_connections">Connessioni</string>
     <string name="pref_manage_servers">Gestisci Servers</string>
     <string name="pref_manage_servers_summary">Aggiungi o rimuovi server Jellyfin</string>
-    <string name="pref_group_preferences">Preferenze</string>
     <string name="pref_appearance">Apparenza</string>
     <string name="pref_appearance_summary">Temi e composizione</string>
     <string name="dialog_select_language_title">Scegli Lingua</string>
@@ -409,7 +390,6 @@
     <string name="theme_light">Leggero</string>
     <string name="theme_dark">Buio</string>
     <string name="pref_downloads_and_storage_summary">Gestisci i contenuti multimediali offline e la cache delle immagini</string>
-    <string name="storage_all_servers_fmt">%1$s in totale su tutti i server</string>
     <string name="section_storage_locations">LUOGHI DI STOCCAGGIO</string>
     <string name="storage_usage_combined_fmt">%1$s utilizzato qui • %2$s privo di %3$s</string>
     <string name="storage_default_badge">Default</string>

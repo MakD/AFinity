@@ -106,9 +106,6 @@
     <string name="extra_type_sample">Сэмпл</string>
     <string name="extra_type_featurette">Среднеметражный фильм</string>
     <string name="extra_type_short">Короткометражный фильм</string>
-    <string name="episode_season_episode_fmt">S%1$d:E%2$s • %3$s</string>
-    <string name="episode_play">Воспроизвести</string>
-    <string name="episode_resume">Продолжить</string>
     <string name="cd_air_date">Дата выхода в эфир</string>
     <string name="cd_duration">Продолжительность</string>
     <string name="cd_go_to_series">К сериалу</string>
@@ -139,7 +136,6 @@
     <string name="seasons_title">Сезоны</string>
     <string name="action_play">Воспроизвести</string>
     <string name="action_rewatch">Смотреть еще раз</string>
-    <string name="action_resume_playback">Возобновить</string>
     <string name="status_loading">Загрузка…</string>
     <string name="cd_backdrop_fmt">Задник для %1$s</string>
     <string name="cd_logo_fmt">Логотип для %1$s</string>
@@ -229,15 +225,12 @@
     <string name="person_died_no_age_fmt">Дата смерти: %1$s</string>
     <string name="person_birthplace_fmt">Место рождения: %1$s</string>
     <string name="person_date_fmt">d MMMM yyyy</string>
-    <string name="action_show_more">Показать больше</string>
-    <string name="action_show_less">Показать меньше</string>
     <string name="cd_person_image_fmt">Снимок для %1$s</string>
     <string name="cd_external_link">Внешняя ссылка</string>
     <string name="action_retry">Попробуйте ещё раз</string>
     <string name="player_error_title">Ошибка воспроизведения</string>
     <string name="player_up_next">Далее</string>
     <string name="player_season_fmt">Сезон %1$d</string>
-    <string name="player_season_episode_fmt">Сезон %1$d : Эпизод %2$s</string>
     <string name="cd_close">Закрыть</string>
     <string name="play_error_missing_source">Воспроизводимый элемент не найден на сервере</string>
     <string name="playing_intro_text">Воспроизведение вступления…</string>
@@ -250,7 +243,6 @@
     <string name="player_version_default_label">По умолчанию</string>
     <string name="version_dialog_subtitle">Выберите версию для воспроизведения</string>
     <string name="cd_version_selector">Выбор версии</string>
-    <string name="player_episode_header_fmt">S%1$s:E%2$s: %3$s</string>
     <string name="track_unknown">Неизвестно</string>
     <string name="player_audio_title">Аудиодорожка</string>
     <string name="track_none">Без субтитров</string>
@@ -272,10 +264,6 @@
     <string name="cd_playback_info">О воспроизведении</string>
     <string name="cd_aspect_ratio">Соотношение сторон</string>
     <string name="cd_screen_rotation">Поворот экрана</string>
-    <string name="cd_fast_forward">Перемотка вперед</string>
-    <string name="cd_rewind">Перемотка назад</string>
-    <string name="seek_forward_text">+10 с</string>
-    <string name="seek_rewind_text">-10 с</string>
     <string name="cd_brightness">Яркость</string>
     <string name="cd_volume">Громкость</string>
     <string name="percent_fmt">%1$d%%</string>
@@ -303,7 +291,6 @@
     <string name="status_available">Доступно</string>
     <string name="status_deleted">Удалено</string>
     <string name="cd_tmdb_rating">Оценка на TMDB</string>
-    <string name="error_title">Ошибка</string>
     <string name="error_no_content">Нет доступного контента</string>
     <string name="error_load_content_generic">Не удалось загрузить контент</string>
     <string name="status_declined">Отклонено</string>
@@ -382,16 +369,12 @@
         <item quantity="other">%1$d частей</item>
     </plurals>
     <string name="active_downloads_header_fmt">В процессе (%1$d)</string>
-    <string name="completed_downloads_header_fmt">На этом устройстве (%1$d)</string>
     <string name="download_status_queued">В очереди</string>
     <string name="download_status_downloading">Скачивается</string>
     <string name="download_status_paused">Приостановлено</string>
     <string name="download_status_failed_fmt">Ошибка: %1$s</string>
     <string name="empty_downloads_title">Нет загрузок</string>
     <string name="empty_downloads_message">Загруженный контент появится здесь</string>
-    <string name="storage_free_on_device_fmt">%1$s свободно на устройстве</string>
-    <string name="storage_this_server">Этот сервер</string>
-    <string name="storage_all_servers_fmt">Всего %1$s на всех серверах</string>
     <string name="pref_download_wifi_only_title">Только по Wi-Fi</string>
     <string name="cd_resume_download">Продолжить скачивание</string>
     <string name="cd_cancel_download">Отменить скачивание</string>
@@ -511,7 +494,6 @@
     <string name="update_whats_new">Что нового</string>
     <string name="update_version_fmt">v%1$s</string>
     <string name="btn_download_update">Скачать обновление</string>
-    <string name="btn_downloading">Загрузка…</string>
     <string name="btn_install_restart">Установить и перезапустить</string>
     <string name="action_not_now">Не сейчас</string>
     <string name="pref_group_updates">Обновления</string>
@@ -530,9 +512,6 @@
     <string name="update_never_checked">Никогда</string>
     <string name="jellyseerr_connect_subtitle">Введите данные вашего сервера, чтобы включить запросы контента</string>
     <string name="jellyseerr_placeholder_url">https://seerr.example.com</string>
-    <string name="label_login_method">Способ входа</string>
-    <string name="login_method_jellyfin">Аккаунт Jellyfin</string>
-    <string name="login_method_local">Локальный аккаунт</string>
     <string name="label_jellyfin_username">Имя пользователя Jellyfin</string>
     <string name="label_seerr_email">Электронная почта для Seerr</string>
     <string name="placeholder_username">Имя пользователя</string>
@@ -542,7 +521,6 @@
     <string name="cd_show_password">Показать пароль</string>
     <string name="cd_hide_password">Скрыть пароль</string>
     <string name="btn_login">Войти</string>
-    <string name="licenses_title">Лицензии открытого ПО</string>
     <string name="licenses_header_title">Компоненты с открытым кодом</string>
     <string name="licenses_header_subtitle">Это приложение использует следующие открытые библиотеки</string>
     <string name="licenses_footer_built_with">Создано с помощью программного обеспечения с открытым исходным кодом</string>
@@ -566,17 +544,14 @@
     <string name="offline_mode_force">Принудительный автономный режим</string>
     <string name="pref_audiobookshelf">Audiobookshelf</string>
     <string name="audiobookshelf_connect">Подключите для прослушивания аудиокниг</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">Не удалось отключиться от Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Включить уведомления</string>
     <string name="notification_permission_message">AFinity использует уведомления для управления воспроизведением музыки и аудиокниг (на экране блокировки и панели уведомлений), и для оповещений о доступных обновлениях.\n\nЕсли вы передумаете, разрешение можно дать вручную через меню О приложении → Разрешения → Уведомления.</string>
     <string name="notification_permission_yes">Разрешить</string>
     <string name="notification_permission_no">Нет, спасибо</string>
     <string name="pref_switch_session">Смена сессии</string>
     <string name="pref_switch_session_summary">Смена пользователя или сервера</string>
-    <string name="pref_group_connections">Подключения</string>
     <string name="pref_manage_servers">Управление серверами</string>
     <string name="pref_manage_servers_summary">Добавить или удалить сервера Jellyfin</string>
-    <string name="pref_group_preferences">Предпочтения</string>
     <string name="pref_appearance">Внешний вид</string>
     <string name="pref_appearance_summary">Темы и раскладка</string>
     <string name="pref_app_language">Язык приложения</string>
@@ -585,14 +560,9 @@
     <string name="pref_playback">Воспроизведение</string>
     <string name="pref_playback_summary">Настройки плеера и качества</string>
     <string name="pref_group_about">Об AFinity</string>
-    <string name="pref_version">Версия</string>
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Тестовая сборка</string>
     <string name="build_release">Релизная сборка</string>
-    <string name="pref_licenses">Лицензии</string>
-    <string name="pref_licenses_summary">Библиотеки с открытым кодом</string>
-    <string name="pref_send_logs">Адреса серверов, токены, и имена пользователей заменяются на [УДАЛЕНО] перед сохранением файла.</string>
-    <string name="pref_send_logs_summary">Адреса серверов, токены, и имена пользователей заменяются на [УДАЛЕНО] перед сохранением файла.</string>
     <string name="action_logout">Выйти</string>
     <string name="dialog_logout_title">Выйти</string>
     <string name="dialog_logout_message">Вы уверены, что хотите выйти? Для доступа к контенту понадобится вход.</string>
@@ -601,11 +571,9 @@
     <string name="action_ok">ОК</string>
     <string name="action_close">Закрыть</string>
     <string name="error_logout_failed_fmt">Ошибка выхода: %1$s</string>
-    <string name="error_jellyseerr_logout_failed_fmt">Не удалось выйти из Seerr: %1$s</string>
     <string name="watchlist_title">Список запланированного</string>
     <string name="watchlist_empty_title">Нет запланированного к просмотру</string>
     <string name="watchlists_empty_message">Добавленное в список запланированного появится тут</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Фильмы</string>
     <string name="section_boxset">Коллекции</string>
     <string name="section_tv_shows">Сериалы</string>
@@ -623,7 +591,6 @@
     <string name="cd_abs_cover">Обложка</string>
     <string name="cd_abs_cover_fmt">Обложка для %1$s</string>
     <string name="cd_abs_language">Язык</string>
-    <string name="cd_abs_open_item_fmt">Открыть %1$s</string>
     <string name="cd_abs_view_series">Просмотреть серию</string>
     <string name="cd_abs_downloaded_delete">Загружено, нажмите для удаления</string>
     <string name="cd_abs_download_episode">Скачать выпуск</string>
@@ -633,8 +600,6 @@
     <string name="cd_abs_next_preset">Следующий пресет</string>
     <string name="abs_finished">Завершено</string>
     <string name="abs_show_less">Показать меньше</string>
-    <string name="abs_read_more">Прочитать больше</string>
-    <string name="abs_overview">Описание</string>
     <string name="abs_details">Подробности</string>
     <string name="abs_tags">Теги</string>
     <string name="abs_publisher">Издатель</string>
@@ -712,9 +677,7 @@
     <string name="section_audiobooks_podcasts">Аудиокниги и подкасты</string>
     <string name="extra_type_theme_song">Заглавная тема</string>
     <string name="extra_type_theme_video">Заставка</string>
-    <string name="cd_episode_list">Список эпизодов</string>
     <string name="cd_playback_speed">Скорость проигрывания</string>
-    <string name="cd_audio_track">Аудио-дорожки</string>
     <string name="cd_speeding_up">Ускорение</string>
     <string name="home_genre_top_movies_fmt">Лучшие фильмы в жанре: %1$s</string>
     <string name="home_genre_top_series_fmt">Лучшие сериалы в жанре: %1$s</string>
@@ -765,7 +728,6 @@
     <string name="cast_stop">Остановить трансляцию</string>
     <string name="cast_quality">Качество</string>
     <string name="cast_volume">Громкость</string>
-    <string name="cast_info">Информация</string>
     <string name="cast_device_info">Об устройстве</string>
     <string name="cast_device">Устройство</string>
     <string name="cast_bitrate">Битрейт</string>
@@ -791,11 +753,7 @@
     <string name="abs_sort_season">Сезон</string>
     <string name="abs_sort_episode">Выпуск</string>
     <string name="abs_sort_filename">Название файла</string>
-    <string name="abs_narrated_by">Рассказчик:</string>
-    <string name="abs_label_episodes">ВЫПУСКИ</string>
-    <string name="abs_label_chapters">ГЛАВЫ</string>
     <string name="abs_now_playing">СЕЙЧАС ИГРАЕТ</string>
-    <string name="abs_sleep_timer_title">ТАЙМЕР СНА</string>
     <string name="abs_sleep_timer_stop">Остановить таймер</string>
     <string name="abs_sleep_timer_set_new">Поставить новый таймер</string>
     <string name="abs_skip_silence">ПРОПУСТИТЬ ТИШИНУ</string>
@@ -823,14 +781,12 @@
     <string name="error_server_connect_failed_fmt">Не удалось подключиться к серверу: %1$s</string>
     <string name="error_login_failed_fmt">Не удалось войти: %1$s</string>
     <string name="error_username_required">Требуется имя пользователя</string>
-    <string name="error_failed_load_channels">Не удалось загрузить каналы</string>
     <string name="error_failed_check_livetv">Не удалось проверить доступ к телевещанию</string>
     <string name="error_content_unavailable_server">Контент недоступен на этом сервере</string>
     <string name="error_invalid_person_id">ID персоны неверен или отсутствует</string>
     <string name="error_person_not_found">Персона не найдена</string>
     <string name="error_server_url_not_available">URL сервера недоступен</string>
     <string name="error_server_url_required">Требуется URL сервера</string>
-    <string name="error_set_server_url_fmt">Адреса серверов, токены, и имена пользователей заменяются на [УДАЛЕНО] перед сохранением файла.</string>
     <string name="error_unexpected_fmt">Произошла непредвиденная ошибка: %1$s</string>
     <string name="error_request_fail_decline_fmt">Не удалось отклонить: %1$s</string>
     <string name="error_request_fail_approve_fmt">Не удалось одобрить: %1$s</string>
@@ -943,15 +899,12 @@
     <string name="storage_usage_combined_fmt">%1$s использовано здесь • %2$s свободно из %3$s</string>
     <string name="section_storage_locations">Расположения хранилищ</string>
     <string name="download_location_section">Место хранения</string>
-    <string name="media_route_menu_title">Транслировать</string>
     <string name="music_tab_home">Главная</string>
     <string name="music_tab_playlists">Плейлисты</string>
     <string name="music_tab_artists">Исполнители</string>
     <string name="music_tab_albums">Альбомы</string>
     <string name="music_tab_tracks">Треки</string>
     <string name="music_tab_genres">Жанры</string>
-    <string name="music_action_shuffle">Перемешать</string>
-    <string name="music_action_play_all">Воспроизвести все</string>
     <string name="music_action_play_next">Воспроизвести далее</string>
     <string name="music_action_add_to_queue">Добавить в очередь</string>
     <string name="music_action_add_to_playlist">Добавить в плейлист</string>
@@ -977,7 +930,6 @@
     <string name="music_mix_random">Случайный микс</string>
     <string name="music_mix_radio">Радио</string>
     <string name="music_mix_instant_mix_genre_fmt">Песни в жанре «%1$s»</string>
-    <string name="music_player_now_playing">СЕЙЧАС ИГРАЕТ</string>
     <string name="music_player_nothing_playing">Ничего не играет</string>
     <string name="music_player_no_lyrics">Текст песни недоступен</string>
     <string name="music_queue_title">Очередь</string>
@@ -1260,7 +1212,6 @@
     <string name="offline_empty_message">На данный момент ваш сервер недоступен. Как только вы снова подключитесь к сети, все, что вы скачаете, будет доступно здесь.</string>
     <string name="websocket_server_restarting">Перезапуск сервера, идет автоматическое переподключение…</string>
     <string name="websocket_server_shutdown">Сервер выключен</string>
-    <string name="pref_group_exoplayer">Настройки ExoPlayer</string>
     <string name="pref_ass_render_mode_title">Рендеринг ASS-субтитров</string>
     <string name="pref_ass_render_mode_hint">Нативный рендеринг стилей для ASS/SSA-субтитров через libass. Плавный режим отображает анимации через GPU-наложение.</string>
     <string name="pref_connect_services">Подключение сервисов</string>
@@ -1520,7 +1471,6 @@
     <string name="filter_all_audiobooks">Все аудиокниги</string>
     <string name="cd_vpn_connection">Подключение через VPN</string>
     <string name="connection_label_vpn">VPN</string>
-    <string name="playlist_entry_episode_fmt">S%1$dE%2$d</string>
     <string name="playlist_entry_kind_movie">Фильм</string>
     <plurals name="playlist_item_count">
         <item quantity="one">%1$d элемент</item>
@@ -1578,7 +1528,6 @@
     <string name="jellyseerr_email_hint">Ваша электронная почта для аккаунта Seerr</string>
     <string name="jellyseerr_connect_subtitle_found_fmt">Найден cервер: %1$s. Войдите, чтобы включить запросы контента.</string>
     <string name="error_invalid_jellyfin_password">Неверный пароль аккаунта Jellyfin.</string>
-    <string name="error_no_jellyfin_session">Нет активной сессии Jellyfin. Сначала войдите в Jellyfin.</string>
     <string name="error_seerr_account_setup_failed">Seerr принял ваши учетные данные, но не смог завершить настройку аккаунта. Попросите вашего администратора Seerr проверить логи сервера.</string>
     <string name="playlist_download_choice_title">Скачать музыку или видео?</string>
     <string name="playlist_download_songs_only">Только песни</string>
@@ -1619,7 +1568,6 @@
     <string name="abs_on_audible">в Audible</string>
     <string name="abs_books">Книги</string>
     <string name="abs_chapters_header">ГЛАВЫ</string>
-    <string name="abs_equalizer_header">ЭКВАЛАЙЗЕР</string>
     <string name="abs_skip_silence_summary">Автоматически пропускать тишину</string>
     <string name="abs_speed_normal">Нормальная</string>
     <string name="sort_option_series_date_played">Дата воспроизведения серии</string>
@@ -1666,7 +1614,6 @@
     <string name="cd_start_radio">Запустить радио</string>
     <string name="cd_watch_party">Совместный просмотр</string>
     <string name="cd_quality">Качество</string>
-    <string name="cd_subtitles">Субтитры</string>
     <string name="unit_minutes_short">мин</string>
     <string name="unit_decibels_fmt">%1$s дБ</string>
     <string name="reviews_title">Рецензии</string>
@@ -1684,18 +1631,6 @@
         <item quantity="few">Загружено %1$d эпизода</item>
         <item quantity="many">Загружено %1$d эпизодов</item>
         <item quantity="other">Загружено %1$d эпизодов</item>
-    </plurals>
-    <plurals name="download_group_episodes_fmt">
-        <item quantity="one">%1$d эпизод · %2$s</item>
-        <item quantity="few">%1$d эпизода · %2$s</item>
-        <item quantity="many">%1$d эпизодов · %2$s</item>
-        <item quantity="other">%1$d эпизодов · %2$s</item>
-    </plurals>
-    <plurals name="download_group_tracks_fmt">
-        <item quantity="one">%1$d трек · %2$s</item>
-        <item quantity="few">%1$d трека · %2$s</item>
-        <item quantity="many">%1$d треков · %2$s</item>
-        <item quantity="other">%1$d треков · %2$s</item>
     </plurals>
     <string name="pref_ass_render_off">Отключен (обычный текст)</string>
     <string name="pref_ass_render_cues">Стандартный</string>
@@ -1815,7 +1750,6 @@
     <string name="guest_stars_section_title">Прилгашенные звезды</string>
     <string name="people_dialog_title">Актеры и съемочная группа</string>
     <string name="people_group_header_fmt">%1$s · %2$d</string>
-    <string name="people_facepile_overflow_fmt">+%1$d</string>
     <plurals name="producers_prefix">
         <item quantity="one">Продюсер: %1$s</item>
         <item quantity="few">Продюсеры: %1$s</item>
@@ -1862,7 +1796,6 @@
     <string name="pref_music_quality_wifi_title">Качество музыки по Wi-Fi</string>
     <string name="pref_music_quality_cellular_title">Качество музыки по мобильной сети</string>
     <string name="music_player_quality_title">Качество трансляции</string>
-    <string name="cd_music_quality">Качество трансляции</string>
     <string name="pref_requires_transcoding">Отключите опцию \"Не использовать перекодирование\"</string>
     <string name="pref_never_transcode_title">Не использовать перекодирование</string>
     <string name="pref_never_transcode_description">Только вопроизводить форматы, поддерживаемые этим устройством</string>
@@ -1949,7 +1882,6 @@
     </plurals>
     <string name="downloads_storage_used_fmt">%1$s используется загруженными файлами</string>
     <string name="downloads_group_summary_fmt">%1$d элементов · %2$s</string>
-    <string name="downloads_delete_frees_fmt">Освободится %1$s</string>
     <string name="downloads_delete_all">Удалить все</string>
     <string name="downloads_selected_fmt">%1$d выбрано</string>
     <string name="downloads_select_all">Выбрать все</string>
@@ -1964,10 +1896,6 @@
     </plurals>
     <string name="downloads_open_item">Открыть в библиотеке</string>
     <string name="downloads_storage_free_fmt">%1$s свободно</string>
-    <string name="downloads_sort_recent">Недавно добавленные</string>
-    <string name="downloads_sort_largest">Сначала большие</string>
-    <string name="downloads_sort_title">От А до Я</string>
-    <string name="cd_downloads_sort">Сортировка загрузок</string>
     <string name="playback_section_video_quality">Качество видео</string>
     <string name="playback_section_video_quality_summary">Лимит разрешения, аудиоканалы и HDR</string>
     <string name="playback_section_music_quality">Качество музыки</string>
@@ -1999,7 +1927,6 @@
     <string name="cd_session_rewind">Отмотать на 10 секунд назад</string>
     <string name="cd_session_forward">Промотать на 30 секунд вперед</string>
     <string name="cd_session_mute">Заглушить</string>
-    <string name="cd_session_more">Больше</string>
     <string name="action_session_message">Сообщение</string>
     <string name="dialog_session_message_title">Отправить сообщение</string>
     <string name="dialog_session_message_placeholder">Показывается на другом экране</string>
@@ -2016,7 +1943,6 @@
     <string name="abs_bookmark_add_at_fmt">Добавить закладку на отметке %1$s</string>
     <string name="cd_abs_bookmarks">Закладки</string>
     <string name="abs_skip_silence_title">Пропуск тишины</string>
-    <string name="abs_volume_boost_title">Усиление громкости</string>
     <string name="section_downloads">Загрузки</string>
     <string name="server_unsupported_version">На этом сервере работает Jellyfin %1$s. AFinity нужна %2$s или выше.</string>
     <string name="server_unsupported_version_unknown">Не удалось прочесть версию Jellyfin на этом сервере. AFinity нужна %1$s или выше.</string>
@@ -2097,7 +2023,6 @@
     <string name="logs_pause">Пауза</string>
     <string name="logs_resume">Продолжить</string>
     <string name="logs_jump_to_latest">Перейти к последним</string>
-    <string name="logs_back_to_live">Обратно к актуальным</string>
     <string name="logs_save_title">Сохранить логи</string>
     <string name="logs_save_all">Все, что есть в буфере</string>
     <string name="logs_save_visible">Только то, что на экране</string>
@@ -2252,7 +2177,6 @@
     </plurals>
     <string name="abs_show_sessions">Показать сеансы</string>
     <string name="abs_continue_listening_label">Продолжить слушать</string>
-    <string name="cd_rewind_30">Отмотать на 30 секунд</string>
     <string name="download_burn_subtitles_title">Встроить субтитры</string>
     <string name="download_burn_subtitles_none">Без субтитров</string>
     <string name="pref_group_audio_players">Музыка и аудиокниги</string>
@@ -2262,7 +2186,6 @@
     <string name="pref_abs_swipe_skip_summary">Смахните обложку в плеере влево или вправо; у подкастов сменяется эпизод</string>
     <string name="task_stopping">Остановка…</string>
     <string name="task_status_failed">Ошибка</string>
-    <string name="task_status_failed_reason">Ошибка · %1$s</string>
     <string name="task_status_cancelled">Отменено</string>
     <string name="task_status_aborted">Отменено из-за отключения сервера</string>
     <string name="abs_first_episode_label">Первый эпизод</string>
@@ -2927,7 +2850,6 @@
     <string name="library_not_found">Этой библиотеки больше нет на сервере</string>
     <string name="library_folder_add">Добавить папку</string>
     <string name="library_folder_path_label">Папка на сервере</string>
-    <string name="library_folder_path_hint">Полный путь в том виде, каким его видит сервер. Библиотека будет просканирована после этого.</string>
     <string name="library_folder_duplicate">Эта папка уже есть в библиотеке</string>
     <string name="library_folder_browse_hint">Выберите папку внизу, или введите его путь в том виде, каком его видит сервер.</string>
     <string name="library_folder_open">Открыть этот путь</string>
@@ -3127,7 +3049,6 @@
     <string name="action_done">Готово</string>
     <string name="session_remote_stopped">Воспроизведение остановлено</string>
     <string name="session_remote_stopped_hint">Кнопки управления появятся, когда устройство снова начнет воспроизведение.</string>
-    <string name="abs_now_in">Сейчас в</string>
     <string name="cd_music_hot_track">Популярный трек</string>
     <string name="lastfm_attribution">Данные по популярности от Last.fm</string>
     <string name="lastfm_key_meta">Популярные треки</string>
@@ -3336,7 +3257,6 @@
     <string name="media_info_present">Присутствует</string>
     <string name="media_info_absent">Отсутствует</string>
     <string name="media_info_sdr">SDR</string>
-    <string name="media_info_lossless">без потерь</string>
     <string name="media_info_badge_default">По умолчанию</string>
     <string name="media_info_badge_forced">Форсированные</string>
     <string name="media_info_badge_sdh">Слабослышащие</string>
@@ -3388,7 +3308,6 @@
     <string name="request_root_folder_prefix">Корневая папка: %1$s</string>
     <string name="request_confirm_movie_prompt">Запросить этот фильм в Seerr?</string>
     <string name="request_confirm_tv_prompt">Запросить этот сериал в Seerr?</string>
-    <string name="request_confirm_prompt">Запросить этот %1$s в Seerr?</string>
     <string name="cd_language">Язык</string>
     <string name="music_disc_number_fmt">Диск %1$d</string>
     <plurals name="music_track_count_fmt">
@@ -3797,7 +3716,6 @@
     <string name="reader_theme_dark">Темная</string>
     <string name="reader_mode_paged">Листать страницы</string>
     <string name="reader_mode_scroll">Вертикальная прокрутка</string>
-    <string name="reader_direction_ltr">Слева направо</string>
     <string name="reader_direction_rtl">Справа налево</string>
     <string name="reader_page_failed">Не удалось загрузить страницу</string>
     <string name="reader_page_of_fmt">Страница %1$d из %2$d</string>
@@ -4131,7 +4049,6 @@
     <string name="m3c_wide_navigation_rail_close_rail">Закрыть меню навигации</string>
     <string name="meta_time_remaining_under_minute">Осталось: &lt;1 мин</string>
     <string name="meta_runtime_under_minute">&lt;1 мин</string>
-    <string name="error_search_no_results_fmt">Не найдены результаты для \'%1$s\'</string>
     <plurals name="search_results_count_capped_fmt">
         <item quantity="one">Найден %1$d+ результат</item>
         <item quantity="few">Найдено %1$d+ результата</item>
@@ -4175,7 +4092,6 @@
     <string name="decade_label_fmt">%1$d-ые</string>
     <string name="home_collection_up_next">Далее</string>
     <string name="home_collection_resume">Продолжить</string>
-    <string name="home_collection_watched_fmt">Просмотрено: %1$d%%</string>
     <string name="discovery_decades_pick_for_me">Подобрать за меня</string>
     <string name="discovery_decades_pick_for_me_summary">Ряды создаются из десятилетий, которые вы смотрите чаще всего</string>
     <string name="discovery_decades_rows">Ряды</string>

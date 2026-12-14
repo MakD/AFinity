@@ -111,9 +111,6 @@
     <string name="extra_type_sample">Provklipp</string>
     <string name="extra_type_featurette">Featurette</string>
     <string name="extra_type_short">Kortfilm</string>
-    <string name="episode_season_episode_fmt">S%1$d:E%2$s • %3$s</string>
-    <string name="episode_play">Spela</string>
-    <string name="episode_resume">Återuppta</string>
     <string name="cd_air_date">Sändningsdatum</string>
     <string name="cd_duration">Längd</string>
     <string name="cd_go_to_series">Gå till serien</string>
@@ -140,7 +137,6 @@
     <string name="seasons_title">Säsonger</string>
     <string name="action_play">Spela upp</string>
     <string name="action_rewatch">Se igen</string>
-    <string name="action_resume_playback">Återuppta uppspelning</string>
     <string name="status_loading">Laddar …</string>
     <string name="cd_backdrop_fmt">%1$s bakgrund</string>
     <string name="cd_logo_fmt">%1$s logotyp</string>
@@ -217,15 +213,12 @@
     <string name="person_died_no_age_fmt">Död: %1$s</string>
     <string name="person_birthplace_fmt">Födelseort: %1$s</string>
     <string name="person_date_fmt">d MMMM yyyy</string>
-    <string name="action_show_more">Visa mer</string>
-    <string name="action_show_less">Visa mindre</string>
     <string name="cd_person_image_fmt">Bild för %1$s</string>
     <string name="cd_external_link">Extern länk</string>
     <string name="action_retry">Försök igen</string>
     <string name="player_error_title">Uppspelningsfel</string>
     <string name="player_up_next">Nästa</string>
     <string name="player_season_fmt">Säsong %1$d</string>
-    <string name="player_season_episode_fmt">Säsong %1$d: Avsnitt %2$s</string>
     <string name="cd_close">Stäng</string>
     <string name="playing_intro_text">Spelar intro…</string>
     <string name="player_speed_title_fmt">Hastighet %1$.2fx</string>
@@ -238,7 +231,6 @@
     <string name="player_version_default_label">Standard</string>
     <string name="version_dialog_subtitle">Välj version att spela</string>
     <string name="cd_version_selector">Versionsväljare</string>
-    <string name="player_episode_header_fmt">S%1$s:E%2$s: %3$s</string>
     <string name="track_unknown">Okänt</string>
     <string name="track_none">Inget</string>
     <string name="track_number_fmt">Spår %1$d</string>
@@ -259,10 +251,6 @@
     <string name="cd_speed">Uppspelningshastighet</string>
     <string name="cd_aspect_ratio">Bildförhållande</string>
     <string name="cd_screen_rotation">Skärmrotation</string>
-    <string name="cd_fast_forward">Spola framåt</string>
-    <string name="cd_rewind">Spola tillbaka</string>
-    <string name="seek_forward_text">+10s</string>
-    <string name="seek_rewind_text">-10s</string>
     <string name="cd_brightness">Ljusstyrka</string>
     <string name="cd_volume">Volym</string>
     <string name="percent_fmt">%1$d%%</string>
@@ -290,7 +278,6 @@
     <string name="status_available">Tillgänglig</string>
     <string name="status_deleted">Borttagen</string>
     <string name="cd_tmdb_rating">TMDB-betyg</string>
-    <string name="error_title">Fel</string>
     <string name="error_no_content">Inget innehåll tillgängligt</string>
     <string name="error_load_content_generic">Kunde inte ladda innehåll</string>
     <string name="status_declined">Avslagen</string>
@@ -360,16 +347,12 @@
     <string name="pref_downloads_and_storage">Nedladdningar och lagring</string>
     <string name="pref_downloads_and_storage_summary">Hämtningsbeteende, lagringsplatser och cache</string>
     <string name="active_downloads_header_fmt">Pågår (%1$d)</string>
-    <string name="completed_downloads_header_fmt">På den här enheten (%1$d)</string>
     <string name="download_status_queued">Köad</string>
     <string name="download_status_downloading">Laddar ned</string>
     <string name="download_status_paused">Pausad</string>
     <string name="download_status_failed_fmt">Misslyckades: %1$s</string>
     <string name="empty_downloads_title">Inga nedladdningar</string>
     <string name="empty_downloads_message">Nedladdat innehåll visas här</string>
-    <string name="storage_free_on_device_fmt">%1$s ledigt på enheten</string>
-    <string name="storage_this_server">Den här servern</string>
-    <string name="storage_all_servers_fmt">%1$s totalt på alla servrar</string>
     <string name="pref_download_wifi_only_title">Bara Wi-Fi</string>
     <string name="cd_resume_download">Fortsätt nedladdning</string>
     <string name="cd_cancel_download">Avbryt nedladdning</string>
@@ -487,7 +470,6 @@
     <string name="update_whats_new">Vad är nytt</string>
     <string name="update_version_fmt">v%1$s</string>
     <string name="btn_download_update">Ladda ned uppdatering</string>
-    <string name="btn_downloading">Hämtar …</string>
     <string name="btn_install_restart">Installera och starta om</string>
     <string name="action_not_now">Inte nu</string>
     <string name="pref_group_updates">Uppdateringar</string>
@@ -506,9 +488,6 @@
     <string name="update_never_checked">Aldrig</string>
     <string name="jellyseerr_connect_subtitle">Ange serveruppgifter för att aktivera förfrågningar</string>
     <string name="jellyseerr_placeholder_url">https://seerr.exempel.se</string>
-    <string name="label_login_method">Logga in med</string>
-    <string name="login_method_jellyfin">Jellyfin-konto</string>
-    <string name="login_method_local">Lokalt konto</string>
     <string name="label_jellyfin_username">Jellyfin-användarnamn</string>
     <string name="label_seerr_email">Seerr-e-post</string>
     <string name="placeholder_username">Användarnamn</string>
@@ -518,7 +497,6 @@
     <string name="cd_show_password">Visa lösenord</string>
     <string name="cd_hide_password">Dölj lösenord</string>
     <string name="btn_login">Logga in</string>
-    <string name="licenses_title">Licenser</string>
     <string name="licenses_header_title">Bibliotek med öppen källkod</string>
     <string name="licenses_header_subtitle">Appen använder följande bibliotek med öppen källkod</string>
     <string name="licenses_footer_built_with">Byggd med öppen källkod</string>
@@ -542,17 +520,14 @@
     <string name="offline_mode_force">Tvinga offlineläge</string>
     <string name="pref_audiobookshelf">Audiobookshelf</string>
     <string name="audiobookshelf_connect">Anslut för att bläddra bland ljudböcker</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">Kunde inte koppla från Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Aktivera aviseringar</string>
     <string name="notification_permission_message">AFinity använder aviseringar för uppspelningskontroller för musik och ljudböcker (på låsskärmen och i aviseringspanelen) och för att meddela när en appuppdatering finns tillgänglig.\n\nOm du ändrar dig senare kan du aktivera dem via Appinformation → Behörigheter → Aviseringar.</string>
     <string name="notification_permission_yes">Tillåt</string>
     <string name="notification_permission_no">Nej tack</string>
     <string name="pref_switch_session">Byt session</string>
     <string name="pref_switch_session_summary">Byt användare eller server</string>
-    <string name="pref_group_connections">Anslutningar</string>
     <string name="pref_manage_servers">Hantera servrar</string>
     <string name="pref_manage_servers_summary">Lägg till eller ta bort Jellyfin-servrar</string>
-    <string name="pref_group_preferences">Appinställningar</string>
     <string name="pref_appearance">Utseende</string>
     <string name="pref_appearance_summary">Teman och layout</string>
     <string name="pref_app_language">Appspråk</string>
@@ -561,14 +536,9 @@
     <string name="pref_playback">Uppspelning</string>
     <string name="pref_playback_summary">Uppspelning och kvalitet</string>
     <string name="pref_group_about">Om</string>
-    <string name="pref_version">Version</string>
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Felsökningsbygge</string>
     <string name="build_release">Stabilt bygge</string>
-    <string name="pref_licenses">Licenser</string>
-    <string name="pref_licenses_summary">Licenser för öppen källkod</string>
-    <string name="pref_send_logs">Serveradresser, token och användarnamn ersätts med [REDACTED] innan filen skrivs.</string>
-    <string name="pref_send_logs_summary">Serveradresser, token och användarnamn ersätts med [REDACTED] innan filen skrivs.</string>
     <string name="action_logout">Logga ut</string>
     <string name="dialog_logout_title">Logga ut</string>
     <string name="dialog_logout_message">Vill du logga ut? Du behöver logga in igen för att komma åt innehållet.</string>
@@ -577,9 +547,7 @@
     <string name="action_ok">Okej</string>
     <string name="action_close">Stäng</string>
     <string name="error_logout_failed_fmt">Utloggning misslyckades: %1$s</string>
-    <string name="error_jellyseerr_logout_failed_fmt">Kunde inte logga ut från Seerr: %1$s</string>
     <string name="watchlist_title">Bevakningslista</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Filmer</string>
     <string name="section_boxset">Samlingar</string>
     <string name="section_tv_shows">TV-serier</string>
@@ -591,7 +559,6 @@
     <string name="cast_stop">Sluta casta</string>
     <string name="cast_quality">Kvalitet</string>
     <string name="cast_volume">Volym</string>
-    <string name="cast_info">Info</string>
     <string name="cast_device_info">Enhetsinformation</string>
     <string name="cast_device">Enhet</string>
     <string name="cast_bitrate">Bithastighet</string>
@@ -616,11 +583,7 @@
     <string name="abs_sort_season">Säsong</string>
     <string name="abs_sort_episode">Avsnitt</string>
     <string name="abs_sort_filename">Filnamn</string>
-    <string name="abs_narrated_by">Uppläst av:</string>
-    <string name="abs_label_episodes">Avsnitt</string>
-    <string name="abs_label_chapters">Kapitel</string>
     <string name="abs_now_playing">Nu spelas</string>
-    <string name="abs_sleep_timer_title">Sömntimer</string>
     <string name="abs_sleep_timer_stop">Stoppa sömntimer</string>
     <string name="abs_sleep_timer_set_new">Ställ in ny sömntimer</string>
     <string name="abs_skip_silence">Hoppa över tystnad</string>
@@ -637,7 +600,6 @@
     <string name="cd_abs_language">Språk</string>
     <string name="cd_abs_explicit">Märkt som explicit</string>
     <string name="cd_abs_abridged">Förkortad version</string>
-    <string name="cd_abs_open_item_fmt">Öppna %1$s</string>
     <string name="cd_abs_view_series">Visa serie</string>
     <string name="cd_abs_downloaded_delete">Nedladdad, tryck för att ta bort</string>
     <string name="cd_abs_download_episode">Ladda ned avsnitt</string>
@@ -647,8 +609,6 @@
     <string name="cd_abs_next_preset">Nästa förval</string>
     <string name="abs_finished">Avslutad</string>
     <string name="abs_show_less">Visa mindre</string>
-    <string name="abs_read_more">Läs mer</string>
-    <string name="abs_overview">Om</string>
     <string name="abs_details">Detaljer</string>
     <string name="abs_tags">Taggar</string>
     <string name="abs_publisher">Utgivare</string>
@@ -742,9 +702,7 @@
     <string name="section_audiobooks_podcasts">Ljudböcker och poddar</string>
     <string name="extra_type_theme_song">Temalåt</string>
     <string name="extra_type_theme_video">Temavideo</string>
-    <string name="cd_episode_list">Avsnittslista</string>
     <string name="cd_playback_speed">Uppspelningshastighet</string>
-    <string name="cd_audio_track">Ljudspår</string>
     <string name="cd_speeding_up">Ökar hastigheten</string>
     <string name="unknown_title">Okänd titel</string>
     <string name="unknown_author">Okänd författare</string>
@@ -765,14 +723,12 @@
     <string name="error_server_connect_failed_fmt">Kunde inte ansluta till servern: %1$s</string>
     <string name="error_login_failed_fmt">Inloggning misslyckades: %1$s</string>
     <string name="error_username_required">Användarnamn krävs</string>
-    <string name="error_failed_load_channels">Kunde inte läsa in kanaler</string>
     <string name="error_failed_check_livetv">Kunde inte kontrollera åtkomst till Live-TV</string>
     <string name="error_content_unavailable_server">Innehållet är inte tillgängligt på den här servern</string>
     <string name="error_invalid_person_id">Ogiltigt eller saknat person-ID</string>
     <string name="error_person_not_found">Personen hittades inte</string>
     <string name="error_server_url_not_available">Serveradress är inte tillgänglig</string>
     <string name="error_server_url_required">Serveradress krävs</string>
-    <string name="error_set_server_url_fmt">Serveradresser, token och användarnamn ersätts med [REDACTED] innan filen skrivs.</string>
     <string name="error_unexpected_fmt">Ett oväntat fel uppstod: %1$s</string>
     <string name="error_not_valid_jellyfin_fmt">Det här verkar inte vara en giltig Jellyfin-server: %1$s</string>
     <string name="error_connect_to_server_fmt">Kunde inte ansluta till %1$s: %2$s</string>
@@ -912,7 +868,6 @@
     <string name="download_unavailable_delete_confirm">Ta bort från listan</string>
     <string name="download_location_section">Lagringsplats</string>
     <string name="pref_max_concurrent_downloads">Maximalt antal parallella nedladdningar</string>
-    <string name="media_route_menu_title">Casta</string>
     <string name="section_download_music">Musik</string>
     <string name="build_nightly">Nattlig version</string>
     <string name="music_tab_home">Hem</string>
@@ -920,8 +875,6 @@
     <string name="music_tab_artists">Artister</string>
     <string name="music_tab_albums">Album</string>
     <string name="music_tab_tracks">Låtar</string>
-    <string name="music_action_shuffle">Blanda</string>
-    <string name="music_action_play_all">Spela alla</string>
     <string name="music_action_play_next">Spela härnäst</string>
     <string name="music_action_add_to_queue">Lägg till i kön</string>
     <string name="music_action_add_to_playlist">Lägg till i spellista</string>
@@ -946,7 +899,6 @@
     <string name="music_mix_random">Slumpmix</string>
     <string name="music_mix_radio">Radio</string>
     <string name="music_mix_instant_mix_genre_fmt">%1$s låtar</string>
-    <string name="music_player_now_playing">SPELAR NU</string>
     <string name="music_player_nothing_playing">Inget spelas</string>
     <string name="music_player_no_lyrics">Ingen sångtext tillgänglig</string>
     <string name="music_queue_title">Kö</string>
@@ -1255,7 +1207,6 @@
     <string name="unverified_address_title">Det går inte att bekräfta den här servern</string>
     <string name="unverified_address_message">En server på %1$s kunde nås, men det gick inte att bekräfta att det är samma som du är inloggad på. Lägg till den ändå?</string>
     <string name="unverified_address_confirm">Lägg till ändå</string>
-    <string name="pref_group_exoplayer">ExoPlayer-alternativ</string>
     <string name="pref_ass_render_mode_title">ASS-undertextrendering</string>
     <string name="pref_ass_render_mode_hint">Intern återgivning av ASS/SSA-undertextstilar via libass. Mjukt läge ritar animationer i ett GPU-överlägg.</string>
     <string name="admin_action_delete">Ta bort</string>
@@ -1450,7 +1401,6 @@
     <string name="cache_section_audiobookshelf">Audiobookshelf-data</string>
     <string name="cd_vpn_connection">VPN-anslutning</string>
     <string name="connection_label_vpn">VPN</string>
-    <string name="playlist_entry_episode_fmt">S%1$dA%2$d</string>
     <string name="playlist_entry_kind_movie">Film</string>
     <string name="playlist_play_choice_title">Spela musik eller videor?</string>
     <string name="playlist_play_choice_message">Spellistan innehåller %1$s och %2$s.</string>
@@ -1471,7 +1421,6 @@
     <string name="jellyseerr_email_hint">E-postadressen för ditt Seerr-konto</string>
     <string name="jellyseerr_connect_subtitle_found_fmt">Hittade %1$s. Logga in för att aktivera innehållsbegäranden.</string>
     <string name="error_invalid_jellyfin_password">Fel lösenord för ditt Jellyfin-konto.</string>
-    <string name="error_no_jellyfin_session">Ingen aktiv Jellyfin-session. Logga först in i Jellyfin.</string>
     <string name="error_seerr_account_setup_failed">Seerr accepterade dina inloggningsuppgifter men kunde inte slutföra inställningen av ditt konto. Be din Seerr-administratör kontrollera serverloggarna.</string>
     <string name="playlist_download_choice_title">Hämta musik eller videor?</string>
     <string name="playlist_download_songs_only">Endast låtar</string>
@@ -1501,7 +1450,6 @@
     <string name="abs_on_audible">på Audible</string>
     <string name="abs_books">Böcker</string>
     <string name="abs_chapters_header">KAPITEL</string>
-    <string name="abs_equalizer_header">EQUALIZER</string>
     <string name="abs_skip_silence_summary">Hoppa automatiskt över tysta avsnitt</string>
     <string name="abs_speed_normal">Normal</string>
     <string name="sort_option_series_date_played">Datum då serien senast spelades</string>
@@ -1542,7 +1490,6 @@
     <string name="cd_start_radio">Starta radio</string>
     <string name="cd_watch_party">Tittarfest</string>
     <string name="cd_quality">Kvalitet</string>
-    <string name="cd_subtitles">Undertexter</string>
     <string name="unit_minutes_short">min</string>
     <string name="unit_decibels_fmt">%1$s dB</string>
     <string name="reviews_title">Recensioner</string>
@@ -1613,7 +1560,6 @@
     <string name="guest_stars_section_title">Gästroller</string>
     <string name="people_dialog_title">Rollista och team</string>
     <string name="people_group_header_fmt">%1$s · %2$d</string>
-    <string name="people_facepile_overflow_fmt">+%1$d</string>
     <string name="player_transcode_reason_unknown_video">videoströmmen kunde inte identifieras</string>
     <string name="player_transcode_reason_unknown_audio">ljudströmmen kunde inte identifieras</string>
     <string name="player_transcode_reason_codec_tag">videocodecens tagg stöds inte</string>
@@ -1635,7 +1581,6 @@
     <string name="pref_offline_media_summary">Bläddra bland och frigör utrymme från nedladdat innehåll</string>
     <string name="downloads_storage_used_fmt">%1$s används av nedladdningar</string>
     <string name="downloads_group_summary_fmt">%1$d objekt · %2$s</string>
-    <string name="downloads_delete_frees_fmt">Frigör %1$s</string>
     <string name="downloads_delete_all">Ta bort alla</string>
     <string name="downloads_selected_fmt">%1$d valda</string>
     <string name="downloads_select_all">Markera alla</string>
@@ -1644,10 +1589,6 @@
     <string name="cd_downloads_exit_selection">Avsluta markeringen</string>
     <string name="downloads_open_item">Öppna i biblioteket</string>
     <string name="downloads_storage_free_fmt">%1$s ledigt</string>
-    <string name="downloads_sort_recent">Senast tillagda</string>
-    <string name="downloads_sort_largest">Störst först</string>
-    <string name="downloads_sort_title">A till Ö</string>
-    <string name="cd_downloads_sort">Sortera nedladdningar</string>
     <string name="playback_section_video_quality">Videokvalitet</string>
     <string name="playback_section_video_quality_summary">Upplösningsgränser, ljudkanaler och HDR</string>
     <string name="playback_section_music_quality">Musikkvalitet</string>
@@ -1677,7 +1618,6 @@
     <string name="cd_session_rewind">Bakåt 10 sekunder</string>
     <string name="cd_session_forward">Framåt 30 sekunder</string>
     <string name="cd_session_mute">Stäng av ljudet</string>
-    <string name="cd_session_more">Fler reglage</string>
     <string name="action_session_message">Meddelande</string>
     <string name="dialog_session_message_title">Skicka ett meddelande</string>
     <string name="dialog_session_message_placeholder">Visas på den andra skärmen</string>
@@ -1694,7 +1634,6 @@
     <string name="abs_bookmark_add_at_fmt">Lägg till bokmärke vid %1$s</string>
     <string name="cd_abs_bookmarks">Bokmärken</string>
     <string name="abs_skip_silence_title">Hoppa över tystnad</string>
-    <string name="abs_volume_boost_title">Volymförstärkning</string>
     <string name="section_downloads">Nedladdningar</string>
     <string name="server_unsupported_version">Den här servern kör Jellyfin %1$s. AFinity kräver %2$s eller senare.</string>
     <string name="server_unsupported_version_unknown">Jellyfin-versionen på servern kunde inte läsas. AFinity kräver %1$s eller senare.</string>
@@ -1770,7 +1709,6 @@
     <string name="logs_pause">Pausa</string>
     <string name="logs_resume">Återuppta</string>
     <string name="logs_jump_to_latest">Hoppa till senaste</string>
-    <string name="logs_back_to_live">Tillbaka till direktläge</string>
     <string name="logs_save_title">Spara loggar</string>
     <string name="logs_save_all">Allt i bufferten</string>
     <string name="logs_save_visible">Endast det som visas på skärmen</string>
@@ -1875,7 +1813,6 @@
     <string name="pref_music_quality_wifi_title">Musikkvalitet via Wi-Fi</string>
     <string name="pref_music_quality_cellular_title">Musikkvalitet via mobildata</string>
     <string name="music_player_quality_title">Strömningskvalitet</string>
-    <string name="cd_music_quality">Strömningskvalitet</string>
     <string name="pref_requires_transcoding">Stäng av Omkoda aldrig för att använda detta</string>
     <string name="pref_never_transcode_title">Omkoda aldrig</string>
     <string name="pref_never_transcode_description">Spela endast upp format som enheten stöder</string>
@@ -1976,14 +1913,6 @@
     <plurals name="episodes_downloaded_fmt">
         <item quantity="one">%1$d avsnitt hämtat</item>
         <item quantity="other">%1$d avsnitt hämtade</item>
-    </plurals>
-    <plurals name="download_group_episodes_fmt">
-        <item quantity="one">%1$d avsnitt · %2$s</item>
-        <item quantity="other">%1$d avsnitt · %2$s</item>
-    </plurals>
-    <plurals name="download_group_tracks_fmt">
-        <item quantity="one">%1$d spår · %2$s</item>
-        <item quantity="other">%1$d spår · %2$s</item>
     </plurals>
     <plurals name="server_more_users">
         <item quantity="one">+%1$d ytterligare användare</item>
@@ -2192,7 +2121,6 @@
     <string name="mpv_device_check_status_supported">HDR-genomströmning är tillgänglig. Välj Vulkan som GPU-API.</string>
     <string name="mpv_device_check_status_limited">Vulkan fungerar, men den här skärmen kan inte visa HDR. HDR tonmappas till SDR.</string>
     <string name="mpv_device_check_status_unsupported">Vulkan %1$s stöds inte. HDR tonmappas till SDR.</string>
-    <string name="cd_rewind_30">Spola tillbaka 30 sekunder</string>
     <string name="player_error_connection">Det gick inte att nå servern. Kontrollera anslutningen och försök igen.</string>
     <string name="player_error_live_channel_unavailable">Den här kanalen är inte tillgänglig just nu. Källan kan vara frånkopplad.</string>
     <string name="player_error_stream_failed">Servern kunde inte starta den här videon.</string>
@@ -2763,7 +2691,6 @@
     <string name="library_not_found">Det här biblioteket finns inte längre på servern</string>
     <string name="library_folder_add">Lägg till mapp</string>
     <string name="library_folder_path_label">Mapp på servern</string>
-    <string name="library_folder_path_hint">Den fullständiga sökvägen så som servern ser den. Biblioteket genomsöks efteråt.</string>
     <string name="library_folder_duplicate">Den här mappen finns redan i biblioteket</string>
     <string name="library_folder_browse_hint">Välj en mapp nedan eller skriv sökvägen så som servern ser den.</string>
     <string name="library_folder_open">Öppna den här sökvägen</string>
@@ -2935,14 +2862,12 @@
     <string name="session_remote_stopped_hint">Kontrollerna visas igen när enheten börjar spela upp igen.</string>
     <string name="task_stopping">Stoppar…</string>
     <string name="task_status_failed">Misslyckades</string>
-    <string name="task_status_failed_reason">Misslyckades · %1$s</string>
     <string name="task_status_cancelled">Avbruten</string>
     <string name="task_status_aborted">Avbruten vid avstängning av servern</string>
     <string name="abs_narrators_title">Inläst av</string>
     <string name="abs_author_label">Författare</string>
     <string name="abs_more_by_fmt">Mer av %1$s</string>
     <string name="abs_narrated_by_fmt">Inläst av %1$s</string>
-    <string name="abs_now_in">Nu i</string>
     <string name="abs_your_listening">Din lyssning</string>
     <string name="abs_listened_label">lyssnat</string>
     <string name="abs_last_played_label">senast spelad</string>
@@ -3162,7 +3087,6 @@
     <string name="media_info_present">Finns</string>
     <string name="media_info_absent">Ingen</string>
     <string name="media_info_sdr">SDR</string>
-    <string name="media_info_lossless">förlustfritt</string>
     <string name="media_info_badge_default">Standard</string>
     <string name="media_info_badge_forced">Tvingad</string>
     <string name="media_info_badge_sdh">SDH</string>
@@ -3249,7 +3173,6 @@
     <string name="request_root_folder_prefix">Rotmapp: %1$s</string>
     <string name="request_confirm_movie_prompt">Begära den här filmen från Seerr?</string>
     <string name="request_confirm_tv_prompt">Begära den här serien från Seerr?</string>
-    <string name="request_confirm_prompt">Begära %1$s från Seerr?</string>
     <string name="cd_language">Språk</string>
     <string name="music_disc_number_fmt">Skiva %1$d</string>
     <plurals name="music_track_count_fmt">
@@ -3685,7 +3608,6 @@
     <string name="reader_theme_sepia">Sepia</string>
     <string name="reader_theme_dark">Mörkt</string>
     <string name="reader_mode_scroll">Vertikal rullning</string>
-    <string name="reader_direction_ltr">Vänster till höger</string>
     <string name="reader_direction_rtl">Höger till vänster</string>
     <string name="reader_page_failed">Kunde inte läsa in denna sida</string>
     <string name="reader_page_of_fmt">Sida %1$d av %2$d</string>
@@ -4149,7 +4071,6 @@
     <string name="year_link_jellyfin_sub">Filmer, serier och musik</string>
     <string name="m3c_wide_navigation_rail_close_rail">Stäng navigeringsmenyn</string>
     <string name="meta_time_remaining_under_minute">mindre än 1 min kvar</string>
-    <string name="error_search_no_results_fmt">Hittade inga resultat för ”%1$s”</string>
     <plurals name="search_results_count_capped_fmt">
         <item quantity="one">Hittade %1$d eller fler resultat</item>
         <item quantity="other">Hittade %1$d eller fler resultat</item>
@@ -4243,6 +4164,5 @@
         <item quantity="one">Valt åt dig · %1$d rad</item>
         <item quantity="other">Valt åt dig · %1$d rader</item>
     </plurals>
-    <string name="home_collection_watched_fmt">%1$d%% sedda</string>
     <string name="home_collection_up_next">Nästa</string>
 </resources>
