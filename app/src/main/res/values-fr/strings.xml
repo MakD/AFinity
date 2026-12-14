@@ -72,8 +72,6 @@
     <string name="home_starring_from_watched">Avec %1$s, parce que vous avez regardé %2$s</string>
     <string name="meta_digital">Digital</string>
     <string name="similar_items_title">Dans le même esprit</string>
-    <string name="episode_play">Lire</string>
-    <string name="episode_resume">Reprendre</string>
     <string name="cd_air_date">Date de diffusion</string>
     <string name="cd_duration">Durée</string>
     <string name="cd_go_to_series">Aller à la série</string>
@@ -100,7 +98,6 @@
     <string name="seasons_title">Saisons</string>
     <string name="action_play">Lire</string>
     <string name="action_rewatch">Revoir</string>
-    <string name="action_resume_playback">Reprendre la lecture</string>
     <string name="status_loading">Chargement…</string>
     <string name="cd_backdrop_fmt">Arrière-plan de %1$s</string>
     <string name="cd_logo_fmt">Logo de %1$s</string>
@@ -168,15 +165,12 @@
         <item quantity="other">Né(e) : %1$s (%2$d ans)</item>
     </plurals>
     <string name="person_birthplace_fmt">Lieu de naissance : %1$s</string>
-    <string name="action_show_more">Afficher plus</string>
-    <string name="action_show_less">Afficher moins</string>
     <string name="cd_person_image_fmt">Image de %1$s</string>
     <string name="cd_external_link">Lien externe</string>
     <string name="action_retry">Réessayer</string>
     <string name="player_error_title">Erreur de lecture</string>
     <string name="player_up_next">À suivre</string>
     <string name="player_season_fmt">Saison %1$d</string>
-    <string name="player_season_episode_fmt">Saison %1$d : Épisode %2$s</string>
     <string name="cd_close">Fermer</string>
     <string name="player_speed_title_fmt">Vitesse actuelle %1$.2fx</string>
     <string name="cd_speed_decrease">Diminuer la vitesse</string>
@@ -201,8 +195,6 @@
     <string name="cd_speed">Vitesse de lecture</string>
     <string name="cd_aspect_ratio">Format d\'image</string>
     <string name="cd_screen_rotation">Rotation de l\'écran</string>
-    <string name="cd_fast_forward">Avance rapide</string>
-    <string name="cd_rewind">Retour rapide</string>
     <string name="cd_brightness">Luminosité</string>
     <string name="cd_skip_button_icon">Passer</string>
     <string name="player_error_stream_load">Échec du chargement du flux</string>
@@ -230,7 +222,6 @@
     <string name="status_available">Disponible</string>
     <string name="status_deleted">Supprimé</string>
     <string name="cd_tmdb_rating">Note TMDB</string>
-    <string name="error_title">Erreur</string>
     <string name="error_no_content">Aucun contenu disponible</string>
     <string name="error_load_content_generic">Échec du chargement du contenu</string>
     <string name="status_declined">Refusée</string>
@@ -287,7 +278,6 @@
     </plurals>
     <string name="meta_runtime_hours_minutes">%1$d h %2$d min</string>
     <string name="meta_runtime_minutes">%1$d min</string>
-    <string name="episode_season_episode_fmt">S%1$d:E%2$s • %3$s</string>
     <string name="cd_collapse">Réduire</string>
     <string name="livetv_program_time_fmt">%1$s • %2$s - %3$s</string>
     <string name="livetv_time_pattern">h:mm a</string>
@@ -298,10 +288,7 @@
     <string name="livetv_guide_date_fmt">EEE d MMM</string>
     <string name="person_date_fmt">d MMMM yyyy</string>
     <string name="player_speed_value_fmt">%.2f</string>
-    <string name="player_episode_header_fmt">S%1$s:E%2$s : %3$s</string>
     <string name="cd_enter_pip">Activer le mode image dans l\'image</string>
-    <string name="seek_forward_text">+10s</string>
-    <string name="seek_rewind_text">-10s</string>
     <string name="percent_fmt">%1$d%%</string>
     <string name="player_live_tuning_fmt">Connexion à %1$s…</string>
     <string name="cd_finished">Terminé</string>
@@ -328,16 +315,12 @@
     <string name="layout_horizontal">Horizontal</string>
     <string name="layout_vertical">Vertical</string>
     <string name="active_downloads_header_fmt">En cours (%1$d)</string>
-    <string name="completed_downloads_header_fmt">Sur cet appareil (%1$d)</string>
     <string name="download_status_queued">En file d\'attente</string>
     <string name="download_status_downloading">Téléchargement en cours</string>
     <string name="download_status_paused">En pause</string>
     <string name="download_status_failed_fmt">Échec : %1$s</string>
     <string name="empty_downloads_title">Aucun téléchargement</string>
     <string name="empty_downloads_message">Le contenu téléchargé apparaîtra ici</string>
-    <string name="storage_free_on_device_fmt">%1$s libres sur l\'appareil</string>
-    <string name="storage_this_server">Ce serveur</string>
-    <string name="storage_all_servers_fmt">%1$s total sur tous les serveurs</string>
     <string name="pref_download_wifi_only_title">Wi-Fi seulement</string>
     <string name="cd_resume_download">Reprendre le téléchargement</string>
     <string name="cd_cancel_download">Annuler le téléchargement</string>
@@ -447,7 +430,6 @@
     <string name="update_whats_new">Nouveautés</string>
     <string name="update_version_fmt">v%1$s</string>
     <string name="btn_download_update">Télécharger la mise à jour</string>
-    <string name="btn_downloading">Téléchargement…</string>
     <string name="btn_install_restart">Installer et redémarrer</string>
     <string name="action_not_now">Pas maintenant</string>
     <string name="pref_group_updates">Mises à jour</string>
@@ -466,9 +448,6 @@
     <string name="update_never_checked">Jamais</string>
     <string name="jellyseerr_connect_subtitle">Entrez les informations de votre serveur pour activer les demandes de contenu</string>
     <string name="jellyseerr_placeholder_url">https://seerr.example.com</string>
-    <string name="label_login_method">Méthode de connexion</string>
-    <string name="login_method_jellyfin">Compte Jellyfin</string>
-    <string name="login_method_local">Compte local</string>
     <string name="label_jellyfin_username">Nom d\'utilisateur Jellyfin</string>
     <string name="label_seerr_email">E-mail Seerr</string>
     <string name="placeholder_username">Nom d\'utilisateur</string>
@@ -479,7 +458,6 @@
     <string name="cd_hide_password">Masquer le mot de passe</string>
     <string name="btn_login">Connexion</string>
     <string name="outline_outline">Contour</string>
-    <string name="licenses_title">Licences open source</string>
     <string name="licenses_header_title">Dépendances open source</string>
     <string name="licenses_header_subtitle">Cette application utilise les bibliothèques open source suivantes</string>
     <string name="licenses_footer_built_with">Conçu avec des logiciels open source</string>
@@ -503,28 +481,22 @@
     <string name="offline_mode_force">Forcer le mode hors ligne</string>
     <string name="pref_audiobookshelf">Audiobookshelf</string>
     <string name="audiobookshelf_connect">Connectez-vous pour parcourir les livres audio</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">Impossible de se déconnecter d\'Audiobookshelf : %1$s</string>
     <string name="notification_permission_title">Activer les notifications</string>
     <string name="notification_permission_message">AFinity utilise les notifications pour les commandes de lecture de la musique et des livres audio (écran de verrouillage et volet des notifications) et pour vous avertir lorsqu\'une mise à jour de l\'application est disponible.\n\nSi vous changez d\'avis plus tard, vous pourrez l\'activer depuis Infos sur l\'appli → Autorisations → Notifications.</string>
     <string name="notification_permission_yes">Autoriser</string>
     <string name="notification_permission_no">Non, merci</string>
     <string name="pref_switch_session">Changer de session</string>
     <string name="pref_switch_session_summary">Changer d\'utilisateur ou de serveur</string>
-    <string name="pref_group_connections">Connexions</string>
     <string name="pref_manage_servers">Gérer les serveurs</string>
     <string name="pref_manage_servers_summary">Ajouter ou supprimer des serveurs Jellyfin</string>
-    <string name="pref_group_preferences">Préférences</string>
     <string name="pref_appearance">Apparence</string>
     <string name="pref_appearance_summary">Thèmes et mise en page</string>
     <string name="pref_playback">Lecture</string>
     <string name="pref_playback_summary">Comportement du lecteur et qualité</string>
     <string name="pref_group_about">À propos</string>
-    <string name="pref_version">Version</string>
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Version de débogage</string>
     <string name="build_release">Version finale</string>
-    <string name="pref_licenses">Licences</string>
-    <string name="pref_licenses_summary">Bibliothèques open source</string>
     <string name="action_logout">Déconnexion</string>
     <string name="dialog_logout_title">Déconnexion</string>
     <string name="dialog_logout_message">Voulez-vous vraiment vous déconnecter ? Vous devrez vous reconnecter pour accéder au contenu.</string>
@@ -532,9 +504,7 @@
     <string name="dialog_error_title">Erreur</string>
     <string name="action_ok">OK</string>
     <string name="error_logout_failed_fmt">Échec de la déconnexion : %1$s</string>
-    <string name="error_jellyseerr_logout_failed_fmt">Échec de la déconnexion de Seerr : %1$s</string>
     <string name="watchlist_title">Liste de suivi</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Films</string>
     <string name="section_tv_shows">Séries TV</string>
     <string name="section_seasons">Saisons</string>
@@ -577,7 +547,6 @@
     <string name="cast_stop">Arrêter la diffusion</string>
     <string name="cast_quality">Qualité</string>
     <string name="cast_volume">Volume</string>
-    <string name="cast_info">Infos</string>
     <string name="cast_device_info">Informations de l\'appareil</string>
     <string name="cast_device">Appareil</string>
     <string name="cast_bitrate">Débit</string>
@@ -596,8 +565,6 @@
     <string name="address_added_to_existing_server">Cette adresse a été ajoutée à votre serveur existant %1$s.</string>
     <string name="btn_ok">OK</string>
     <string name="address_already_saved">Cette adresse est déjà enregistrée pour ce serveur</string>
-    <string name="pref_send_logs">Les adresses de serveur, les jetons et les noms d\'utilisateur sont remplacés par [SUPPRIMÉ] avant l\'enregistrement du fichier.</string>
-    <string name="pref_send_logs_summary">Les adresses de serveur, les jetons et les noms d\'utilisateur sont remplacés par [SUPPRIMÉ] avant l\'enregistrement du fichier.</string>
     <string name="action_close">Fermer</string>
     <string name="home_upcoming_episodes">Épisodes à venir</string>
     <string name="section_available_requests">Demandes disponibles</string>
@@ -846,7 +813,6 @@
     <string name="guest_stars_section_title">Invités</string>
     <string name="people_dialog_title">Distribution et équipe</string>
     <string name="people_group_header_fmt">%1$s · %2$d</string>
-    <string name="people_facepile_overflow_fmt">+%1$d</string>
     <string name="meta_atmos">Atmos</string>
     <plurals name="meta_parts_fmt">
         <item quantity="one">%1$d partie</item>
@@ -1213,7 +1179,6 @@
     <string name="pref_music_quality_wifi_title">Qualité de la musique sur Wi-Fi</string>
     <string name="pref_music_quality_cellular_title">Qualité de la musique sur les données mobiles</string>
     <string name="music_player_quality_title">Qualité de diffusion</string>
-    <string name="cd_music_quality">Qualité de diffusion</string>
     <string name="pref_requires_transcoding">Désactivez « Ne jamais transcoder » pour l\'utiliser</string>
     <string name="pref_never_transcode_title">Ne jamais transcoder</string>
     <string name="pref_never_transcode_description">Lire uniquement les formats pris en charge par cet appareil</string>
@@ -1275,7 +1240,6 @@
     <string name="cd_start_radio">Démarrer la radio</string>
     <string name="cd_watch_party">Visionnage en groupe</string>
     <string name="cd_quality">Qualité</string>
-    <string name="cd_subtitles">Sous-titres</string>
     <string name="unit_minutes_short">min</string>
     <string name="unit_decibels_fmt">%1$s dB</string>
     <string name="reviews_title">Avis</string>
@@ -1287,7 +1251,6 @@
     <string name="home_downloaded_albums">Albums téléchargés</string>
     <string name="home_downloaded_tracks">Pistes téléchargées</string>
     <string name="music_action_play_instant_mix">Lire un mix instantané</string>
-    <string name="cd_rewind_30">Reculer de 30 secondes</string>
     <string name="cd_playback_info">Statistiques de lecture</string>
     <string name="player_tracks_label">Audio et sous-titres</string>
     <string name="player_resume">Reprendre</string>
@@ -1376,7 +1339,6 @@
     </plurals>
     <string name="downloads_storage_used_fmt">%1$s utilisés par les téléchargements</string>
     <string name="downloads_group_summary_fmt">%1$d éléments · %2$s</string>
-    <string name="downloads_delete_frees_fmt">Libère %1$s</string>
     <string name="downloads_delete_all">Tout supprimer</string>
     <string name="downloads_selected_fmt">%1$d sélectionné</string>
     <string name="downloads_select_all">Tout sélectionner</string>
@@ -1390,20 +1352,6 @@
     </plurals>
     <string name="downloads_open_item">Ouvrir dans la bibliothèque</string>
     <string name="downloads_storage_free_fmt">%1$s libres</string>
-    <string name="downloads_sort_recent">Ajoutés récemment</string>
-    <string name="downloads_sort_largest">Plus volumineux d\'abord</string>
-    <string name="downloads_sort_title">De A à Z</string>
-    <string name="cd_downloads_sort">Trier les téléchargements</string>
-    <plurals name="download_group_episodes_fmt">
-        <item quantity="one">%1$d épisode · %2$s</item>
-        <item quantity="many">%1$d épisodes · %2$s</item>
-        <item quantity="other">%1$d épisodes · %2$s</item>
-    </plurals>
-    <plurals name="download_group_tracks_fmt">
-        <item quantity="one">%1$d piste · %2$s</item>
-        <item quantity="many">%1$d pistes · %2$s</item>
-        <item quantity="other">%1$d pistes · %2$s</item>
-    </plurals>
     <string name="section_storage_locations">Emplacements de stockage</string>
     <string name="storage_usage_combined_fmt">%1$s utilisés ici • %2$s libres sur %3$s</string>
     <string name="storage_default_badge">Par défaut</string>
@@ -1439,7 +1387,6 @@
     <string name="playback_section_cast_summary">Qualité et codecs lors de la diffusion vers un appareil</string>
     <string name="playback_section_advanced">Avancé</string>
     <string name="playback_section_advanced_summary">Moteur de lecture, mise en mémoire tampon et configuration MPV</string>
-    <string name="pref_group_exoplayer">Options d\'ExoPlayer</string>
     <string name="pref_ass_render_mode_title">Rendu des sous-titres ASS</string>
     <string name="pref_ass_render_mode_hint">Rendu natif des styles de sous-titres ASS/SSA via libass. Le mode fluide dessine les animations sur une surcouche GPU.</string>
     <string name="pref_ass_render_off">Désactivé (texte brut)</string>
@@ -2137,7 +2084,6 @@
     <string name="library_not_found">Cette bibliothèque n\'est plus sur le serveur</string>
     <string name="library_folder_add">Ajouter un dossier</string>
     <string name="library_folder_path_label">Dossier sur le serveur</string>
-    <string name="library_folder_path_hint">Le chemin complet tel que le serveur le voit. La bibliothèque est ensuite analysée.</string>
     <string name="library_folder_duplicate">Ce dossier est déjà dans la bibliothèque</string>
     <string name="library_folder_browse_hint">Choisissez un dossier ci-dessous ou saisissez son chemin tel que le serveur le voit.</string>
     <string name="library_folder_open">Ouvrir ce chemin</string>
@@ -2340,7 +2286,6 @@
     <string name="cd_session_rewind">Reculer de 10 secondes</string>
     <string name="cd_session_forward">Avancer de 30 secondes</string>
     <string name="cd_session_mute">Muet</string>
-    <string name="cd_session_more">Plus de commandes</string>
     <string name="action_session_message">Message</string>
     <string name="dialog_session_message_title">Envoyer un message</string>
     <string name="dialog_session_message_placeholder">Affiché sur l\'autre écran</string>
@@ -2362,7 +2307,6 @@
     <string name="task_days_ago">il y a %1$d j</string>
     <string name="task_stopping">Arrêt en cours…</string>
     <string name="task_status_failed">Échec</string>
-    <string name="task_status_failed_reason">Échec · %1$s</string>
     <string name="task_status_cancelled">Annulée</string>
     <string name="task_status_aborted">Interrompue par l\'arrêt du serveur</string>
     <string name="section_administration">Administration</string>
@@ -2384,7 +2328,6 @@
     <string name="duration_hours_fmt">%.0f h</string>
     <string name="cd_manage_addresses">Gérer les adresses</string>
     <string name="cd_add_address">Ajouter une adresse</string>
-    <string name="media_route_menu_title">Diffuser</string>
     <string name="cast_audio_and_subs">Audio et sous-titres</string>
     <string name="cast_stop_playback">Arrêter la lecture</string>
     <string name="cast_quality_max">Max.</string>
@@ -2413,9 +2356,6 @@
     <string name="abs_sort_season">Saison</string>
     <string name="abs_sort_episode">Épisode</string>
     <string name="abs_sort_filename">Nom de fichier</string>
-    <string name="abs_narrated_by">Lu par :</string>
-    <string name="abs_label_episodes">ÉPISODES</string>
-    <string name="abs_label_chapters">CHAPITRES</string>
     <string name="abs_now_playing">EN COURS DE LECTURE</string>
     <string name="abs_sleep_timer_stop">Arrêter le minuteur</string>
     <string name="abs_sleep_timer_set_new">Définir un nouveau minuteur</string>
@@ -2431,7 +2371,6 @@
     <string name="abs_bookmark_add_at_fmt">Ajouter un signet à %1$s</string>
     <string name="cd_abs_bookmarks">Signets</string>
     <string name="abs_skip_silence_title">Passer les silences</string>
-    <string name="abs_volume_boost_title">Amplification du volume</string>
     <string name="abs_volume_boost">AMPLIFICATION DU VOLUME</string>
     <string name="abs_playback_speed_label">VITESSE DE LECTURE</string>
     <string name="abs_total_listening_time">DURÉE TOTALE D\'ÉCOUTE</string>
@@ -2445,7 +2384,6 @@
     <string name="cd_abs_language">Langue</string>
     <string name="cd_abs_explicit">Explicite</string>
     <string name="cd_abs_abridged">Abrégé</string>
-    <string name="cd_abs_open_item_fmt">Ouvrir %1$s</string>
     <string name="cd_abs_view_series">Voir la série</string>
     <string name="cd_abs_downloaded_delete">Téléchargé, appuyez pour supprimer</string>
     <string name="cd_abs_download_episode">Télécharger l\'épisode</string>
@@ -2455,8 +2393,6 @@
     <string name="cd_abs_next_preset">Préréglage suivant</string>
     <string name="abs_finished">Terminé</string>
     <string name="abs_show_less">Afficher moins</string>
-    <string name="abs_read_more">Lire la suite</string>
-    <string name="abs_overview">Aperçu</string>
     <string name="abs_details">Détails</string>
     <string name="abs_tags">Étiquettes</string>
     <string name="abs_publisher">Éditeur</string>
@@ -2481,7 +2417,6 @@
         <item quantity="many">%1$d chapitres écoutés</item>
         <item quantity="other">%1$d chapitres écoutés</item>
     </plurals>
-    <string name="abs_now_in">Actuellement dans</string>
     <string name="abs_your_listening">Votre écoute</string>
     <string name="abs_listened_label">écouté</string>
     <plurals name="abs_sessions_label">
@@ -2678,9 +2613,7 @@
     <string name="section_audiobooks_podcasts">Livres audio et podcasts</string>
     <string name="extra_type_theme_song">Thème musical</string>
     <string name="extra_type_theme_video">Thème vidéo</string>
-    <string name="cd_episode_list">Liste des épisodes</string>
     <string name="cd_playback_speed">Vitesse de lecture</string>
-    <string name="cd_audio_track">Piste audio</string>
     <string name="cd_speeding_up">Lecture accélérée</string>
     <string name="unknown_title">Titre inconnu</string>
     <string name="unknown_author">Auteur inconnu</string>
@@ -2718,7 +2651,6 @@
     <string name="jellyseerr_email_hint">L\'e-mail de votre compte Seerr</string>
     <string name="jellyseerr_connect_subtitle_found_fmt">%1$s trouvé. Connectez-vous pour activer les demandes de contenu.</string>
     <string name="error_invalid_jellyfin_password">Mot de passe incorrect pour votre compte Jellyfin.</string>
-    <string name="error_no_jellyfin_session">Aucune session Jellyfin active. Connectez-vous d\'abord à Jellyfin.</string>
     <string name="error_seerr_account_setup_failed">Seerr a accepté vos informations d\'identification mais n\'a pas pu terminer la configuration de votre compte. Demandez à votre administrateur Seerr de vérifier les journaux du serveur.</string>
     <string name="jellyseerr_quick_connect_button">Connectez-vous avec Quick Connect</string>
     <string name="jellyseerr_quick_connect_description">Connectez-vous en utilisant votre session Jellyfin actuelle, sans saisir de mot de passe.</string>
@@ -2738,7 +2670,6 @@
     <string name="error_network_check_connection">Erreur réseau. Vérifiez votre connexion.</string>
     <string name="error_connection_timeout">Expiration du délai de connexion. Veuillez réessayer.</string>
     <string name="error_username_required">Le nom d\'utilisateur est requis</string>
-    <string name="error_failed_load_channels">Échec du chargement des chaînes</string>
     <string name="error_failed_check_livetv">Échec de la vérification de l\'accès à la TV en direct</string>
     <string name="error_content_unavailable_server">Contenu non disponible sur ce serveur</string>
     <string name="error_invalid_person_id">ID de personne invalide ou manquant</string>
@@ -2924,8 +2855,6 @@
     <string name="music_tab_albums">Albums</string>
     <string name="music_tab_tracks">Pistes</string>
     <string name="music_tab_genres">Genres</string>
-    <string name="music_action_shuffle">Lecture aléatoire</string>
-    <string name="music_action_play_all">Tout lire</string>
     <string name="music_action_play_next">Lire ensuite</string>
     <string name="music_action_add_to_queue">Ajouter à la file d\'attente</string>
     <string name="music_action_instant_mix">Mix instantané</string>
@@ -2952,7 +2881,6 @@
     <string name="music_mix_radio">Radio</string>
     <string name="music_mix_radio_title_fmt">Radio %1$s</string>
     <string name="music_mix_instant_mix_genre_fmt">Morceaux %1$s</string>
-    <string name="music_player_now_playing">EN COURS DE LECTURE</string>
     <string name="music_player_nothing_playing">Aucune lecture en cours</string>
     <string name="music_player_no_lyrics">Aucune parole disponible</string>
     <string name="music_queue_title">File d\'attente</string>
@@ -2960,7 +2888,6 @@
     <string name="music_queue_next">À suivre dans la file d\'attente</string>
     <string name="music_sleep_timer_set_new">Définir un nouveau minuteur</string>
     <string name="music_fallback_album">Album</string>
-    <string name="playlist_entry_episode_fmt">S%1$dE%2$d</string>
     <string name="playlist_entry_kind_movie">Film</string>
     <plurals name="playlist_item_count">
         <item quantity="one">%1$d élément</item>
@@ -3138,7 +3065,6 @@
     <string name="logs_pause">Pause</string>
     <string name="logs_resume">Reprendre</string>
     <string name="logs_jump_to_latest">Aller au plus récent</string>
-    <string name="logs_back_to_live">Retour au direct</string>
     <string name="logs_save_title">Enregistrer les journaux</string>
     <string name="logs_save_all">Tout le contenu du tampon</string>
     <string name="logs_save_visible">Uniquement ce qui est affiché à l\'écran</string>
@@ -3202,7 +3128,6 @@
     <string name="logs_empty_crashes_title">Aucun plantage enregistré</string>
     <string name="logs_empty_crashes_body">AFinity conserve les cinq derniers rapports de plantage sur cet appareil. Il n\'y en a aucun à afficher.</string>
     <string name="logs_empty_clear_filters">Effacer les filtres</string>
-    <string name="error_set_server_url_fmt">Les adresses de serveur, les jetons et les noms d\'utilisateur sont remplacés par [SUPPRIMÉ] avant l\'écriture du fichier.</string>
     <string name="media_info_title">Informations sur le média</string>
     <string name="media_info_load_failed">Impossible de charger les informations du média</string>
     <string name="media_info_copied">Copié</string>
@@ -3268,7 +3193,6 @@
     <string name="media_info_present">Présent</string>
     <string name="media_info_absent">Absent</string>
     <string name="media_info_sdr">SDR</string>
-    <string name="media_info_lossless">sans perte</string>
     <string name="media_info_badge_default">Par défaut</string>
     <string name="media_info_badge_forced">Forcé</string>
     <string name="media_info_badge_sdh">SDH</string>
@@ -3552,7 +3476,6 @@
     <string name="request_root_folder_prefix">Dossier racine : %1$s</string>
     <string name="request_confirm_movie_prompt">Demander ce film sur Seerr ?</string>
     <string name="request_confirm_tv_prompt">Demander cette série sur Seerr ?</string>
-    <string name="request_confirm_prompt">Demander %1$s sur Seerr ?</string>
     <string name="cd_language">Langue</string>
     <string name="music_disc_number_fmt">Disque %1$d</string>
     <plurals name="music_track_count_fmt">

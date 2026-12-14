@@ -103,9 +103,6 @@
     <string name="extra_type_sample">Muestra</string>
     <string name="extra_type_featurette">Reportaje</string>
     <string name="extra_type_short">Corto</string>
-    <string name="episode_season_episode_fmt">S%1$d:E%2$s • %3$s</string>
-    <string name="episode_play">Reproducir</string>
-    <string name="episode_resume">Reanudar</string>
     <string name="cd_air_date">Fecha de emisión</string>
     <string name="cd_duration">Duración</string>
     <string name="cd_go_to_series">Ir a la serie</string>
@@ -131,7 +128,6 @@
     <string name="seasons_title">Temporadas</string>
     <string name="action_play">Reproducir</string>
     <string name="action_rewatch">Volver a ver</string>
-    <string name="action_resume_playback">Reanudar reproducción</string>
     <string name="status_loading">Cargando…</string>
     <string name="cd_backdrop_fmt">%1$s fondo</string>
     <string name="cd_logo_fmt">%1$s logo</string>
@@ -209,15 +205,12 @@
     <string name="person_died_no_age_fmt">Defunción: %1$s</string>
     <string name="person_birthplace_fmt">Lugar de nacimiento: %1$s</string>
     <string name="person_date_fmt">MMMM d, yyyy</string>
-    <string name="action_show_more">Mostrar más</string>
-    <string name="action_show_less">Mostrar menos</string>
     <string name="cd_person_image_fmt">%1$s imagen</string>
     <string name="cd_external_link">Enlace externo</string>
     <string name="action_retry">Intentar otra vez</string>
     <string name="player_error_title">Error de reproducción</string>
     <string name="player_up_next">A continuación</string>
     <string name="player_season_fmt">Temporada %1$d</string>
-    <string name="player_season_episode_fmt">Temporada %1$d : Episodio %2$s</string>
     <string name="cd_close">Cerrar</string>
     <string name="player_speed_title_fmt">Velocidad actual %1$.2fx</string>
     <string name="player_speed_value_fmt">%.2f</string>
@@ -229,7 +222,6 @@
     <string name="player_version_default_label">Por defecto</string>
     <string name="version_dialog_subtitle">Selecciona cual versión a reproducir</string>
     <string name="cd_version_selector">Selector de versión</string>
-    <string name="player_episode_header_fmt">S%1$s:E%2$s: %3$s</string>
     <string name="track_unknown">Desconocido</string>
     <string name="track_none">Ninguno</string>
     <string name="track_number_fmt">Pista %1$d</string>
@@ -250,10 +242,6 @@
     <string name="cd_speed">Velocidad de reproducción</string>
     <string name="cd_aspect_ratio">Relación de aspecto</string>
     <string name="cd_screen_rotation">Rotación de pantalla</string>
-    <string name="cd_fast_forward">Avance rápido</string>
-    <string name="cd_rewind">Rebobinar</string>
-    <string name="seek_forward_text">+10s</string>
-    <string name="seek_rewind_text">-10s</string>
     <string name="cd_brightness">Brillo</string>
     <string name="cd_volume">Volumen</string>
     <string name="percent_fmt">%1$d%%</string>
@@ -281,7 +269,6 @@
     <string name="status_available">Disponible</string>
     <string name="status_deleted">Eliminado</string>
     <string name="cd_tmdb_rating">Puntuación TMDB</string>
-    <string name="error_title">Error</string>
     <string name="error_no_content">No hay contenido disponible</string>
     <string name="error_load_content_generic">No se pudo cargar el contenido</string>
     <string name="status_declined">Rechazado</string>
@@ -350,16 +337,12 @@
     <string name="pref_downloads_and_storage">Descargas y almacenamiento</string>
     <string name="pref_downloads_and_storage_summary">Gestionar medios sin conexión y almacenamiento en caché de imágenes</string>
     <string name="active_downloads_header_fmt">Descargas activas (%1$d)</string>
-    <string name="completed_downloads_header_fmt">Descargas completadas (%1$d)</string>
     <string name="download_status_queued">En cola</string>
     <string name="download_status_downloading">Descargando</string>
     <string name="download_status_paused">En pausa</string>
     <string name="download_status_failed_fmt">Fallido: %1$s</string>
     <string name="empty_downloads_title">Sin descargas</string>
     <string name="empty_downloads_message">El contenido descargado aparecerá aquí</string>
-    <string name="storage_free_on_device_fmt">%1$s disponibles en el dispositivo</string>
-    <string name="storage_this_server">Este servidor</string>
-    <string name="storage_all_servers_fmt">%1$s total en todos los servidores</string>
     <string name="pref_download_wifi_only_title">Solo Wi-Fi</string>
     <string name="cd_resume_download">Reanudar descarga</string>
     <string name="cd_cancel_download">Cancelar descarga</string>
@@ -469,7 +452,6 @@
     <string name="update_whats_new">Novedades</string>
     <string name="update_version_fmt">v%1$s</string>
     <string name="btn_download_update">Descargar actualización</string>
-    <string name="btn_downloading">Descargando…</string>
     <string name="btn_install_restart">Instalar y reiniciar</string>
     <string name="action_not_now">Ahora no</string>
     <string name="pref_group_updates">Actualizaciones</string>
@@ -488,9 +470,6 @@
     <string name="update_never_checked">Nunca</string>
     <string name="jellyseerr_connect_subtitle">Ingrese los detalles de su servidor para habilitar las solicitudes de contenido</string>
     <string name="jellyseerr_placeholder_url">https://seerr.ejemplo.com</string>
-    <string name="label_login_method">Método de inicio de sesión</string>
-    <string name="login_method_jellyfin">Cuenta de Jellyfin</string>
-    <string name="login_method_local">Cuenta local</string>
     <string name="label_jellyfin_username">Nombre de usuario de Jellyfin</string>
     <string name="label_seerr_email">Correo electrónico de vidente</string>
     <string name="placeholder_username">Nombre de usuario</string>
@@ -500,7 +479,6 @@
     <string name="cd_show_password">Mostrar contraseña</string>
     <string name="cd_hide_password">Ocultar contraseña</string>
     <string name="btn_login">Acceso</string>
-    <string name="licenses_title">Licencias de código abierto</string>
     <string name="licenses_header_title">Dependencias de código abierto</string>
     <string name="licenses_header_subtitle">Esta aplicación utiliza las siguientes bibliotecas de código abierto</string>
     <string name="licenses_footer_built_with">Construido con software de código abierto</string>
@@ -524,28 +502,22 @@
     <string name="offline_mode_force">Forzar el modo fuera de línea</string>
     <string name="pref_audiobookshelf">Estantería de audio‐libros</string>
     <string name="audiobookshelf_connect">Conéctese para buscar audio‐libros</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">No se pudo desconectar de Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Habilitar notificaciones</string>
     <string name="notification_permission_message">AFinity necesita permiso de notificación para mostrar el reproductor multimedia en su panel de notificaciones y bloqueo de pantalla mientras reproduce audiolibros o podcasts.\n\nSi cambia de opinión más tarde, puede habilitarlo manualmente desde Información de la aplicación → Permisos → Notificaciones.</string>
     <string name="notification_permission_yes">Conceder</string>
     <string name="notification_permission_no">No, gracias</string>
     <string name="pref_switch_session">Cambiar de sesión</string>
     <string name="pref_switch_session_summary">Cambiar usuario o servidor</string>
-    <string name="pref_group_connections">Conexiones</string>
     <string name="pref_manage_servers">Gestionar servidores</string>
     <string name="pref_manage_servers_summary">Agregar o retirar servidores Jellyfin</string>
-    <string name="pref_group_preferences">Preferencias</string>
     <string name="pref_appearance">Apariencia</string>
     <string name="pref_appearance_summary">Temas y diseño</string>
     <string name="pref_playback">Reproducción</string>
     <string name="pref_playback_summary">Comportamiento y calidad del reproductor</string>
     <string name="pref_group_about">Acerca de</string>
-    <string name="pref_version">Versión</string>
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Depuración de construcción</string>
     <string name="build_release">Versión de construcción</string>
-    <string name="pref_licenses">Licencias</string>
-    <string name="pref_licenses_summary">Bibliotecas de código abierto</string>
     <string name="action_logout">Finalizar Sesión</string>
     <string name="dialog_logout_title">Finalizar Sesión</string>
     <string name="dialog_logout_message">¿Está seguro que desea cerrar la sesión? Deberá iniciar sesión nuevamente para acceder al contenido.</string>
@@ -553,9 +525,7 @@
     <string name="dialog_error_title">Error</string>
     <string name="action_ok">Aceptar</string>
     <string name="error_logout_failed_fmt">Cierre de sesión incorrecto: %1$s</string>
-    <string name="error_jellyseerr_logout_failed_fmt">No se pudo cerrar sesión desde Vidente: %1$s</string>
     <string name="watchlist_title">Lista de seguimiento</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Cine</string>
     <string name="section_boxset">Juegos de cajas</string>
     <string name="section_tv_shows">Programas de televisión</string>
@@ -567,7 +537,6 @@
     <string name="cast_stop">Detener ensayo</string>
     <string name="cast_quality">Calidad</string>
     <string name="cast_volume">Volumen</string>
-    <string name="cast_info">Información</string>
     <string name="cast_device_info">Informe del dispositivo</string>
     <string name="cast_device">Dispositivo</string>
     <string name="cast_bitrate">Proporción de bit</string>
@@ -590,8 +559,6 @@
     <string name="skip_mode_button">Mostrar botón</string>
     <string name="skip_mode_auto_skip">Auto-descarte</string>
     <string name="skip_mode_disabled">Inhabilitado</string>
-    <string name="pref_send_logs">Enviar bitácoras</string>
-    <string name="pref_send_logs_summary">Compartir bitácoras diagnosticadas para reportes de fallo</string>
     <string name="home_upcoming_episodes">Próximos episodios</string>
     <plurals name="meta_parts_fmt">
         <item quantity="one">%1$d Partes</item>
@@ -660,7 +627,6 @@
     <string name="abs_sort_season">Temporada</string>
     <string name="abs_sort_episode">Episodio</string>
     <string name="abs_sort_filename">Nombre de archivo</string>
-    <string name="abs_narrated_by">Narrado por:</string>
     <string name="abs_now_playing">AHORA REPRODUCIENDO</string>
     <string name="abs_sleep_timer_stop">Temporizador de detención</string>
     <string name="abs_sleep_timer_set_new">Establecer nuevo temporizador</string>
@@ -676,7 +642,6 @@
     <string name="cd_abs_language">Lenguaje</string>
     <string name="cd_abs_explicit">Explicito</string>
     <string name="cd_abs_abridged">Abreviado</string>
-    <string name="cd_abs_open_item_fmt">Abierto %1$s</string>
     <string name="cd_abs_view_series">Ver series</string>
     <string name="cd_abs_downloaded_delete">Descargado - tocar para eliminar</string>
     <string name="cd_abs_download_episode">Descargar episodio</string>
@@ -715,7 +680,6 @@
     <string name="cd_session_next">Siguiente</string>
     <string name="cd_session_rewind">Retroceder 10 segundos</string>
     <string name="cd_session_forward">Avanzar 30 segundos</string>
-    <string name="cd_rewind_30">Rebobinar 30 segundos</string>
     <string name="cd_music_queue">Cola</string>
     <string name="cd_music_add_to_playlist">Añadir al listado del reproductor</string>
     <string name="cd_music_instant_mix">Mezcla Instantánea</string>
@@ -936,9 +900,7 @@
     <string name="section_audiobooks_podcasts">Libros de audio y Podcast</string>
     <string name="extra_type_theme_song">Canción Temática</string>
     <string name="extra_type_theme_video">Vídeo Temático</string>
-    <string name="cd_episode_list">Listado de Episodio</string>
     <string name="cd_playback_speed">Velocidad de Reproducción</string>
-    <string name="cd_audio_track">Pista de Sonido</string>
     <string name="cd_speeding_up">Aceleración</string>
     <string name="unknown_title">Título Desconocido</string>
     <string name="unknown_author">Autor Desconocido</string>
@@ -973,7 +935,6 @@
     <string name="unit_mbps_fmt">%1$d Mbps</string>
     <string name="unit_megabytes_fmt">%1$d MB</string>
     <string name="cd_start_radio">Iniciar Radio</string>
-    <string name="cd_session_more">Más controles</string>
     <string name="cd_rewind_seconds_fmt">Rebobinar %1$d segundos</string>
     <string name="cd_forward_seconds_fmt">Avanzar %1$d segundos</string>
     <string name="pref_chapter_skip_gesture_title">Capítulo omite gesto</string>
@@ -1040,7 +1001,6 @@
     <string name="pref_next_up_max_days_label">Días</string>
     <string name="pref_navigation_drawer_title">Menú de navegación</string>
     <string name="pref_mpv_tone_auto">Auto</string>
-    <string name="pref_group_exoplayer">Opciones ExoPlayer</string>
     <string name="pref_app_font_title">App Fuente Tipográfica</string>
     <string name="font_system_default">Sistema Predeterminado</string>
     <string name="pref_group_audio_players">Música y libros de audio</string>
@@ -1056,11 +1016,8 @@
     <string name="cd_session_play">Continuar</string>
     <string name="action_refresh">Refrescar</string>
     <string name="action_create">Crear</string>
-    <string name="abs_volume_boost_title">Acelerador de volumen</string>
     <string name="abs_sort_pub_date">Fecha Púb</string>
     <string name="abs_show_less">Mostrar Menos</string>
-    <string name="abs_read_more">Leer más</string>
-    <string name="abs_overview">Resumen</string>
     <string name="abs_details">Detalles</string>
     <string name="abs_tags">Etiquetas</string>
     <string name="abs_publisher">Publicista</string>
@@ -1084,7 +1041,6 @@
         <item quantity="many">%1$d capítulos escuchados</item>
         <item quantity="other">%1$d capítulos escuchados</item>
     </plurals>
-    <string name="abs_now_in">Ahora en</string>
     <string name="abs_your_listening">Su escucha</string>
     <string name="abs_listened_label">escuchado</string>
     <string name="abs_episode_type_bonus">Bono</string>
@@ -1327,7 +1283,6 @@
     <string name="custom_sections_card_spotlight">Destacar</string>
     <string name="guest_stars_section_title">Estrella invitada</string>
     <string name="people_dialog_title">Elenco y equipo</string>
-    <string name="people_facepile_overflow_fmt">+%1$d</string>
     <plurals name="music_video_artists_prefix">
         <item quantity="one">Artista: %1$s</item>
         <item quantity="many">Artistas: Más de %1$s</item>

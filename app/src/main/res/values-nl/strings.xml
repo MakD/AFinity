@@ -102,9 +102,6 @@
     <string name="extra_type_sample">Sample</string>
     <string name="extra_type_featurette">Featurette</string>
     <string name="extra_type_short">Korte film</string>
-    <string name="episode_season_episode_fmt">S%1$d:E%2$s • %3$s</string>
-    <string name="episode_play">Afspelen</string>
-    <string name="episode_resume">Hervatten</string>
     <string name="cd_air_date">Uitzenddatum</string>
     <string name="cd_duration">Duur</string>
     <string name="cd_go_to_series">Ga naar serie</string>
@@ -130,7 +127,6 @@
     <string name="seasons_title">Seizoenen</string>
     <string name="action_play">Afspelen</string>
     <string name="action_rewatch">Opnieuw bekijken</string>
-    <string name="action_resume_playback">Afspelen hervatten</string>
     <string name="status_loading">Laden…</string>
     <string name="cd_backdrop_fmt">%1$s achtergrond</string>
     <string name="cd_logo_fmt">%1$s logo</string>
@@ -207,15 +203,12 @@
     <string name="person_died_no_age_fmt">Overleden: %1$s</string>
     <string name="person_birthplace_fmt">Geboorteplaats: %1$s</string>
     <string name="person_date_fmt">d MMMM yyyy</string>
-    <string name="action_show_more">Meer tonen</string>
-    <string name="action_show_less">Minder tonen</string>
     <string name="cd_person_image_fmt">Afbeelding van %1$s</string>
     <string name="cd_external_link">Externe link</string>
     <string name="action_retry">Opnieuw proberen</string>
     <string name="player_error_title">Afspeelfout</string>
     <string name="player_up_next">Volgende</string>
     <string name="player_season_fmt">Seizoen %1$d</string>
-    <string name="player_season_episode_fmt">Seizoen %1$d : Aflevering %2$s</string>
     <string name="cd_close">Sluiten</string>
     <string name="player_speed_title_fmt">Huidige snelheid %1$.2fx</string>
     <string name="player_speed_value_fmt">%.2f</string>
@@ -227,7 +220,6 @@
     <string name="player_version_default_label">Standaard</string>
     <string name="version_dialog_subtitle">Selecteer welke versie je wilt afspelen</string>
     <string name="cd_version_selector">Versiekiezer</string>
-    <string name="player_episode_header_fmt">S%1$s:E%2$s: %3$s</string>
     <string name="track_unknown">Onbekend</string>
     <string name="track_none">Geen</string>
     <string name="track_number_fmt">Track %1$d</string>
@@ -248,10 +240,6 @@
     <string name="cd_speed">Afspeelsnelheid</string>
     <string name="cd_aspect_ratio">Beeldverhouding</string>
     <string name="cd_screen_rotation">Schermrotatie</string>
-    <string name="cd_fast_forward">Vooruitspoelen</string>
-    <string name="cd_rewind">Terugspoelen</string>
-    <string name="seek_forward_text">+10s</string>
-    <string name="seek_rewind_text">-10s</string>
     <string name="cd_brightness">Helderheid</string>
     <string name="cd_volume">Volume</string>
     <string name="percent_fmt">%1$d%%</string>
@@ -279,7 +267,6 @@
     <string name="status_available">Beschikbaar</string>
     <string name="status_deleted">Verwijderd</string>
     <string name="cd_tmdb_rating">TMDb-beoordeling</string>
-    <string name="error_title">Fout</string>
     <string name="error_no_content">Geen inhoud beschikbaar</string>
     <string name="error_load_content_generic">Kan inhoud niet laden</string>
     <string name="status_declined">Afgewezen</string>
@@ -348,16 +335,12 @@
     <string name="pref_downloads_and_storage">Downloads &amp; opslag</string>
     <string name="pref_downloads_and_storage_summary">Beheer offline media en afbeeldingencache</string>
     <string name="active_downloads_header_fmt">Actieve downloads (%1$d)</string>
-    <string name="completed_downloads_header_fmt">Voltooide downloads (%1$d)</string>
     <string name="download_status_queued">In wachtrij</string>
     <string name="download_status_downloading">Downloaden</string>
     <string name="download_status_paused">Gepauzeerd</string>
     <string name="download_status_failed_fmt">Mislukt: %1$s</string>
     <string name="empty_downloads_title">Geen downloads</string>
     <string name="empty_downloads_message">Gedownloade inhoud verschijnt hier</string>
-    <string name="storage_free_on_device_fmt">%1$s vrij op apparaat</string>
-    <string name="storage_this_server">Deze server</string>
-    <string name="storage_all_servers_fmt">%1$s in totaal op alle servers</string>
     <string name="pref_download_wifi_only_title">Alleen via wifi</string>
     <string name="cd_resume_download">Download hervatten</string>
     <string name="cd_cancel_download">Download annuleren</string>
@@ -467,7 +450,6 @@
     <string name="update_whats_new">Wat is er nieuw</string>
     <string name="update_version_fmt">v%1$s</string>
     <string name="btn_download_update">Update downloaden</string>
-    <string name="btn_downloading">Downloaden…</string>
     <string name="btn_install_restart">Installeren &amp; herstarten</string>
     <string name="action_not_now">Niet nu</string>
     <string name="pref_group_updates">Updates</string>
@@ -486,9 +468,6 @@
     <string name="update_never_checked">Nooit</string>
     <string name="jellyseerr_connect_subtitle">Voer je servergegevens in om inhoudsaanvragen in te schakelen</string>
     <string name="jellyseerr_placeholder_url">https://seerr.example.com</string>
-    <string name="label_login_method">Inlogmethode</string>
-    <string name="login_method_jellyfin">Jellyfin-account</string>
-    <string name="login_method_local">Lokaal account</string>
     <string name="label_jellyfin_username">Jellyfin-gebruikersnaam</string>
     <string name="label_seerr_email">Seerr-e-mailadres</string>
     <string name="placeholder_username">Gebruikersnaam</string>
@@ -498,7 +477,6 @@
     <string name="cd_show_password">Wachtwoord tonen</string>
     <string name="cd_hide_password">Wachtwoord verbergen</string>
     <string name="btn_login">Inloggen</string>
-    <string name="licenses_title">Opensourcelicenties</string>
     <string name="licenses_header_title">Opensource-afhankelijkheden</string>
     <string name="licenses_header_subtitle">Deze app maakt gebruik van de volgende opensource-bibliotheken</string>
     <string name="licenses_footer_built_with">Gebouwd met opensourcesoftware</string>
@@ -522,28 +500,22 @@
     <string name="offline_mode_force">Offlinemodus forceren</string>
     <string name="pref_audiobookshelf">Audiobookshelf</string>
     <string name="audiobookshelf_connect">Verbinding maken om door luisterboeken te bladeren</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">Kan de verbinding met Audiobookshelf niet verbreken: %1$s</string>
     <string name="notification_permission_title">Meldingen inschakelen</string>
     <string name="notification_permission_message">AFinity gebruikt meldingen voor de bediening van muziek en luisterboeken (op het vergrendelscherm en in het meldingenpaneel) en om je te waarschuwen als er een app-update beschikbaar is.\n\nAls je later van gedachten verandert, kun je dit inschakelen via App-info → Machtigingen → Meldingen.</string>
     <string name="notification_permission_yes">Toestaan</string>
     <string name="notification_permission_no">Nee, bedankt</string>
     <string name="pref_switch_session">Van sessie wisselen</string>
     <string name="pref_switch_session_summary">Gebruiker of server wijzigen</string>
-    <string name="pref_group_connections">Verbindingen</string>
     <string name="pref_manage_servers">Servers beheren</string>
     <string name="pref_manage_servers_summary">Jellyfin-servers toevoegen of verwijderen</string>
-    <string name="pref_group_preferences">Voorkeuren</string>
     <string name="pref_appearance">Uiterlijk</string>
     <string name="pref_appearance_summary">Thema\'s en lay-out</string>
     <string name="pref_playback">Afspelen</string>
     <string name="pref_playback_summary">Spelersgedrag en kwaliteit</string>
     <string name="pref_group_about">Over</string>
-    <string name="pref_version">Versie</string>
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Debug-build</string>
     <string name="build_release">Release-build</string>
-    <string name="pref_licenses">Licenties</string>
-    <string name="pref_licenses_summary">Opensource-bibliotheken</string>
     <string name="action_logout">Uitloggen</string>
     <string name="dialog_logout_title">Uitloggen</string>
     <string name="dialog_logout_message">Weet je zeker dat je wilt uitloggen? Je moet opnieuw inloggen om toegang te krijgen tot de inhoud.</string>
@@ -551,9 +523,7 @@
     <string name="dialog_error_title">Fout</string>
     <string name="action_ok">OK</string>
     <string name="error_logout_failed_fmt">Uitloggen mislukt: %1$s</string>
-    <string name="error_jellyseerr_logout_failed_fmt">Uitloggen bij Seerr mislukt: %1$s</string>
     <string name="watchlist_title">Volglijst</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_movies">Films</string>
     <string name="section_boxset">Collecties</string>
     <string name="section_tv_shows">Series</string>
@@ -565,7 +535,6 @@
     <string name="cast_stop">Casten stoppen</string>
     <string name="cast_quality">Kwaliteit</string>
     <string name="cast_volume">Volume</string>
-    <string name="cast_info">Info</string>
     <string name="cast_device_info">Apparaatinfo</string>
     <string name="cast_device">Apparaat</string>
     <string name="cast_bitrate">Bitsnelheid</string>
@@ -582,7 +551,6 @@
     <string name="address_added_to_existing_server">Dit adres is toegevoegd aan je bestaande server %1$s.</string>
     <string name="address_already_saved">Dit adres is al opgeslagen voor deze server</string>
     <string name="dialog_select_language_title">Taal selecteren</string>
-    <string name="pref_send_logs">Logboeken verzenden</string>
     <string name="action_close">Sluiten</string>
     <string name="abs_server_url_placeholder">https://abs.example.com</string>
     <string name="cd_remote_connection">Verbinding op afstand</string>
@@ -596,7 +564,6 @@
     <string name="cd_queued_tap_cancel">In wachtrij — tik om te annuleren</string>
     <string name="btn_ok">OK</string>
     <string name="pref_app_language">App-taal</string>
-    <string name="pref_send_logs_summary">Deel diagnostische logboeken voor foutrapporten</string>
     <string name="dialog_restart_server_title">Server herstarten</string>
     <string name="dialog_restart_server_message">%1$s herstarten? Actieve streams worden onderbroken.</string>
     <string name="action_restart">Herstarten</string>
@@ -950,7 +917,6 @@
     <string name="pref_libraries_in_drawer_title">Bibliotheken in menu tonen</string>
     <string name="download_location_section">Opslaglocatie</string>
     <string name="pref_max_concurrent_downloads">Maximaal aantal gelijktijdige downloads</string>
-    <string name="pref_group_exoplayer">ExoPlayer-opties</string>
     <string name="pref_ass_render_mode_title">ASS-ondertitelrendering</string>
     <string name="pref_ass_render_mode_hint">Inheemse rendering van ASS/SSA-ondertitelstijlen via libass. Vloeiende modus tekent animaties op een GPU-overlay.</string>
     <string name="pref_pause_screen_title">Pauzescherm</string>
@@ -1024,7 +990,6 @@
         <item quantity="other">%1$d / %2$d dagen</item>
     </plurals>
     <string name="duration_hours_fmt">%.0f uur</string>
-    <string name="media_route_menu_title">Casten</string>
     <string name="pref_cast_max_bitrate_auto">Auto (netwerktest)</string>
     <string name="pref_buffer_size_title">Videobuffergrootte</string>
     <string name="abs_connect_title">Verbinding maken met Audiobookshelf</string>
@@ -1046,9 +1011,6 @@
     <string name="abs_sort_season">Seizoen</string>
     <string name="abs_sort_episode">Aflevering</string>
     <string name="abs_sort_filename">Bestandsnaam</string>
-    <string name="abs_narrated_by">Voorgelezen door:</string>
-    <string name="abs_label_episodes">AFLEVERINGEN</string>
-    <string name="abs_label_chapters">HOOFDSTUKKEN</string>
     <string name="abs_now_playing">NU AFGESPEELD</string>
     <string name="abs_sleep_timer_stop">Timer stoppen</string>
     <string name="abs_sleep_timer_set_new">Nieuwe timer instellen</string>
@@ -1066,7 +1028,6 @@
     <string name="cd_abs_language">Taal</string>
     <string name="cd_abs_explicit">Expliciet</string>
     <string name="cd_abs_abridged">Ingekort</string>
-    <string name="cd_abs_open_item_fmt">%1$s openen</string>
     <string name="cd_abs_view_series">Reeks bekijken</string>
     <string name="cd_abs_downloaded_delete">Gedownload — tik om te verwijderen</string>
     <string name="cd_abs_download_episode">Aflevering downloaden</string>
@@ -1076,8 +1037,6 @@
     <string name="cd_abs_next_preset">Volgende voorinstelling</string>
     <string name="abs_finished">Voltooid</string>
     <string name="abs_show_less">Minder tonen</string>
-    <string name="abs_read_more">Meer lezen</string>
-    <string name="abs_overview">Overzicht</string>
     <string name="abs_details">Details</string>
     <string name="abs_tags">Tags</string>
     <string name="abs_publisher">Uitgever</string>
@@ -1200,9 +1159,7 @@
     <string name="section_audiobooks_podcasts">Luisterboeken &amp; podcasts</string>
     <string name="extra_type_theme_song">Titelsong</string>
     <string name="extra_type_theme_video">Titelvideo</string>
-    <string name="cd_episode_list">Afleveringenlijst</string>
     <string name="cd_playback_speed">Afspeelsnelheid</string>
-    <string name="cd_audio_track">Audiotrack</string>
     <string name="cd_speeding_up">Versnellen</string>
     <string name="unknown_title">Onbekende titel</string>
     <string name="unknown_author">Onbekende auteur</string>
@@ -1223,14 +1180,12 @@
     <string name="error_server_connect_failed_fmt">Kan geen verbinding maken met server: %1$s</string>
     <string name="error_login_failed_fmt">Inloggen mislukt: %1$s</string>
     <string name="error_username_required">Gebruikersnaam is verplicht</string>
-    <string name="error_failed_load_channels">Kan zenders niet laden</string>
     <string name="error_failed_check_livetv">Kan toegang tot Live TV niet controleren</string>
     <string name="error_content_unavailable_server">Inhoud niet beschikbaar op deze server</string>
     <string name="error_invalid_person_id">Ongeldige of ontbrekende Persoons-ID</string>
     <string name="error_person_not_found">Persoon niet gevonden</string>
     <string name="error_server_url_not_available">Server-URL niet beschikbaar</string>
     <string name="error_server_url_required">Server-URL is verplicht</string>
-    <string name="error_set_server_url_fmt">Kan server-URL niet instellen: %1$s</string>
     <string name="error_unexpected_fmt">Er is een onverwachte fout opgetreden: %1$s</string>
     <string name="error_not_valid_jellyfin_fmt">Geen geldige Jellyfin-server: %1$s</string>
     <string name="error_connect_to_server_fmt">Kan geen verbinding maken met %1$s: %2$s</string>
@@ -1320,8 +1275,6 @@
     <string name="music_tab_albums">Albums</string>
     <string name="music_tab_tracks">Nummers</string>
     <string name="music_tab_genres">Genres</string>
-    <string name="music_action_shuffle">Willekeurig</string>
-    <string name="music_action_play_all">Alles afspelen</string>
     <string name="music_action_play_next">Hierna afspelen</string>
     <string name="music_action_add_to_queue">Toevoegen aan wachtrij</string>
     <string name="music_action_add_to_playlist">Toevoegen aan afspeellijst</string>
@@ -1347,7 +1300,6 @@
     <string name="music_mix_random">Willekeurige mix</string>
     <string name="music_mix_radio">Radio</string>
     <string name="music_mix_instant_mix_genre_fmt">%1$s-nummers</string>
-    <string name="music_player_now_playing">NU AFGESPEELD</string>
     <string name="music_player_nothing_playing">Niets aan het afspelen</string>
     <string name="music_player_no_lyrics">Geen songtekst beschikbaar</string>
     <string name="music_queue_title">Wachtrij</string>

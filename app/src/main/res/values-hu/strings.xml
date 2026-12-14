@@ -215,7 +215,6 @@
     <string name="section_episodes">Epizódok</string>
     <string name="cd_episodes">Epizódok</string>
     <string name="stat_episodes">Epizódok</string>
-    <string name="abs_label_episodes">EPIZÓDOK</string>
     <string name="custom_sections_field_limit">Elemkorlát</string>
     <string name="custom_sections_field_sort">Rendezés</string>
     <string name="cd_sort_fab">Rendezés</string>
@@ -301,9 +300,6 @@
     <string name="extra_type_sample">Minta</string>
     <string name="extra_type_featurette">Kisfilm</string>
     <string name="extra_type_short">Rövidfilm</string>
-    <string name="episode_season_episode_fmt">É%1$d:E%2$s • %3$s</string>
-    <string name="episode_play">Lejátszás</string>
-    <string name="episode_resume">Folytatás</string>
     <string name="episode_upcoming">KÖZELGŐ</string>
     <string name="episode_missing">HIÁNYZÓ</string>
     <string name="cd_air_date">Adás dátuma</string>
@@ -313,7 +309,6 @@
     <string name="filter_watchlist">Megtekintési lista</string>
     <string name="cd_favorite">Kedvenc</string>
     <string name="chapters_title">Fejezetek</string>
-    <string name="abs_label_chapters">FEJEZETEK</string>
     <string name="parts_title">Részek</string>
     <string name="quality_dialog_title">Verzió választása</string>
     <string name="quality_dialog_subtitle">Válassza ki a letöltendő verziót</string>
@@ -334,7 +329,6 @@
     </plurals>
     <string name="action_play">Lejátszás</string>
     <string name="action_rewatch">Újranézés</string>
-    <string name="action_resume_playback">Lejátszás folytatása</string>
     <string name="play_error_missing_source">Nem található lejátszható elem a szerveren</string>
     <string name="status_loading">Betöltés…</string>
     <string name="cd_backdrop_fmt">%1$s háttér</string>
@@ -498,8 +492,6 @@
     <string name="person_died_no_age_fmt">Elhunyt: %1$s</string>
     <string name="person_birthplace_fmt">Születési hely: %1$s</string>
     <string name="person_date_fmt">yyyy MMMM d</string>
-    <string name="action_show_more">Több mutatása</string>
-    <string name="action_show_less">Kevesebb mutatása</string>
     <string name="abs_show_less">Kevesebb mutatása</string>
     <string name="cd_person_image_fmt">%1$s kép</string>
     <string name="cd_external_link">Külső link</string>
@@ -508,7 +500,6 @@
     <string name="player_up_next">Következő</string>
     <string name="player_season_fmt">%1$d évad</string>
     <string name="season_n_fmt">%1$d évad</string>
-    <string name="player_season_episode_fmt">%1$d évad: %2$s rész</string>
     <string name="pause_screen_delay_seconds_fmt">%1$dmp</string>
     <string name="cd_close">Bezárás</string>
     <string name="action_close">Bezárás</string>
@@ -571,19 +562,16 @@
     <string name="cd_speed_decrease">Sebesség csökkentése</string>
     <string name="cd_speed_increase">Sebesség növelése</string>
     <string name="player_audio_title">Hangsáv</string>
-    <string name="cd_audio_track">Hangsáv</string>
     <string name="media_languages_audio">Hangsáv nyelvek:</string>
     <string name="media_languages_subtitles">Felirat nyelvek:</string>
     <string name="media_language_none">Nincs nyelv</string>
     <string name="media_language_unidentified">Ismeretlen</string>
     <string name="player_version_title">Verzió</string>
-    <string name="pref_version">Verzió</string>
     <string name="player_version_default_label">Alapértelmezett</string>
     <string name="storage_default_badge">Alapértelmezett</string>
     <string name="subtitle_mode_default">Alapértelmezett</string>
     <string name="version_dialog_subtitle">Válaszd ki, melyik verziót szeretnéd lejátszani</string>
     <string name="cd_version_selector">Verzióválasztó</string>
-    <string name="player_episode_header_fmt">%1$sÉ:%2$sE: %3$s</string>
     <string name="track_unknown">Ismeretlen</string>
     <string name="status_unknown">Ismeretlen</string>
     <string name="user_unknown">Ismeretlen</string>
@@ -618,15 +606,10 @@
     <string name="action_restart">Újraindítás</string>
     <string name="player_cast_heading">Szereplők</string>
     <string name="cd_cast">Megosztás</string>
-    <string name="media_route_menu_title">Szereplők</string>
     <string name="player_ends_at">Vége %1$s</string>
     <string name="player_time_left">%1$s maradt</string>
     <string name="cd_aspect_ratio">Képarány</string>
     <string name="cd_screen_rotation">Képernyőforgatás</string>
-    <string name="cd_fast_forward">Gyors tekerés</string>
-    <string name="cd_rewind">Visszatekerés</string>
-    <string name="seek_forward_text">+10mp</string>
-    <string name="seek_rewind_text">-10mp</string>
     <string name="cd_brightness">Fényerő</string>
     <string name="cd_volume">Hangerő</string>
     <string name="cast_volume">Hangerő</string>
@@ -660,7 +643,6 @@
     <string name="status_blocklisted">Tiltottlistán</string>
     <string name="request_manage_title">Kérés kezelése</string>
     <string name="cd_tmdb_rating">TMDB besorolás</string>
-    <string name="error_title">Hiba</string>
     <string name="dialog_error_title">Hiba</string>
     <string name="error_no_content">Nincs elérhető tartalom</string>
     <string name="error_load_content_generic">Tartalom betöltése sikertelen</string>
@@ -751,16 +733,12 @@
     <string name="pref_downloads_and_storage_summary">Letöltési viselkedés, tárolási helyek és gyorsítótár</string>
     <string name="pref_offline_mode">Offline mód</string>
     <string name="active_downloads_header_fmt">Folyamatban (%1$d)</string>
-    <string name="completed_downloads_header_fmt">Ezen a készüléken (%1$d)</string>
     <string name="download_status_queued">Várólistán</string>
     <string name="download_status_downloading">Letöltés</string>
     <string name="download_status_paused">Szüneteltetve</string>
     <string name="download_status_failed_fmt">Sikertelen: %1$s</string>
     <string name="empty_downloads_title">Nincs letöltés</string>
     <string name="empty_downloads_message">A letöltött tartalom itt fog megjelenni</string>
-    <string name="storage_free_on_device_fmt">%1$s szabad hely az eszközön</string>
-    <string name="storage_this_server">Ez a szerver</string>
-    <string name="storage_all_servers_fmt">Összesen %1$s az összes szerveren</string>
     <string name="section_storage_locations">Tárolási helyek</string>
     <string name="storage_usage_combined_fmt">%1$s felhasználva • %2$s ebből: %3$s</string>
     <string name="storage_set_as_default">Beállítás alapértelmezettként</string>
@@ -784,7 +762,6 @@
     <string name="pref_group_engine">Motor és viselkedés</string>
     <string name="pref_use_exoplayer_title">ExoPlayer használata</string>
     <string name="pref_use_exoplayer_summary">LibMPV-t használ, ha le van tiltva</string>
-    <string name="pref_group_exoplayer">ExoPlayer beállítások</string>
     <string name="pref_ass_render_mode_title">ASS felirat megjelenítés</string>
     <string name="pref_ass_render_mode_hint">ASS/SSA feliratstílusok natív megjelenítése a libass segítségével. A sima mód az animációkat a GPU-overlayen rajzolja meg.</string>
     <string name="pref_group_mpv">MPV beállítások</string>
@@ -940,7 +917,6 @@
     <string name="update_version_fmt">v%1$s</string>
     <string name="server_version_fmt">v%1$s</string>
     <string name="btn_download_update">Frissítés letöltése</string>
-    <string name="btn_downloading">Letöltés…</string>
     <string name="update_status_downloading">Letöltés…</string>
     <string name="btn_install_restart">Telepítés és újraindítás</string>
     <string name="btn_validate">Ellenőrzés</string>
@@ -963,9 +939,6 @@
     <string name="update_never_checked">Soha</string>
     <string name="jellyseerr_connect_subtitle">Adja meg a szerver adatait a tartalom kérések engedélyezéséhez</string>
     <string name="jellyseerr_placeholder_url">https://seerr.example.com</string>
-    <string name="label_login_method">Bejelentkezési mód</string>
-    <string name="login_method_jellyfin">Jellyfin fiók</string>
-    <string name="login_method_local">Helyi fiók</string>
     <string name="label_jellyfin_username">Jellyfin felhasználónév</string>
     <string name="label_seerr_email">Seerr Email</string>
     <string name="placeholder_username">Felhasználónév</string>
@@ -975,7 +948,6 @@
     <string name="cd_show_password">Jelszó megjelenítése</string>
     <string name="cd_hide_password">Jelszó elrejtése</string>
     <string name="btn_login">Bejelentkezés</string>
-    <string name="licenses_title">Nyílt forráskódú licencek</string>
     <string name="licenses_header_title">Nyílt forráskódú függőségek</string>
     <string name="licenses_header_subtitle">Ez az alkalmazás a következő nyílt forráskódú könyvtárakat használja</string>
     <string name="licenses_footer_built_with">Nyílt forráskódú szoftverrel készült</string>
@@ -1001,7 +973,6 @@
     <string name="pref_audiobookshelf">Audiobookshelf</string>
     <string name="cd_audiobookshelf">Audiobookshelf</string>
     <string name="audiobookshelf_connect">Csatlakozás hangoskönyvek böngészéséhez</string>
-    <string name="error_audiobookshelf_logout_failed_fmt">Nem sikerült lecsatlakozni a hangoskönyvpolcról: %1$s</string>
     <string name="notification_permission_title">Értesítések engedélyezése</string>
     <string name="notification_permission_message">Az AFinity értesítéseket használ a zene és a hangoskönyvek lejátszásának vezérléséhez (zárolási képernyő és értesítési felület), valamint az elérhető alkalmazásfrissítések értesítéseihez.\n\nHa később meggondolja magát, engedélyezheti az Alkalmazásinformáció → Engedélyek → Értesítések menüpontban.</string>
     <string name="notification_permission_yes">Engedélyezés</string>
@@ -1015,12 +986,10 @@
     <string name="action_authorize">Engedélyezés</string>
     <string name="error_quickconnect_invalid_code">Érvénytelen vagy lejárt kód. Kérjük, próbálja újra.</string>
     <string name="error_quickconnect_failed_fmt">Sikertelen engedélyezés: %1$s</string>
-    <string name="pref_group_connections">Kapcsolatok</string>
     <string name="pref_manage_servers_summary">Jellyfin szerverek hozzáadása vagy eltávolítása</string>
     <string name="pref_connect_services">Csatlakoztatott szolgáltatások</string>
     <string name="services_hub_title">Csatlakoztatott szolgáltatások</string>
     <string name="pref_connect_services_summary">Seerr, Hangoskönyvpolc és távoli hozzáférés beállítása</string>
-    <string name="pref_group_preferences">Beállítások</string>
     <string name="pref_appearance_summary">Témák és elrendezés</string>
     <string name="pref_app_language">Alkalmazás nyelve</string>
     <string name="dialog_select_language_title">Nyelv kiválasztása</string>
@@ -1030,19 +999,13 @@
     <string name="build_debug">Hibakereső verzió</string>
     <string name="build_release">Kiadási verzió</string>
     <string name="build_nightly">Kísérleti változat</string>
-    <string name="pref_licenses">Licencek</string>
-    <string name="pref_licenses_summary">Nyílt forráskódú könyvtárak</string>
-    <string name="pref_send_logs">A szervercímeket, tokeneket és felhasználóneveket a fájl írása előtt [REDACTED] jelöléssel helyettesítjük.</string>
-    <string name="pref_send_logs_summary">A szervercímeket, tokeneket és felhasználóneveket a fájl írása előtt [REDACTED] jelöléssel helyettesítjük.</string>
     <string name="action_logout">Kijelentkezés</string>
     <string name="dialog_logout_title">Kijelentkezés</string>
     <string name="dialog_logout_message">Biztosan kijelentkezik? A tartalom eléréséhez újra be kell jelentkeznie.</string>
     <string name="action_disconnect">Leválasztás</string>
     <string name="error_logout_failed_fmt">Kijelentkezés sikertelen: %1$s</string>
-    <string name="error_jellyseerr_logout_failed_fmt">Nem sikerült kijelentkezni a Seerr-ből: %1$s</string>
     <string name="watchlist_empty_title">Nincs még semmi bejelölve a Megtekintési listába</string>
     <string name="watchlists_empty_message">A Megtekintési listába tett elemek itt fognak megjelenni</string>
-    <string name="watchlist_section_header_fmt">%1$s (%2$d)</string>
     <string name="section_music">Zene</string>
     <string name="section_download_music">Zene</string>
     <string name="filter_all_libraries">Minden könyvtár</string>
@@ -1108,13 +1071,11 @@
     <string name="cd_add_address">Cím hozzáadása</string>
     <string name="cast_stop">Megosztás leállítása</string>
     <string name="cast_quality">Minőség</string>
-    <string name="cast_info">Információ</string>
     <string name="cast_device_info">Eszközinformáció</string>
     <string name="cast_device">Eszköz</string>
     <string name="cast_bitrate">Bitráta</string>
     <string name="music_queue_now_playing">Most játszott</string>
     <string name="abs_now_playing">MOST JÁTSZOTT</string>
-    <string name="music_player_now_playing">MOST JÁTSZOTT</string>
     <string name="cd_music_now_playing">Most játszott</string>
     <string name="music_queue_next">Következő a sorban</string>
     <string name="pref_group_chromecast">Chromecast</string>
@@ -1146,7 +1107,6 @@
     <string name="abs_sort_pub_date">Megjelenés dátuma</string>
     <string name="abs_sort_season">Évad</string>
     <string name="abs_sort_filename">Fájlnév</string>
-    <string name="abs_narrated_by">Narrátor:</string>
     <string name="cd_music_sleep_timer">Elalváskapcsoló</string>
     <string name="abs_sleep_timer_stop">Időzítő leállítása</string>
     <string name="abs_sleep_timer_set_new">Új időzítő beállítása</string>
@@ -1161,7 +1121,6 @@
     <string name="cd_abs_cover_fmt">%1$s borítója</string>
     <string name="cd_abs_explicit">Kifejezett</string>
     <string name="cd_abs_abridged">Rövidített</string>
-    <string name="cd_abs_open_item_fmt">%1$s megnyítása</string>
     <string name="cd_abs_view_series">Sorozat megtekintése</string>
     <string name="cd_abs_downloaded_delete">Letöltve, koppintson a törléshez</string>
     <string name="cd_abs_download_episode">Epizód letöltése</string>
@@ -1170,8 +1129,6 @@
     <string name="cd_abs_previous_preset">Előző beállítás</string>
     <string name="cd_abs_next_preset">Következő beállítás</string>
     <string name="action_read_more">További információ</string>
-    <string name="abs_read_more">További információ</string>
-    <string name="abs_overview">Áttekintés</string>
     <string name="admin_field_overview">Áttekintés</string>
     <string name="abs_details">Részletek</string>
     <string name="seerr_details_title">Részletek</string>
@@ -1274,7 +1231,6 @@
     <string name="abs_days_unit">nap</string>
     <string name="section_discover_request">Felfedezés és Kérések</string>
     <string name="section_audiobooks_podcasts">Hangoskönyvek és Podcastok</string>
-    <string name="cd_episode_list">Epizódlista</string>
     <string name="cd_speeding_up">Gyorsítás</string>
     <string name="unknown_title">Ismeretlen cím</string>
     <string name="unknown_author">Ismeretlen szerző</string>
@@ -1294,14 +1250,12 @@
     <string name="error_server_connect_failed_fmt">Nem sikerült csatlakozni %1$s szerverhez</string>
     <string name="error_login_failed_fmt">Bejelentkezés sikertelen: %1$s</string>
     <string name="error_username_required">Felhasználónév szükséges</string>
-    <string name="error_failed_load_channels">Csatornák betöltése sikertelen</string>
     <string name="error_failed_check_livetv">Élő TV hozzáférés ellenőrzése sikertelen</string>
     <string name="error_content_unavailable_server">Tartalom nem érhető el ezen a szerveren</string>
     <string name="error_invalid_person_id">Érvénytelen vagy hiányzó személyazonosító</string>
     <string name="error_person_not_found">Személy nem található</string>
     <string name="error_server_url_not_available">Szerver URL-címe nem elérhető</string>
     <string name="error_server_url_required">Szerver URL-címe szükséges</string>
-    <string name="error_set_server_url_fmt">A szervercímeket, tokeneket és felhasználóneveket a fájl írása előtt [REDACTED] jelöléssel helyettesítjük.</string>
     <string name="error_unexpected_fmt">Váratlan hiba történt: %1$s</string>
     <string name="error_not_valid_jellyfin_fmt">Nem érvényes Jellyfin szerver: %1$s</string>
     <string name="error_connect_to_server_fmt">Nem sikerült csatlakozni ehhez: %1$s: %2$s</string>
@@ -1371,9 +1325,7 @@
     <string name="music_section_albums">Albumok</string>
     <string name="music_tab_tracks">Számok</string>
     <string name="music_nav_tracks">Számok</string>
-    <string name="music_action_shuffle">Keverés</string>
     <string name="cd_music_shuffle">Keverés</string>
-    <string name="music_action_play_all">Összes lejátszása</string>
     <string name="music_action_play_next">Következő lejátszása</string>
     <string name="music_action_add_to_queue">Hozzáadás a sorhoz</string>
     <string name="music_action_add_to_playlist">Hozzáadás a lejátszási listához</string>
@@ -1491,7 +1443,6 @@
     <string name="guest_stars_section_title">Vendégszereplők</string>
     <string name="people_dialog_title">Szereplők és Stáb</string>
     <string name="people_group_header_fmt">%1$s · %2$d</string>
-    <string name="people_facepile_overflow_fmt">+%1$d</string>
     <string name="meta_atmos">Atmos</string>
     <string name="file_size_b_fmt">%1$d B</string>
     <string name="file_size_kb_fmt">%1$.1f KB</string>
@@ -1573,7 +1524,6 @@
     <string name="detail_fact_subtitles">Feliratok</string>
     <string name="plugin_category_subtitles">Feliratok</string>
     <string name="server_backup_subtitles">Feliratok</string>
-    <string name="cd_subtitles">Feliratok</string>
     <string name="media_info_section_subtitles">Feliratok</string>
     <string name="detail_fact_links">Linkek</string>
     <string name="related_starring_fmt">%1$s szereplésével</string>
@@ -1746,7 +1696,6 @@
     <string name="server_log_level_errors">Hibák</string>
     <string name="error_unable_open_location">A térkép nem nyitható meg</string>
     <string name="error_invalid_jellyfin_password">A Jellyfin-fiókod jelszava helytelen.</string>
-    <string name="error_no_jellyfin_session">Nincs aktív Jellyfin-munkamenet. Először jelentkezzen be a Jellyfinbe.</string>
     <string name="error_seerr_account_setup_failed">A Seerr elfogadta a bejelentkezési adatait, de nem tudta befejezni a fiókja beállítását. Kérje meg a Seerr rendszergazdáját, hogy ellenőrizze a szerver naplóit.</string>
     <string name="error_seerr_quick_connect_unsupported">Ez a Seerr-kiszolgáló túl régi a Quick Connect használatához. A Seerr 3.4.0 vagy újabb verziója szükséges.</string>
     <string name="error_seerr_quick_connect_initiate">A Seerr nem tudta elindítani a Quick Connect-kérést. Kérjük, próbálja meg újra.</string>
