@@ -5,8 +5,10 @@ import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.data.audiobooks.AudiobookDownloadStore
 import com.makd.afinity.data.audiobooks.JellyfinAudiobookLoader
+import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.media.AfinityAudiobook
+import com.makd.afinity.data.models.media.asBook
 import com.makd.afinity.data.models.media.timeline
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
@@ -30,12 +32,26 @@ constructor(
     private val downloadStore: AudiobookDownloadStore,
     private val mediaRepository: MediaRepository,
     private val audiobookshelfPlayer: AudiobookshelfPlayer,
+    private val offlineModeManager: OfflineModeManager,
 ) {
+
+    private suspend fun loadBook(itemId: UUID): Result<AfinityAudiobook?> {
+        if (offlineModeManager.isCurrentlyOffline()) {
+            loader
+                .loadParts(itemId, offline = true)
+                .getOrNull()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let {
+                    return Result.success(it.asBook())
+                }
+        }
+        return loader.loadBook(itemId)
+    }
 
     @OptIn(UnstableApi::class)
     suspend fun start(itemId: UUID, startPosition: Double?): Result<Unit> {
         val book =
-            loader.loadBook(itemId).getOrElse {
+            loadBook(itemId).getOrElse {
                 return Result.failure(it)
             } ?: return Result.failure(AudiobookNotFoundException())
         val session = sessionFor(book, itemId)
@@ -53,7 +69,7 @@ constructor(
             }
         val book =
             try {
-                loader.loadBook(id).getOrNull()
+                loadBook(id).getOrNull()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
