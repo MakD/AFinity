@@ -4481,7 +4481,7 @@ constructor(
     }
 
     private fun updateUiState(update: (PlayerUiState) -> PlayerUiState) {
-        _uiState.value = update(_uiState.value)
+        _uiState.update(update)
     }
 
     fun showControls() {
@@ -4766,7 +4766,7 @@ constructor(
     }
 
     fun onPipModeChanged(isInPictureInPictureMode: Boolean) {
-        _uiState.value = _uiState.value.copy(isInPictureInPictureMode = isInPictureInPictureMode)
+        _uiState.update { it.copy(isInPictureInPictureMode = isInPictureInPictureMode) }
 
         if (isInPictureInPictureMode) {
             hideControls()
