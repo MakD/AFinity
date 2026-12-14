@@ -140,6 +140,7 @@
     <string name="decade_label_fmt">%1$ds</string>
     <string name="home_collection_up_next">Up next</string>
     <string name="home_collection_resume">Resume</string>
+    <string name="home_collection_watched_fmt">%1$d%% watched</string>
     <string name="discovery_decades_pick_for_me">Pick for me</string>
     <string name="discovery_decades_pick_for_me_summary">Rows come from the decades you watch most</string>
     <string name="discovery_decades_rows">Rows</string>
