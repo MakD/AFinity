@@ -4164,5 +4164,6 @@
         <item quantity="one">Valt åt dig · %1$d rad</item>
         <item quantity="other">Valt åt dig · %1$d rader</item>
     </plurals>
+    <string name="home_collection_watched_fmt">%1$d%% sedda</string>
     <string name="home_collection_up_next">Nästa</string>
 </resources>
