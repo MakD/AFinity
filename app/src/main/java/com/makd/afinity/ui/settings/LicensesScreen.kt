@@ -170,6 +170,36 @@ fun LicensesScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier) {
                                 }
                             }
                             Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = stringResource(R.string.about_copyright),
+                                style =
+                                    MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Medium,
+                                    ),
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.about_license_notice),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.about_license_view),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier =
+                                    Modifier.clickable {
+                                        uriHandler.openUri(
+                                            "https://github.com/MakD/AFinity/blob/master/LICENSE.md",
+                                        )
+                                    },
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
                             HorizontalDivider()
                             Spacer(modifier = Modifier.height(16.dp))
 

@@ -1831,6 +1831,9 @@
     <string name="licenses_footer_terms">Licensed under their respective terms</string>
     <string name="licenses_watch_paths_credit">Watch Paths orders and character debuts from jellyfin-doomsday by tjklint (GPL-3.0)</string>
     <string name="licenses_watch_path_emblems_credit">Franchise emblems from game-icons.net by Lorc and Delapouite (CC BY 3.0)</string>
+    <string name="about_copyright" translatable="false">AFinity · Copyright © 2026 MakD</string>
+    <string name="about_license_notice" translatable="false">This program comes with ABSOLUTELY NO WARRANTY. It is free software, and you are welcome to redistribute it under the terms of the GNU General Public License, version 3.</string>
+    <string name="about_license_view" translatable="false">View the license</string>
 
     <string name="session_switcher_title">Switch Session</string>
     <string name="action_login_server">Login to this server</string>
