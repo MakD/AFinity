@@ -235,7 +235,7 @@ fun PlayerScreen(
     }
     val castState by viewModel.castManager.castState.collectAsStateWithLifecycle()
 
-    val launchCastChooser = rememberCastChooserLauncher()
+    val launchCastChooser = rememberCastChooserLauncher(viewModel.castManager)
     LaunchedEffect(uiState.showCastChooser) {
         if (uiState.showCastChooser) {
             launchCastChooser()

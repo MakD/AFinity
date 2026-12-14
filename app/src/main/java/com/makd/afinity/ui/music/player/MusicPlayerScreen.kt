@@ -104,7 +104,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
     var showAddToPlaylist by rememberSaveable { mutableStateOf(false) }
     var showMoreSheet by rememberSaveable { mutableStateOf(false) }
     var radioSeed by remember { mutableStateOf<RadioSeed?>(null) }
-    val launchCastChooser = rememberCastChooserLauncher()
+    val launchCastChooser = rememberCastChooserLauncher(viewModel.castManager)
 
     var hadTrack by remember { mutableStateOf(false) }
     LaunchedEffect(playbackState.currentTrack) {

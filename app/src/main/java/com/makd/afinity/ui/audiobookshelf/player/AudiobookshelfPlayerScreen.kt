@@ -69,7 +69,7 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
     val smartRewindEnabled by viewModel.smartRewindEnabled.collectAsStateWithLifecycle()
     val shakeToExtendEnabled by viewModel.shakeToExtendEnabled.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val launchCastChooser = rememberCastChooserLauncher()
+    val launchCastChooser = rememberCastChooserLauncher(viewModel.castManager)
     var showMoreSheet by rememberSaveable { mutableStateOf(false) }
     var showChapters by rememberSaveable { mutableStateOf(false) }
     var showSpeed by rememberSaveable { mutableStateOf(false) }

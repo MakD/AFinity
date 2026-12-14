@@ -40,11 +40,13 @@ import java.time.ZoneOffset
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.UUID
+import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -100,6 +102,10 @@ constructor(
     var videoRemoteAttached: Boolean = false
 
     private var castContext: CastContext? = null
+    private val castReady = CompletableDeferred<Boolean>()
+    private val castInitExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "cast-init").apply { isDaemon = true }
+    }
     private var castSession: CastSession? = null
     private var remoteMediaClient: RemoteMediaClient? = null
 
@@ -119,21 +125,41 @@ constructor(
     private var musicCastPositionMs: Long = 0L
     private var musicCastProgressJob: Job? = null
 
+    suspend fun awaitCastReady(): Boolean = castReady.await()
+
     fun initialize(context: Context) {
-        try {
-            if (context.hasGooglePlayServices()) {
-                castContext = CastContext.getSharedInstance(context)
-                castContext
-                    ?.sessionManager
-                    ?.addSessionManagerListener(castSessionManagerListener, CastSession::class.java)
-            } else {
-                Timber.w("Google Play services unavailable, Chromecast disabled")
+        scope.launch {
+            try {
+                val available = withContext(Dispatchers.IO) { context.hasGooglePlayServices() }
+                if (!available) {
+                    Timber.w("Google Play services unavailable, Chromecast disabled")
+                    castReady.complete(false)
+                    return@launch
+                }
+                CastContext.getSharedInstance(context, castInitExecutor)
+                    .addOnSuccessListener { sharedContext ->
+                        castContext = sharedContext
+                        val sessionManager = sharedContext.sessionManager
+                        sessionManager.addSessionManagerListener(
+                            castSessionManagerListener,
+                            CastSession::class.java,
+                        )
+                        sessionManager.currentCastSession
+                            ?.takeIf { it.isConnected && castSession == null }
+                            ?.let { castSessionManagerListener.onSessionResumed(it, false) }
+                        castReady.complete(true)
+                        Timber.d("CastContext ready")
+                    }
+                    .addOnFailureListener { e ->
+                        Timber.e(e, "Failed to initialize CastContext")
+                        castReady.complete(false)
+                    }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to initialize CastManager")
+                castReady.complete(false)
             }
-            Timber.d("CastManager initialized")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to initialize CastManager")
         }
     }
 
