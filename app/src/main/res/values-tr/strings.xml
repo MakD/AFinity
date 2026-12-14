@@ -670,7 +670,6 @@
     <string name="abs_label_episodes">Bölümler</string>
     <string name="abs_label_chapters">Kısımlar</string>
     <string name="abs_now_playing">Şimdi oynatılıyor</string>
-    <string name="abs_sleep_timer_title">Uyku zamanlayıcısı</string>
     <string name="abs_sleep_timer_stop">Zamanlayıcıyı durdur</string>
     <string name="abs_sleep_timer_set_new">Yeni zamanlayıcı ayarla</string>
     <string name="abs_skip_silence">Sessizliği atla</string>

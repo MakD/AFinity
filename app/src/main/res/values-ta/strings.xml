@@ -695,7 +695,6 @@
     <string name="abs_label_episodes">எபிசோடுகள்</string>
     <string name="abs_label_chapters">பாடங்கள்</string>
     <string name="abs_now_playing">இப்போது விளையாடுகிறது</string>
-    <string name="abs_sleep_timer_title">ச்லீப் நேரங்குறிகருவி</string>
     <string name="abs_sleep_timer_stop">டைமரை நிறுத்து</string>
     <string name="abs_sleep_timer_set_new">புதிய டைமரை அமைக்கவும்</string>
     <string name="abs_skip_silence">மௌனத்தைத் தவிர்க்கவும்</string>

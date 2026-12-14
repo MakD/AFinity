@@ -607,7 +607,6 @@
     <string name="abs_label_episodes">EPISODE</string>
     <string name="abs_label_chapters">BAB</string>
     <string name="abs_now_playing">SEDANG DIPUTAR</string>
-    <string name="abs_sleep_timer_title">PENGATUR WAKTU TIDUR</string>
     <string name="abs_sleep_timer_stop">Hentikan Pengatur Waktu</string>
     <string name="abs_sleep_timer_set_new">Atur Pengatur Waktu Baru</string>
     <string name="abs_skip_silence">LEWATI KEHENINGAN</string>
@@ -1476,7 +1475,6 @@
     <string name="abs_on_audible">di Audible</string>
     <string name="abs_books">Buku</string>
     <string name="abs_chapters_header">BAB</string>
-    <string name="abs_equalizer_header">EQUALIZER</string>
     <string name="abs_skip_silence_summary">Otomatis lewati bagian senyap</string>
     <string name="abs_speed_normal">Normal</string>
     <string name="sort_option_series_date_played">Tanggal Seri Diputar</string>

@@ -662,7 +662,6 @@
     <string name="abs_sort_filename">Nombre de archivo</string>
     <string name="abs_narrated_by">Narrado por:</string>
     <string name="abs_now_playing">AHORA REPRODUCIENDO</string>
-    <string name="abs_sleep_timer_title">TEMPORIZADOR DE REPOSO</string>
     <string name="abs_sleep_timer_stop">Temporizador de detención</string>
     <string name="abs_sleep_timer_set_new">Establecer nuevo temporizador</string>
     <string name="abs_skip_silence">SALTAR SILENCIO</string>
@@ -1271,7 +1270,6 @@
     <string name="where_to_watch_free">Gratis</string>
     <string name="abs_books">Libros</string>
     <string name="abs_chapters_header">CAPÍTULOS</string>
-    <string name="abs_equalizer_header">ECUALIZADOR</string>
     <string name="abs_on_audible">en Audible</string>
     <string name="discovery_section_starring">Protagonistas</string>
     <string name="discovery_section_trending_movies">Popular Justo Ahora</string>

@@ -614,7 +614,6 @@
     <string name="abs_label_episodes">FOLGEN</string>
     <string name="abs_label_chapters">KAPITEL</string>
     <string name="abs_now_playing">JETZT LÄUFT</string>
-    <string name="abs_sleep_timer_title">SCHLAF-TIMER</string>
     <string name="abs_sleep_timer_stop">Timer stoppen</string>
     <string name="abs_sleep_timer_set_new">Neuen Timer stellen</string>
     <string name="abs_skip_silence">STILLE ÜBERSPRINGEN</string>

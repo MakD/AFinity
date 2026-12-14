@@ -1147,7 +1147,6 @@
     <string name="abs_sort_season">Évad</string>
     <string name="abs_sort_filename">Fájlnév</string>
     <string name="abs_narrated_by">Narrátor:</string>
-    <string name="abs_sleep_timer_title">ELALVÁSKAPCSOLÓ</string>
     <string name="cd_music_sleep_timer">Elalváskapcsoló</string>
     <string name="abs_sleep_timer_stop">Időzítő leállítása</string>
     <string name="abs_sleep_timer_set_new">Új időzítő beállítása</string>
@@ -1510,7 +1509,6 @@
     <string name="abs_on_audible">az Audible-on</string>
     <string name="abs_books">Könyvek</string>
     <string name="abs_chapters_header">FEJEZETEK</string>
-    <string name="abs_equalizer_header">EQUALIZER</string>
     <string name="abs_skip_silence_summary">Csendes szakaszok kihagyása</string>
     <string name="abs_speed_normal">Normál</string>
     <string name="sort_option_random">Véletlenszerű</string>

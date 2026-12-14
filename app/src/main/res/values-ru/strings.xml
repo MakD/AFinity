@@ -795,7 +795,6 @@
     <string name="abs_label_episodes">ВЫПУСКИ</string>
     <string name="abs_label_chapters">ГЛАВЫ</string>
     <string name="abs_now_playing">СЕЙЧАС ИГРАЕТ</string>
-    <string name="abs_sleep_timer_title">ТАЙМЕР СНА</string>
     <string name="abs_sleep_timer_stop">Остановить таймер</string>
     <string name="abs_sleep_timer_set_new">Поставить новый таймер</string>
     <string name="abs_skip_silence">ПРОПУСТИТЬ ТИШИНУ</string>
@@ -1619,7 +1618,6 @@
     <string name="abs_on_audible">в Audible</string>
     <string name="abs_books">Книги</string>
     <string name="abs_chapters_header">ГЛАВЫ</string>
-    <string name="abs_equalizer_header">ЭКВАЛАЙЗЕР</string>
     <string name="abs_skip_silence_summary">Автоматически пропускать тишину</string>
     <string name="abs_speed_normal">Нормальная</string>
     <string name="sort_option_series_date_played">Дата воспроизведения серии</string>

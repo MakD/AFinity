@@ -925,7 +925,6 @@
     <string name="abs_on_audible">sur Audible</string>
     <string name="abs_books">Livres</string>
     <string name="abs_chapters_header">CHAPITRES</string>
-    <string name="abs_equalizer_header">ÉGALISEUR</string>
     <string name="abs_skip_silence_summary">Passer automatiquement les passages silencieux</string>
     <string name="abs_speed_normal">Normale</string>
     <string name="library_folders">Dossiers</string>
@@ -2418,7 +2417,6 @@
     <string name="abs_label_episodes">ÉPISODES</string>
     <string name="abs_label_chapters">CHAPITRES</string>
     <string name="abs_now_playing">EN COURS DE LECTURE</string>
-    <string name="abs_sleep_timer_title">MINUTEUR DE MISE EN VEILLE</string>
     <string name="abs_sleep_timer_stop">Arrêter le minuteur</string>
     <string name="abs_sleep_timer_set_new">Définir un nouveau minuteur</string>
     <string name="abs_sleep_timer_end_of_chapter">Fin du chapitre</string>

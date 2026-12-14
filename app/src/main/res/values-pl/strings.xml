@@ -700,7 +700,6 @@
     <string name="abs_label_episodes">ODCINKI</string>
     <string name="abs_label_chapters">ROZDZIAŁY</string>
     <string name="abs_now_playing">AKTUALNIE ODTWARZANE</string>
-    <string name="abs_sleep_timer_title">CZASOMIERZ UŚPIENIA</string>
     <string name="abs_sleep_timer_stop">Zatrzymaj czasomierz</string>
     <string name="abs_sleep_timer_set_new">Ustaw nowy czasomierz</string>
     <string name="abs_skip_silence">POMIJAJ CISZĘ</string>

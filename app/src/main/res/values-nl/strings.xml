@@ -1050,7 +1050,6 @@
     <string name="abs_label_episodes">AFLEVERINGEN</string>
     <string name="abs_label_chapters">HOOFDSTUKKEN</string>
     <string name="abs_now_playing">NU AFGESPEELD</string>
-    <string name="abs_sleep_timer_title">SLAAPTIMER</string>
     <string name="abs_sleep_timer_stop">Timer stoppen</string>
     <string name="abs_sleep_timer_set_new">Nieuwe timer instellen</string>
     <string name="abs_skip_silence">STILTE OVERSLAAN</string>
