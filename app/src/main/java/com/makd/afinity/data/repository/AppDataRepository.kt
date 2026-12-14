@@ -1113,7 +1113,20 @@ constructor(
                         if (!_isInitialDataLoaded.value) return@collect
                         Timber.d("Bus: content resync — refreshing library sections")
                         itemStore.markAllStale()
-                        refreshLibrarySections()
+                        if (_libraries.value.isEmpty() && _initialLoadFailed.value) {
+                            scope.launch {
+                                try {
+                                    reloadHomeData()
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Timber.e(e, "Full reload after content resync failed")
+                                    skipInitialDataLoad()
+                                }
+                            }
+                        } else {
+                            refreshLibrarySections()
+                        }
                         _lastResyncAt.value = System.currentTimeMillis()
                     }
             }

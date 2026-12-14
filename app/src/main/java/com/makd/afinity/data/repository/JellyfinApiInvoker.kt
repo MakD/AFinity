@@ -1,6 +1,7 @@
 package com.makd.afinity.data.repository
 
 import com.makd.afinity.data.manager.BackgroundRequest
+import com.makd.afinity.data.manager.ConnectionFailureSignal
 import com.makd.afinity.data.manager.SessionManager
 import java.util.UUID
 import javax.inject.Inject
@@ -14,7 +15,12 @@ import timber.log.Timber
 class NoActiveSessionException : Exception("No active Jellyfin session")
 
 @Singleton
-class JellyfinApiInvoker @Inject constructor(private val sessionManager: SessionManager) {
+class JellyfinApiInvoker
+@Inject
+constructor(
+    private val sessionManager: SessionManager,
+    private val connectionFailureSignal: ConnectionFailureSignal,
+) {
 
     suspend fun <T> apiResult(block: suspend (apiClient: ApiClient, userId: UUID) -> T): Result<T> =
         withContext(Dispatchers.IO) {
@@ -31,6 +37,7 @@ class JellyfinApiInvoker @Inject constructor(private val sessionManager: Session
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                connectionFailureSignal.report(e)
                 Result.failure(e)
             }
         }

@@ -16,6 +16,8 @@ interface ServerRepository {
 
     suspend fun forceReconnect(): Boolean
 
+    suspend fun verifyReachability(): Boolean
+
     fun getBaseUrl(): String
 
     suspend fun setBaseUrl(baseUrl: String)

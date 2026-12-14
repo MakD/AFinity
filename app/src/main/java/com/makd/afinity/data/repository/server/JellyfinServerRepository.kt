@@ -1,8 +1,12 @@
 package com.makd.afinity.data.repository.server
 
 import android.content.Context
+import android.os.SystemClock
 import com.makd.afinity.data.discovery.AfinityServiceTypes
 import com.makd.afinity.data.discovery.LocalServiceDiscovery
+import com.makd.afinity.data.manager.ConnectionFailureSignal
+import com.makd.afinity.data.manager.MediaRefreshBus
+import com.makd.afinity.data.manager.RefreshTrigger
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.manager.UnreachableReason
 import com.makd.afinity.data.models.server.Server
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -61,6 +66,8 @@ constructor(
     private val localServiceDiscovery: LocalServiceDiscovery,
     private val localNetworkPermission: LocalNetworkPermission,
     private val serverAddressResolverProvider: Provider<ServerAddressResolver>,
+    private val connectionFailureSignal: ConnectionFailureSignal,
+    private val mediaRefreshBus: MediaRefreshBus,
     @ApplicationScope private val scope: CoroutineScope,
 ) : ServerRepository {
 
@@ -121,15 +128,24 @@ constructor(
                     networkConnectivityMonitor.networkSwitchEvents,
                     networkConnectivityMonitor.networkDropEvents,
                 )
+                .onEach { lastDisruptionAt = SystemClock.elapsedRealtime() }
                 .debounce(500.milliseconds)
                 .collectLatest {
-                    val session = sessionManager.currentSession.value ?: return@collectLatest
-                    if (_currentBaseUrl.value.isBlank()) return@collectLatest
-                    if (!networkConnectivityMonitor.isCurrentlyConnected()) return@collectLatest
-                    if (!tryResolveAndConnect()) {
-                        confirmUnreachable(session.serverId)
-                    }
+                    if (verify() == Verification.RECOVERED) notifyRecovered()
                 }
+        }
+        scope.launch {
+            connectionFailureSignal.events.collect {
+                if (!sessionManager.isServerReachable.value) return@collect
+                Timber.d("Request failed at connection level, verifying server reachability")
+                when (verify()) {
+                    Verification.RECOVERED -> notifyRecovered()
+                    Verification.REACHABLE -> if (recentlyDisrupted()) notifyRecovered()
+                    Verification.UNREACHABLE,
+                    Verification.SKIPPED -> Unit
+                }
+                delay(FAILURE_VERIFY_COOLDOWN_MS.milliseconds)
+            }
         }
         scope.launch {
             combine(
@@ -210,19 +226,65 @@ constructor(
         }
     }
 
-    private suspend fun confirmUnreachable(serverId: String) {
-        if (!sessionManager.isServerReachable.value) return
+    private suspend fun confirmUnreachable(serverId: String): Boolean {
+        if (!sessionManager.isServerReachable.value) return false
         delay(UNREACHABLE_CONFIRM_DELAY_MS.milliseconds)
-        if (!networkConnectivityMonitor.isCurrentlyConnected()) return
-        if (sessionManager.currentSession.value?.serverId != serverId) return
-        if (!sessionManager.isServerReachable.value) return
-        if (tryResolveAndConnect()) return
-        if (sessionManager.currentSession.value?.serverId != serverId) return
+        if (!networkConnectivityMonitor.isCurrentlyConnected()) return false
+        if (sessionManager.currentSession.value?.serverId != serverId) return false
+        if (!sessionManager.isServerReachable.value) return false
+        if (tryResolveAndConnect()) return true
+        if (sessionManager.currentSession.value?.serverId != serverId) return false
         Timber.w("Sustained re-resolution failure, marking server unreachable")
         sessionManager.setServerReachable(false, lastUnreachableReason)
+        return false
+    }
+
+    private enum class Verification {
+        REACHABLE,
+        RECOVERED,
+        UNREACHABLE,
+        SKIPPED,
+    }
+
+    private suspend fun verify(): Verification {
+        val session = sessionManager.currentSession.value ?: return Verification.SKIPPED
+        if (_currentBaseUrl.value.isBlank()) return Verification.SKIPPED
+        if (!networkConnectivityMonitor.isCurrentlyConnected()) return Verification.SKIPPED
+        if (tryResolveAndConnect()) return Verification.REACHABLE
+        return if (confirmUnreachable(session.serverId)) Verification.RECOVERED
+        else Verification.UNREACHABLE
+    }
+
+    @Volatile private var lastRecoveryResyncAt = -RECOVERY_RESYNC_MIN_INTERVAL_MS
+
+    @Volatile private var lastDisruptionAt = -DISRUPTION_WINDOW_MS
+
+    private fun recentlyDisrupted(): Boolean =
+        SystemClock.elapsedRealtime() - lastDisruptionAt < DISRUPTION_WINDOW_MS
+
+    private fun notifyRecovered() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRecoveryResyncAt < RECOVERY_RESYNC_MIN_INTERVAL_MS) return
+        lastRecoveryResyncAt = now
+        Timber.d("Server reachable again after failed requests, resyncing content")
+        mediaRefreshBus.emit(RefreshTrigger.USER_DATA_CHANGED)
+        mediaRefreshBus.emit(RefreshTrigger.CONTENT_RESYNC)
     }
 
     override suspend fun forceReconnect(): Boolean = tryResolveAndConnect()
+
+    override suspend fun verifyReachability(): Boolean {
+        lastDisruptionAt = SystemClock.elapsedRealtime()
+        return when (verify()) {
+            Verification.REACHABLE -> true
+            Verification.RECOVERED -> {
+                notifyRecovered()
+                true
+            }
+            Verification.UNREACHABLE,
+            Verification.SKIPPED -> sessionManager.isServerReachable.value
+        }
+    }
 
     override fun getBaseUrl(): String {
         return apiClient.baseUrl ?: ""
@@ -537,6 +599,9 @@ constructor(
         const val RECONNECT_INITIAL_DELAY_MS = 2_000L
         const val RECONNECT_MAX_DELAY_MS = 120_000L
         const val UNREACHABLE_CONFIRM_DELAY_MS = 4_000L
+        const val FAILURE_VERIFY_COOLDOWN_MS = 5_000L
+        const val RECOVERY_RESYNC_MIN_INTERVAL_MS = 30_000L
+        const val DISRUPTION_WINDOW_MS = 60_000L
         const val BROADCAST_DISCOVERY_TIMEOUT_MS = 5_000L
     }
 }
