@@ -6,8 +6,6 @@ import kotlinx.parcelize.Parcelize
 sealed interface SettingsPaneDestination : Parcelable {
     @Parcelize data object Appearance : SettingsPaneDestination
 
-    @Parcelize data object CustomSections : SettingsPaneDestination
-
     @Parcelize data object Player : SettingsPaneDestination
 
     @Parcelize data object Downloads : SettingsPaneDestination
@@ -31,7 +29,4 @@ sealed interface SettingsPaneDestination : Parcelable {
     @Parcelize data object Changelog : SettingsPaneDestination
 
     @Parcelize data object ServicesHub : SettingsPaneDestination
-
-    @Parcelize
-    data class AddEditServer(val serverId: String?, val openedAt: Long) : SettingsPaneDestination
 }

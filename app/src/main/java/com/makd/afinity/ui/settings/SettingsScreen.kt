@@ -4,6 +4,7 @@ import android.app.LocaleConfig
 import android.app.LocaleManager
 import android.os.Bundle
 import android.os.LocaleList
+import android.os.Parcelable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -99,6 +100,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.ConnectionIndicatorBadge
+import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.PaneSubPageHost
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
@@ -121,12 +123,14 @@ import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerViewModel
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
+import com.makd.afinity.ui.settings.servers.ServerManagementViewModel
 import com.makd.afinity.ui.settings.update.CurrentChangelogDialog
 import com.makd.afinity.ui.settings.update.CurrentChangelogPane
 import com.makd.afinity.ui.settings.update.UpdateSection
 import java.text.Collator
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
+import kotlinx.parcelize.Parcelize
 import timber.log.Timber
 
 internal val SettingsPaneContentMaxWidth = 560.dp
@@ -286,7 +290,7 @@ fun SettingsScreen(
 
     NavigableListDetailPaneScaffold(
         navigator = navigator,
-        defaultBackBehavior = BackNavigationBehavior.PopUntilContentChange,
+        defaultBackBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange,
         modifier = modifier,
         listPane = {
             AnimatedPane(
@@ -754,8 +758,9 @@ fun SettingsScreen(
                     ),
             ) {
                 PaneSubPageHost {
-                    when (val destination = navigator.currentDestination?.contentKey) {
-                        is SettingsPaneDestination.Appearance ->
+                    when (navigator.currentDestination?.contentKey) {
+                        is SettingsPaneDestination.Appearance -> {
+                            var customSectionsOpen by rememberSaveable { mutableStateOf(false) }
                             AppearanceOptionsScreen(
                                 showBackButton = !isDualPane,
                                 onBackClick = {
@@ -765,25 +770,20 @@ fun SettingsScreen(
                                         )
                                     }
                                 },
-                                onCustomSectionsClick = {
-                                    scope.launch {
-                                        navigator.navigateTo(
-                                            ListDetailPaneScaffoldRole.Detail,
-                                            SettingsPaneDestination.CustomSections,
-                                        )
-                                    }
-                                },
+                                onCustomSectionsClick = { customSectionsOpen = true },
                             )
-                        is SettingsPaneDestination.CustomSections ->
-                            CustomSectionsScreen(
-                                onBackClick = {
-                                    scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
-                                    }
-                                },
-                            )
+                            if (customSectionsOpen) {
+                                PaneSubPage(
+                                    title = "",
+                                    onDismiss = { customSectionsOpen = false },
+                                    framed = false,
+                                ) {
+                                    CustomSectionsScreen(
+                                        onBackClick = { customSectionsOpen = false },
+                                    )
+                                }
+                            }
+                        }
                         is SettingsPaneDestination.Backup ->
                             BackupScreen(
                                 showBackButton = !isDualPane,
@@ -829,7 +829,12 @@ fun SettingsScreen(
                                     }
                                 },
                             )
-                        is SettingsPaneDestination.ServerManagement ->
+                        is SettingsPaneDestination.ServerManagement -> {
+                            val serverManagementViewModel: ServerManagementViewModel =
+                                hiltViewModel()
+                            var addEditRequest by rememberSaveable {
+                                mutableStateOf<AddEditServerRequest?>(null)
+                            }
                             ServerManagementScreen(
                                 onBackClick = {
                                     scope.launch {
@@ -840,30 +845,22 @@ fun SettingsScreen(
                                 },
                                 onAddServerClick = {
                                     if (isDualPane) {
-                                        scope.launch {
-                                            navigator.navigateTo(
-                                                ListDetailPaneScaffoldRole.Detail,
-                                                SettingsPaneDestination.AddEditServer(
-                                                    serverId = null,
-                                                    openedAt = System.currentTimeMillis(),
-                                                ),
+                                        addEditRequest =
+                                            AddEditServerRequest(
+                                                serverId = null,
+                                                openedAt = System.currentTimeMillis(),
                                             )
-                                        }
                                     } else {
                                         onAddServerClick()
                                     }
                                 },
                                 onEditServerClick = { serverId ->
                                     if (isDualPane) {
-                                        scope.launch {
-                                            navigator.navigateTo(
-                                                ListDetailPaneScaffoldRole.Detail,
-                                                SettingsPaneDestination.AddEditServer(
-                                                    serverId = serverId,
-                                                    openedAt = System.currentTimeMillis(),
-                                                ),
+                                        addEditRequest =
+                                            AddEditServerRequest(
+                                                serverId = serverId,
+                                                openedAt = System.currentTimeMillis(),
                                             )
-                                        }
                                     } else {
                                         onEditServerClick(serverId)
                                     }
@@ -871,7 +868,18 @@ fun SettingsScreen(
                                 onOpenControlPanel = onControlPanelClick,
                                 isDualPane = isDualPane,
                                 onLoginToServer = onAddAccountClick,
+                                viewModel = serverManagementViewModel,
                             )
+                            addEditRequest?.let { request ->
+                                val close = {
+                                    addEditRequest = null
+                                    serverManagementViewModel.loadServers()
+                                }
+                                PaneSubPage(title = "", onDismiss = close, framed = false) {
+                                    AddEditServerPane(request = request, onBackClick = close)
+                                }
+                            }
+                        }
                         is SettingsPaneDestination.Licenses ->
                             LicensesScreen(
                                 showBackButton = !isDualPane,
@@ -987,17 +995,6 @@ fun SettingsScreen(
                                 showAppBar = true,
                                 showBackButton = !isDualPane,
                                 modifier = Modifier.fillMaxSize(),
-                            )
-                        is SettingsPaneDestination.AddEditServer ->
-                            AddEditServerPane(
-                                destination = destination,
-                                onBackClick = {
-                                    scope.launch {
-                                        navigator.navigateBack(
-                                            BackNavigationBehavior.PopUntilContentChange,
-                                        )
-                                    }
-                                },
                             )
                         null -> Box(modifier = Modifier.fillMaxSize())
                     }
@@ -1425,29 +1422,29 @@ private fun LanguageOption(name: String, isSelected: Boolean, onClick: () -> Uni
     }
 }
 
+@Parcelize
+private data class AddEditServerRequest(val serverId: String?, val openedAt: Long) : Parcelable
+
 @Composable
-private fun AddEditServerPane(
-    destination: SettingsPaneDestination.AddEditServer,
-    onBackClick: () -> Unit,
-) {
+private fun AddEditServerPane(request: AddEditServerRequest, onBackClick: () -> Unit) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val factory = rememberHiltViewModelFactory()
     val baseExtras =
         (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras
             ?: CreationExtras.Empty
     val extras =
-        remember(baseExtras, destination) {
+        remember(baseExtras, request) {
             MutableCreationExtras(baseExtras).apply {
                 set(
                     DEFAULT_ARGS_KEY,
-                    Bundle().apply { putString("serverId", destination.serverId) },
+                    Bundle().apply { putString("serverId", request.serverId) },
                 )
             }
         }
     val viewModel: AddEditServerViewModel =
         viewModel(
             viewModelStoreOwner = owner,
-            key = "add_edit_server_${destination.openedAt}",
+            key = "add_edit_server_${request.openedAt}",
             factory = factory,
             extras = extras,
         )
