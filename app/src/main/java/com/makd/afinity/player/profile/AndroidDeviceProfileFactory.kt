@@ -23,6 +23,14 @@ class AndroidDeviceProfileFactory @Inject constructor() {
 
     private val capabilities by lazy { DeviceCodecs.detect() }
 
+    private val mpvVideoRanges: Set<VideoRangeType> by lazy {
+        if (HEVC_MAIN_10 in capabilities.videoProfiles[HEVC].orEmpty()) {
+            capabilities.videoRanges + MPV_BASE_LAYER_RANGES
+        } else {
+            capabilities.videoRanges
+        }
+    }
+
     fun createExoPlayerProfile(
         quality: VideoQuality,
         maxAudioChannels: Int,
@@ -116,7 +124,8 @@ class AndroidDeviceProfileFactory @Inject constructor() {
         allowHdrPassthrough: Boolean,
         allowTranscoding: Boolean,
     ): DeviceProfile {
-        val codecProfiles = listOfNotNull(globalVideoConditions(quality, allowHdrPassthrough))
+        val codecProfiles =
+            listOfNotNull(globalVideoConditions(quality, allowHdrPassthrough, mpvVideoRanges))
 
         return DeviceProfile(
             name = MPV_PROFILE_NAME,
@@ -220,6 +229,7 @@ class AndroidDeviceProfileFactory @Inject constructor() {
     private fun globalVideoConditions(
         quality: VideoQuality,
         allowHdrPassthrough: Boolean,
+        supportedRanges: Set<VideoRangeType> = capabilities.videoRanges,
     ): CodecProfile? {
         val conditions = mutableListOf<ProfileCondition>()
 
@@ -234,7 +244,7 @@ class AndroidDeviceProfileFactory @Inject constructor() {
             )
         }
 
-        videoRangeCondition(allowHdrPassthrough)?.let(conditions::add)
+        videoRangeCondition(allowHdrPassthrough, supportedRanges)?.let(conditions::add)
 
         if (conditions.isEmpty()) return null
 
@@ -245,9 +255,11 @@ class AndroidDeviceProfileFactory @Inject constructor() {
         )
     }
 
-    private fun videoRangeCondition(allowHdrPassthrough: Boolean): ProfileCondition? {
-        val ranges =
-            if (allowHdrPassthrough) capabilities.videoRanges else setOf(VideoRangeType.SDR)
+    private fun videoRangeCondition(
+        allowHdrPassthrough: Boolean,
+        supportedRanges: Set<VideoRangeType>,
+    ): ProfileCondition? {
+        val ranges = if (allowHdrPassthrough) supportedRanges else setOf(VideoRangeType.SDR)
         if (ranges.isEmpty()) return null
 
         return ProfileCondition(
@@ -303,6 +315,12 @@ class AndroidDeviceProfileFactory @Inject constructor() {
         private const val MAX_STREAMING_BITRATE = 120_000_000
         private const val MAX_STATIC_BITRATE = 100_000_000
         private const val MAX_MUSIC_TRANSCODING_BITRATE = 384_000
+
+        private const val HEVC = "hevc"
+        private const val HEVC_MAIN_10 = "Main 10"
+
+        private val MPV_BASE_LAYER_RANGES =
+            setOf(VideoRangeType.DOVI_WITH_EL, VideoRangeType.DOVI_WITH_ELHDR10_PLUS)
 
         private val TS_AUDIO_CODECS =
             listOf("mp1", "mp2", "mp3", "aac", "ac3", "eac3", "dts", "mlp", "truehd")
