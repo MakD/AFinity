@@ -4,18 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
@@ -26,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,80 +29,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.PaneSubPageFrame
-import com.makd.afinity.ui.components.afinityDialogProperties
-
-@Composable
-fun CurrentChangelogDialog(
-    onDismiss: () -> Unit,
-    viewModel: CurrentChangelogViewModel = hiltViewModel(),
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-    LaunchedEffect(viewModel) { viewModel.load() }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
-        },
-        dismissButton =
-            if (state == CurrentChangelogState.Failed) {
-                {
-                    TextButton(onClick = viewModel::load) {
-                        Text(stringResource(R.string.action_retry))
-                    }
-                }
-            } else null,
-        shape = MaterialTheme.shapes.extraLarge,
-        icon = {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_git_compare),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
-            )
-        },
-        title = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = stringResource(R.string.changelog_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                ChangelogTag(tagName = viewModel.tagName)
-            }
-        },
-        text = {
-            Surface(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 480.dp),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                val current = state
-                if (current is CurrentChangelogState.Loaded) {
-                    Box(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(12.dp),
-                    ) {
-                        CurrentChangelogBody(state = current)
-                    }
-                } else {
-                    CurrentChangelogBody(state = current)
-                }
-            }
-        },
-    )
-}
 
 @Composable
 fun CurrentChangelogPane(
@@ -176,7 +96,12 @@ private fun CurrentChangelogBody(state: CurrentChangelogState) {
                 )
             }
         CurrentChangelogState.Loading ->
-            Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
         CurrentChangelogState.NotPublished ->
             ChangelogMessage(text = stringResource(R.string.changelog_not_published))
         CurrentChangelogState.Failed ->
@@ -186,7 +111,7 @@ private fun CurrentChangelogBody(state: CurrentChangelogState) {
 
 @Composable
 private fun ChangelogMessage(text: String) {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(24.dp)) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(24.dp)) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,

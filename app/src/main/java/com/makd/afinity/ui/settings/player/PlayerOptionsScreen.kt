@@ -1,12 +1,17 @@
 package com.makd.afinity.ui.settings.player
 
 import android.graphics.Color
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -127,10 +132,13 @@ import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import java.time.LocalTime
 import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.SubtitlePlaybackMode
+
+private const val SECTION_FADE_MILLIS = 700
 
 private enum class PlaybackSection {
     VideoQuality,
@@ -171,9 +179,22 @@ fun PlayerOptionsScreen(
     val mpvDeviceCheckPending by deviceCheckViewModel.checkPending.collectAsStateWithLifecycle()
     val mpvDeviceCheck by deviceCheckViewModel.check.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var section by rememberSaveable { mutableStateOf<PlaybackSection?>(null) }
+    var openSection by rememberSaveable { mutableStateOf<PlaybackSection?>(null) }
+    val sectionTransitionState = remember { SeekableTransitionState(openSection) }
+    val sectionTransition = rememberTransition(sectionTransitionState, label = "PlaybackSection")
 
-    BackHandler(enabled = section != null) { section = null }
+    LaunchedEffect(openSection) { sectionTransitionState.animateTo(openSection) }
+
+    PredictiveBackHandler(enabled = openSection != null) { events ->
+        try {
+            events.collect { event ->
+                sectionTransitionState.seekTo(event.progress, targetState = null)
+            }
+            openSection = null
+        } catch (_: CancellationException) {
+            sectionTransitionState.animateTo(openSection)
+        }
+    }
 
     val context = LocalContext.current
     val preferencesRepository = remember {
@@ -208,11 +229,13 @@ fun PlayerOptionsScreen(
     AfinityScreen(
         topBar = { backgroundOpacity ->
             AfinityTopBar(
-                title = { AfinityTopAppBarTitle(playbackSectionTitle(section)) },
+                title = { AfinityTopAppBarTitle(playbackSectionTitle(openSection)) },
                 navigationIcon = {
-                    if (showBackButton || section != null) {
+                    if (showBackButton || openSection != null) {
                         AfinityBackButton(
-                            onClick = { if (section != null) section = null else onBackClick() },
+                            onClick = {
+                                if (openSection != null) openSection = null else onBackClick()
+                            },
                         )
                     }
                 },
@@ -230,707 +253,752 @@ fun PlayerOptionsScreen(
                 end = innerPadding.calculateEndPadding(layoutDirection),
                 bottom = max(innerPadding.calculateBottomPadding(), playerOffset),
             )
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    top = customPadding.calculateTopPadding() + 16.dp,
-                    start = customPadding.calculateStartPadding(layoutDirection),
-                    end = customPadding.calculateEndPadding(layoutDirection),
-                    bottom = customPadding.calculateBottomPadding() + 16.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            if (section == null)
-                item {
-                    SettingsGroup {
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_video_settings),
-                            title = stringResource(R.string.playback_section_video_quality),
-                            subtitle =
-                                stringResource(R.string.playback_section_video_quality_summary),
-                            onClick = { section = PlaybackSection.VideoQuality },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_audio),
-                            title = stringResource(R.string.playback_section_music_quality),
-                            subtitle =
-                                stringResource(R.string.playback_section_music_quality_summary),
-                            onClick = { section = PlaybackSection.MusicQuality },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_subtitles),
-                            title = stringResource(R.string.playback_section_tracks),
-                            subtitle = stringResource(R.string.playback_section_tracks_summary),
-                            onClick = { section = PlaybackSection.Tracks },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_subtitles_settings),
-                            title = stringResource(R.string.playback_section_subtitle_appearance),
-                            subtitle =
-                                stringResource(
-                                    R.string.playback_section_subtitle_appearance_summary,
-                                ),
-                            onClick = { section = PlaybackSection.SubtitleAppearance },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_player_play_filled),
-                            title = stringResource(R.string.playback_section_controls),
-                            subtitle = stringResource(R.string.playback_section_controls_summary),
-                            onClick = { section = PlaybackSection.Controls },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_cast),
-                            title = stringResource(R.string.pref_group_chromecast),
-                            subtitle = stringResource(R.string.playback_section_cast_summary),
-                            onClick = { section = PlaybackSection.Chromecast },
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_cpu),
-                            title = stringResource(R.string.playback_section_advanced),
-                            subtitle = stringResource(R.string.playback_section_advanced_summary),
-                            onClick = { section = PlaybackSection.Advanced },
-                        )
-                    }
-                }
-
-            if (section == null)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_play_history)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_tabler_history),
-                            title = stringResource(R.string.pref_remember_plays_title),
-                            subtitle = stringResource(R.string.pref_remember_plays_summary),
-                            checked = uiState.rememberPlayHistory,
-                            onCheckedChange = viewModel::setRememberPlayHistory,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_refresh),
-                            title = stringResource(R.string.pref_sync_plays_title),
-                            subtitle = stringResource(R.string.pref_sync_plays_summary),
-                            checked = uiState.syncPlayHistory,
-                            enabled = uiState.rememberPlayHistory,
-                            onCheckedChange = viewModel::setSyncPlayHistory,
-                        )
-                        SettingsDivider()
-                        SettingsItem(
-                            icon = painterResource(id = R.drawable.ic_delete),
-                            iconTint = MaterialTheme.colorScheme.error,
-                            title = stringResource(R.string.pref_clear_play_history_title),
-                            subtitle = stringResource(R.string.pref_clear_play_history_summary),
-                            onClick = { confirmClearPlayHistory = true },
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.Advanced)
-                item {
-                    Column {
-                        SettingsGroup(title = stringResource(R.string.pref_group_engine)) {
-                            SettingsSwitchItem(
+        sectionTransition.AnimatedContent(
+            transitionSpec = {
+                fadeIn(animationSpec = tween(SECTION_FADE_MILLIS)) togetherWith
+                    fadeOut(animationSpec = tween(SECTION_FADE_MILLIS))
+            },
+        ) { section ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        top = customPadding.calculateTopPadding() + 16.dp,
+                        start = customPadding.calculateStartPadding(layoutDirection),
+                        end = customPadding.calculateEndPadding(layoutDirection),
+                        bottom = customPadding.calculateBottomPadding() + 16.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                if (section == null)
+                    item {
+                        SettingsGroup {
+                            SettingsItem(
                                 icon = painterResource(id = R.drawable.ic_video_settings),
-                                title = stringResource(R.string.pref_use_exoplayer_title),
-                                subtitle = stringResource(R.string.pref_use_exoplayer_summary),
-                                checked = uiState.useExoPlayer,
-                                onCheckedChange = viewModel::toggleUseExoPlayer,
+                                title = stringResource(R.string.playback_section_video_quality),
+                                subtitle =
+                                    stringResource(R.string.playback_section_video_quality_summary),
+                                onClick = { openSection = PlaybackSection.VideoQuality },
                             )
                             SettingsDivider()
-                            BufferSizeSelectorItem(
-                                selectedSizeMb = uiState.bufferSizeMb,
-                                onSizeSelected = viewModel::setBufferSizeMb,
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_audio),
+                                title = stringResource(R.string.playback_section_music_quality),
+                                subtitle =
+                                    stringResource(R.string.playback_section_music_quality_summary),
+                                onClick = { openSection = PlaybackSection.MusicQuality },
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_subtitles),
+                                title = stringResource(R.string.playback_section_tracks),
+                                subtitle = stringResource(R.string.playback_section_tracks_summary),
+                                onClick = { openSection = PlaybackSection.Tracks },
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_subtitles_settings),
+                                title =
+                                    stringResource(R.string.playback_section_subtitle_appearance),
+                                subtitle =
+                                    stringResource(
+                                        R.string.playback_section_subtitle_appearance_summary,
+                                    ),
+                                onClick = { openSection = PlaybackSection.SubtitleAppearance },
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_player_play_filled),
+                                title = stringResource(R.string.playback_section_controls),
+                                subtitle =
+                                    stringResource(R.string.playback_section_controls_summary),
+                                onClick = { openSection = PlaybackSection.Controls },
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_cast),
+                                title = stringResource(R.string.pref_group_chromecast),
+                                subtitle = stringResource(R.string.playback_section_cast_summary),
+                                onClick = { openSection = PlaybackSection.Chromecast },
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_cpu),
+                                title = stringResource(R.string.playback_section_advanced),
+                                subtitle =
+                                    stringResource(R.string.playback_section_advanced_summary),
+                                onClick = { openSection = PlaybackSection.Advanced },
                             )
                         }
+                    }
 
-                        AnimatedVisibility(
-                            visible = !uiState.useExoPlayer,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
-                        ) {
-                            Column {
-                                Spacer(modifier = Modifier.height(24.dp))
-                                SettingsGroup(title = stringResource(R.string.pref_group_mpv)) {
-                                    SubtitleDropdownItem(
-                                        title = stringResource(R.string.pref_mpv_hwdec_title),
-                                        selectedOption = uiState.mpvHwDec,
-                                        options = MpvHwDec.entries.toList(),
-                                        onValueChange = viewModel::setMpvHwDec,
-                                        labelProvider = { stringResource(it.labelRes) },
-                                        icon = painterResource(id = R.drawable.ic_cpu),
-                                    )
-                                    SettingsDivider()
-                                    SubtitleDropdownItem(
-                                        title =
-                                            stringResource(R.string.pref_mpv_video_output_title),
-                                        selectedOption = uiState.mpvVideoOutput,
-                                        options = MpvVideoOutput.entries.toList(),
-                                        onValueChange = viewModel::setMpvVideoOutput,
-                                        labelProvider = { stringResource(it.labelRes) },
-                                        icon = painterResource(id = R.drawable.ic_video_settings),
-                                    )
-                                    SettingsDivider()
-                                    SubtitleDropdownItem(
-                                        title =
-                                            stringResource(R.string.pref_mpv_audio_output_title),
-                                        selectedOption = uiState.mpvAudioOutput,
-                                        options = MpvAudioOutput.entries.toList(),
-                                        onValueChange = viewModel::setMpvAudioOutput,
-                                        labelProvider = { stringResource(it.labelRes) },
-                                        icon = painterResource(id = R.drawable.ic_audio),
-                                    )
-                                    SettingsDivider()
-                                    SettingsItem(
-                                        icon = painterResource(id = R.drawable.ic_edit),
-                                        title = stringResource(R.string.pref_edit_mpv_conf_title),
-                                        subtitle =
-                                            stringResource(R.string.pref_edit_config_summary),
-                                        onClick = { editingConfigFile = "mpv.conf" },
-                                    )
-                                    SettingsDivider()
-                                    SettingsItem(
-                                        icon = painterResource(id = R.drawable.ic_edit),
-                                        title = stringResource(R.string.pref_edit_input_conf_title),
-                                        subtitle =
-                                            stringResource(R.string.pref_edit_input_conf_summary),
-                                        onClick = { editingConfigFile = "input.conf" },
-                                    )
-                                    MpvDeviceCheckEntry(
-                                        visible = mpvDeviceCheckPending,
-                                        check = mpvDeviceCheck,
-                                        onStart = deviceCheckViewModel::startCheck,
-                                        onFinish = deviceCheckViewModel::finishCheck,
-                                    )
-                                    if (mpvVulkanVerified) {
-                                        SettingsDivider()
+                if (section == null)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_play_history)) {
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_tabler_history),
+                                title = stringResource(R.string.pref_remember_plays_title),
+                                subtitle = stringResource(R.string.pref_remember_plays_summary),
+                                checked = uiState.rememberPlayHistory,
+                                onCheckedChange = viewModel::setRememberPlayHistory,
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_refresh),
+                                title = stringResource(R.string.pref_sync_plays_title),
+                                subtitle = stringResource(R.string.pref_sync_plays_summary),
+                                checked = uiState.syncPlayHistory,
+                                enabled = uiState.rememberPlayHistory,
+                                onCheckedChange = viewModel::setSyncPlayHistory,
+                            )
+                            SettingsDivider()
+                            SettingsItem(
+                                icon = painterResource(id = R.drawable.ic_delete),
+                                iconTint = MaterialTheme.colorScheme.error,
+                                title = stringResource(R.string.pref_clear_play_history_title),
+                                subtitle = stringResource(R.string.pref_clear_play_history_summary),
+                                onClick = { confirmClearPlayHistory = true },
+                            )
+                        }
+                    }
+
+                if (section == PlaybackSection.Advanced)
+                    item {
+                        Column {
+                            SettingsGroup(title = stringResource(R.string.pref_group_engine)) {
+                                SettingsSwitchItem(
+                                    icon = painterResource(id = R.drawable.ic_video_settings),
+                                    title = stringResource(R.string.pref_use_exoplayer_title),
+                                    subtitle = stringResource(R.string.pref_use_exoplayer_summary),
+                                    checked = uiState.useExoPlayer,
+                                    onCheckedChange = viewModel::toggleUseExoPlayer,
+                                )
+                                SettingsDivider()
+                                BufferSizeSelectorItem(
+                                    selectedSizeMb = uiState.bufferSizeMb,
+                                    onSizeSelected = viewModel::setBufferSizeMb,
+                                )
+                            }
+
+                            AnimatedVisibility(
+                                visible = !uiState.useExoPlayer,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
+                                Column {
+                                    Spacer(modifier = Modifier.height(24.dp))
+                                    SettingsGroup(title = stringResource(R.string.pref_group_mpv)) {
                                         SubtitleDropdownItem(
-                                            title = stringResource(R.string.pref_mpv_gpu_api_title),
-                                            selectedOption = uiState.mpvGpuApi,
-                                            options = MpvGpuApi.entries.toList(),
-                                            onValueChange = viewModel::setMpvGpuApi,
+                                            title = stringResource(R.string.pref_mpv_hwdec_title),
+                                            selectedOption = uiState.mpvHwDec,
+                                            options = MpvHwDec.entries.toList(),
+                                            onValueChange = viewModel::setMpvHwDec,
                                             labelProvider = { stringResource(it.labelRes) },
                                             icon = painterResource(id = R.drawable.ic_cpu),
                                         )
-                                    }
-                                    if (
-                                        mpvVulkanVerified && uiState.mpvGpuApi == MpvGpuApi.VULKAN
-                                    ) {
                                         SettingsDivider()
                                         SubtitleDropdownItem(
                                             title =
-                                                stringResource(R.string.pref_mpv_hdr_output_title),
-                                            selectedOption = uiState.mpvHdrOutput,
-                                            options = MpvHdrOutput.entries.toList(),
-                                            onValueChange = viewModel::setMpvHdrOutput,
+                                                stringResource(
+                                                    R.string.pref_mpv_video_output_title,
+                                                ),
+                                            selectedOption = uiState.mpvVideoOutput,
+                                            options = MpvVideoOutput.entries.toList(),
+                                            onValueChange = viewModel::setMpvVideoOutput,
                                             labelProvider = { stringResource(it.labelRes) },
-                                            icon = painterResource(id = R.drawable.ic_colorize),
+                                            icon =
+                                                painterResource(id = R.drawable.ic_video_settings),
+                                        )
+                                        SettingsDivider()
+                                        SubtitleDropdownItem(
+                                            title =
+                                                stringResource(
+                                                    R.string.pref_mpv_audio_output_title,
+                                                ),
+                                            selectedOption = uiState.mpvAudioOutput,
+                                            options = MpvAudioOutput.entries.toList(),
+                                            onValueChange = viewModel::setMpvAudioOutput,
+                                            labelProvider = { stringResource(it.labelRes) },
+                                            icon = painterResource(id = R.drawable.ic_audio),
+                                        )
+                                        SettingsDivider()
+                                        SettingsItem(
+                                            icon = painterResource(id = R.drawable.ic_edit),
+                                            title =
+                                                stringResource(R.string.pref_edit_mpv_conf_title),
+                                            subtitle =
+                                                stringResource(R.string.pref_edit_config_summary),
+                                            onClick = { editingConfigFile = "mpv.conf" },
+                                        )
+                                        SettingsDivider()
+                                        SettingsItem(
+                                            icon = painterResource(id = R.drawable.ic_edit),
+                                            title =
+                                                stringResource(R.string.pref_edit_input_conf_title),
+                                            subtitle =
+                                                stringResource(
+                                                    R.string.pref_edit_input_conf_summary,
+                                                ),
+                                            onClick = { editingConfigFile = "input.conf" },
+                                        )
+                                        MpvDeviceCheckEntry(
+                                            visible = mpvDeviceCheckPending,
+                                            check = mpvDeviceCheck,
+                                            onStart = deviceCheckViewModel::startCheck,
+                                            onFinish = deviceCheckViewModel::finishCheck,
+                                        )
+                                        if (mpvVulkanVerified) {
+                                            SettingsDivider()
+                                            SubtitleDropdownItem(
+                                                title =
+                                                    stringResource(R.string.pref_mpv_gpu_api_title),
+                                                selectedOption = uiState.mpvGpuApi,
+                                                options = MpvGpuApi.entries.toList(),
+                                                onValueChange = viewModel::setMpvGpuApi,
+                                                labelProvider = { stringResource(it.labelRes) },
+                                                icon = painterResource(id = R.drawable.ic_cpu),
+                                            )
+                                        }
+                                        if (
+                                            mpvVulkanVerified &&
+                                                uiState.mpvGpuApi == MpvGpuApi.VULKAN
+                                        ) {
+                                            SettingsDivider()
+                                            SubtitleDropdownItem(
+                                                title =
+                                                    stringResource(
+                                                        R.string.pref_mpv_hdr_output_title,
+                                                    ),
+                                                selectedOption = uiState.mpvHdrOutput,
+                                                options = MpvHdrOutput.entries.toList(),
+                                                onValueChange = viewModel::setMpvHdrOutput,
+                                                labelProvider = { stringResource(it.labelRes) },
+                                                icon = painterResource(id = R.drawable.ic_colorize),
+                                                hint =
+                                                    stringResource(
+                                                        R.string.pref_mpv_hdr_output_hint,
+                                                    ),
+                                            )
+                                        }
+                                        SettingsDivider()
+                                        SubtitleDropdownItem(
+                                            title =
+                                                stringResource(
+                                                    R.string.pref_mpv_tone_mapping_title,
+                                                ),
+                                            selectedOption = uiState.mpvToneMapping,
+                                            options = MpvToneMapping.entries.toList(),
+                                            onValueChange = viewModel::setMpvToneMapping,
+                                            labelProvider = { stringResource(it.labelRes) },
+                                            icon = painterResource(id = R.drawable.ic_texture),
                                             hint =
-                                                stringResource(R.string.pref_mpv_hdr_output_hint),
+                                                stringResource(R.string.pref_mpv_tone_mapping_hint),
+                                        )
+                                        SettingsDivider()
+                                        SettingsSwitchItem(
+                                            icon = painterResource(id = R.drawable.ic_visibility),
+                                            title =
+                                                stringResource(R.string.pref_mpv_hdr_peak_title),
+                                            subtitle =
+                                                stringResource(R.string.pref_mpv_hdr_peak_summary),
+                                            checked = uiState.mpvHdrPeakDetection,
+                                            onCheckedChange = viewModel::setMpvHdrPeakDetection,
                                         )
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                if (section == PlaybackSection.Tracks)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_language)) {
+                            LanguageSelectorItem(
+                                title =
+                                    stringResource(R.string.pref_preferred_audio_language_title),
+                                subtitle =
+                                    stringResource(R.string.pref_preferred_audio_language_summary),
+                                selectedCode = uiState.preferredAudioLanguage,
+                                onLanguageSelected = viewModel::setPreferredAudioLanguage,
+                                icon = painterResource(id = R.drawable.ic_language),
+                            )
+
+                            SettingsDivider()
+
+                            LanguageSelectorItem(
+                                title =
+                                    stringResource(R.string.pref_preferred_subtitle_language_title),
+                                subtitle =
+                                    stringResource(
+                                        R.string.pref_preferred_subtitle_language_summary,
+                                    ),
+                                selectedCode = uiState.preferredSubtitleLanguage,
+                                onLanguageSelected = viewModel::setPreferredSubtitleLanguage,
+                                icon = painterResource(id = R.drawable.ic_subtitles),
+                            )
+
+                            SettingsDivider()
+
+                            SubtitleModeSelectorItem(
+                                icon = painterResource(id = R.drawable.ic_subtitles_settings),
+                                title = stringResource(R.string.pref_subtitle_mode_title),
+                                selectedMode = uiState.subtitleModeOverride,
+                                onModeSelected = viewModel::setSubtitleModeOverride,
+                            )
+
+                            SettingsDivider()
+
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_subtitles),
+                                title = stringResource(R.string.pref_prefer_sdh_title),
+                                subtitle =
+                                    if (uiState.sdhPreferenceApplies) {
+                                        stringResource(R.string.pref_prefer_sdh_summary)
+                                    } else {
+                                        stringResource(R.string.pref_prefer_sdh_unavailable)
+                                    },
+                                checked = uiState.preferSdhSubtitles,
+                                onCheckedChange = viewModel::togglePreferSdhSubtitles,
+                                enabled = uiState.sdhPreferenceApplies,
+                            )
+                        }
+                    }
+
+                if (section == PlaybackSection.Controls)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_interface)) {
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_player_play_filled),
+                                title = stringResource(R.string.pref_autoplay_title),
+                                subtitle = stringResource(R.string.pref_autoplay_summary),
+                                checked = uiState.autoPlay,
+                                onCheckedChange = viewModel::toggleAutoPlay,
+                            )
+                            SettingsDivider()
+                            SkipModeSelectorItem(
+                                icon = painterResource(id = R.drawable.ic_player_skip_forward),
+                                title = stringResource(R.string.pref_skip_intro_title),
+                                selectedMode = uiState.skipIntroMode,
+                                onModeSelected = viewModel::setSkipIntroMode,
+                            )
+                            SettingsDivider()
+                            SkipModeSelectorItem(
+                                icon = painterResource(id = R.drawable.ic_eye),
+                                title = stringResource(R.string.pref_skip_preview_title),
+                                selectedMode = uiState.skipPreviewMode,
+                                onModeSelected = {
+                                    viewModel.setSegmentSkipMode(AfinitySegmentType.PREVIEW, it)
+                                },
+                            )
+                            SettingsDivider()
+                            SkipModeSelectorItem(
+                                icon = painterResource(id = R.drawable.ic_tabler_history),
+                                title = stringResource(R.string.pref_skip_recap_title),
+                                selectedMode = uiState.skipRecapMode,
+                                onModeSelected = {
+                                    viewModel.setSegmentSkipMode(AfinitySegmentType.RECAP, it)
+                                },
+                            )
+                            SettingsDivider()
+                            SkipModeSelectorItem(
+                                icon = painterResource(id = R.drawable.ic_ad),
+                                title = stringResource(R.string.pref_skip_commercial_title),
+                                selectedMode = uiState.skipCommercialMode,
+                                onModeSelected = {
+                                    viewModel.setSegmentSkipMode(AfinitySegmentType.COMMERCIAL, it)
+                                },
+                            )
+                            SettingsDivider()
+                            SkipModeSelectorItem(
+                                icon = painterResource(id = R.drawable.ic_fast_forward),
+                                title = stringResource(R.string.pref_skip_outro_title),
+                                selectedMode = uiState.skipOutroMode,
+                                onModeSelected = viewModel::setSkipOutroMode,
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_visibility),
+                                title = stringResource(R.string.pref_autohide_logo_title),
+                                subtitle = stringResource(R.string.pref_autohide_logo_summary),
+                                checked = uiState.logoAutoHide,
+                                onCheckedChange = viewModel::toggleLogoAutoHide,
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_player_pause_filled),
+                                title = stringResource(R.string.pref_pause_screen_title),
+                                subtitle = stringResource(R.string.pref_pause_screen_summary),
+                                checked = uiState.pauseScreenEnabled,
+                                onCheckedChange = viewModel::togglePauseScreen,
+                            )
+                            AnimatedVisibility(
+                                visible = uiState.pauseScreenEnabled,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
+                                Column {
                                     SettingsDivider()
-                                    SubtitleDropdownItem(
-                                        title =
-                                            stringResource(R.string.pref_mpv_tone_mapping_title),
-                                        selectedOption = uiState.mpvToneMapping,
-                                        options = MpvToneMapping.entries.toList(),
-                                        onValueChange = viewModel::setMpvToneMapping,
-                                        labelProvider = { stringResource(it.labelRes) },
-                                        icon = painterResource(id = R.drawable.ic_texture),
-                                        hint = stringResource(R.string.pref_mpv_tone_mapping_hint),
+                                    PauseScreenDelaySelectorItem(
+                                        seconds = uiState.pauseScreenDelaySeconds,
+                                        onSecondsChange = viewModel::setPauseScreenDelaySeconds,
                                     )
+                                }
+                            }
+                            SettingsDivider()
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_seek_back_title),
+                                selectedOption = uiState.seekBackStep,
+                                options = SeekStep.entries.toList(),
+                                onValueChange = viewModel::setSeekBackStep,
+                                labelProvider = {
+                                    stringResource(R.string.seek_step_seconds_fmt, it.seconds)
+                                },
+                                icon = painterResource(id = uiState.seekBackStep.backIcon),
+                            )
+                            SettingsDivider()
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_seek_forward_title),
+                                selectedOption = uiState.seekForwardStep,
+                                options = SeekStep.entries.toList(),
+                                onValueChange = viewModel::setSeekForwardStep,
+                                labelProvider = {
+                                    stringResource(R.string.seek_step_seconds_fmt, it.seconds)
+                                },
+                                icon = painterResource(id = uiState.seekForwardStep.forwardIcon),
+                                hint = stringResource(R.string.pref_seek_step_hint),
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_arrows_move_horizontal),
+                                title = stringResource(R.string.pref_seek_gesture_title),
+                                subtitle = stringResource(R.string.pref_seek_gesture_summary),
+                                checked = uiState.seekGestureEnabled,
+                                onCheckedChange = viewModel::toggleSeekGesture,
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_brightness_half),
+                                title = stringResource(R.string.pref_brightness_gesture_title),
+                                subtitle = stringResource(R.string.pref_brightness_gesture_summary),
+                                checked = uiState.brightnessGestureEnabled,
+                                onCheckedChange = viewModel::toggleBrightnessGesture,
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_volume_up),
+                                title = stringResource(R.string.pref_volume_gesture_title),
+                                subtitle = stringResource(R.string.pref_volume_gesture_summary),
+                                checked = uiState.volumeGestureEnabled,
+                                onCheckedChange = viewModel::toggleVolumeGesture,
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_fast_forward),
+                                title = stringResource(R.string.pref_chapter_skip_gesture_title),
+                                subtitle =
+                                    stringResource(R.string.pref_chapter_skip_gesture_summary),
+                                checked = uiState.chapterSkipGesture,
+                                onCheckedChange = viewModel::toggleChapterSkipGesture,
+                            )
+                            AnimatedVisibility(
+                                visible =
+                                    uiState.brightnessGestureEnabled ||
+                                        uiState.volumeGestureEnabled,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
+                                Column {
                                     SettingsDivider()
                                     SettingsSwitchItem(
-                                        icon = painterResource(id = R.drawable.ic_visibility),
-                                        title = stringResource(R.string.pref_mpv_hdr_peak_title),
+                                        icon =
+                                            painterResource(id = R.drawable.ic_switch_horizontal),
+                                        title =
+                                            stringResource(
+                                                R.string.pref_swap_gesture_indicators_title,
+                                            ),
                                         subtitle =
-                                            stringResource(R.string.pref_mpv_hdr_peak_summary),
-                                        checked = uiState.mpvHdrPeakDetection,
-                                        onCheckedChange = viewModel::setMpvHdrPeakDetection,
+                                            stringResource(
+                                                R.string.pref_swap_gesture_indicators_summary,
+                                            ),
+                                        checked = uiState.swapGestureIndicators,
+                                        onCheckedChange = viewModel::toggleSwapGestureIndicators,
                                     )
                                 }
                             }
+                            SettingsDivider()
+                            VideoZoomModeSelectorItem(
+                                selectedMode = uiState.defaultVideoZoomMode,
+                                onModeSelected = viewModel::setDefaultVideoZoomMode,
+                            )
                         }
                     }
-                }
 
-            if (section == PlaybackSection.Tracks)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_language)) {
-                        LanguageSelectorItem(
-                            title = stringResource(R.string.pref_preferred_audio_language_title),
-                            subtitle =
-                                stringResource(R.string.pref_preferred_audio_language_summary),
-                            selectedCode = uiState.preferredAudioLanguage,
-                            onLanguageSelected = viewModel::setPreferredAudioLanguage,
-                            icon = painterResource(id = R.drawable.ic_language),
-                        )
-
-                        SettingsDivider()
-
-                        LanguageSelectorItem(
-                            title = stringResource(R.string.pref_preferred_subtitle_language_title),
-                            subtitle =
-                                stringResource(R.string.pref_preferred_subtitle_language_summary),
-                            selectedCode = uiState.preferredSubtitleLanguage,
-                            onLanguageSelected = viewModel::setPreferredSubtitleLanguage,
-                            icon = painterResource(id = R.drawable.ic_subtitles),
-                        )
-
-                        SettingsDivider()
-
-                        SubtitleModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_subtitles_settings),
-                            title = stringResource(R.string.pref_subtitle_mode_title),
-                            selectedMode = uiState.subtitleModeOverride,
-                            onModeSelected = viewModel::setSubtitleModeOverride,
-                        )
-
-                        SettingsDivider()
-
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_subtitles),
-                            title = stringResource(R.string.pref_prefer_sdh_title),
-                            subtitle =
-                                if (uiState.sdhPreferenceApplies) {
-                                    stringResource(R.string.pref_prefer_sdh_summary)
-                                } else {
-                                    stringResource(R.string.pref_prefer_sdh_unavailable)
-                                },
-                            checked = uiState.preferSdhSubtitles,
-                            onCheckedChange = viewModel::togglePreferSdhSubtitles,
-                            enabled = uiState.sdhPreferenceApplies,
-                        )
+                if (section == PlaybackSection.Controls)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_pip)) {
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_pip),
+                                title = stringResource(R.string.pref_pip_gesture_title),
+                                subtitle = stringResource(R.string.pref_pip_gesture_summary),
+                                checked = uiState.pipGestureEnabled,
+                                onCheckedChange = viewModel::togglePipGesture,
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_headphones),
+                                title = stringResource(R.string.pref_pip_background_title),
+                                subtitle = stringResource(R.string.pref_pip_background_summary),
+                                checked = uiState.pipBackgroundPlay,
+                                onCheckedChange = viewModel::togglePipBackgroundPlay,
+                            )
+                        }
                     }
-                }
 
-            if (section == PlaybackSection.Controls)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_interface)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_player_play_filled),
-                            title = stringResource(R.string.pref_autoplay_title),
-                            subtitle = stringResource(R.string.pref_autoplay_summary),
-                            checked = uiState.autoPlay,
-                            onCheckedChange = viewModel::toggleAutoPlay,
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_player_skip_forward),
-                            title = stringResource(R.string.pref_skip_intro_title),
-                            selectedMode = uiState.skipIntroMode,
-                            onModeSelected = viewModel::setSkipIntroMode,
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_eye),
-                            title = stringResource(R.string.pref_skip_preview_title),
-                            selectedMode = uiState.skipPreviewMode,
-                            onModeSelected = {
-                                viewModel.setSegmentSkipMode(AfinitySegmentType.PREVIEW, it)
-                            },
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_tabler_history),
-                            title = stringResource(R.string.pref_skip_recap_title),
-                            selectedMode = uiState.skipRecapMode,
-                            onModeSelected = {
-                                viewModel.setSegmentSkipMode(AfinitySegmentType.RECAP, it)
-                            },
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_ad),
-                            title = stringResource(R.string.pref_skip_commercial_title),
-                            selectedMode = uiState.skipCommercialMode,
-                            onModeSelected = {
-                                viewModel.setSegmentSkipMode(AfinitySegmentType.COMMERCIAL, it)
-                            },
-                        )
-                        SettingsDivider()
-                        SkipModeSelectorItem(
-                            icon = painterResource(id = R.drawable.ic_fast_forward),
-                            title = stringResource(R.string.pref_skip_outro_title),
-                            selectedMode = uiState.skipOutroMode,
-                            onModeSelected = viewModel::setSkipOutroMode,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_visibility),
-                            title = stringResource(R.string.pref_autohide_logo_title),
-                            subtitle = stringResource(R.string.pref_autohide_logo_summary),
-                            checked = uiState.logoAutoHide,
-                            onCheckedChange = viewModel::toggleLogoAutoHide,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_player_pause_filled),
-                            title = stringResource(R.string.pref_pause_screen_title),
-                            subtitle = stringResource(R.string.pref_pause_screen_summary),
-                            checked = uiState.pauseScreenEnabled,
-                            onCheckedChange = viewModel::togglePauseScreen,
-                        )
-                        AnimatedVisibility(
-                            visible = uiState.pauseScreenEnabled,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
-                        ) {
-                            Column {
-                                SettingsDivider()
-                                PauseScreenDelaySelectorItem(
-                                    seconds = uiState.pauseScreenDelaySeconds,
-                                    onSecondsChange = viewModel::setPauseScreenDelaySeconds,
+                if (section == PlaybackSection.Controls)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_audio_players)) {
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_music),
+                                title = stringResource(R.string.pref_music_swipe_skip_title),
+                                subtitle = stringResource(R.string.pref_music_swipe_skip_summary),
+                                checked = uiState.musicSwipeToSkip,
+                                onCheckedChange = viewModel::toggleMusicSwipeToSkip,
+                            )
+                            SettingsDivider()
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_headphones),
+                                title = stringResource(R.string.pref_abs_swipe_skip_title),
+                                subtitle = stringResource(R.string.pref_abs_swipe_skip_summary),
+                                checked = uiState.absSwipeToSkip,
+                                onCheckedChange = viewModel::toggleAbsSwipeToSkip,
+                            )
+                            SettingsDivider()
+                            BedtimeTimerSettingsItems(
+                                bedtime = bedtimeTimer,
+                                onEnabledChange = viewModel::setBedtimeTimerEnabled,
+                                onStartChange = viewModel::setBedtimeStart,
+                                onEndChange = viewModel::setBedtimeEnd,
+                                onLengthChange = viewModel::setBedtimeLength,
+                                onRewindChange = viewModel::setBedtimeRewind,
+                            )
+                        }
+                    }
+
+                if (section == PlaybackSection.SubtitleAppearance)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_subtitles)) {
+                            Box(modifier = Modifier.padding(16.dp)) {
+                                SubtitlePreview(
+                                    subtitlePrefs = subtitlePrefs,
+                                    useExoPlayer = uiState.useExoPlayer,
                                 )
                             }
-                        }
-                        SettingsDivider()
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_seek_back_title),
-                            selectedOption = uiState.seekBackStep,
-                            options = SeekStep.entries.toList(),
-                            onValueChange = viewModel::setSeekBackStep,
-                            labelProvider = {
-                                stringResource(R.string.seek_step_seconds_fmt, it.seconds)
-                            },
-                            icon = painterResource(id = uiState.seekBackStep.backIcon),
-                        )
-                        SettingsDivider()
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_seek_forward_title),
-                            selectedOption = uiState.seekForwardStep,
-                            options = SeekStep.entries.toList(),
-                            onValueChange = viewModel::setSeekForwardStep,
-                            labelProvider = {
-                                stringResource(R.string.seek_step_seconds_fmt, it.seconds)
-                            },
-                            icon = painterResource(id = uiState.seekForwardStep.forwardIcon),
-                            hint = stringResource(R.string.pref_seek_step_hint),
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_arrows_move_horizontal),
-                            title = stringResource(R.string.pref_seek_gesture_title),
-                            subtitle = stringResource(R.string.pref_seek_gesture_summary),
-                            checked = uiState.seekGestureEnabled,
-                            onCheckedChange = viewModel::toggleSeekGesture,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_brightness_half),
-                            title = stringResource(R.string.pref_brightness_gesture_title),
-                            subtitle = stringResource(R.string.pref_brightness_gesture_summary),
-                            checked = uiState.brightnessGestureEnabled,
-                            onCheckedChange = viewModel::toggleBrightnessGesture,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_volume_up),
-                            title = stringResource(R.string.pref_volume_gesture_title),
-                            subtitle = stringResource(R.string.pref_volume_gesture_summary),
-                            checked = uiState.volumeGestureEnabled,
-                            onCheckedChange = viewModel::toggleVolumeGesture,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_fast_forward),
-                            title = stringResource(R.string.pref_chapter_skip_gesture_title),
-                            subtitle = stringResource(R.string.pref_chapter_skip_gesture_summary),
-                            checked = uiState.chapterSkipGesture,
-                            onCheckedChange = viewModel::toggleChapterSkipGesture,
-                        )
-                        AnimatedVisibility(
-                            visible =
-                                uiState.brightnessGestureEnabled || uiState.volumeGestureEnabled,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
-                        ) {
-                            Column {
-                                SettingsDivider()
-                                SettingsSwitchItem(
-                                    icon = painterResource(id = R.drawable.ic_switch_horizontal),
-                                    title =
-                                        stringResource(R.string.pref_swap_gesture_indicators_title),
-                                    subtitle =
-                                        stringResource(
-                                            R.string.pref_swap_gesture_indicators_summary,
-                                        ),
-                                    checked = uiState.swapGestureIndicators,
-                                    onCheckedChange = viewModel::toggleSwapGestureIndicators,
-                                )
+
+                            SettingsDivider()
+
+                            AnimatedVisibility(
+                                visible = uiState.useExoPlayer,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
+                                Column {
+                                    SubtitleDropdownItem(
+                                        title = stringResource(R.string.pref_ass_render_mode_title),
+                                        selectedOption = uiState.assRenderMode,
+                                        options = AssRenderMode.entries.toList(),
+                                        onValueChange = viewModel::setAssRenderMode,
+                                        labelProvider = { stringResource(it.labelRes) },
+                                        icon = painterResource(id = R.drawable.ic_subtitles),
+                                        hint = stringResource(R.string.pref_ass_render_mode_hint),
+                                    )
+                                    SettingsDivider()
+                                }
                             }
-                        }
-                        SettingsDivider()
-                        VideoZoomModeSelectorItem(
-                            selectedMode = uiState.defaultVideoZoomMode,
-                            onModeSelected = viewModel::setDefaultVideoZoomMode,
-                        )
-                    }
-                }
 
-            if (section == PlaybackSection.Controls)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_pip)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_pip),
-                            title = stringResource(R.string.pref_pip_gesture_title),
-                            subtitle = stringResource(R.string.pref_pip_gesture_summary),
-                            checked = uiState.pipGestureEnabled,
-                            onCheckedChange = viewModel::togglePipGesture,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_headphones),
-                            title = stringResource(R.string.pref_pip_background_title),
-                            subtitle = stringResource(R.string.pref_pip_background_summary),
-                            checked = uiState.pipBackgroundPlay,
-                            onCheckedChange = viewModel::togglePipBackgroundPlay,
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.Controls)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_audio_players)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_music),
-                            title = stringResource(R.string.pref_music_swipe_skip_title),
-                            subtitle = stringResource(R.string.pref_music_swipe_skip_summary),
-                            checked = uiState.musicSwipeToSkip,
-                            onCheckedChange = viewModel::toggleMusicSwipeToSkip,
-                        )
-                        SettingsDivider()
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_headphones),
-                            title = stringResource(R.string.pref_abs_swipe_skip_title),
-                            subtitle = stringResource(R.string.pref_abs_swipe_skip_summary),
-                            checked = uiState.absSwipeToSkip,
-                            onCheckedChange = viewModel::toggleAbsSwipeToSkip,
-                        )
-                        SettingsDivider()
-                        BedtimeTimerSettingsItems(
-                            bedtime = bedtimeTimer,
-                            onEnabledChange = viewModel::setBedtimeTimerEnabled,
-                            onStartChange = viewModel::setBedtimeStart,
-                            onEndChange = viewModel::setBedtimeEnd,
-                            onLengthChange = viewModel::setBedtimeLength,
-                            onRewindChange = viewModel::setBedtimeRewind,
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.SubtitleAppearance)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_subtitles)) {
-                        Box(modifier = Modifier.padding(16.dp)) {
-                            SubtitlePreview(
+                            SubtitleCustomizationContent(
                                 subtitlePrefs = subtitlePrefs,
                                 useExoPlayer = uiState.useExoPlayer,
+                                onUpdate = { updatedPrefs ->
+                                    scope.launch(Dispatchers.IO) {
+                                        preferencesRepository.setSubtitlePreferences(updatedPrefs)
+                                    }
+                                },
                             )
                         }
+                    }
 
-                        SettingsDivider()
-
-                        AnimatedVisibility(
-                            visible = uiState.useExoPlayer,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
+                if (section == PlaybackSection.VideoQuality)
+                    item {
+                        SettingsGroup(
+                            title = stringResource(R.string.pref_group_streaming_quality),
                         ) {
-                            Column {
-                                SubtitleDropdownItem(
-                                    title = stringResource(R.string.pref_ass_render_mode_title),
-                                    selectedOption = uiState.assRenderMode,
-                                    options = AssRenderMode.entries.toList(),
-                                    onValueChange = viewModel::setAssRenderMode,
-                                    labelProvider = { stringResource(it.labelRes) },
-                                    icon = painterResource(id = R.drawable.ic_subtitles),
-                                    hint = stringResource(R.string.pref_ass_render_mode_hint),
+                            val qualityOptions = VideoQuality.settingsLadder()
+                            val transcodingAllowed = !uiState.neverTranscode
+
+                            VideoQualitySelectorItem(
+                                icon = painterResource(id = R.drawable.ic_wifi),
+                                title = stringResource(R.string.pref_quality_wifi_title),
+                                selectedBitrate = uiState.videoQualityWifi,
+                                options = qualityOptions,
+                                enabled = transcodingAllowed,
+                                onQualitySelected = viewModel::setVideoQualityWifi,
+                                hint =
+                                    if (transcodingAllowed) null
+                                    else stringResource(R.string.pref_requires_transcoding),
+                            )
+
+                            SettingsDivider()
+
+                            VideoQualitySelectorItem(
+                                icon = painterResource(id = R.drawable.ic_cellular_data),
+                                title = stringResource(R.string.pref_quality_cellular_title),
+                                selectedBitrate = uiState.videoQualityCellular,
+                                options = qualityOptions,
+                                enabled = transcodingAllowed,
+                                onQualitySelected = viewModel::setVideoQualityCellular,
+                                hint =
+                                    if (transcodingAllowed) null
+                                    else stringResource(R.string.pref_requires_transcoding),
+                            )
+
+                            SettingsDivider()
+
+                            val channelOptions =
+                                listOf(
+                                    8 to stringResource(R.string.pref_transcode_channels_8),
+                                    6 to stringResource(R.string.pref_transcode_channels_6),
+                                    2 to stringResource(R.string.pref_transcode_channels_2),
                                 )
-                                SettingsDivider()
+
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_transcode_channels_title),
+                                selectedOption = uiState.transcodeMaxAudioChannels,
+                                options = channelOptions.map { it.first },
+                                onValueChange = viewModel::setTranscodeMaxAudioChannels,
+                                labelProvider = { channels ->
+                                    channelOptions.find { it.first == channels }?.second.orEmpty()
+                                },
+                                icon = painterResource(id = R.drawable.ic_speaker),
+                                enabled = transcodingAllowed,
+                                hint =
+                                    if (transcodingAllowed) null
+                                    else stringResource(R.string.pref_requires_transcoding),
+                            )
+
+                            SettingsDivider()
+
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_hdr),
+                                title = stringResource(R.string.pref_hdr_passthrough_title),
+                                subtitle =
+                                    stringResource(R.string.pref_hdr_passthrough_description),
+                                checked = uiState.allowHdrPassthrough,
+                                onCheckedChange = { viewModel.setAllowHdrPassthrough(it) },
+                            )
+
+                            SettingsDivider()
+
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_video_off),
+                                title = stringResource(R.string.pref_never_transcode_title),
+                                subtitle =
+                                    stringResource(R.string.pref_never_transcode_description),
+                                checked = uiState.neverTranscode,
+                                onCheckedChange = { viewModel.setNeverTranscode(it) },
+                            )
+                        }
+                    }
+
+                if (section == PlaybackSection.MusicQuality)
+                    item {
+                        SettingsGroup(
+                            title = stringResource(R.string.pref_group_streaming_quality),
+                        ) {
+                            val musicOptions = MusicQuality.options()
+                            val musicLabels = musicOptions.associate {
+                                it.maxBitrate to musicQualityLabel(it)
                             }
-                        }
 
-                        SubtitleCustomizationContent(
-                            subtitlePrefs = subtitlePrefs,
-                            useExoPlayer = uiState.useExoPlayer,
-                            onUpdate = { updatedPrefs ->
-                                scope.launch(Dispatchers.IO) {
-                                    preferencesRepository.setSubtitlePreferences(updatedPrefs)
-                                }
-                            },
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.VideoQuality)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_streaming_quality)) {
-                        val qualityOptions = VideoQuality.settingsLadder()
-                        val transcodingAllowed = !uiState.neverTranscode
-
-                        VideoQualitySelectorItem(
-                            icon = painterResource(id = R.drawable.ic_wifi),
-                            title = stringResource(R.string.pref_quality_wifi_title),
-                            selectedBitrate = uiState.videoQualityWifi,
-                            options = qualityOptions,
-                            enabled = transcodingAllowed,
-                            onQualitySelected = viewModel::setVideoQualityWifi,
-                            hint =
-                                if (transcodingAllowed) null
-                                else stringResource(R.string.pref_requires_transcoding),
-                        )
-
-                        SettingsDivider()
-
-                        VideoQualitySelectorItem(
-                            icon = painterResource(id = R.drawable.ic_cellular_data),
-                            title = stringResource(R.string.pref_quality_cellular_title),
-                            selectedBitrate = uiState.videoQualityCellular,
-                            options = qualityOptions,
-                            enabled = transcodingAllowed,
-                            onQualitySelected = viewModel::setVideoQualityCellular,
-                            hint =
-                                if (transcodingAllowed) null
-                                else stringResource(R.string.pref_requires_transcoding),
-                        )
-
-                        SettingsDivider()
-
-                        val channelOptions =
-                            listOf(
-                                8 to stringResource(R.string.pref_transcode_channels_8),
-                                6 to stringResource(R.string.pref_transcode_channels_6),
-                                2 to stringResource(R.string.pref_transcode_channels_2),
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_music_quality_wifi_title),
+                                selectedOption = uiState.musicQualityWifi,
+                                options = musicOptions.map { it.maxBitrate },
+                                onValueChange = viewModel::setMusicQualityWifi,
+                                labelProvider = { bitrate -> musicLabels[bitrate].orEmpty() },
+                                icon = painterResource(id = R.drawable.ic_wifi),
+                                enabled = !uiState.musicNeverTranscode,
+                                hint =
+                                    if (uiState.musicNeverTranscode)
+                                        stringResource(R.string.pref_requires_transcoding)
+                                    else null,
                             )
 
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_transcode_channels_title),
-                            selectedOption = uiState.transcodeMaxAudioChannels,
-                            options = channelOptions.map { it.first },
-                            onValueChange = viewModel::setTranscodeMaxAudioChannels,
-                            labelProvider = { channels ->
-                                channelOptions.find { it.first == channels }?.second.orEmpty()
-                            },
-                            icon = painterResource(id = R.drawable.ic_speaker),
-                            enabled = transcodingAllowed,
-                            hint =
-                                if (transcodingAllowed) null
-                                else stringResource(R.string.pref_requires_transcoding),
-                        )
+                            SettingsDivider()
 
-                        SettingsDivider()
-
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_hdr),
-                            title = stringResource(R.string.pref_hdr_passthrough_title),
-                            subtitle = stringResource(R.string.pref_hdr_passthrough_description),
-                            checked = uiState.allowHdrPassthrough,
-                            onCheckedChange = { viewModel.setAllowHdrPassthrough(it) },
-                        )
-
-                        SettingsDivider()
-
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_video_off),
-                            title = stringResource(R.string.pref_never_transcode_title),
-                            subtitle = stringResource(R.string.pref_never_transcode_description),
-                            checked = uiState.neverTranscode,
-                            onCheckedChange = { viewModel.setNeverTranscode(it) },
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.MusicQuality)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_streaming_quality)) {
-                        val musicOptions = MusicQuality.options()
-                        val musicLabels = musicOptions.associate {
-                            it.maxBitrate to musicQualityLabel(it)
-                        }
-
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_music_quality_wifi_title),
-                            selectedOption = uiState.musicQualityWifi,
-                            options = musicOptions.map { it.maxBitrate },
-                            onValueChange = viewModel::setMusicQualityWifi,
-                            labelProvider = { bitrate -> musicLabels[bitrate].orEmpty() },
-                            icon = painterResource(id = R.drawable.ic_wifi),
-                            enabled = !uiState.musicNeverTranscode,
-                            hint =
-                                if (uiState.musicNeverTranscode)
-                                    stringResource(R.string.pref_requires_transcoding)
-                                else null,
-                        )
-
-                        SettingsDivider()
-
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_music_quality_cellular_title),
-                            selectedOption = uiState.musicQualityCellular,
-                            options = musicOptions.map { it.maxBitrate },
-                            onValueChange = viewModel::setMusicQualityCellular,
-                            labelProvider = { bitrate -> musicLabels[bitrate].orEmpty() },
-                            icon = painterResource(id = R.drawable.ic_cellular_data),
-                            enabled = !uiState.musicNeverTranscode,
-                            hint =
-                                if (uiState.musicNeverTranscode)
-                                    stringResource(R.string.pref_requires_transcoding)
-                                else null,
-                        )
-
-                        SettingsDivider()
-
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_file_music),
-                            title = stringResource(R.string.pref_never_transcode_title),
-                            subtitle = stringResource(R.string.pref_never_transcode_description),
-                            checked = uiState.musicNeverTranscode,
-                            onCheckedChange = { viewModel.setMusicNeverTranscode(it) },
-                        )
-                    }
-                }
-
-            if (section == PlaybackSection.Chromecast)
-                item {
-                    SettingsGroup(title = stringResource(R.string.pref_group_chromecast)) {
-                        SettingsSwitchItem(
-                            icon = painterResource(id = R.drawable.ic_cast),
-                            title = stringResource(R.string.pref_cast_hevc_title),
-                            subtitle = stringResource(R.string.pref_cast_hevc_description),
-                            checked = uiState.castHevcEnabled,
-                            onCheckedChange = { viewModel.setCastHevcEnabled(it) },
-                        )
-
-                        SettingsDivider()
-
-                        val bitrateOptions =
-                            listOf(
-                                0 to stringResource(R.string.pref_cast_max_bitrate_auto),
-                                16_000_000 to stringResource(R.string.unit_mbps_fmt, 16),
-                                8_000_000 to stringResource(R.string.unit_mbps_fmt, 8),
-                                4_000_000 to stringResource(R.string.unit_mbps_fmt, 4),
-                                2_000_000 to stringResource(R.string.unit_mbps_fmt, 2),
-                                1_000_000 to stringResource(R.string.unit_mbps_fmt, 1),
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_music_quality_cellular_title),
+                                selectedOption = uiState.musicQualityCellular,
+                                options = musicOptions.map { it.maxBitrate },
+                                onValueChange = viewModel::setMusicQualityCellular,
+                                labelProvider = { bitrate -> musicLabels[bitrate].orEmpty() },
+                                icon = painterResource(id = R.drawable.ic_cellular_data),
+                                enabled = !uiState.musicNeverTranscode,
+                                hint =
+                                    if (uiState.musicNeverTranscode)
+                                        stringResource(R.string.pref_requires_transcoding)
+                                    else null,
                             )
 
-                        SubtitleDropdownItem(
-                            title = stringResource(R.string.pref_cast_max_bitrate_title),
-                            selectedOption = uiState.castMaxBitrate,
-                            options = bitrateOptions.map { it.first },
-                            onValueChange = viewModel::setCastMaxBitrate,
-                            labelProvider = { bitrate ->
-                                bitrateOptions.find { it.first == bitrate }?.second
-                                    ?: stringResource(R.string.unit_mbps_fmt, 16)
-                            },
-                            icon = painterResource(id = R.drawable.ic_broadcast),
-                        )
+                            SettingsDivider()
+
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_file_music),
+                                title = stringResource(R.string.pref_never_transcode_title),
+                                subtitle =
+                                    stringResource(R.string.pref_never_transcode_description),
+                                checked = uiState.musicNeverTranscode,
+                                onCheckedChange = { viewModel.setMusicNeverTranscode(it) },
+                            )
+                        }
                     }
-                }
+
+                if (section == PlaybackSection.Chromecast)
+                    item {
+                        SettingsGroup(title = stringResource(R.string.pref_group_chromecast)) {
+                            SettingsSwitchItem(
+                                icon = painterResource(id = R.drawable.ic_cast),
+                                title = stringResource(R.string.pref_cast_hevc_title),
+                                subtitle = stringResource(R.string.pref_cast_hevc_description),
+                                checked = uiState.castHevcEnabled,
+                                onCheckedChange = { viewModel.setCastHevcEnabled(it) },
+                            )
+
+                            SettingsDivider()
+
+                            val bitrateOptions =
+                                listOf(
+                                    0 to stringResource(R.string.pref_cast_max_bitrate_auto),
+                                    16_000_000 to stringResource(R.string.unit_mbps_fmt, 16),
+                                    8_000_000 to stringResource(R.string.unit_mbps_fmt, 8),
+                                    4_000_000 to stringResource(R.string.unit_mbps_fmt, 4),
+                                    2_000_000 to stringResource(R.string.unit_mbps_fmt, 2),
+                                    1_000_000 to stringResource(R.string.unit_mbps_fmt, 1),
+                                )
+
+                            SubtitleDropdownItem(
+                                title = stringResource(R.string.pref_cast_max_bitrate_title),
+                                selectedOption = uiState.castMaxBitrate,
+                                options = bitrateOptions.map { it.first },
+                                onValueChange = viewModel::setCastMaxBitrate,
+                                labelProvider = { bitrate ->
+                                    bitrateOptions.find { it.first == bitrate }?.second
+                                        ?: stringResource(R.string.unit_mbps_fmt, 16)
+                                },
+                                icon = painterResource(id = R.drawable.ic_broadcast),
+                            )
+                        }
+                    }
+            }
         }
     }
 }

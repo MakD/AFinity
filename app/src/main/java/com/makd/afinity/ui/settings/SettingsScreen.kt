@@ -5,6 +5,10 @@ import android.app.LocaleManager
 import android.os.Bundle
 import android.os.LocaleList
 import android.os.Parcelable
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +44,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -50,12 +53,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.layout.MutableThreePaneScaffoldState
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
 import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
-import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -110,7 +115,6 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.listDetailPaneDirective
-import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.onboarding.ServicesHubScreen
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
@@ -124,35 +128,35 @@ import com.makd.afinity.ui.settings.servers.AddEditServerScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerViewModel
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementViewModel
-import com.makd.afinity.ui.settings.update.CurrentChangelogDialog
 import com.makd.afinity.ui.settings.update.CurrentChangelogPane
 import com.makd.afinity.ui.settings.update.UpdateSection
 import java.text.Collator
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import timber.log.Timber
 
 internal val SettingsPaneContentMaxWidth = 560.dp
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private val SettingsBackBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange
+private const val SETTINGS_PANE_FADE_MILLIS = 700
+private val SettingsPaneEnter = fadeIn(animationSpec = tween(SETTINGS_PANE_FADE_MILLIS))
+private val SettingsPaneExit = fadeOut(animationSpec = tween(SETTINGS_PANE_FADE_MILLIS))
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
     onAddAccountClick: (serverUrl: String) -> Unit,
     onControlPanelClick: () -> Unit,
-    onAppearanceClick: () -> Unit = {},
-    onPlayerOptionsClick: () -> Unit = {},
-    onStorageClick: () -> Unit = {},
-    onDownloadSettingsClick: () -> Unit = {},
-    onServerManagementClick: () -> Unit = {},
-    onServicesHubClick: () -> Unit,
-    onLogsClick: () -> Unit = {},
-    onLicensesClick: () -> Unit = {},
     onAbsItemClick: (String) -> Unit,
-    onAddServerClick: () -> Unit,
-    onEditServerClick: (serverId: String) -> Unit,
     modifier: Modifier = Modifier,
+    initialPane: SettingsPaneDestination? = null,
+    onServerManagementShownChange: (Boolean) -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     onOpenYourYear: (Int) -> Unit = {},
     yearEntryViewModel: YourYearEntryViewModel = hiltViewModel(),
@@ -179,16 +183,12 @@ fun SettingsScreen(
         }
 
     var showLogoutDialog by remember { mutableStateOf(false) }
-    var showLanguageDialog by remember { mutableStateOf(false) }
-    var showQuickConnectDialog by remember { mutableStateOf(false) }
-    var showSessionSwitcherSheet by remember { mutableStateOf(false) }
-    val sessionSwitcherSheetState = rememberAfinitySheetState()
     val playerOffset = LocalPlayerOffset.current
     val customDirective = listDetailPaneDirective()
     val isDualPane = customDirective.maxHorizontalPartitions >= 2
 
     var activeRole by rememberSaveable { mutableStateOf(ListDetailPaneScaffoldRole.List) }
-    var activePane by rememberSaveable { mutableStateOf<SettingsPaneDestination?>(null) }
+    var activePane by rememberSaveable { mutableStateOf(initialPane) }
 
     val navigator =
         key(isDualPane) {
@@ -201,11 +201,14 @@ fun SettingsScreen(
                         ),
                     )
                 } else {
-                    listOf(
+                    listOfNotNull(
                         ThreePaneScaffoldDestinationItem<SettingsPaneDestination>(
                             ListDetailPaneScaffoldRole.List,
                             null,
                         ),
+                        activePane?.let {
+                            ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.Detail, it)
+                        },
                     )
                 }
 
@@ -222,14 +225,17 @@ fun SettingsScreen(
         }
     }
 
+    val showingServerManagement =
+        navigator.currentDestination?.contentKey == SettingsPaneDestination.ServerManagement
+    LaunchedEffect(showingServerManagement) {
+        onServerManagementShownChange(showingServerManagement)
+    }
+    DisposableEffect(Unit) { onDispose { onServerManagementShownChange(false) } }
+
     val scope = rememberCoroutineScope()
 
-    fun openSection(section: SettingsPaneDestination, otherwise: () -> Unit) {
-        if (isDualPane) {
-            scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, section) }
-        } else {
-            otherwise()
-        }
+    fun openSection(section: SettingsPaneDestination) {
+        scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, section) }
     }
 
     val listEndPadding = if (isDualPane) 0.dp else 16.dp
@@ -242,34 +248,6 @@ fun SettingsScreen(
                 viewModel.logout()
             },
             onDismiss = { showLogoutDialog = false },
-        )
-    }
-
-    if (showLanguageDialog) {
-        LanguagePickerDialog(onDismiss = { showLanguageDialog = false })
-    }
-
-    if (showQuickConnectDialog) {
-        AuthorizeQuickConnectDialog(
-            isAuthorizing = uiState.isAuthorizingQuickConnect,
-            isSuccess = uiState.quickConnectAuthSuccess,
-            errorMessage = uiState.quickConnectAuthError,
-            onAuthorize = { code -> viewModel.authorizeQuickConnect(code) },
-            onDismiss = {
-                showQuickConnectDialog = false
-                viewModel.clearQuickConnectAuthState()
-            },
-        )
-    }
-
-    if (showSessionSwitcherSheet) {
-        SessionSwitcherBottomSheet(
-            onDismiss = { showSessionSwitcherSheet = false },
-            onAddAccountClick = { server ->
-                showSessionSwitcherSheet = false
-                onAddAccountClick(server.address)
-            },
-            sheetState = sessionSwitcherSheetState,
         )
     }
 
@@ -288,13 +266,31 @@ fun SettingsScreen(
         )
     }
 
-    NavigableListDetailPaneScaffold(
-        navigator = navigator,
-        defaultBackBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange,
+    val scaffoldState =
+        remember(navigator) { MutableThreePaneScaffoldState(navigator.scaffoldValue) }
+    LaunchedEffect(scaffoldState, navigator.scaffoldValue) {
+        scaffoldState.animateTo(navigator.scaffoldValue)
+    }
+
+    PredictiveBackHandler(enabled = navigator.canNavigateBack(SettingsBackBehavior)) { events ->
+        val previousValue = navigator.peekPreviousScaffoldValue(SettingsBackBehavior)
+        try {
+            events.collect { event -> scaffoldState.seekTo(event.progress, previousValue, false) }
+            navigator.navigateBack(SettingsBackBehavior)
+        } catch (_: CancellationException) {
+            withContext(NonCancellable) { scaffoldState.animateTo(navigator.scaffoldValue) }
+        }
+    }
+
+    ListDetailPaneScaffold(
+        directive = navigator.scaffoldDirective,
+        scaffoldState = scaffoldState,
         modifier = modifier,
         listPane = {
             AnimatedPane(
                 modifier = Modifier.preferredWidth(customDirective.defaultPanePreferredWidth),
+                enterTransition = SettingsPaneEnter,
+                exitTransition = SettingsPaneExit,
             ) {
                 AfinityScreen(
                     topBar = { backgroundOpacity ->
@@ -475,10 +471,7 @@ fun SettingsScreen(
                                         title = stringResource(R.string.pref_appearance),
                                         subtitle = stringResource(R.string.pref_appearance_summary),
                                         onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.Appearance,
-                                                onAppearanceClick,
-                                            )
+                                            openSection(SettingsPaneDestination.Appearance)
                                         },
                                     )
                                     SettingsDivider()
@@ -486,25 +479,14 @@ fun SettingsScreen(
                                         icon = painterResource(id = R.drawable.ic_language),
                                         title = stringResource(R.string.pref_app_language),
                                         subtitle = appLanguageSubtitle,
-                                        onClick = {
-                                            openSection(SettingsPaneDestination.Language) {
-                                                showLanguageDialog = true
-                                            }
-                                        },
+                                        onClick = { openSection(SettingsPaneDestination.Language) },
                                     )
                                     SettingsDivider()
                                     SettingsItem(
                                         icon = painterResource(id = R.drawable.ic_download_arrow),
                                         title = stringResource(R.string.backup_title),
                                         subtitle = stringResource(R.string.backup_settings_summary),
-                                        onClick = {
-                                            scope.launch {
-                                                navigator.navigateTo(
-                                                    ListDetailPaneScaffoldRole.Detail,
-                                                    SettingsPaneDestination.Backup,
-                                                )
-                                            }
-                                        },
+                                        onClick = { openSection(SettingsPaneDestination.Backup) },
                                     )
                                 }
                             }
@@ -519,12 +501,7 @@ fun SettingsScreen(
                                             painterResource(id = R.drawable.ic_playback_settings),
                                         title = stringResource(R.string.pref_playback),
                                         subtitle = stringResource(R.string.pref_playback_summary),
-                                        onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.Player,
-                                                onPlayerOptionsClick,
-                                            )
-                                        },
+                                        onClick = { openSection(SettingsPaneDestination.Player) },
                                     )
                                     SettingsDivider()
                                     SettingsItem(
@@ -535,10 +512,7 @@ fun SettingsScreen(
                                                 R.string.pref_downloads_and_storage_summary,
                                             ),
                                         onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.StorageSettings,
-                                                onStorageClick,
-                                            )
+                                            openSection(SettingsPaneDestination.StorageSettings)
                                         },
                                     )
                                     if (hasOfflineMedia) {
@@ -549,10 +523,7 @@ fun SettingsScreen(
                                             subtitle =
                                                 stringResource(R.string.pref_offline_media_summary),
                                             onClick = {
-                                                openSection(
-                                                    SettingsPaneDestination.Downloads,
-                                                    onDownloadSettingsClick,
-                                                )
+                                                openSection(SettingsPaneDestination.Downloads)
                                             },
                                         )
                                     }
@@ -574,9 +545,7 @@ fun SettingsScreen(
                                                 {
                                                     openSection(
                                                         SettingsPaneDestination.SessionSwitcher,
-                                                    ) {
-                                                        showSessionSwitcherSheet = true
-                                                    }
+                                                    )
                                                 }
                                             } else null,
                                     )
@@ -587,10 +556,7 @@ fun SettingsScreen(
                                         subtitle =
                                             stringResource(R.string.pref_manage_servers_summary),
                                         onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.ServerManagement,
-                                                onServerManagementClick,
-                                            )
+                                            openSection(SettingsPaneDestination.ServerManagement)
                                         },
                                     )
                                     SettingsDivider()
@@ -600,10 +566,7 @@ fun SettingsScreen(
                                         subtitle =
                                             stringResource(R.string.pref_connect_services_summary),
                                         onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.ServicesHub,
-                                                onServicesHubClick,
-                                            )
+                                            openSection(SettingsPaneDestination.ServicesHub)
                                         },
                                     )
                                     SettingsDivider()
@@ -620,9 +583,7 @@ fun SettingsScreen(
                                                 {
                                                     openSection(
                                                         SettingsPaneDestination.QuickConnect,
-                                                    ) {
-                                                        showQuickConnectDialog = true
-                                                    }
+                                                    )
                                                 }
                                             } else null,
                                     )
@@ -648,9 +609,7 @@ fun SettingsScreen(
                                         icon = painterResource(id = R.drawable.ic_logs),
                                         title = stringResource(R.string.pref_view_logs),
                                         subtitle = stringResource(R.string.pref_view_logs_summary),
-                                        onClick = {
-                                            openSection(SettingsPaneDestination.Logs, onLogsClick)
-                                        },
+                                        onClick = { openSection(SettingsPaneDestination.Logs) },
                                     )
                                     SettingsDivider()
                                     SettingsItem(
@@ -662,17 +621,9 @@ fun SettingsScreen(
                                                 AppConstants.VERSION_NAME,
                                                 buildType,
                                             ),
-                                        onClick = {
-                                            openSection(
-                                                SettingsPaneDestination.Licenses,
-                                                onLicensesClick,
-                                            )
-                                        },
+                                        onClick = { openSection(SettingsPaneDestination.Licenses) },
                                     )
                                     if (!AppConstants.IS_NIGHTLY) {
-                                        var showChangelog by rememberSaveable {
-                                            mutableStateOf(false)
-                                        }
                                         SettingsDivider()
                                         SettingsItem(
                                             icon = painterResource(id = R.drawable.ic_git_compare),
@@ -684,16 +635,9 @@ fun SettingsScreen(
                                                         AppConstants.VERSION_NAME.removePrefix("v"),
                                                 ),
                                             onClick = {
-                                                openSection(SettingsPaneDestination.Changelog) {
-                                                    showChangelog = true
-                                                }
+                                                openSection(SettingsPaneDestination.Changelog)
                                             },
                                         )
-                                        if (showChangelog) {
-                                            CurrentChangelogDialog(
-                                                onDismiss = { showChangelog = false },
-                                            )
-                                        }
                                     }
                                 }
                             }
@@ -756,6 +700,8 @@ fun SettingsScreen(
                             .union(WindowInsets.displayCutout)
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                     ),
+                enterTransition = SettingsPaneEnter,
+                exitTransition = SettingsPaneExit,
             ) {
                 PaneSubPageHost {
                     when (navigator.currentDestination?.contentKey) {
@@ -844,26 +790,18 @@ fun SettingsScreen(
                                     }
                                 },
                                 onAddServerClick = {
-                                    if (isDualPane) {
-                                        addEditRequest =
-                                            AddEditServerRequest(
-                                                serverId = null,
-                                                openedAt = System.currentTimeMillis(),
-                                            )
-                                    } else {
-                                        onAddServerClick()
-                                    }
+                                    addEditRequest =
+                                        AddEditServerRequest(
+                                            serverId = null,
+                                            openedAt = System.currentTimeMillis(),
+                                        )
                                 },
                                 onEditServerClick = { serverId ->
-                                    if (isDualPane) {
-                                        addEditRequest =
-                                            AddEditServerRequest(
-                                                serverId = serverId,
-                                                openedAt = System.currentTimeMillis(),
-                                            )
-                                    } else {
-                                        onEditServerClick(serverId)
-                                    }
+                                    addEditRequest =
+                                        AddEditServerRequest(
+                                            serverId = serverId,
+                                            openedAt = System.currentTimeMillis(),
+                                        )
                                 },
                                 onOpenControlPanel = onControlPanelClick,
                                 isDualPane = isDualPane,
@@ -1162,60 +1100,6 @@ private fun LocaleList?.sortedByName(): LocaleList? {
 }
 
 @Composable
-private fun LanguagePickerDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
-    val supportedLocales = remember { LocaleConfig(context).supportedLocales.sortedByName() }
-    val currentLocale = remember {
-        val appLocales = localeManager.applicationLocales
-        if (appLocales.isEmpty) null else appLocales.get(0)
-    }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = {
-            AfinityDialogTitle(text = stringResource(R.string.dialog_select_language_title))
-        },
-        text = {
-            Column(
-                modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
-            ) {
-                LanguageOption(
-                    name = stringResource(R.string.lang_system_default),
-                    isSelected = currentLocale == null,
-                    onClick = {
-                        localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
-                        onDismiss()
-                    },
-                )
-                if (supportedLocales != null) {
-                    repeat(supportedLocales.size()) { index ->
-                        val locale = supportedLocales.get(index)
-                        LanguageOption(
-                            name = locale.getDisplayName(locale).replaceFirstChar(Char::uppercase),
-                            isSelected =
-                                currentLocale != null &&
-                                    locale.language == currentLocale.language &&
-                                    locale.country == currentLocale.country,
-                            onClick = {
-                                localeManager.applicationLocales = LocaleList(locale)
-                                onDismiss()
-                            },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
-
-@Composable
 private fun LanguagePickerPane(onBackClick: () -> Unit, showBackButton: Boolean) {
     val context = LocalContext.current
     val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
@@ -1339,66 +1223,6 @@ private fun QuickConnectPane(
             }
         }
     }
-}
-
-@Composable
-private fun AuthorizeQuickConnectDialog(
-    isAuthorizing: Boolean,
-    isSuccess: Boolean,
-    errorMessage: String?,
-    onAuthorize: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val codeState = rememberQuickConnectCode()
-    val code = codeState.text.toString()
-
-    LaunchedEffect(isSuccess) {
-        if (isSuccess) kotlinx.coroutines.delay(1200.milliseconds)
-        if (isSuccess) onDismiss()
-    }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_security),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        },
-        title = { AfinityDialogTitle(text = stringResource(R.string.dialog_quickconnect_title)) },
-        text = {
-            QuickConnectDigitEntry(
-                codeState = codeState,
-                isAuthorizing = isAuthorizing,
-                isSuccess = isSuccess,
-                errorMessage = errorMessage,
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = { onAuthorize(code) },
-                enabled = code.length == QuickConnectCodeLength && !isAuthorizing && !isSuccess,
-            ) {
-                if (isAuthorizing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
-                    Text(stringResource(R.string.action_authorize))
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
 }
 
 @Composable

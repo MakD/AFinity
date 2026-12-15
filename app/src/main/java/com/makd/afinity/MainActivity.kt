@@ -52,6 +52,7 @@ import com.makd.afinity.ui.components.RemoteMessagePill
 import com.makd.afinity.ui.components.StatusBarIconsEffect
 import com.makd.afinity.ui.components.StatusBarIconsState
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.settings.SettingsPaneDestination
 import com.makd.afinity.ui.theme.AFinityTheme
 import com.makd.afinity.ui.theme.ThemeMode
 import com.makd.afinity.widget.AudioWidgetIntents
@@ -230,7 +231,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleNavigationExtras(intent: Intent) {
         if (intent.getBooleanExtra(PendingNavigationManager.EXTRA_OPEN_DOWNLOADS, false)) {
-            pendingNavigationManager.navigateTo(Destination.createDownloadSettingsRoute())
+            pendingNavigationManager.navigateTo(
+                Destination.createSettingsRoute(SettingsPaneDestination.PAGE_DOWNLOADS),
+            )
         }
         when (intent.getStringExtra(AudioWidgetIntents.EXTRA_OPEN_PLAYER)) {
             AudioWidgetIntents.PLAYER_MUSIC ->

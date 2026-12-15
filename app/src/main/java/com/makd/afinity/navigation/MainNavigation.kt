@@ -161,17 +161,9 @@ import com.makd.afinity.ui.requests.SeerrImages
 import com.makd.afinity.ui.rewind.year.YourYearScreen
 import com.makd.afinity.ui.search.GenreResultsScreen
 import com.makd.afinity.ui.search.SearchScreen
-import com.makd.afinity.ui.settings.LicensesScreen
 import com.makd.afinity.ui.settings.SessionSwitcherBottomSheet
+import com.makd.afinity.ui.settings.SettingsPaneDestination
 import com.makd.afinity.ui.settings.SettingsScreen
-import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
-import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
-import com.makd.afinity.ui.settings.downloads.StorageSettingsScreen
-import com.makd.afinity.ui.settings.home.CustomSectionsScreen
-import com.makd.afinity.ui.settings.logs.LogViewerScreen
-import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
-import com.makd.afinity.ui.settings.servers.AddEditServerScreen
-import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.settings.update.GlobalUpdateDialog
 import com.makd.afinity.ui.theme.LocalCardSize
 import com.makd.afinity.ui.watchlist.WatchlistCategory
@@ -252,6 +244,7 @@ fun MainNavigation(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val currentRoute = currentDestination?.route
+    var settingsShowsServerManagement by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val pendingNavigationRoute by viewModel.pendingNavigationRoute.collectAsStateWithLifecycle()
 
@@ -652,7 +645,9 @@ fun MainNavigation(
                                         onSearchClick = { navController.navigateToSearch() },
                                         onServerManagementClick = {
                                             navController.navigate(
-                                                Destination.createServerManagementRoute(),
+                                                Destination.createSettingsRoute(
+                                                    SettingsPaneDestination.PAGE_SERVER_MANAGEMENT,
+                                                ),
                                             )
                                         },
                                         onLibraryClick = { library ->
@@ -1818,7 +1813,17 @@ fun MainNavigation(
                                     )
                                 }
 
-                                composable(Destination.SETTINGS_ROUTE) {
+                                composable(
+                                    route = Destination.SETTINGS_ROUTE,
+                                    arguments =
+                                        listOf(
+                                            navArgument("page") {
+                                                type = NavType.StringType
+                                                nullable = true
+                                                defaultValue = null
+                                            },
+                                        ),
+                                ) { backStackEntry ->
                                     SettingsScreen(
                                         onBackClick =
                                             dropUnlessResumed { navController.popBackStack() },
@@ -1832,58 +1837,17 @@ fun MainNavigation(
                                                 launchSingleTop = true
                                             }
                                         },
-                                        onAppearanceClick = {
-                                            navController.navigate(
-                                                Destination.APPEARANCE_OPTIONS_ROUTE,
-                                            )
-                                        },
-                                        onPlayerOptionsClick = {
-                                            navController.navigate(Destination.PLAYER_OPTIONS_ROUTE)
-                                        },
-                                        onStorageClick = {
-                                            navController.navigate(
-                                                Destination.STORAGE_SETTINGS_ROUTE,
-                                            )
-                                        },
-                                        onDownloadSettingsClick = {
-                                            navController.navigate(
-                                                Destination.DOWNLOAD_SETTINGS_ROUTE,
-                                            )
-                                        },
-                                        onServerManagementClick = {
-                                            navController.navigate(
-                                                Destination.SERVER_MANAGEMENT_ROUTE,
-                                            )
-                                        },
-                                        onServicesHubClick = {
-                                            navController.navigate(
-                                                Destination.createServicesHubRoute("manual"),
-                                            )
-                                        },
-                                        onLogsClick = {
-                                            navController.navigate(Destination.createLogsRoute())
-                                        },
-                                        onLicensesClick = {
-                                            navController.navigate(Destination.LICENSES_ROUTE)
-                                        },
                                         onAbsItemClick = { itemId ->
                                             navController.navigate(
                                                 Destination.createAudiobookshelfItemRoute(itemId),
                                             )
                                         },
-                                        onAddServerClick = {
-                                            navController.navigate(
-                                                Destination.createAddEditServerRoute(
-                                                    serverId = null,
-                                                ),
-                                            )
-                                        },
-                                        onEditServerClick = { serverId ->
-                                            navController.navigate(
-                                                Destination.createAddEditServerRoute(
-                                                    serverId = serverId,
-                                                ),
-                                            )
+                                        initialPane =
+                                            SettingsPaneDestination.fromPageKey(
+                                                backStackEntry.arguments?.getString("page"),
+                                            ),
+                                        onServerManagementShownChange = { shown ->
+                                            settingsShowsServerManagement = shown
                                         },
                                         onOpenYourYear = { year ->
                                             navController.navigate(
@@ -1893,119 +1857,8 @@ fun MainNavigation(
                                     )
                                 }
 
-                                composable(Destination.DOWNLOAD_SETTINGS_ROUTE) {
-                                    DownloadSettingsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onNavigateToAbsItem = { itemId ->
-                                            navController.navigate(
-                                                Destination.createAudiobookshelfItemRoute(itemId),
-                                            )
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(Destination.STORAGE_SETTINGS_ROUTE) {
-                                    StorageSettingsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(Destination.PLAYER_OPTIONS_ROUTE) {
-                                    PlayerOptionsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                composable(Destination.APPEARANCE_OPTIONS_ROUTE) {
-                                    AppearanceOptionsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onCustomSectionsClick =
-                                            dropUnlessResumed {
-                                                navController.navigate(
-                                                    Destination.CUSTOM_SECTIONS_ROUTE,
-                                                )
-                                            },
-                                    )
-                                }
-
-                                composable(Destination.CUSTOM_SECTIONS_ROUTE) {
-                                    CustomSectionsScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                    )
-                                }
-
-                                composable(Destination.LICENSES_ROUTE) {
-                                    LicensesScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                    )
-                                }
-
-                                composable(Destination.LOGS_ROUTE) {
-                                    LogViewerScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                    )
-                                }
-
-                                composable(Destination.SERVER_MANAGEMENT_ROUTE) {
-                                    ServerManagementScreen(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                        onAddServerClick = {
-                                            val route =
-                                                Destination.createAddEditServerRoute(
-                                                    serverId = null,
-                                                )
-                                            navController.navigate(route)
-                                        },
-                                        onEditServerClick = { serverId ->
-                                            val route =
-                                                Destination.createAddEditServerRoute(
-                                                    serverId = serverId,
-                                                )
-                                            navController.navigate(route)
-                                        },
-                                        onOpenControlPanel = {
-                                            navController.navigate(Destination.ADMIN_SERVER_ROUTE) {
-                                                launchSingleTop = true
-                                            }
-                                        },
-                                        onLoginToServer = { serverUrl ->
-                                            navController.navigate(
-                                                Destination.createLoginRoute(serverUrl = serverUrl),
-                                            )
-                                        },
-                                    )
-                                }
-
                                 composable(Destination.ADMIN_SERVER_ROUTE) {
                                     ControlPanelRoute(
-                                        onBackClick =
-                                            dropUnlessResumed { navController.popBackStack() },
-                                    )
-                                }
-
-                                composable(
-                                    route = Destination.ADD_EDIT_SERVER_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            navArgument("serverId") {
-                                                type = NavType.StringType
-                                                nullable = true
-                                                defaultValue = null
-                                            },
-                                        ),
-                                ) {
-                                    AddEditServerScreen(
                                         onBackClick =
                                             dropUnlessResumed { navController.popBackStack() },
                                     )
@@ -2069,7 +1922,9 @@ fun MainNavigation(
                                         },
                                         onNavigateToServerManagement = {
                                             navController.navigate(
-                                                Destination.SERVER_MANAGEMENT_ROUTE,
+                                                Destination.createSettingsRoute(
+                                                    SettingsPaneDestination.PAGE_SERVER_MANAGEMENT,
+                                                ),
                                             ) {
                                                 launchSingleTop = true
                                             }
@@ -2946,8 +2801,7 @@ fun MainNavigation(
             viewModel.unsupportedServerVersion.collectAsStateWithLifecycle()
 
         val onEscapeRoute =
-            currentRoute == Destination.SERVER_MANAGEMENT_ROUTE ||
-                currentRoute == Destination.ADD_EDIT_SERVER_ROUTE
+            currentRoute == Destination.SETTINGS_ROUTE && settingsShowsServerManagement
 
         if (unsupportedServerVersion != null && !onEscapeRoute) {
             var showSessionSwitcher by rememberSaveable { mutableStateOf(false) }
@@ -2957,7 +2811,11 @@ fun MainNavigation(
                 version = unsupportedServerVersion,
                 onSwitchAccount = { showSessionSwitcher = true },
                 onServerSettings = {
-                    navController.navigate(Destination.createServerManagementRoute())
+                    navController.navigate(
+                        Destination.createSettingsRoute(
+                            SettingsPaneDestination.PAGE_SERVER_MANAGEMENT,
+                        ),
+                    )
                 },
             )
 

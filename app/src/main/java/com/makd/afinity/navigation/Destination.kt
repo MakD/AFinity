@@ -69,18 +69,7 @@ enum class Destination(
         const val PERSON_ROUTE = "person/{personId}"
         const val SEARCH_ROUTE = "search"
         const val GENRE_RESULTS_ROUTE = "genre_results/{genre}"
-        const val SETTINGS_ROUTE = "settings"
-        const val DOWNLOAD_SETTINGS_ROUTE = "download_settings"
-        const val STORAGE_SETTINGS_ROUTE = "storage_settings"
-        const val PLAYER_OPTIONS_ROUTE = "player_options"
-        const val APPEARANCE_OPTIONS_ROUTE = "appearance_options"
-        const val CUSTOM_SECTIONS_ROUTE = "custom_sections"
-        const val LICENSES_ROUTE = "licenses"
-        const val LOGS_ROUTE = "logs"
-
-        fun createLogsRoute(): String {
-            return LOGS_ROUTE
-        }
+        const val SETTINGS_ROUTE = "settings?page={page}"
 
         const val LIVE_TV_GUIDE_ROUTE = "live_tv/guide"
         const val LIVE_TV_CHANNELS_ROUTE = "live_tv/channels"
@@ -104,8 +93,6 @@ enum class Destination(
         const val DOWNLOADED_CATEGORY_ROUTE = "downloaded_category/{category}"
         const val SEERR_MEDIA_ROUTE =
             "seerr_media/{seerrMediaType}/{seerrTmdbId}?seerrTitle={seerrTitle}&seerrBackdrop={seerrBackdrop}&seerrPoster={seerrPoster}"
-        const val SERVER_MANAGEMENT_ROUTE = "server_management"
-        const val ADD_EDIT_SERVER_ROUTE = "add_edit_server?serverId={serverId}"
 
         const val SPLASH_ROUTE = "splash"
         const val LOGIN_ROUTE = "login?serverUrl={serverUrl}"
@@ -407,28 +394,8 @@ enum class Destination(
             return "genre_results/${genre.replace("/", "%2F")}"
         }
 
-        fun createSettingsRoute(): String {
-            return SETTINGS_ROUTE
-        }
-
-        fun createDownloadSettingsRoute(): String {
-            return DOWNLOAD_SETTINGS_ROUTE
-        }
-
-        fun createPlayerOptionsRoute(): String {
-            return PLAYER_OPTIONS_ROUTE
-        }
-
-        fun createAppearanceOptionsRoute(): String {
-            return APPEARANCE_OPTIONS_ROUTE
-        }
-
-        fun createCustomSectionsRoute(): String {
-            return CUSTOM_SECTIONS_ROUTE
-        }
-
-        fun createLicensesRoute(): String {
-            return LICENSES_ROUTE
+        fun createSettingsRoute(page: String? = null): String {
+            return if (page != null) "settings?page=$page" else "settings"
         }
 
         fun createFilteredMediaRoute(
@@ -474,18 +441,6 @@ enum class Destination(
                     ?.let { add("seerrPoster=${android.net.Uri.encode(it)}") }
             }
             return if (params.isEmpty()) base else "$base?${params.joinToString("&")}"
-        }
-
-        fun createServerManagementRoute(): String {
-            return SERVER_MANAGEMENT_ROUTE
-        }
-
-        fun createAddEditServerRoute(serverId: String? = null): String {
-            return if (serverId != null) {
-                "add_edit_server?serverId=$serverId"
-            } else {
-                "add_edit_server"
-            }
         }
 
         fun createLoginRoute(serverUrl: String? = null): String {

@@ -29,4 +29,16 @@ sealed interface SettingsPaneDestination : Parcelable {
     @Parcelize data object Changelog : SettingsPaneDestination
 
     @Parcelize data object ServicesHub : SettingsPaneDestination
+
+    companion object {
+        const val PAGE_DOWNLOADS = "downloads"
+        const val PAGE_SERVER_MANAGEMENT = "server_management"
+
+        fun fromPageKey(key: String?): SettingsPaneDestination? =
+            when (key) {
+                PAGE_DOWNLOADS -> Downloads
+                PAGE_SERVER_MANAGEMENT -> ServerManagement
+                else -> null
+            }
+    }
 }
