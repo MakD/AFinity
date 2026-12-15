@@ -1,0 +1,366 @@
+{
+  "$schema": "./schema.json",
+  "id": "john-wick",
+  "name": "John Wick",
+  "shortName": "John Wick",
+  "version": 1,
+  "category": "other",
+  "popularity": 70,
+  "theme": {
+    "accent": "#ff4fa3",
+    "emblem": "sitting-dog"
+  },
+  "nodes": [
+    {
+      "key": "john-wick",
+      "tmdb": 245891,
+      "imdb": "tt2911666",
+      "type": "movie",
+      "title": "John Wick",
+      "year": 2014,
+      "group": "The Wick saga",
+      "introduces": [
+        {
+          "name": "John Wick",
+          "actor": "Keanu Reeves"
+        },
+        {
+          "name": "Viggo Tarasov",
+          "actor": "Michael Nyqvist"
+        },
+        {
+          "name": "Iosef Tarasov",
+          "actor": "Alfie Allen"
+        },
+        {
+          "name": "Marcus",
+          "actor": "Willem Dafoe"
+        },
+        {
+          "name": "Avi",
+          "actor": "Dean Winters"
+        },
+        {
+          "name": "Ms. Perkins",
+          "actor": "Adrianne Palicki"
+        },
+        {
+          "name": "Kirill",
+          "actor": "Daniel Bernhardt"
+        },
+        {
+          "name": "Helen Wick",
+          "actor": "Bridget Moynahan"
+        },
+        {
+          "name": "Aurelio",
+          "actor": "John Leguizamo"
+        },
+        {
+          "name": "Winston Scott",
+          "actor": "Ian McShane"
+        },
+        {
+          "name": "Addy",
+          "actor": "Bridget Regan"
+        },
+        {
+          "name": "Charon",
+          "actor": "Lance Reddick"
+        },
+        {
+          "name": "Jimmy",
+          "actor": "Thomas Sadoski"
+        },
+        {
+          "name": "Charlie",
+          "actor": "David Patrick Kelly"
+        },
+        {
+          "name": "Harry",
+          "actor": "Clarke Peters"
+        },
+        {
+          "name": "Francis",
+          "actor": "Kevin Nash"
+        }
+      ]
+    },
+    {
+      "key": "chapter-2",
+      "tmdb": 324552,
+      "imdb": "tt4425200",
+      "type": "movie",
+      "title": "John Wick: Chapter 2",
+      "year": 2017,
+      "group": "The Wick saga",
+      "introduces": [
+        {
+          "name": "Cassian",
+          "actor": "Common"
+        },
+        {
+          "name": "The Bowery King",
+          "actor": "Laurence Fishburne"
+        },
+        {
+          "name": "Santino D'Antonio",
+          "actor": "Riccardo Scamarcio"
+        },
+        {
+          "name": "Ares",
+          "actor": "Ruby Rose"
+        },
+        {
+          "name": "Abram Tarasov",
+          "actor": "Peter Stormare"
+        },
+        {
+          "name": "Julius",
+          "actor": "Franco Nero"
+        },
+        {
+          "name": "Gianna D'Antonio",
+          "actor": "Claudia Gerini"
+        },
+        {
+          "name": "Earl",
+          "actor": "Tobias Segal"
+        },
+        {
+          "name": "The Sommelier",
+          "actor": "Peter Serafinowicz"
+        },
+        {
+          "name": "Akoni",
+          "actor": "Chukwudi Iwuji"
+        }
+      ]
+    },
+    {
+      "key": "chapter-3",
+      "tmdb": 458156,
+      "imdb": "tt6146586",
+      "type": "movie",
+      "title": "John Wick: Chapter 3 - Parabellum",
+      "year": 2019,
+      "group": "The Wick saga",
+      "introduces": [
+        {
+          "name": "Sofia",
+          "actor": "Halle Berry"
+        },
+        {
+          "name": "Zero",
+          "actor": "Mark Dacascos"
+        },
+        {
+          "name": "The Adjudicator",
+          "actor": "Asia Kate Dillon"
+        },
+        {
+          "name": "The Director",
+          "actor": "Anjelica Huston"
+        },
+        {
+          "name": "The Elder",
+          "actor": "Saïd Taghmaoui"
+        },
+        {
+          "name": "Berrada",
+          "actor": "Jerome Flynn"
+        },
+        {
+          "name": "Tick Tock Man",
+          "actor": "Jason Mantzoukas"
+        },
+        {
+          "name": "Ernest",
+          "actor": "Boban Marjanović"
+        }
+      ]
+    },
+    {
+      "key": "chapter-4",
+      "tmdb": 603692,
+      "imdb": "tt10366206",
+      "type": "movie",
+      "title": "John Wick: Chapter 4",
+      "year": 2023,
+      "group": "The Wick saga",
+      "introduces": [
+        {
+          "name": "Caine",
+          "actor": "Donnie Yen"
+        },
+        {
+          "name": "The Marquis",
+          "actor": "Bill Skarsgård"
+        },
+        {
+          "name": "Harbinger",
+          "actor": "Clancy Brown"
+        },
+        {
+          "name": "Shimazu",
+          "actor": "Hiroyuki Sanada"
+        },
+        {
+          "name": "Akira",
+          "actor": "Rina Sawayama"
+        },
+        {
+          "name": "Killa",
+          "actor": "Scott Adkins"
+        },
+        {
+          "name": "Chidi",
+          "actor": "Marko Zaror"
+        },
+        {
+          "name": "Katia",
+          "actor": "Natalia Tena"
+        },
+        {
+          "name": "Tracker",
+          "actor": "Shamier Anderson"
+        }
+      ]
+    },
+    {
+      "key": "the-continental",
+      "tmdb": 72710,
+      "imdb": "tt6486762",
+      "tvdb": 414734,
+      "type": "tv",
+      "seasons": [
+        1
+      ],
+      "title": "The Continental: From the World of John Wick",
+      "year": 2023,
+      "group": "From the World of John Wick",
+      "introduces": [
+        {
+          "name": "Cormac O'Connor",
+          "actor": "Mel Gibson"
+        },
+        {
+          "name": "KD",
+          "actor": "Mishel Prada"
+        },
+        {
+          "name": "Frankie Scott",
+          "actor": "Ben Robson"
+        },
+        {
+          "name": "Miles Burton",
+          "actor": "Hubert Point-Du Jour"
+        },
+        {
+          "name": "Yen",
+          "actor": "Nhung Kate"
+        },
+        {
+          "name": "Lou Burton",
+          "actor": "Jessica Allain"
+        },
+        {
+          "name": "Mayhew",
+          "actor": "Jeremy Bobb"
+        },
+        {
+          "name": "Lemmy",
+          "actor": "Adam Shapiro"
+        },
+        {
+          "name": "Gretel",
+          "actor": "Marina Mazepa"
+        },
+        {
+          "name": "Hansel",
+          "actor": "Mark Musashi"
+        }
+      ]
+    },
+    {
+      "key": "ballerina",
+      "tmdb": 541671,
+      "imdb": "tt7181546",
+      "type": "movie",
+      "title": "Ballerina",
+      "year": 2025,
+      "group": "From the World of John Wick",
+      "introduces": [
+        {
+          "name": "Eve Macarro",
+          "actor": "Ana de Armas"
+        },
+        {
+          "name": "The Chancellor",
+          "actor": "Gabriel Byrne"
+        },
+        {
+          "name": "Lena",
+          "actor": "Catalina Sandino Moreno"
+        },
+        {
+          "name": "Ella",
+          "actor": "Ava McCarthy"
+        },
+        {
+          "name": "Tatiana",
+          "actor": "Juliet Doherty"
+        },
+        {
+          "name": "Daniel Pine",
+          "actor": "Norman Reedus"
+        },
+        {
+          "name": "Nogi",
+          "actor": "Sharon Duncan-Brewster"
+        },
+        {
+          "name": "Javier",
+          "actor": "David Castañeda"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every John Wick movie and series in the order it came out, from the 2014 original to Ballerina.",
+      "keys": [
+        "john-wick",
+        "chapter-2",
+        "chapter-3",
+        "chapter-4",
+        "the-continental",
+        "ballerina"
+      ]
+    },
+    "chronological": {
+      "name": "Chronological",
+      "description": "Story order: The Continental's 1970s New York comes first, and Ballerina slots in between Chapter 3 and Chapter 4, where it takes place.",
+      "keys": [
+        "the-continental",
+        "john-wick",
+        "chapter-2",
+        "chapter-3",
+        "ballerina",
+        "chapter-4"
+      ]
+    },
+    "saga": {
+      "name": "Wick saga",
+      "tagline": "Four films, one man",
+      "description": "Keanu Reeves's four films back to back, from the dog to the duel at Sacré-Cœur.",
+      "keys": [
+        "john-wick",
+        "chapter-2",
+        "chapter-3",
+        "chapter-4"
+      ]
+    }
+  }
+}
