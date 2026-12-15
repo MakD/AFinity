@@ -612,7 +612,9 @@ class PlayerActivity : AppCompatActivity() {
             .setAspectRatio(aspectRatio)
             .setSourceRectHint(sourceRectHint)
             .setActions(actions)
-            .setAutoEnterEnabled(viewModel.player.isPlaying)
+            .setAutoEnterEnabled(
+                viewModel.uiState.value.pipGestureEnabled && viewModel.player.isPlaying,
+            )
             .build()
     }
 

@@ -624,6 +624,12 @@ constructor(
                 updateUiState { it.copy(pipBackgroundPlay = enabled) }
             }
         }
+        viewModelScope.launch {
+            preferencesRepository.getPipGestureEnabledFlow().collect { enabled ->
+                updateUiState { it.copy(pipGestureEnabled = enabled) }
+                updatePipParams?.invoke()
+            }
+        }
     }
 
     private fun getSystemBrightness(): Float {
@@ -4855,6 +4861,7 @@ constructor(
         val showRemainingTime: Boolean = false,
         val isInPictureInPictureMode: Boolean = false,
         val pipBackgroundPlay: Boolean = true,
+        val pipGestureEnabled: Boolean = false,
         val isControlsVisible: Boolean = true,
         val videoZoomMode: VideoZoomMode = VideoZoomMode.FIT,
         val videoAspectRatio: Float = 0f,
