@@ -1,0 +1,481 @@
+{
+  "$schema": "./schema.json",
+  "id": "mission-impossible",
+  "name": "Mission: Impossible",
+  "shortName": "Mission: Impossible",
+  "version": 1,
+  "category": "other",
+  "popularity": 74,
+  "theme": {
+    "accent": "#ff5f1f",
+    "emblem": "time-bomb"
+  },
+  "nodes": [
+    {
+      "key": "mi-1966",
+      "tmdb": 4357,
+      "imdb": "tt0060009",
+      "tvdb": 77231,
+      "type": "tv",
+      "seasons": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "title": "Mission: Impossible (original series)",
+      "year": 1966,
+      "group": "Phelps's IMF",
+      "introduces": [
+        {
+          "name": "Jim Phelps",
+          "actor": "Peter Graves"
+        },
+        {
+          "name": "Barney Collier",
+          "actor": "Greg Morris"
+        },
+        {
+          "name": "Daniel Briggs",
+          "actor": "Steven Hill"
+        },
+        {
+          "name": "Cinnamon Carter",
+          "actor": "Barbara Bain"
+        },
+        {
+          "name": "Willy Armitage",
+          "actor": "Peter Lupus"
+        },
+        {
+          "name": "Lisa Casey",
+          "actor": "Lynda Day George"
+        },
+        {
+          "name": "Rollin Hand",
+          "actor": "Martin Landau"
+        },
+        {
+          "name": "Man on Tape",
+          "actor": "Bob Johnson"
+        },
+        {
+          "name": "The Great Paris",
+          "actor": "Leonard Nimoy"
+        },
+        {
+          "name": "Dana Lambert",
+          "actor": "Lesley Ann Warren"
+        },
+        {
+          "name": "Tracey",
+          "actor": "Lee Meriwether"
+        },
+        {
+          "name": "Doug Robert",
+          "actor": "Sam Elliott"
+        },
+        {
+          "name": "Mimi Davis",
+          "actor": "Barbara Anderson"
+        }
+      ]
+    },
+    {
+      "key": "mi-1988",
+      "tmdb": 9894,
+      "imdb": "tt0094511",
+      "tvdb": 72762,
+      "type": "tv",
+      "seasons": [
+        1,
+        2
+      ],
+      "title": "Mission: Impossible (1988 revival)",
+      "year": 1988,
+      "group": "Phelps's IMF",
+      "introduces": [
+        {
+          "name": "Nicholas Black",
+          "actor": "Thaao Penghlis"
+        },
+        {
+          "name": "Max Harte",
+          "actor": "Antony Hamilton"
+        },
+        {
+          "name": "Grant Collier",
+          "actor": "Phil Morris"
+        },
+        {
+          "name": "Shannon Reed",
+          "actor": "Jane Badler"
+        },
+        {
+          "name": "Casey Randall",
+          "actor": "Terry Markwell"
+        }
+      ]
+    },
+    {
+      "key": "mission-impossible",
+      "tmdb": 954,
+      "imdb": "tt0117060",
+      "type": "movie",
+      "title": "Mission: Impossible",
+      "year": 1996,
+      "group": "Standalone missions",
+      "introduces": [
+        {
+          "name": "Ethan Hunt",
+          "actor": "Tom Cruise"
+        },
+        {
+          "name": "Claire Phelps",
+          "actor": "Emmanuelle Béart"
+        },
+        {
+          "name": "Eugene Kittridge",
+          "actor": "Henry Czerny"
+        },
+        {
+          "name": "Franz Krieger",
+          "actor": "Jean Reno"
+        },
+        {
+          "name": "Luther Stickell",
+          "actor": "Ving Rhames"
+        },
+        {
+          "name": "Sarah Davies",
+          "actor": "Kristin Scott Thomas"
+        },
+        {
+          "name": "Max",
+          "actor": "Vanessa Redgrave"
+        },
+        {
+          "name": "Hannah Williams",
+          "actor": "Ingeborga Dapkūnaitė"
+        },
+        {
+          "name": "William Donloe",
+          "actor": "Rolf Saxon"
+        }
+      ]
+    },
+    {
+      "key": "mission-impossible-2",
+      "tmdb": 955,
+      "imdb": "tt0120755",
+      "type": "movie",
+      "title": "Mission: Impossible II",
+      "year": 2000,
+      "group": "Standalone missions",
+      "introduces": [
+        {
+          "name": "Sean Ambrose",
+          "actor": "Dougray Scott"
+        },
+        {
+          "name": "Nyah Nordoff-Hall",
+          "actor": "Thandiwe Newton"
+        },
+        {
+          "name": "Hugh Stamp",
+          "actor": "Richard Roxburgh"
+        },
+        {
+          "name": "Billy Baird",
+          "actor": "John Polson"
+        },
+        {
+          "name": "John C. McCloy",
+          "actor": "Brendan Gleeson"
+        },
+        {
+          "name": "Dr. Vladimir Nekhorvich",
+          "actor": "Rade Šerbedžija"
+        }
+      ]
+    },
+    {
+      "key": "mission-impossible-3",
+      "tmdb": 956,
+      "imdb": "tt0317919",
+      "type": "movie",
+      "title": "Mission: Impossible III",
+      "year": 2006,
+      "group": "Standalone missions",
+      "introduces": [
+        {
+          "name": "Owen Davian",
+          "actor": "Philip Seymour Hoffman"
+        },
+        {
+          "name": "John Musgrave",
+          "actor": "Billy Crudup"
+        },
+        {
+          "name": "Julia Meade",
+          "actor": "Michelle Monaghan"
+        },
+        {
+          "name": "Declan Gormley",
+          "actor": "Jonathan Rhys Meyers"
+        },
+        {
+          "name": "Lindsey Farris",
+          "actor": "Keri Russell"
+        },
+        {
+          "name": "Zhen Lei",
+          "actor": "Maggie Q"
+        },
+        {
+          "name": "Benji Dunn",
+          "actor": "Simon Pegg"
+        },
+        {
+          "name": "Brownway",
+          "actor": "Eddie Marsan"
+        },
+        {
+          "name": "Theodore Brassel",
+          "actor": "Laurence Fishburne"
+        }
+      ]
+    },
+    {
+      "key": "ghost-protocol",
+      "tmdb": 56292,
+      "imdb": "tt1229238",
+      "type": "movie",
+      "title": "Mission: Impossible - Ghost Protocol",
+      "year": 2011,
+      "group": "Standalone missions",
+      "introduces": [
+        {
+          "name": "Jane Carter",
+          "actor": "Paula Patton"
+        },
+        {
+          "name": "William Brandt",
+          "actor": "Jeremy Renner"
+        },
+        {
+          "name": "Kurt Hendricks",
+          "actor": "Michael Nyqvist"
+        },
+        {
+          "name": "Anatoly Sidorov",
+          "actor": "Vladimir Mashkov"
+        },
+        {
+          "name": "Wistrom",
+          "actor": "Samuli Edelmann"
+        },
+        {
+          "name": "Leonid Lisenker",
+          "actor": "Ivan Shvedoff"
+        },
+        {
+          "name": "Brij Nath",
+          "actor": "Anil Kapoor"
+        },
+        {
+          "name": "Sabine Moreau",
+          "actor": "Léa Seydoux"
+        },
+        {
+          "name": "Trevor Hanaway",
+          "actor": "Josh Holloway"
+        }
+      ]
+    },
+    {
+      "key": "rogue-nation",
+      "tmdb": 177677,
+      "imdb": "tt2381249",
+      "type": "movie",
+      "title": "Mission: Impossible - Rogue Nation",
+      "year": 2015,
+      "group": "McQuarrie saga",
+      "introduces": [
+        {
+          "name": "Ilsa Faust",
+          "actor": "Rebecca Ferguson"
+        },
+        {
+          "name": "Solomon Lane",
+          "actor": "Sean Harris"
+        },
+        {
+          "name": "Atlee",
+          "actor": "Simon McBurney"
+        },
+        {
+          "name": "Lauren",
+          "actor": "Zhang Jingchu"
+        },
+        {
+          "name": "Prime Minister",
+          "actor": "Tom Hollander"
+        },
+        {
+          "name": "Janik Vinter",
+          "actor": "Jens Hultén"
+        },
+        {
+          "name": "Alan Hunley",
+          "actor": "Alec Baldwin"
+        }
+      ]
+    },
+    {
+      "key": "fallout",
+      "tmdb": 353081,
+      "imdb": "tt4912910",
+      "type": "movie",
+      "title": "Mission: Impossible - Fallout",
+      "year": 2018,
+      "group": "McQuarrie saga",
+      "introduces": [
+        {
+          "name": "August Walker",
+          "actor": "Henry Cavill"
+        },
+        {
+          "name": "Erika Sloane",
+          "actor": "Angela Bassett"
+        },
+        {
+          "name": "The White Widow",
+          "actor": "Vanessa Kirby"
+        },
+        {
+          "name": "Erik",
+          "actor": "Wes Bentley"
+        },
+        {
+          "name": "Zola Mitsopolis",
+          "actor": "Frederick Schmidt"
+        },
+        {
+          "name": "Nils Debruuk",
+          "actor": "Kristoffer Joner"
+        }
+      ]
+    },
+    {
+      "key": "dead-reckoning",
+      "tmdb": 575264,
+      "imdb": "tt9603212",
+      "type": "movie",
+      "title": "Mission: Impossible - Dead Reckoning Part One",
+      "year": 2023,
+      "group": "McQuarrie saga",
+      "introduces": [
+        {
+          "name": "Grace",
+          "actor": "Hayley Atwell"
+        },
+        {
+          "name": "Gabriel",
+          "actor": "Esai Morales"
+        },
+        {
+          "name": "Paris",
+          "actor": "Pom Klementieff"
+        },
+        {
+          "name": "Jasper Briggs",
+          "actor": "Shea Whigham"
+        },
+        {
+          "name": "Degas",
+          "actor": "Greg Tarzan Davis"
+        },
+        {
+          "name": "Marie",
+          "actor": "Mariela Garriga"
+        },
+        {
+          "name": "Denlinger",
+          "actor": "Cary Elwes"
+        }
+      ]
+    },
+    {
+      "key": "final-reckoning",
+      "tmdb": 575265,
+      "imdb": "tt9603208",
+      "type": "movie",
+      "title": "Mission: Impossible - The Final Reckoning",
+      "year": 2025,
+      "group": "McQuarrie saga",
+      "introduces": [
+        {
+          "name": "Serling",
+          "actor": "Holt McCallany"
+        },
+        {
+          "name": "Walters",
+          "actor": "Janet McTeer"
+        },
+        {
+          "name": "General Sidney",
+          "actor": "Nick Offerman"
+        },
+        {
+          "name": "Admiral Neely",
+          "actor": "Hannah Waddingham"
+        },
+        {
+          "name": "Captain Bledsoe",
+          "actor": "Tramell Tillman"
+        },
+        {
+          "name": "Tapeesa",
+          "actor": "Lucy Tulugarjuk"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every Mission: Impossible series and movie in the order it came out, from Jim Phelps's 1966 IMF to The Final Reckoning.",
+      "keys": [
+        "mi-1966",
+        "mi-1988",
+        "mission-impossible",
+        "mission-impossible-2",
+        "mission-impossible-3",
+        "ghost-protocol",
+        "rogue-nation",
+        "fallout",
+        "dead-reckoning",
+        "final-reckoning"
+      ]
+    },
+    "ethan-hunt": {
+      "name": "Ethan Hunt saga",
+      "tagline": "The eight films",
+      "description": "Tom Cruise's eight films back to back, from the Langley vault to the Entity.",
+      "keys": [
+        "mission-impossible",
+        "mission-impossible-2",
+        "mission-impossible-3",
+        "ghost-protocol",
+        "rogue-nation",
+        "fallout",
+        "dead-reckoning",
+        "final-reckoning"
+      ]
+    }
+  }
+}
