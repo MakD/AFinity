@@ -950,6 +950,7 @@
     <string name="playback_stats_label_audio_bitrate">Audio bitrate</string>
     <string name="playback_stats_value_hdr_output">playing as HDR</string>
     <string name="playback_stats_value_hdr_tonemapped">tone-mapped to SDR</string>
+    <string name="playback_stats_value_dv_base_layer_fmt">%1$s → HDR10 base layer</string>
     <string name="pref_mpv_gpu_api_title">GPU API</string>
     <string name="pref_mpv_hdr_output_title">HDR output</string>
     <string name="pref_mpv_hdr_output_hint">Passthrough needs Vulkan on most devices; otherwise HDR is tone-mapped</string>

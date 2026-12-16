@@ -9,6 +9,8 @@ object DeviceCodecs {
 
     private val codecList by lazy { MediaCodecList(MediaCodecList.REGULAR_CODECS) }
 
+    private const val HEVC_MAIN_10 = "Main 10"
+
     private val PCM_CODECS =
         listOf(
             "pcm_s8",
@@ -122,6 +124,7 @@ object DeviceCodecs {
         val videoProfiles: Map<String, Set<String>>,
         val videoLevels: Map<String, Int>,
         val videoRanges: Set<VideoRangeType>,
+        val stripsDolbyVisionProfile7: Boolean,
     ) {
         fun videoCodecsFor(containerIndex: Int): List<String> =
             CONTAINER_VIDEO_CODECS[containerIndex].filter { it in videoCodecs }
@@ -130,17 +133,21 @@ object DeviceCodecs {
             CONTAINER_AUDIO_CODECS[containerIndex].filter { it in audioCodecs }
     }
 
-    fun detect(): Capabilities {
+    val capabilities: Capabilities by lazy { detect() }
+
+    private fun detect(): Capabilities {
         val video = mutableSetOf<String>()
         val audio = mutableSetOf<String>()
         val profiles = mutableMapOf<String, MutableSet<String>>()
         val levels = mutableMapOf<String, Int>()
         val dolbyVisionProfiles = mutableSetOf<Int>()
+        var hasDolbyVisionDecoder = false
 
         for (info in codecList.codecInfos) {
             if (info.isEncoder) continue
             for (mimeType in info.supportedTypes) {
                 if (mimeType == MediaFormat.MIMETYPE_VIDEO_DOLBY_VISION) {
+                    hasDolbyVisionDecoder = true
                     video.add("hevc")
                     val capabilities =
                         runCatching { info.getCapabilitiesForType(mimeType) }.getOrNull()
@@ -170,12 +177,16 @@ object DeviceCodecs {
 
         audio.addAll(FORCED_AUDIO_CODECS)
 
+        val hevcProfiles = profiles["hevc"].orEmpty()
+        val stripsDolbyVisionProfile7 = !hasDolbyVisionDecoder && HEVC_MAIN_10 in hevcProfiles
+
         return Capabilities(
             videoCodecs = video,
             audioCodecs = audio,
             videoProfiles = profiles.mapValues { orderedProfiles(it.key, it.value) },
             videoLevels = levels,
-            videoRanges = videoRanges(dolbyVisionProfiles, profiles["hevc"].orEmpty()),
+            videoRanges = videoRanges(dolbyVisionProfiles, hevcProfiles, stripsDolbyVisionProfile7),
+            stripsDolbyVisionProfile7 = stripsDolbyVisionProfile7,
         )
     }
 
@@ -189,6 +200,7 @@ object DeviceCodecs {
     private fun videoRanges(
         dolbyVisionProfiles: Set<Int>,
         hevcProfiles: Set<String>,
+        stripsDolbyVisionProfile7: Boolean,
     ): Set<VideoRangeType> {
         val ranges =
             mutableSetOf(
@@ -204,7 +216,7 @@ object DeviceCodecs {
         if ("Main 10 HDR 10" in hevcProfiles) {
             ranges.add(VideoRangeType.DOVI_INVALID)
         }
-        if (dolbyVisionProfiles.isNotEmpty()) {
+        if (dolbyVisionProfiles.isNotEmpty() || stripsDolbyVisionProfile7) {
             ranges.add(VideoRangeType.DOVI_WITH_EL)
             ranges.add(VideoRangeType.DOVI_WITH_ELHDR10_PLUS)
         }

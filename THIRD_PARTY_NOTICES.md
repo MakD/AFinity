@@ -27,3 +27,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## Plezy
+
+GNU General Public License v3.0
+
+https://github.com/edde746/plezy
+
+The Dolby Vision Profile 7 to HDR10 base layer conversion in
+`app/src/main/java/com/makd/afinity/player/dovi/` is adapted from Plezy's
+`DoviConvertingTrackOutput`, `BufferedTransformingTrackOutput` and
+`DoviExtractorWrapper` (HEVC strip mode).
