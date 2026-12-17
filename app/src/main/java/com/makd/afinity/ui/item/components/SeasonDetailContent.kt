@@ -33,6 +33,8 @@ import com.makd.afinity.data.models.wikidata.WikidataAwards
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.EpisodeListCard
+import com.makd.afinity.ui.components.EpisodeListCardSkeleton
+import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.item.components.shared.DetailItemBox
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.baseMediaDetailItems
@@ -83,6 +85,9 @@ fun LazyListScope.seasonDetailItems(
         if (lazyEpisodeItems != null) {
             episodesItems(
                 lazyEpisodeItems = lazyEpisodeItems,
+                skeletonCount =
+                    season.episodeCount?.coerceIn(1, MaxEpisodeSkeletons)
+                        ?: DefaultEpisodeSkeletons,
                 onEpisodeClick = onEpisodeClick,
                 layout = episodeLayout,
                 widthSizeClass = widthSizeClass,
@@ -93,9 +98,12 @@ fun LazyListScope.seasonDetailItems(
 }
 
 private val EpisodesInnerGap = 12.dp
+private const val MaxEpisodeSkeletons = 10
+private const val DefaultEpisodeSkeletons = 6
 
 private fun LazyListScope.episodesItems(
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>,
+    skeletonCount: Int,
     onEpisodeClick: (AfinityEpisode) -> Unit,
     layout: EpisodeLayout,
     widthSizeClass: WindowWidthSizeClass,
@@ -105,18 +113,51 @@ private fun LazyListScope.episodesItems(
         DetailSectionTitle(text = stringResource(R.string.season_episodes_title))
     }
 
+    val showSkeleton =
+        lazyEpisodeItems.loadState.refresh is LoadState.Loading && lazyEpisodeItems.itemCount == 0
+
     when (layout) {
         EpisodeLayout.HORIZONTAL -> {
             detailItem("episodes_row", horizontalPadding, gap = EpisodesInnerGap) {
-                HorizontalEpisodesList(
-                    lazyEpisodeItems = lazyEpisodeItems,
-                    onEpisodeClick = onEpisodeClick,
-                    cardWidth = widthSizeClass.landscapeWidth,
-                )
+                val cardWidth = widthSizeClass.landscapeWidth
+                if (showSkeleton) {
+                    MediaRowSkeleton(
+                        cardWidth = cardWidth,
+                        height =
+                            CardDimensions.rowHeight(
+                                cardWidth,
+                                CardDimensions.ASPECT_RATIO_LANDSCAPE,
+                            ),
+                        itemCount = skeletonCount,
+                        aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
+                    )
+                } else {
+                    HorizontalEpisodesList(
+                        lazyEpisodeItems = lazyEpisodeItems,
+                        onEpisodeClick = onEpisodeClick,
+                        cardWidth = cardWidth,
+                    )
+                }
             }
         }
 
         EpisodeLayout.VERTICAL -> {
+            if (showSkeleton) {
+                items(
+                    count = skeletonCount,
+                    key = { "episode_skeleton_$it" },
+                    contentType = { "episode_skeleton" },
+                ) { index ->
+                    DetailItemBox(
+                        horizontalPadding = horizontalPadding,
+                        gap = if (index == 0) EpisodesInnerGap else 0.dp,
+                    ) {
+                        EpisodeListCardSkeleton(
+                            thumbnailWidth = widthSizeClass.scaledLandscapeWidth,
+                        )
+                    }
+                }
+            }
             items(
                 count = lazyEpisodeItems.itemCount,
                 key = lazyEpisodeItems.itemKey { "episode_${it.id}" },
