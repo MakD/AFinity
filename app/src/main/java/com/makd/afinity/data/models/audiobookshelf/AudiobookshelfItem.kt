@@ -325,7 +325,12 @@ data class SearchResponse(
     @SerialName("narrators") val narrators: List<NarratorResult>? = null,
     @SerialName("authors") val authors: List<Author>? = null,
     @SerialName("series") val series: List<SeriesResult>? = null,
-    @SerialName("tags") val tags: List<String>? = null,
+    @SerialName("tags") val tags: List<TagResult>? = null,
+)
+
+@Serializable
+data class TagResult(
+    @SerialName("name") val name: String,
 )
 
 @Serializable

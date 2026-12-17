@@ -2635,12 +2635,12 @@ constructor(
 
         when (mode) {
             VideoZoomMode.FIT -> {
-                mpvPlayer.setOption("video-aspect-override", "-1")
+                mpvPlayer.setOption("video-aspect-override", "no")
                 mpvPlayer.setOption("panscan", "0.0")
             }
 
             VideoZoomMode.ZOOM -> {
-                mpvPlayer.setOption("video-aspect-override", "-1")
+                mpvPlayer.setOption("video-aspect-override", "no")
                 mpvPlayer.setOption("panscan", "1.0")
             }
 

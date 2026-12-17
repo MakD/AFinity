@@ -57,6 +57,7 @@ import com.makd.afinity.data.repository.playback.PlaybackCompletion
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
@@ -272,7 +273,7 @@ class MPVPlayer(
 
         setOption("hwdec", effectiveHwDec)
         setOption("hwdec-codecs", HWDEC_CODECS)
-        setOption("vd-lavc-o", decoderOptions(null))
+        setOption("vd-lavc-o", decoderOptions(null, 0.0))
         for ((name, value) in DECODER_QUEUE_OPTIONS) setOption(name, value)
         setOption("vd-lavc-film-grain", "cpu")
         for ((name, value) in osdPlaneOptions()) setOption(name, value)
@@ -301,6 +302,9 @@ class MPVPlayer(
 
     private fun start(session: MpvSession, configDir: File) {
         boundInputKeys = readBoundInputKeys(configDir)
+        operatingRatePinned =
+            initialOptions.any { it.first == DecoderOperatingRate.OPTION } ||
+                configSetsOption(configDir, DecoderOperatingRate.OPTION)
 
         val audioSessionId = audioManager.generateAudioSessionId()
         if (audioSessionId != AudioManager.ERROR) {
@@ -320,6 +324,8 @@ class MPVPlayer(
                 Property("duration", PropertyFormat.Int64),
                 Property("demuxer-cache-time", PropertyFormat.Double),
                 Property("speed", PropertyFormat.Double),
+                Property("pause", PropertyFormat.Flag),
+                Property("container-fps", PropertyFormat.Double),
                 Property("playlist-count", PropertyFormat.Int64),
                 Property("playlist-current-pos", PropertyFormat.Int64),
                 Property("video-params/w", PropertyFormat.Int64),
@@ -353,6 +359,19 @@ class MPVPlayer(
         } catch (e: IOException) {
             Timber.w("Could not read input.conf: ${e.message}")
             emptySet()
+        }
+    }
+
+    private fun configSetsOption(configDir: File, option: String): Boolean {
+        val mpvConf = File(configDir, "mpv.conf")
+        if (!mpvConf.exists()) return false
+        return try {
+            mpvConf.readLines().any { line ->
+                line.trim().removePrefix("--").substringBefore('=').trim() == option
+            }
+        } catch (e: IOException) {
+            Timber.w("Could not read mpv.conf: ${e.message}")
+            false
         }
     }
 
@@ -569,6 +588,17 @@ class MPVPlayer(
             muted = value
             return
         }
+        if (property == "pause") {
+            calls.post("frame rate vote") {
+                if (value) {
+                    frameRateVote.onStopped()
+                } else {
+                    frameRateVote.onStarted()
+                    schedulePresentedRateMeasurement()
+                }
+            }
+            return
+        }
         if (property == "vo-format-rejected") {
             if (value) {
                 calls.post("rejected format route") {
@@ -723,6 +753,17 @@ class MPVPlayer(
             volumePercent = value
             return
         }
+        if (property == "container-fps") {
+            calls.post("frame rate vote") { frameRateVote.onMediaFrameRate(value.toFloat()) }
+            return
+        }
+        if (property == "speed") {
+            calls.post("playback speed") {
+                frameRateVote.onPlaybackSpeed(value.toFloat())
+                decoderSpeed = value
+                lib?.let { applyOperatingRate(it) }
+            }
+        }
         if (property == "demuxer-cache-time") {
             if (kotlin.math.abs(value - lastPostedCacheTime) < CACHE_TIME_POST_STEP_S) return
             lastPostedCacheTime = value
@@ -769,6 +810,7 @@ class MPVPlayer(
     private fun onPlaybackRestart() {
         handler.post {
             if (isReleased) return@post
+            schedulePresentedRateMeasurement()
             if (!isPlayerReady) {
                 isPlayerReady = true
                 seekTo(C.TIME_UNSET)
@@ -783,6 +825,25 @@ class MPVPlayer(
                 setPlayerStateAndNotifyIfChanged(playbackState = STATE_READY)
             }
         }
+    }
+
+    private val measurePresentedRate = Runnable {
+        calls.post("presented rate") {
+            val p = lib ?: return@post
+            if (p.getFlag("pause") != false) return@post
+            frameRateVote.onPresentedRateFactor(
+                PresentedFrameRate.rateFactor(
+                    containerFps = p.getDouble("container-fps") ?: 0.0,
+                    estimatedFps = p.getDouble("estimated-vf-fps"),
+                    deinterlaceActive = p.getFlag("deinterlace-active") == true,
+                ),
+            )
+        }
+    }
+
+    private fun schedulePresentedRateMeasurement() {
+        handler.removeCallbacks(measurePresentedRate)
+        handler.postDelayed(measurePresentedRate, PRESENTED_RATE_SETTLE_MS)
     }
 
     private fun runSubtitleCommandsInBackground(commands: List<Array<String>>) {
@@ -961,8 +1022,7 @@ class MPVPlayer(
     }
 
     override fun setMediaItems(mediaItems: MutableList<MediaItem>, resetPosition: Boolean) {
-        mpv.command(arrayOf("playlist-clear"))
-        mpv.command(arrayOf("playlist-remove", "current"))
+        mpv.command(arrayOf("stop"))
         internalMediaItems = mediaItems
     }
 
@@ -971,8 +1031,7 @@ class MPVPlayer(
         startIndex: Int,
         startPositionMs: Long,
     ) {
-        mpv.command(arrayOf("playlist-clear"))
-        mpv.command(arrayOf("playlist-remove", "current"))
+        mpv.command(arrayOf("stop"))
         internalMediaItems = mediaItems
         initialIndex = startIndex
         initialSeekTo = startPositionMs
@@ -1137,10 +1196,10 @@ class MPVPlayer(
                     if (isSeekable)
                         setPlayerStateAndNotifyIfChanged(playbackState = STATE_BUFFERING)
 
-                    Timber.d("MPV seeking to $seekTo seconds")
+                    Timber.d("MPV seeking to $seekTo ms")
                     0L
                 } else {
-                    Timber.d("MPV not ready, storing initial seek: $seekTo seconds")
+                    Timber.d("MPV not ready, storing initial seek: $seekTo ms")
                     seekTo
                 }
         } else {
@@ -1178,6 +1237,8 @@ class MPVPlayer(
         subtitleGeneration.incrementAndGet()
         subtitleExecutor.shutdown()
         calls.close("release") {
+            frameRateVote.onStopped()
+            frameRateVote.onSurfaceChanged(null)
             val native = lib
             val letGo = native == null || letGoOfHostSurfaces(native)
             if (letGo) hostSurfacesReleased.countDown()
@@ -1513,6 +1574,12 @@ class MPVPlayer(
     private var displayHeight = 0
     @Volatile private var hostVideoWidth = 0
     @Volatile private var hostVideoHeight = 0
+    private val frameRateVote = SurfaceFrameRateVote()
+    private var operatingRatePinned = false
+    private var decoderFps = 0.0
+    private var decoderMaxFps: Int? = null
+    private var decoderSpeed = 1.0
+    private var appliedOperatingRate = 0
 
     fun attachVideoSurface(surface: Surface) {
         if (isReleased) return
@@ -1614,6 +1681,7 @@ class MPVPlayer(
                     "osd=${if (osd != null) "#$osdGen" else "none"}",
             )
         }
+        frameRateVote.onSurfaceChanged(real)
         if (real == null) return
         applySurfaceSize()
         applyVideoRect()
@@ -1757,6 +1825,8 @@ class MPVPlayer(
         videoGamma = null
         pendingDoviProfile = null
         dolbyVisionDecoder = false
+        frameRateVote.onMediaFrameRate(0f)
+        frameRateVote.onPresentedRateFactor(1f)
     }
 
     private fun applyDecodeRouting(p: MpvSession) {
@@ -1779,8 +1849,14 @@ class MPVPlayer(
                 doviProfile,
                 nativeP5Decoder = p5Decoder != null,
             )
-        runCatching { p.setProperty("vd-lavc-o", decoderOptions(dvOptions)) }
+        decoderFps = track?.fps ?: 0.0
+        decoderMaxFps =
+            MediaCodecQuery.mimeTypeForCodec(track?.codec)?.let { mime ->
+                MediaCodecQuery.maxDecoderFrameRate(mime, track?.width ?: 0, track?.height ?: 0)
+            }
+        runCatching { p.setProperty("vd-lavc-o", decoderOptions(dvOptions, decoderFps)) }
             .onFailure { Timber.w("mpv did not take the decoder options: ${it.message}") }
+        applyOperatingRate(p)
         dolbyVisionDecoder =
             dvOptions.dolbyVision && GpuVoPolicy.nativeDvDecoder(candidates, doviProfile) != null
         val reshape =
@@ -1792,9 +1868,9 @@ class MPVPlayer(
             )
         if (doviProfile != null) {
             Timber.i(
+                "%snull",
                 "mpv DV routing: profile=$doviProfile displayDv=$displayDv " +
-                    "dolby_vision=${if (dvOptions.dolbyVision) 1 else 0} dv_p7_mode=${dvOptions.p7Mode} " +
-                    "reshape=$reshape",
+                    "dolby_vision=${if (dvOptions.dolbyVision) 1 else 0} dv_p7_mode=${dvOptions.p7Mode} ",
             )
         }
         holdHwdec(p, GpuVoPolicy.REASON_DV_RESHAPE, reshape)
@@ -1815,6 +1891,21 @@ class MPVPlayer(
         holdHwdec(p, GpuVoPolicy.REASON_CODEC_SW_DECODE, softwareDecode)
         setGpuVoRequirement(GpuVoPolicy.REASON_CODEC_SW_DECODE, softwareDecode)
         setGpuVoRequirement(GpuVoPolicy.REASON_HWDEC_OFF, hwDec != "mediacodec")
+    }
+
+    private fun applyOperatingRate(p: MpvSession) {
+        if (operatingRatePinned) return
+        val rate = DecoderOperatingRate.rate(decoderFps, decoderSpeed, decoderMaxFps)
+        if (rate == appliedOperatingRate) return
+        runCatching { p.setProperty(DecoderOperatingRate.OPTION, rate) }
+            .onSuccess {
+                appliedOperatingRate = rate
+                Timber.i(
+                    "mpv decoder operating rate $rate " +
+                        "(fps=$decoderFps speed=$decoderSpeed max=${decoderMaxFps ?: "unknown"})",
+                )
+            }
+            .onFailure { Timber.w("mpv did not take the operating rate: ${it.message}") }
     }
 
     private fun onHwdecCurrent(value: String) {
@@ -1862,12 +1953,7 @@ class MPVPlayer(
     }
 
     private fun osdPlaneOptions(): Map<String, String> {
-        val soc =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                Build.SOC_MANUFACTURER.takeUnless { it == Build.UNKNOWN }
-            } else {
-                null
-            }
+        val soc = Build.SOC_MANUFACTURER.takeUnless { it == Build.UNKNOWN }
         val hardware = Build.HARDWARE.lowercase()
         val vendor =
             soc?.lowercase()
@@ -2008,6 +2094,7 @@ class MPVPlayer(
         private const val MAX_EXTRAPOLATION_MS = 999L
         private const val CACHE_TIME_POST_STEP_S = 0.5
         private const val SURFACE_DETACH_TIMEOUT_MS = 2_000L
+        private const val PRESENTED_RATE_SETTLE_MS = 600L
         const val VIDEO_OUTPUT_PLANE = "mediacodec"
 
         private const val HWDEC_CODECS = "h264,hevc,mpeg2video,vp8,vp9,av1"
@@ -2031,15 +2118,17 @@ class MPVPlayer(
                 GpuVoPolicy.REASON_TONE_MAP,
             )
 
-        private fun decoderOptions(dv: GpuVoPolicy.DvDecoderOptions?): String = buildList {
-            add("ndk_codec=0")
-            add("async=1")
-            add("priority=0")
-            if (dv != null) {
-                add("dolby_vision=${if (dv.dolbyVision) 1 else 0}")
-                add("dv_p7_mode=${dv.p7Mode}")
+        private fun decoderOptions(dv: GpuVoPolicy.DvDecoderOptions?, fps: Double): String =
+            buildList {
+                add("ndk_codec=0")
+                add("async=1")
+                add("priority=0")
+                if (fps > 0.0) add("frame_rate=${String.format(Locale.ROOT, "%.3f", fps)}")
+                if (dv != null) {
+                    add("dolby_vision=${if (dv.dolbyVision) 1 else 0}")
+                    add("dv_p7_mode=${dv.p7Mode}")
+                }
             }
-        }
             .joinToString(",")
 
         private data class VideoTrack(
@@ -2047,6 +2136,9 @@ class MPVPlayer(
             val codec: String?,
             val codecProfile: String?,
             val doviProfile: Int?,
+            val fps: Double?,
+            val width: Int,
+            val height: Int,
         )
 
         private fun videoTracks(trackList: String?): List<VideoTrack> {
@@ -2066,6 +2158,9 @@ class MPVPlayer(
                             } else {
                                 null
                             },
+                        fps = track.optNullableDouble("demux-fps")?.takeIf { it > 0.0 },
+                        width = track.optInt("demux-w", 0),
+                        height = track.optInt("demux-h", 0),
                     )
                 }
             } catch (_: JSONException) {
