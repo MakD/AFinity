@@ -9,7 +9,7 @@ enum class MpvHwDec(val value: String, @param:StringRes val labelRes: Int) {
     MEDIACODEC_COPY("mediacodec-copy", R.string.pref_mpv_hwdec_mediacodec_copy);
 
     companion object {
-        val default = MEDIACODEC_COPY
+        val default = MEDIACODEC
 
         fun fromValue(value: String): MpvHwDec {
             return entries.find { it.value == value } ?: default
@@ -18,26 +18,14 @@ enum class MpvHwDec(val value: String, @param:StringRes val labelRes: Int) {
 }
 
 enum class MpvVideoOutput(val value: String, @param:StringRes val labelRes: Int) {
+    MEDIACODEC("mediacodec", R.string.pref_mpv_vo_mediacodec),
     GPU("gpu", R.string.pref_mpv_vo_gpu),
     GPU_NEXT("gpu-next", R.string.pref_mpv_vo_gpu_next);
 
     companion object {
-        val default = GPU_NEXT
+        val default = MEDIACODEC
 
         fun fromValue(value: String): MpvVideoOutput {
-            return entries.find { it.value == value } ?: default
-        }
-    }
-}
-
-enum class MpvGpuApi(val value: String, @param:StringRes val labelRes: Int) {
-    OPENGL("opengl", R.string.pref_mpv_gpu_api_opengl),
-    VULKAN("vulkan", R.string.pref_mpv_gpu_api_vulkan);
-
-    companion object {
-        val default = OPENGL
-
-        fun fromValue(value: String): MpvGpuApi {
             return entries.find { it.value == value } ?: default
         }
     }

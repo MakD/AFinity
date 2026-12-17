@@ -47,7 +47,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,7 +89,6 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.MpvAudioOutput
-import com.makd.afinity.data.models.player.MpvGpuApi
 import com.makd.afinity.data.models.player.MpvHdrOutput
 import com.makd.afinity.data.models.player.MpvHwDec
 import com.makd.afinity.data.models.player.MpvToneMapping
@@ -164,20 +162,15 @@ private fun playbackSectionTitle(section: PlaybackSection?): String =
         PlaybackSection.Advanced -> stringResource(R.string.playback_section_advanced)
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerOptionsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     viewModel: SettingsViewModel = hiltViewModel(),
-    deviceCheckViewModel: MpvDeviceCheckViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val bedtimeTimer by viewModel.bedtimeTimer.collectAsStateWithLifecycle()
-    val mpvVulkanVerified by deviceCheckViewModel.vulkanVerified.collectAsStateWithLifecycle()
-    val mpvDeviceCheckPending by deviceCheckViewModel.checkPending.collectAsStateWithLifecycle()
-    val mpvDeviceCheck by deviceCheckViewModel.check.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var openSection by rememberSaveable { mutableStateOf<PlaybackSection?>(null) }
     val sectionTransitionState = remember { SeekableTransitionState(openSection) }
@@ -441,45 +434,20 @@ fun PlayerOptionsScreen(
                                                 ),
                                             onClick = { editingConfigFile = "input.conf" },
                                         )
-                                        MpvDeviceCheckEntry(
-                                            visible = mpvDeviceCheckPending,
-                                            check = mpvDeviceCheck,
-                                            onStart = deviceCheckViewModel::startCheck,
-                                            onFinish = deviceCheckViewModel::finishCheck,
+                                        SettingsDivider()
+                                        SubtitleDropdownItem(
+                                            title =
+                                                stringResource(R.string.pref_mpv_hdr_output_title),
+                                            selectedOption = uiState.mpvHdrOutput,
+                                            options = MpvHdrOutput.entries.toList(),
+                                            onValueChange = viewModel::setMpvHdrOutput,
+                                            labelProvider = { stringResource(it.labelRes) },
+                                            icon = painterResource(id = R.drawable.ic_colorize),
+                                            hint =
+                                                stringResource(
+                                                    R.string.pref_mpv_hdr_output_plane_hint,
+                                                ),
                                         )
-                                        if (mpvVulkanVerified) {
-                                            SettingsDivider()
-                                            SubtitleDropdownItem(
-                                                title =
-                                                    stringResource(R.string.pref_mpv_gpu_api_title),
-                                                selectedOption = uiState.mpvGpuApi,
-                                                options = MpvGpuApi.entries.toList(),
-                                                onValueChange = viewModel::setMpvGpuApi,
-                                                labelProvider = { stringResource(it.labelRes) },
-                                                icon = painterResource(id = R.drawable.ic_cpu),
-                                            )
-                                        }
-                                        if (
-                                            mpvVulkanVerified &&
-                                                uiState.mpvGpuApi == MpvGpuApi.VULKAN
-                                        ) {
-                                            SettingsDivider()
-                                            SubtitleDropdownItem(
-                                                title =
-                                                    stringResource(
-                                                        R.string.pref_mpv_hdr_output_title,
-                                                    ),
-                                                selectedOption = uiState.mpvHdrOutput,
-                                                options = MpvHdrOutput.entries.toList(),
-                                                onValueChange = viewModel::setMpvHdrOutput,
-                                                labelProvider = { stringResource(it.labelRes) },
-                                                icon = painterResource(id = R.drawable.ic_colorize),
-                                                hint =
-                                                    stringResource(
-                                                        R.string.pref_mpv_hdr_output_hint,
-                                                    ),
-                                            )
-                                        }
                                         SettingsDivider()
                                         SubtitleDropdownItem(
                                             title =

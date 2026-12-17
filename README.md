@@ -588,7 +588,7 @@ Run `bash setup-git.sh` once after cloning, then:
 AFinity stands on the shoulders of giants. Special thanks to:
 
 - [Jellyfin](https://jellyfin.org/): the open source media server that makes it all possible
-- [MPV](https://mpv.io/) and [libmpv-android](https://github.com/jarnedemeulemeester/libmpv-android) by Jarne Demeulemeester
+- [MPV](https://mpv.io/) and [mpv-build](https://github.com/edde746/mpv-build) by edde746 (Plezy)
 - [libass](https://github.com/libass/libass): subtitle rendering
 - [Seerr](https://github.com/seerr-team/seerr): media discovery and requests
 - [Audiobookshelf](https://github.com/advplyr/audiobookshelf): self-hosted audiobooks and podcasts

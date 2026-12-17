@@ -19,7 +19,6 @@ import com.makd.afinity.data.models.mdblist.MdbListUsage
 import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.MpvAudioOutput
-import com.makd.afinity.data.models.player.MpvGpuApi
 import com.makd.afinity.data.models.player.MpvHdrOutput
 import com.makd.afinity.data.models.player.MpvHwDec
 import com.makd.afinity.data.models.player.MpvToneMapping
@@ -716,12 +715,6 @@ constructor(
         }
 
         viewModelScope.launch {
-            preferencesRepository.getMpvGpuApiFlow().collect { gpuApi ->
-                _uiState.value = _uiState.value.copy(mpvGpuApi = gpuApi)
-            }
-        }
-
-        viewModelScope.launch {
             preferencesRepository.getMpvHdrOutputFlow().collect { hdrOutput ->
                 _uiState.value = _uiState.value.copy(mpvHdrOutput = hdrOutput)
             }
@@ -1205,19 +1198,6 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to set default video zoom mode")
-            }
-        }
-    }
-
-    fun setMpvGpuApi(gpuApi: MpvGpuApi) {
-        viewModelScope.launch {
-            try {
-                preferencesRepository.setMpvGpuApi(gpuApi)
-                Timber.d("MPV GPU API set to: ${gpuApi.value}")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to set MPV GPU API")
             }
         }
     }
@@ -2132,7 +2112,6 @@ data class SettingsUiState(
     val mpvHwDec: MpvHwDec = MpvHwDec.default,
     val mpvVideoOutput: MpvVideoOutput = MpvVideoOutput.default,
     val mpvAudioOutput: MpvAudioOutput = MpvAudioOutput.default,
-    val mpvGpuApi: MpvGpuApi = MpvGpuApi.default,
     val mpvHdrOutput: MpvHdrOutput = MpvHdrOutput.default,
     val assRenderMode: AssRenderMode = AssRenderMode.default,
     val mpvToneMapping: MpvToneMapping = MpvToneMapping.default,

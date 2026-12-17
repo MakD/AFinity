@@ -35,11 +35,13 @@ internal object PortablePreferences {
             "image_cache_size_mb",
             "ass_render_mode",
             "mpv_hw_dec",
+            "mpv_hw_dec_v2",
             "mpv_gpu_api",
             "mpv_hdr_output",
             "mpv_tone_mapping",
             "mpv_hdr_peak_detection",
             "mpv_video_output",
+            "mpv_video_output_v2",
             "mpv_audio_output",
             "mpv_device_check_signature",
         )

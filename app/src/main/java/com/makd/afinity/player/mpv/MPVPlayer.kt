@@ -1,11 +1,15 @@
 package com.makd.afinity.player.mpv
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.AssetManager
+import android.hardware.display.DisplayManager
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.Display
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -36,15 +40,28 @@ import androidx.media3.common.util.Clock
 import androidx.media3.common.util.ListenerSet
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.Util
+import com.edde746.mpv.EndFileReason
+import com.edde746.mpv.GpuVoPolicy
+import com.edde746.mpv.LogLevel
+import com.edde746.mpv.MediaCodecQuery
+import com.edde746.mpv.MpvError
+import com.edde746.mpv.MpvEvent
+import com.edde746.mpv.MpvPlaceholderSurface
+import com.edde746.mpv.MpvPlayer as MpvSession
+import com.edde746.mpv.MpvPlayerConfig
+import com.edde746.mpv.PropertyChange
+import com.edde746.mpv.PropertyFormat
+import com.edde746.mpv.VideoRectPolicy
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.data.repository.playback.PlaybackCompletion
-import dev.jdtech.mpv.MPVLib
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
@@ -65,18 +82,18 @@ class MPVPlayer(
     private val seekBackIncrement: Long = C.DEFAULT_SEEK_BACK_INCREMENT_MS,
     private val seekForwardIncrement: Long = C.DEFAULT_SEEK_FORWARD_INCREMENT_MS,
     private val pauseAtEndOfMediaItems: Boolean = false,
-    private val videoOutput: String = "gpu-next",
+    private val videoOutput: String = VIDEO_OUTPUT_PLANE,
     private val audioOutput: String = "aaudio",
     private val hwDec: String = "mediacodec",
     private val bufferSizeMb: Int = 64,
-    private val gpuApi: String = "opengl",
     private val hdrPassthrough: Boolean = true,
     private val toneMapping: String = "auto",
     private val hdrPeakDetection: Boolean = true,
     private val initialOptions: List<Pair<String, String>> = emptyList(),
-) : BasePlayer(), MPVLib.EventObserver, AudioManager.OnAudioFocusChangeListener {
+) : BasePlayer(), AudioManager.OnAudioFocusChangeListener {
 
-    @Volatile private var lib: MPVLib? = null
+    private val appContext: Context = context.applicationContext
+    @Volatile private var lib: MpvSession? = null
     private val calls = MpvCallQueue()
     private val mpv = MpvCalls()
     private val audioManager: AudioManager by lazy { context.getSystemService()!! }
@@ -92,7 +109,8 @@ class MPVPlayer(
     }
     private val nativeLock = ReentrantReadWriteLock()
     private val subtitleGeneration = AtomicInteger()
-    @Volatile private var effectiveVideoOutput: String = videoOutput
+
+    val usesVideoPlane: Boolean = videoOutput == VIDEO_OUTPUT_PLANE
     @Volatile private var boundInputKeys: Set<String> = emptySet()
 
     private constructor(
@@ -109,7 +127,6 @@ class MPVPlayer(
         audioOutput = builder.audioOutput,
         hwDec = builder.hwDec,
         bufferSizeMb = builder.bufferSizeMb,
-        gpuApi = builder.gpuApi,
         hdrPassthrough = builder.hdrPassthrough,
         toneMapping = builder.toneMapping,
         hdrPeakDetection = builder.hdrPeakDetection,
@@ -135,7 +152,7 @@ class MPVPlayer(
         var pauseAtEndOfMediaItems: Boolean = false
             private set
 
-        var videoOutput: String = "gpu-next"
+        var videoOutput: String = VIDEO_OUTPUT_PLANE
             private set
 
         var audioOutput: String = "aaudio"
@@ -145,9 +162,6 @@ class MPVPlayer(
             private set
 
         var bufferSizeMb: Int = 64
-            private set
-
-        var gpuApi: String = "opengl"
             private set
 
         var hdrPassthrough: Boolean = true
@@ -193,8 +207,6 @@ class MPVPlayer(
 
         fun setBufferSizeMb(sizeMb: Int) = apply { this.bufferSizeMb = sizeMb }
 
-        fun setGpuApi(gpuApi: String) = apply { this.gpuApi = gpuApi }
-
         fun setHdrPassthrough(hdrPassthrough: Boolean) = apply {
             this.hdrPassthrough = hdrPassthrough
         }
@@ -217,105 +229,112 @@ class MPVPlayer(
         val cacheDir = File(context.cacheDir, "mpv")
 
         setupDirectories(context, configDir, cacheDir)
-
-        val mpv =
-            MPVLib.create(context) ?: throw IllegalStateException("MPVLib.create() returned null")
+        val placeholderSurface = MpvPlaceholderSurface.create()
+        val session =
+            try {
+                MpvSession.create(context, callbacks) { configure(configDir, cacheDir) }
+            } catch (e: Throwable) {
+                placeholderSurface.close()
+                throw e
+            }
         try {
-            configureAndStart(mpv, configDir, cacheDir)
+            start(session, configDir)
         } catch (e: RuntimeException) {
-            runCatching { mpv.destroy() }
+            runCatching { session.close() }
+            placeholderSurface.close()
             throw e
         }
-        lib = mpv
+        placeholder = placeholderSurface
+        lib = session
+        syncSurfaces()
     }
 
-    private fun configureAndStart(mpv: MPVLib, configDir: File, cacheDir: File) {
-        mpv.requestLogMessages(if (BuildConfig.DEBUG) "v" else "warn")
+    private fun MpvPlayerConfig.configure(configDir: File, cacheDir: File) {
+        setLogLevel(if (BuildConfig.DEBUG) "v" else "warn")
 
-        val useVulkan = gpuApi == "vulkan"
-        val effectiveHwDec = if (useVulkan && hwDec == "mediacodec") "mediacodec-copy" else hwDec
+        val effectiveHwDec = if (hwDec == "mediacodec") "mediacodec,mediacodec-copy" else hwDec
+        val vo = if (usesVideoPlane) "mediacodec,gpu" else videoOutput
 
-        Timber.d(
-            "MPVPlayer init: vo=$videoOutput, ao=$audioOutput, hwdec=$effectiveHwDec, gpu-api=$gpuApi",
-        )
+        Timber.d("MPVPlayer init: vo=$vo, ao=$audioOutput, hwdec=$effectiveHwDec")
 
-        mpv.setOptionString("config", "yes")
-        mpv.setOptionString("config-dir", configDir.path)
-        for (opt in arrayOf("gpu-shader-cache-dir", "icc-cache-dir")) mpv.setOptionString(
-            opt,
-            cacheDir.path,
-        )
-        mpv.setOptionString("profile", "fast")
-        mpv.setOptionString("vo", videoOutput)
-        mpv.setOptionString("ao", audioOutput)
-        mpv.setOptionString("gpu-api", gpuApi)
-        mpv.setOptionString("gpu-context", if (useVulkan) "androidvk" else "android")
-        if (!useVulkan) mpv.setOptionString("opengl-es", "yes")
-        mpv.setOptionString("vid", "no")
+        setOption("config", "yes")
+        setOption("config-dir", configDir.path)
+        for (opt in arrayOf("gpu-shader-cache-dir", "icc-cache-dir")) setOption(opt, cacheDir.path)
+        setOption("profile", "fast")
+        setOption("vo", vo)
+        setOption("ao", audioOutput)
+        setOption("gpu-context", "android")
+        setOption("opengl-es", "yes")
 
-        mpv.setOptionString("target-colorspace-hint", if (hdrPassthrough) "yes" else "no")
-        if (toneMapping != "auto") mpv.setOptionString("tone-mapping", toneMapping)
-        mpv.setOptionString("hdr-compute-peak", if (hdrPeakDetection) "auto" else "no")
+        setOption("target-colorspace-hint", if (hdrPassthrough) "yes" else "no")
+        if (toneMapping != "auto") setOption("tone-mapping", toneMapping)
+        setOption("hdr-compute-peak", if (hdrPeakDetection) "auto" else "no")
 
-        mpv.setOptionString("hwdec", effectiveHwDec)
-        mpv.setOptionString("hwdec-codecs", "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1")
+        setOption("hwdec", effectiveHwDec)
+        setOption("hwdec-codecs", HWDEC_CODECS)
+        setOption("vd-lavc-o", decoderOptions(null))
+        for ((name, value) in DECODER_QUEUE_OPTIONS) setOption(name, value)
+        setOption("vd-lavc-film-grain", "cpu")
+        for ((name, value) in osdPlaneOptions()) setOption(name, value)
 
-        mpv.setOptionString("tls-verify", "no")
-        mpv.setOptionString("stop-playback-on-init-failure", "yes")
+        setOption("tls-verify", "no")
+        setOption("stop-playback-on-init-failure", "yes")
 
-        mpv.setOptionString("cache", "auto")
-        mpv.setOptionString("demuxer-max-bytes", "${bufferSizeMb}MiB")
-        mpv.setOptionString("demuxer-max-back-bytes", "50MiB")
-        mpv.setOptionString("cache-secs", "36000")
-        mpv.setOptionString("demuxer-readahead-secs", "36000")
+        setOption("cache", "auto")
+        setOption("demuxer-max-bytes", "${bufferSizeMb}MiB")
+        setOption("demuxer-max-back-bytes", "50MiB")
+        setOption("cache-secs", "36000")
+        setOption("demuxer-readahead-secs", "36000")
 
-        mpv.setOptionString("sub-scale-with-window", "yes")
-        mpv.setOptionString("sub-use-margins", "no")
-        mpv.setOptionString("sub-auto", "exact")
-        mpv.setOptionString("sub-visibility", "yes")
+        setOption("sub-scale-with-window", "yes")
+        setOption("sub-use-margins", "no")
+        setOption("sub-auto", "exact")
+        setOption("sub-visibility", "yes")
 
-        mpv.setOptionString("force-window", "no")
-        mpv.setOptionString("keep-open", "always")
-        mpv.setOptionString("save-position-on-quit", "no")
-        mpv.setOptionString("ytdl", "no")
-        mpv.setOptionString("audio-set-media-role", "yes")
+        setOption("keep-open", "always")
+        setOption("save-position-on-quit", "no")
+        setOption("ytdl", "no")
+        setOption("audio-set-media-role", "yes")
 
-        for ((name, value) in initialOptions) mpv.setOptionString(name, value)
+        for ((name, value) in initialOptions) setOption(name, value)
+    }
 
-        mpv.init()
-
-        effectiveVideoOutput =
-            mpv.getPropertyString("vo")?.takeIf { it.isNotBlank() } ?: videoOutput
+    private fun start(session: MpvSession, configDir: File) {
         boundInputKeys = readBoundInputKeys(configDir)
 
         val audioSessionId = audioManager.generateAudioSessionId()
         if (audioSessionId != AudioManager.ERROR) {
-            mpv.setPropertyInt("audiotrack-session-id", audioSessionId)
-            mpv.setPropertyInt("aaudio-session-id", audioSessionId)
+            for (name in arrayOf("audiotrack-session-id", "aaudio-session-id")) {
+                runCatching { session.setProperty(name, audioSessionId) }
+                    .onFailure { Timber.w("mpv did not take $name: ${it.message}") }
+            }
         }
 
-        mpv.addObserver(this)
-
         arrayOf(
-                Property("track-list", MPVLib.MpvFormat.MPV_FORMAT_STRING),
-                Property("paused", MPVLib.MpvFormat.MPV_FORMAT_FLAG),
-                Property("paused-for-cache", MPVLib.MpvFormat.MPV_FORMAT_FLAG),
-                Property("eof-reached", MPVLib.MpvFormat.MPV_FORMAT_FLAG),
-                Property("seekable", MPVLib.MpvFormat.MPV_FORMAT_FLAG),
-                Property("time-pos", MPVLib.MpvFormat.MPV_FORMAT_INT64),
-                Property("duration", MPVLib.MpvFormat.MPV_FORMAT_INT64),
-                Property("demuxer-cache-time", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE),
-                Property("speed", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE),
-                Property("playlist-count", MPVLib.MpvFormat.MPV_FORMAT_INT64),
-                Property("playlist-current-pos", MPVLib.MpvFormat.MPV_FORMAT_INT64),
-                Property("video-params/w", MPVLib.MpvFormat.MPV_FORMAT_INT64),
-                Property("video-params/h", MPVLib.MpvFormat.MPV_FORMAT_INT64),
-                Property("video-params/gamma", MPVLib.MpvFormat.MPV_FORMAT_STRING),
-                Property("video-params/primaries", MPVLib.MpvFormat.MPV_FORMAT_STRING),
-                Property("volume", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE),
-                Property("mute", MPVLib.MpvFormat.MPV_FORMAT_FLAG),
+                Property("track-list", PropertyFormat.String),
+                Property("paused", PropertyFormat.Flag),
+                Property("paused-for-cache", PropertyFormat.Flag),
+                Property("eof-reached", PropertyFormat.Flag),
+                Property("seekable", PropertyFormat.Flag),
+                Property("time-pos", PropertyFormat.Int64),
+                Property("duration", PropertyFormat.Int64),
+                Property("demuxer-cache-time", PropertyFormat.Double),
+                Property("speed", PropertyFormat.Double),
+                Property("playlist-count", PropertyFormat.Int64),
+                Property("playlist-current-pos", PropertyFormat.Int64),
+                Property("video-params/w", PropertyFormat.Int64),
+                Property("video-params/h", PropertyFormat.Int64),
+                Property("video-params/gamma", PropertyFormat.String),
+                Property("video-params/primaries", PropertyFormat.String),
+                Property("volume", PropertyFormat.Double),
+                Property("mute", PropertyFormat.Flag),
+                Property("dwidth", PropertyFormat.Int64),
+                Property("dheight", PropertyFormat.Int64),
+                Property("hwdec-current", PropertyFormat.String),
+                Property("current-vo", PropertyFormat.String),
+                Property("vo-format-rejected", PropertyFormat.Flag),
             )
-            .forEach { (name, format) -> mpv.observeProperty(name, format) }
+            .forEach { (name, format) -> session.observeProperty(name, format) }
     }
 
     private fun readBoundInputKeys(configDir: File): Set<String> {
@@ -429,7 +448,7 @@ class MPVPlayer(
     private val videoListeners = CopyOnWriteArraySet<Player.Listener>()
 
     @Volatile private var isReleased = false
-    private var lastEndFileError = MPVLib.MpvError.MPV_ERROR_SUCCESS
+    private var lastEndFileError: MpvError? = null
 
     private var internalMediaItems = mutableListOf<MediaItem>()
 
@@ -464,9 +483,72 @@ class MPVPlayer(
     @Volatile private var volumePercent: Double = 100.0
     @Volatile private var muted: Boolean = false
 
-    override fun eventProperty(property: String) {}
+    private val callbacks =
+        object : MpvSession.Listener {
+            override fun onPropertyChange(change: PropertyChange) {
+                when (change) {
+                    is PropertyChange.Str -> onStringProperty(change.name, change.value)
+                    is PropertyChange.Flag -> onFlagProperty(change.name, change.value)
+                    is PropertyChange.Int64 -> onLongProperty(change.name, change.value)
+                    is PropertyChange.Double -> onDoubleProperty(change.name, change.value)
+                    is PropertyChange.None -> Unit
+                }
+            }
 
-    override fun eventProperty(property: String, value: String) {
+            override fun onEvent(event: MpvEvent) {
+                when (event) {
+                    is MpvEvent.StartFile -> onStartFile()
+                    is MpvEvent.EndFile -> onEndFile(event)
+                    is MpvEvent.PlaybackRestart -> onPlaybackRestart()
+                    is MpvEvent.LogMessage -> onLogMessage(event)
+                    else -> Unit
+                }
+            }
+
+            override fun onHook(player: MpvSession, name: String, id: Long) {
+                if (name != "on_preloaded") {
+                    player.continueHook(id)
+                    return
+                }
+                calls.post("decode routing") {
+                    try {
+                        if (lib === player) applyDecodeRouting(player)
+                    } finally {
+                        player.continueHook(id)
+                    }
+                }
+            }
+        }
+
+    private fun onLogMessage(message: MpvEvent.LogMessage) {
+        val line = "[${message.prefix}] ${message.text}"
+        when (message.level) {
+            LogLevel.Fatal,
+            LogLevel.Error -> Timber.tag("mpv").e(line)
+            LogLevel.Warn -> Timber.tag("mpv").w(line)
+            LogLevel.Info -> Timber.tag("mpv").i(line)
+            else -> Timber.tag("mpv").v(line)
+        }
+    }
+
+    private fun onStringProperty(property: String, value: String) {
+        when (property) {
+            "hwdec-current" -> {
+                calls.post("software render route") { onHwdecCurrent(value) }
+                return
+            }
+            "video-params/gamma" -> {
+                calls.post("tone-map route") {
+                    videoGamma = value
+                    applyToneMapRoute()
+                }
+                return
+            }
+            "current-vo" -> {
+                Timber.d("mpv current-vo=$value")
+                return
+            }
+        }
         val parsedTracks = if (property == "track-list") getTracks(value) else null
         handler.post {
             if (isReleased) return@post
@@ -482,9 +564,17 @@ class MPVPlayer(
         }
     }
 
-    override fun eventProperty(property: String, value: Boolean) {
+    private fun onFlagProperty(property: String, value: Boolean) {
         if (property == "mute") {
             muted = value
+            return
+        }
+        if (property == "vo-format-rejected") {
+            if (value) {
+                calls.post("rejected format route") {
+                    setGpuVoRequirement(GpuVoPolicy.REASON_FORMAT_REJECTED, true)
+                }
+            }
             return
         }
         handler.post {
@@ -552,7 +642,15 @@ class MPVPlayer(
         }
     }
 
-    override fun eventProperty(property: String, value: Long) {
+    private fun onLongProperty(property: String, value: Long) {
+        if (property == "dwidth" || property == "dheight") {
+            calls.post("display size") {
+                if (property == "dwidth") displayWidth = value.toInt()
+                else displayHeight = value.toInt()
+                notifyHostVideoSize()
+            }
+            return
+        }
         handler.post {
             if (isReleased) return@post
             when (property) {
@@ -620,7 +718,7 @@ class MPVPlayer(
         }
     }
 
-    override fun eventProperty(property: String, value: Double) {
+    private fun onDoubleProperty(property: String, value: Double) {
         if (property == "volume") {
             volumePercent = value
             return
@@ -646,47 +744,43 @@ class MPVPlayer(
         }
     }
 
-    override fun eventEndFile(reason: Int, error: Int) {
-        Timber.d("MPV end-file: reason=$reason, error=$error")
+    private fun onEndFile(event: MpvEvent.EndFile) {
+        Timber.d(
+            "MPV end-file: reason=${event.reason}, error=${event.error} ${event.errorMessage.orEmpty()}",
+        )
         handler.post {
             if (isReleased) return@post
-            lastEndFileError =
-                if (reason == MPVLib.MpvEndFileReason.MPV_END_FILE_REASON_ERROR) error
-                else MPVLib.MpvError.MPV_ERROR_SUCCESS
+            lastEndFileError = if (event.reason == EndFileReason.Error) event.error else null
             reportLoadFailureIfNeeded()
             reportOutputFailureIfNeeded()
         }
     }
 
-    override fun event(eventId: Int) {
+    private fun onStartFile() {
+        calls.post("new file routes") { resetFileRoutes() }
         handler.post {
             if (isReleased) return@post
-            when (eventId) {
-                MPVLib.MpvEvent.MPV_EVENT_START_FILE -> {
-                    if (!isPlayerReady) {
-                        runSubtitleCommandsInBackground(initialCommands.toList())
-                    }
-                }
+            if (!isPlayerReady) {
+                runSubtitleCommandsInBackground(initialCommands.toList())
+            }
+        }
+    }
 
-                MPVLib.MpvEvent.MPV_EVENT_SEEK -> {
-                    setPlayerStateAndNotifyIfChanged(playbackState = STATE_BUFFERING)
+    private fun onPlaybackRestart() {
+        handler.post {
+            if (isReleased) return@post
+            if (!isPlayerReady) {
+                isPlayerReady = true
+                seekTo(C.TIME_UNSET)
+                if (playWhenReady) {
+                    Timber.d("Starting playback...")
+                    mpv.setPropertyBoolean("pause", false)
                 }
-
-                MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
-                    if (!isPlayerReady) {
-                        isPlayerReady = true
-                        seekTo(C.TIME_UNSET)
-                        if (playWhenReady) {
-                            Timber.d("Starting playback...")
-                            mpv.setPropertyBoolean("pause", false)
-                        }
-                        for (videoListener in videoListeners) {
-                            videoListener.onRenderedFirstFrame()
-                        }
-                    } else {
-                        setPlayerStateAndNotifyIfChanged(playbackState = STATE_READY)
-                    }
+                for (videoListener in videoListeners) {
+                    videoListener.onRenderedFirstFrame()
                 }
+            } else {
+                setPlayerStateAndNotifyIfChanged(playbackState = STATE_READY)
             }
         }
     }
@@ -698,7 +792,11 @@ class MPVPlayer(
             for (command in commands) {
                 nativeLock.read {
                     if (isReleased || generation != subtitleGeneration.get()) return@execute
-                    lib?.command(command)
+                    try {
+                        lib?.command(*command)
+                    } catch (e: RuntimeException) {
+                        Timber.w("mpv ${command.firstOrNull()} failed: ${e.message}")
+                    }
                 }
             }
         }
@@ -711,7 +809,7 @@ class MPVPlayer(
         Timber.e("MPV could not load ${currentMediaItem?.mediaId} (mpv error $lastEndFileError)")
         val errorCode =
             outputFailureErrorCode(lastEndFileError)
-                ?: if (lastEndFileError == MPVLib.MpvError.MPV_ERROR_NOTHING_TO_PLAY) {
+                ?: if (lastEndFileError == MpvError.NothingToPlay) {
                     PlaybackException.ERROR_CODE_DECODING_FAILED
                 } else {
                     PlaybackException.ERROR_CODE_IO_UNSPECIFIED
@@ -726,10 +824,10 @@ class MPVPlayer(
         reportPlayerError("MPV output failed", errorCode)
     }
 
-    private fun outputFailureErrorCode(mpvError: Int): Int? =
+    private fun outputFailureErrorCode(mpvError: MpvError?): Int? =
         when (mpvError) {
-            MPVLib.MpvError.MPV_ERROR_VO_INIT_FAILED -> ERROR_CODE_VIDEO_OUTPUT_FAILED
-            MPVLib.MpvError.MPV_ERROR_AO_INIT_FAILED -> ERROR_CODE_AUDIO_OUTPUT_FAILED
+            MpvError.VoInitFailed -> ERROR_CODE_VIDEO_OUTPUT_FAILED
+            MpvError.AoInitFailed -> ERROR_CODE_AUDIO_OUTPUT_FAILED
             else -> null
         }
 
@@ -1036,6 +1134,8 @@ class MPVPlayer(
 
                     currentPositionMs = targetMs
                     positionSampledAtMs = SystemClock.elapsedRealtime()
+                    if (isSeekable)
+                        setPlayerStateAndNotifyIfChanged(playbackState = STATE_BUFFERING)
 
                     Timber.d("MPV seeking to $seekTo seconds")
                     0L
@@ -1067,8 +1167,8 @@ class MPVPlayer(
 
     override fun release() {
         if (isReleased) return
-        postSurfaceDetach()
         isReleased = true
+        host = null
         handler.removeCallbacksAndMessages(null)
         listeners.release()
         videoListeners.clear()
@@ -1078,12 +1178,19 @@ class MPVPlayer(
         subtitleGeneration.incrementAndGet()
         subtitleExecutor.shutdown()
         calls.close("release") {
-            val native = lib ?: return@close
-            native.removeObserver(this)
-            runCatching { native.command(arrayOf("stop")) }
-            nativeLock.write {
-                lib = null
-                native.destroy()
+            val native = lib
+            val letGo = native == null || letGoOfHostSurfaces(native)
+            if (letGo) hostSurfacesReleased.countDown()
+            try {
+                if (native != null) {
+                    runCatching { native.command("stop") }
+                    nativeLock.write { lib = null }
+                    native.close()
+                }
+                placeholder?.close()
+                placeholder = null
+            } finally {
+                hostSurfacesReleased.countDown()
             }
         }
     }
@@ -1365,42 +1472,421 @@ class MPVPlayer(
             override fun surfaceDestroyed(holder: SurfaceHolder) = detachVideoSurface()
         }
 
-    @Volatile private var videoSurfaceAttached = false
+    interface VideoHost {
+        fun onVideoSize(width: Int, height: Int)
+
+        fun onGpuVo(active: Boolean)
+    }
+
+    @Volatile private var host: VideoHost? = null
+
+    fun bindHost(host: VideoHost?) {
+        this.host = host.takeUnless { isReleased }
+        host?.onVideoSize(hostVideoWidth, hostVideoHeight)
+        host?.onGpuVo(gpuVoActive)
+    }
+
+    @Volatile private var videoSurface: Surface? = null
+    @Volatile private var osdSurface: Surface? = null
+    @Volatile private var videoGeneration = 0L
+    @Volatile private var osdGeneration = 0L
+    private var placeholder: MpvPlaceholderSurface? = null
+    private var attachedVideo: Surface? = null
+    private var attachedVideoGeneration = 0L
+    private var attachedOsd: Surface? = null
+    private var attachedOsdGeneration = 0L
+    private var surfaceSizeValue: String? = null
+    private var appliedSurfaceSize: String? = null
+    private var videoRectValue: String? = null
+    private var appliedVideoRect: String? = null
+    private var videoOutputFailed = false
+    private val hostSurfacesReleased = CountDownLatch(1)
+    private val gpuVoReasons = mutableSetOf<String>()
+    private var appliedGpuVo: String? = null
+    @Volatile private var gpuVoActive = !usesVideoPlane
+    private val hwdecHoldReasons = mutableSetOf<String>()
+    private var parkedHwdec: String? = null
+    private var pendingDoviProfile: Int? = null
+    private var dolbyVisionDecoder = false
+    private var videoGamma: String? = null
+    private var displayWidth = 0
+    private var displayHeight = 0
+    @Volatile private var hostVideoWidth = 0
+    @Volatile private var hostVideoHeight = 0
 
     fun attachVideoSurface(surface: Surface) {
         if (isReleased) return
-        videoSurfaceAttached = true
-        calls.post("attach surface") {
-            val native = lib ?: return@post
-            native.attachSurface(surface)
-            native.setOptionString("force-window", "yes")
-            native.setOptionString("vo", effectiveVideoOutput)
-            native.setOptionString("vid", "auto")
-        }
+        videoGeneration += 1
+        videoSurface = surface
+        calls.post("surface attach") { syncSurfaces() }
     }
 
     fun setVideoSurfaceSize(width: Int, height: Int) {
-        if (isReleased) return
+        if (isReleased || width <= 0 || height <= 0) return
         currentSurfaceSize = Size(width, height)
-        mpv.setPropertyString("android-surface-size", "${width}x$height")
+        val value = "${width}x$height"
+        calls.post("surface size") {
+            surfaceSizeValue = value
+            applySurfaceSize()
+        }
     }
 
     fun detachVideoSurface() {
-        if (!isReleased) postSurfaceDetach()
+        videoSurface = null
+        handOff("surface detach")
+    }
+
+    fun attachOsdSurface(surface: Surface) {
+        if (isReleased) return
+        osdGeneration += 1
+        osdSurface = surface
+        calls.post("OSD attach") {
+            syncSurfaces()
+            if (appliedGpuVo != GpuVoPolicy.targetFor(gpuVoReasons)) applyGpuVoTarget()
+        }
+    }
+
+    fun detachOsdSurface() {
+        osdSurface = null
+        handOff("OSD detach")
+    }
+
+    fun setVideoRect(rect: VideoRectPolicy.Rect) {
+        if (isReleased) return
+        val value = rect.propertyValue()
+        calls.post("video rectangle") {
+            videoRectValue = value
+            applyVideoRect()
+        }
+    }
+
+    private fun handOff(reason: String) {
+        if (isReleased) {
+            awaitHostSurfacesReleased()
+            return
+        }
+        calls.post(reason) { syncSurfaces() }
         if (!calls.awaitIdle(SURFACE_DETACH_TIMEOUT_MS)) {
             Timber.w("mpv did not let go of the surface within $SURFACE_DETACH_TIMEOUT_MS ms")
         }
     }
 
-    private fun postSurfaceDetach() {
-        if (!videoSurfaceAttached) return
-        videoSurfaceAttached = false
-        calls.post("detach surface") {
-            val native = lib ?: return@post
-            native.setOptionString("vid", "no")
-            native.setOptionString("vo", "null")
-            native.setOptionString("force-window", "no")
-            native.detachSurface()
+    private fun awaitHostSurfacesReleased() {
+        try {
+            if (!hostSurfacesReleased.await(SURFACE_DETACH_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                Timber.w("mpv did not let go of the surface within $SURFACE_DETACH_TIMEOUT_MS ms")
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
+
+    private fun syncSurfaces() {
+        val p = lib ?: return
+        val placeholderSurface = placeholder?.surface ?: return
+        if (videoOutputFailed) return
+        val real = videoSurface?.takeIf { it.isValid }
+        val video = real ?: placeholderSurface
+        val videoGen = if (real != null) videoGeneration else 0L
+        val osd =
+            if (real != null && appliedGpuVo == null && usesVideoPlane)
+                osdSurface?.takeIf { it.isValid }
+            else null
+        val osdGen = osdGeneration
+        val videoChanged = video !== attachedVideo || videoGen != attachedVideoGeneration
+        val changed =
+            videoChanged || osd !== attachedOsd || (osd != null && osdGen != attachedOsdGeneration)
+        if (changed) {
+            try {
+                parkingVideoForRebuild(p) { p.attachSurfaces(video, osd, videoGen, osdGen) }
+            } catch (e: RuntimeException) {
+                failVideoOutput(e)
+                return
+            }
+            attachedVideo = video
+            attachedVideoGeneration = videoGen
+            attachedOsd = osd
+            attachedOsdGeneration = osdGen
+            appliedSurfaceSize = null
+            appliedVideoRect = null
+            Timber.d(
+                "mpv surfaces: video=${if (real != null) "real#$videoGen" else "placeholder"} " +
+                    "osd=${if (osd != null) "#$osdGen" else "none"}",
+            )
+        }
+        if (real == null) return
+        applySurfaceSize()
+        applyVideoRect()
+        if (
+            videoChanged && appliedGpuVo == null && displayWidth > 0 && p.getFlag("pause") == true
+        ) {
+            runCatching { p.command("seek", "0", "relative+exact") }
+        }
+    }
+
+    private fun letGoOfHostSurfaces(p: MpvSession): Boolean {
+        val placeholderSurface = placeholder?.surface ?: return false
+        if ((attachedVideo == null || attachedVideo === placeholderSurface) && attachedOsd == null)
+            return true
+        return try {
+            p.attachSurfaces(placeholderSurface, null, 0L, attachedOsdGeneration)
+            attachedVideo = placeholderSurface
+            attachedOsd = null
+            true
+        } catch (e: RuntimeException) {
+            Timber.w(
+                e,
+                "mpv could not move to the placeholder; the host's surfaces wait for its close",
+            )
+            false
+        }
+    }
+
+    private fun failVideoOutput(error: RuntimeException) {
+        Timber.e(error, "mpv video output failed")
+        videoOutputFailed = true
+        handler.post {
+            if (isReleased) return@post
+            reportPlayerError("MPV video output failed", ERROR_CODE_VIDEO_OUTPUT_FAILED)
+        }
+    }
+
+    private fun applySurfaceSize() {
+        val p = lib ?: return
+        if (attachedVideo == null || attachedVideo === placeholder?.surface) return
+        val size = surfaceSizeValue ?: return
+        if (size == appliedSurfaceSize) return
+        runCatching { p.setProperty("android-surface-size", size) }
+        appliedSurfaceSize = size
+    }
+
+    private fun applyVideoRect() {
+        val p = lib ?: return
+        if (appliedGpuVo != null || attachedOsd == null) return
+        val rect = videoRectValue ?: return
+        if (rect == appliedVideoRect) return
+        runCatching { p.setProperty("vo-mediacodec-video-rect", rect) }
+        appliedVideoRect = rect
+    }
+
+    private fun notifyHostVideoSize() {
+        val width = displayWidth
+        val height = displayHeight
+        if (width <= 0 || height <= 0) return
+        hostVideoWidth = width
+        hostVideoHeight = height
+        handler.post { host?.onVideoSize(width, height) }
+    }
+
+    private fun setGpuVoRequirement(reason: String, active: Boolean) {
+        if (!usesVideoPlane) return
+        val changed = if (active) gpuVoReasons.add(reason) else gpuVoReasons.remove(reason)
+        if (!changed) return
+        Timber.i(
+            "mpv video route: ${appliedGpuVo ?: "mediacodec"} -> " +
+                "${GpuVoPolicy.targetFor(gpuVoReasons) ?: "mediacodec"} (reasons=$gpuVoReasons)",
+        )
+        applyGpuVoTarget()
+    }
+
+    private fun applyGpuVoTarget() {
+        val target = GpuVoPolicy.targetFor(gpuVoReasons)
+        if (target == appliedGpuVo || videoOutputFailed) return
+        val p = lib ?: return
+        val placeholderSurface = placeholder?.surface ?: return
+        val video = attachedVideo ?: placeholderSurface
+        val onReal = video !== placeholderSurface
+        val osd = if (target == null && onReal) osdSurface?.takeIf { it.isValid } else null
+        val currentHost = host
+        if (target == null && onReal && osd == null && currentHost != null) {
+            gpuVoActive = false
+            handler.post { host?.onGpuVo(false) }
+            return
+        }
+        try {
+            parkingVideoForRebuild(p) {
+                p.attachSurfaces(
+                    video,
+                    osd,
+                    attachedVideoGeneration,
+                    attachedOsdGeneration,
+                    target ?: "mediacodec",
+                )
+            }
+        } catch (e: RuntimeException) {
+            failVideoOutput(e)
+            return
+        }
+        attachedOsd = osd
+        appliedGpuVo = target
+        appliedSurfaceSize = null
+        appliedVideoRect = null
+        gpuVoActive = target != null
+        if (target != null && p.getString("vid").let { it == null || it == "no" }) {
+            runCatching { p.setProperty("vid", "auto") }
+        }
+        applySurfaceSize()
+        applyVideoRect()
+        val active = target != null
+        handler.post { host?.onGpuVo(active) }
+    }
+
+    private fun parkingVideoForRebuild(p: MpvSession, rebuild: () -> Unit) {
+        val park =
+            GpuVoPolicy.needsParkedRebuild(
+                p.getString("current-tracks/video/codec"),
+                p.getString("hwdec"),
+                MediaCodecQuery.bigOceanAv1,
+            )
+        val vid = if (park) p.getString("vid")?.toLongOrNull() else null
+        if (vid == null) return rebuild()
+        p.setProperty("vid", "no")
+        try {
+            rebuild()
+        } finally {
+            p.setProperty("vid", vid.toString())
+        }
+    }
+
+    private fun resetFileRoutes() {
+        val p = lib ?: return
+        for (reason in PER_FILE_REASONS) {
+            holdHwdec(p, reason, false)
+            setGpuVoRequirement(reason, false)
+        }
+        videoGamma = null
+        pendingDoviProfile = null
+        dolbyVisionDecoder = false
+    }
+
+    private fun applyDecodeRouting(p: MpvSession) {
+        val tracks = videoTracks(p.getString("track-list"))
+        val vid = p.getString("vid")
+        val pendingVid = if (vid == null || vid == "auto") p.getString("pending-vid") else null
+        val id = GpuVoPolicy.pendingVideoTrackId(vid, pendingVid, tracks.map { it.id })
+        val track = tracks.firstOrNull { it.id == id }
+        val softwareChosen = hwDec == "no"
+
+        val doviProfile = track?.doviProfile
+        pendingDoviProfile = doviProfile
+        val candidates = MediaCodecQuery.dvDecoderCandidates
+        val p5Decoder = GpuVoPolicy.nativeDvDecoder(candidates, 5)
+        val displayDv = Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in displayHdrTypes()
+        val dvOptions =
+            GpuVoPolicy.dvDecoderOptions(
+                "auto",
+                displayDv,
+                doviProfile,
+                nativeP5Decoder = p5Decoder != null,
+            )
+        runCatching { p.setProperty("vd-lavc-o", decoderOptions(dvOptions)) }
+            .onFailure { Timber.w("mpv did not take the decoder options: ${it.message}") }
+        dolbyVisionDecoder =
+            dvOptions.dolbyVision && GpuVoPolicy.nativeDvDecoder(candidates, doviProfile) != null
+        val reshape =
+            GpuVoPolicy.needsDvReshaping(
+                doviProfile,
+                "auto",
+                nativeP5Decoder = p5Decoder != null,
+                softwareDecode = softwareChosen,
+            )
+        if (doviProfile != null) {
+            Timber.i(
+                "mpv DV routing: profile=$doviProfile displayDv=$displayDv " +
+                    "dolby_vision=${if (dvOptions.dolbyVision) 1 else 0} dv_p7_mode=${dvOptions.p7Mode} " +
+                    "reshape=$reshape",
+            )
+        }
+        holdHwdec(p, GpuVoPolicy.REASON_DV_RESHAPE, reshape)
+        setGpuVoRequirement(GpuVoPolicy.REASON_DV_RESHAPE, reshape)
+
+        val softwareDecode =
+            GpuVoPolicy.needsSoftwareDecode(
+                codec = track?.codec,
+                codecProfile = track?.codecProfile,
+                hardwareHigh10 = MediaCodecQuery.hardwareAvcHigh10,
+                hardwareHevcMain10 = MediaCodecQuery.hardwareHevcMain10,
+                hardwareAv1 = MediaCodecQuery.hardwareAv1,
+            )
+        Timber.i(
+            "mpv decode routing: track=$id codec=${track?.codec} profile=${track?.codecProfile} " +
+                "software=$softwareDecode hwdec=$hwDec",
+        )
+        holdHwdec(p, GpuVoPolicy.REASON_CODEC_SW_DECODE, softwareDecode)
+        setGpuVoRequirement(GpuVoPolicy.REASON_CODEC_SW_DECODE, softwareDecode)
+        setGpuVoRequirement(GpuVoPolicy.REASON_HWDEC_OFF, hwDec != "mediacodec")
+    }
+
+    private fun onHwdecCurrent(value: String) {
+        val p = lib ?: return
+        if (!GpuVoPolicy.needsSoftwareRender(value)) return
+        if (value == "no") holdHwdec(p, GpuVoPolicy.REASON_HW_DECODE_FAILURE, true)
+        setGpuVoRequirement(GpuVoPolicy.REASON_SW_DECODE, true)
+        if (GpuVoPolicy.softwareDecodeNeedsDvReshaping(pendingDoviProfile, "auto", value)) {
+            setGpuVoRequirement(GpuVoPolicy.REASON_DV_RESHAPE, true)
+        }
+    }
+
+    private fun applyToneMapRoute() {
+        val gamma = videoGamma ?: return
+        val needed =
+            GpuVoPolicy.needsToneMapping(
+                gamma,
+                displayHdrTypes(),
+                dolbyVisionDecoder,
+                hdrOutput = hdrPassthrough,
+                conversionMode = "auto",
+                sdkInt = Build.VERSION.SDK_INT,
+            )
+        setGpuVoRequirement(GpuVoPolicy.REASON_TONE_MAP, needed)
+    }
+
+    private fun holdHwdec(p: MpvSession, reason: String, hold: Boolean) {
+        val changed = if (hold) hwdecHoldReasons.add(reason) else hwdecHoldReasons.remove(reason)
+        if (!changed) return
+        if (hold && parkedHwdec == null) {
+            parkedHwdec = p.getString("hwdec") ?: "no"
+            runCatching { p.setProperty("hwdec", "no") }
+        } else if (!hold && hwdecHoldReasons.isEmpty()) {
+            parkedHwdec?.let { value -> runCatching { p.setProperty("hwdec", value) } }
+            parkedHwdec = null
+        }
+    }
+
+    private fun displayHdrTypes(): IntArray {
+        val display =
+            appContext
+                .getSystemService(DisplayManager::class.java)
+                ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return IntArray(0)
+        return display.mode.supportedHdrTypes
+    }
+
+    private fun osdPlaneOptions(): Map<String, String> {
+        val soc =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Build.SOC_MANUFACTURER.takeUnless { it == Build.UNKNOWN }
+            } else {
+                null
+            }
+        val hardware = Build.HARDWARE.lowercase()
+        val vendor =
+            soc?.lowercase()
+                ?: when {
+                    Regex("mt\\d{4}[a-z]?").matches(hardware) -> "mediatek"
+                    hardware == "amlogic" || hardware.startsWith("meson") -> "amlogic"
+                    else -> null
+                }
+        val tv = appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        return buildMap {
+            if (tv && (vendor == "amlogic" || vendor == "mediatek")) {
+                put("vo-mediacodec-osd-vsync-delay", "1")
+            }
+            if (
+                vendor == "amlogic" && !Build.MANUFACTURER.equals("Amazon", ignoreCase = true) ||
+                    tv && Build.MANUFACTURER.equals("Sony", ignoreCase = true)
+            ) {
+                put("vo-mediacodec-letterbox-fill", "no")
+            }
         }
     }
 
@@ -1428,32 +1914,32 @@ class MPVPlayer(
         val audioChannels: Int?,
         val audioSampleRate: Int?,
         val droppedFrames: Int?,
+        val videoOutput: String?,
     )
 
     fun readStats(): Stats? =
         calls.read("stats") {
             val native = lib ?: return@read null
             Stats(
-                demuxerCacheDuration = native.getPropertyInt("demuxer-cache-duration"),
-                videoBitrate = native.getPropertyInt("video-bitrate"),
-                fps =
-                    native.getPropertyDouble("estimated-vf-fps")
-                        ?: native.getPropertyDouble("container-fps"),
-                hwdecCurrent = native.getPropertyString("hwdec-current"),
-                cacheSpeed = native.getPropertyInt("cache-speed"),
-                pixelFormat = native.getPropertyString("video-params/pixelformat"),
-                colorMatrix = native.getPropertyString("video-params/colormatrix"),
-                gamma = native.getPropertyString("video-params/gamma"),
-                targetGamma = native.getPropertyString("video-target-params/gamma"),
-                avSync = native.getPropertyDouble("avsync"),
-                audioBitrate = native.getPropertyInt("audio-bitrate"),
-                width = native.getPropertyInt("width"),
-                height = native.getPropertyInt("height"),
-                videoCodec = native.getPropertyString("video-codec"),
-                audioCodec = native.getPropertyString("audio-codec"),
-                audioChannels = native.getPropertyInt("audio-params/channel-count"),
-                audioSampleRate = native.getPropertyInt("audio-params/samplerate"),
-                droppedFrames = native.getPropertyInt("frame-drop-count"),
+                demuxerCacheDuration = native.getInt("demuxer-cache-duration"),
+                videoBitrate = native.getInt("video-bitrate"),
+                fps = native.getDouble("estimated-vf-fps") ?: native.getDouble("container-fps"),
+                hwdecCurrent = native.getString("hwdec-current"),
+                cacheSpeed = native.getInt("cache-speed"),
+                pixelFormat = native.getString("video-params/pixelformat"),
+                colorMatrix = native.getString("video-params/colormatrix"),
+                gamma = native.getString("video-params/gamma"),
+                targetGamma = native.getString("video-target-params/gamma"),
+                avSync = native.getDouble("avsync"),
+                audioBitrate = native.getInt("audio-bitrate"),
+                width = native.getInt("width"),
+                height = native.getInt("height"),
+                videoCodec = native.getString("video-codec"),
+                audioCodec = native.getString("audio-codec"),
+                audioChannels = native.getInt("audio-params/channel-count"),
+                audioSampleRate = native.getInt("audio-params/samplerate"),
+                droppedFrames = native.getInt("frame-drop-count"),
+                videoOutput = native.getString("current-vo"),
             )
         }
 
@@ -1472,21 +1958,21 @@ class MPVPlayer(
 
     private inner class MpvCalls {
         fun command(command: Array<String>) =
-            post("command ${command.firstOrNull()}") { it.command(command) }
+            post("command ${command.firstOrNull()}") { it.command(*command) }
 
         fun setPropertyString(name: String, value: String) =
-            post("set $name") { it.setPropertyString(name, value) }
+            post("set $name") { it.setProperty(name, value) }
 
         fun setPropertyBoolean(name: String, value: Boolean) =
-            post("set $name") { it.setPropertyBoolean(name, value) }
+            post("set $name") { it.setProperty(name, value) }
 
         fun setPropertyDouble(name: String, value: Double) =
-            post("set $name") { it.setPropertyDouble(name, value) }
+            post("set $name") { it.setProperty(name, value) }
 
         fun setPropertyInt(name: String, value: Int) =
-            post("set $name") { it.setPropertyInt(name, value) }
+            post("set $name") { it.setProperty(name, value) }
 
-        private fun post(label: String, block: (MPVLib) -> Unit) {
+        private fun post(label: String, block: (MpvSession) -> Unit) {
             calls.post(label) { lib?.let(block) }
         }
     }
@@ -1522,6 +2008,71 @@ class MPVPlayer(
         private const val MAX_EXTRAPOLATION_MS = 999L
         private const val CACHE_TIME_POST_STEP_S = 0.5
         private const val SURFACE_DETACH_TIMEOUT_MS = 2_000L
+        const val VIDEO_OUTPUT_PLANE = "mediacodec"
+
+        private const val HWDEC_CODECS = "h264,hevc,mpeg2video,vp8,vp9,av1"
+
+        private val DECODER_QUEUE_OPTIONS =
+            listOf(
+                "vd-queue-enable" to "yes",
+                "vd-queue-max-samples" to "12",
+                "vd-queue-max-secs" to "0.5",
+                "vd-queue-max-bytes" to "48MiB",
+            )
+
+        private val PER_FILE_REASONS =
+            listOf(
+                GpuVoPolicy.REASON_DV_RESHAPE,
+                GpuVoPolicy.REASON_CODEC_SW_DECODE,
+                GpuVoPolicy.REASON_HWDEC_OFF,
+                GpuVoPolicy.REASON_SW_DECODE,
+                GpuVoPolicy.REASON_HW_DECODE_FAILURE,
+                GpuVoPolicy.REASON_FORMAT_REJECTED,
+                GpuVoPolicy.REASON_TONE_MAP,
+            )
+
+        private fun decoderOptions(dv: GpuVoPolicy.DvDecoderOptions?): String = buildList {
+            add("ndk_codec=0")
+            add("async=1")
+            add("priority=0")
+            if (dv != null) {
+                add("dolby_vision=${if (dv.dolbyVision) 1 else 0}")
+                add("dv_p7_mode=${dv.p7Mode}")
+            }
+        }
+            .joinToString(",")
+
+        private data class VideoTrack(
+            val id: Long,
+            val codec: String?,
+            val codecProfile: String?,
+            val doviProfile: Int?,
+        )
+
+        private fun videoTracks(trackList: String?): List<VideoTrack> {
+            if (trackList.isNullOrEmpty()) return emptyList()
+            return try {
+                val tracks = JSONArray(trackList)
+                (0 until tracks.length()).mapNotNull { index ->
+                    val track = tracks.getJSONObject(index)
+                    if (track.optString("type") != "video") return@mapNotNull null
+                    VideoTrack(
+                        id = track.optLong("id"),
+                        codec = track.optNullableString("codec"),
+                        codecProfile = track.optNullableString("codec-profile"),
+                        doviProfile =
+                            if (track.has("dolby-vision-profile")) {
+                                track.optInt("dolby-vision-profile")
+                            } else {
+                                null
+                            },
+                    )
+                }
+            } catch (_: JSONException) {
+                emptyList()
+            }
+        }
+
         private val TOKEN_QUERY_KEYS = setOf("apikey", "api_key")
 
         private fun originOf(url: String): String? {
@@ -1656,5 +2207,5 @@ class MPVPlayer(
         }
     }
 
-    data class Property(val name: String, val format: Int)
+    data class Property(val name: String, val format: PropertyFormat)
 }

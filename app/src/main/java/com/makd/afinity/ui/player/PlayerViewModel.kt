@@ -70,7 +70,6 @@ import com.makd.afinity.data.models.media.forSource
 import com.makd.afinity.data.models.media.toAfinityTrickplayInfoMap
 import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.GestureConfig
-import com.makd.afinity.data.models.player.MpvGpuApi
 import com.makd.afinity.data.models.player.MpvHdrOutput
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.PlayerEvent
@@ -111,7 +110,6 @@ import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.player.common.TrackSelection
 import com.makd.afinity.player.dovi.DolbyVisionStripExtractorsFactory
 import com.makd.afinity.player.mpv.MPVPlayer
-import com.makd.afinity.player.mpv.MpvDeviceSupport
 import com.makd.afinity.player.profile.DeviceCodecs
 import com.makd.afinity.ui.player.components.TRICKPLAY_PREVIEW_FRACTION
 import com.makd.afinity.ui.player.components.TrickplayPreviewMaxSize
@@ -949,7 +947,7 @@ constructor(
             }
     }
 
-    var mpvVideoOutputValue: String = "gpu-next"
+    var mpvVideoOutputValue: String = MPVPlayer.VIDEO_OUTPUT_PLANE
         private set
 
     private suspend fun createMPVPlayer(): MPVPlayer {
@@ -972,11 +970,8 @@ constructor(
         mpvVideoOutputValue = mpvVideoOutput
 
         val bufferSizeMb = preferencesRepository.getBufferSizeMb()
-        val gpuApi =
-            preferencesRepository.getMpvGpuApi().let {
-                if (it == MpvGpuApi.VULKAN && !isVulkanVerified()) MpvGpuApi.OPENGL else it
-            }
         val hdrOutput = preferencesRepository.getMpvHdrOutput()
+        updateUiState { it.copy(mpvHdrOutput = hdrOutput == MpvHdrOutput.AUTO) }
         val toneMapping = preferencesRepository.getMpvToneMapping()
         val hdrPeakDetection = preferencesRepository.getMpvHdrPeakDetection()
 
@@ -1053,7 +1048,6 @@ constructor(
                 .setAudioOutput(mpvAudioOutput)
                 .setHwDec(mpvHwDec)
                 .setBufferSizeMb(bufferSizeMb)
-                .setGpuApi(gpuApi.value)
                 .setHdrPassthrough(hdrOutput == MpvHdrOutput.AUTO)
                 .setToneMapping(toneMapping.value)
                 .setHdrPeakDetection(hdrPeakDetection)
@@ -2049,7 +2043,7 @@ constructor(
                 PlaybackStats(
                     playerType = "MPV",
                     playMethod = playMethod,
-                    videoOutput = mpvVideoOutputValue,
+                    videoOutput = mpv.videoOutput ?: mpvVideoOutputValue,
                     connection = connection,
                     decoderName = decoderName,
                     avSync = mpv.avSync?.let { String.format(Locale.US, "%+.3f s", it) } ?: "",
@@ -2231,22 +2225,6 @@ constructor(
             else -> "$base • $suffix"
         }
     }
-
-    private suspend fun isVulkanVerified(): Boolean =
-        try {
-            val savedSignature = preferencesRepository.getMpvDeviceCheckSignature()
-            withContext(Dispatchers.IO) {
-                MpvDeviceSupport.isVulkanVerified(
-                    MpvDeviceSupport.capabilities(context),
-                    savedSignature,
-                )
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to verify Vulkan support")
-            false
-        }
 
     private fun isDisplayHdr(): Boolean? =
         try {
@@ -4890,6 +4868,7 @@ constructor(
         val pipGestureEnabled: Boolean = false,
         val isControlsVisible: Boolean = true,
         val videoZoomMode: VideoZoomMode = VideoZoomMode.FIT,
+        val mpvHdrOutput: Boolean = true,
         val videoAspectRatio: Float = 0f,
         val mdbRatings: List<MdbListRating> = emptyList(),
         val omdbAwards: String? = null,

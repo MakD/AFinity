@@ -954,6 +954,7 @@
     <string name="pref_mpv_gpu_api_title">GPU API</string>
     <string name="pref_mpv_hdr_output_title">HDR output</string>
     <string name="pref_mpv_hdr_output_hint">Passthrough needs Vulkan on most devices; otherwise HDR is tone-mapped</string>
+    <string name="pref_mpv_hdr_output_plane_hint">Auto sends HDR straight to the display when it supports it; otherwise HDR is tone-mapped</string>
     <string name="pref_mpv_tone_mapping_title">Tone mapping</string>
     <string name="pref_mpv_hwdec_disabled">Disabled</string>
     <string name="pref_mpv_gpu_api_opengl">OpenGL (default)</string>
@@ -963,6 +964,7 @@
     <string name="pref_mpv_tone_auto">Auto</string>
     <string name="pref_mpv_hwdec_mediacodec" translatable="false">mediacodec</string>
     <string name="pref_mpv_hwdec_mediacodec_copy" translatable="false">mediacodec-copy</string>
+    <string name="pref_mpv_vo_mediacodec">Direct (default)</string>
     <string name="pref_mpv_vo_gpu" translatable="false">gpu</string>
     <string name="pref_mpv_vo_gpu_next" translatable="false">gpu-next</string>
     <string name="pref_mpv_ao_audiotrack" translatable="false">AudioTrack</string>
