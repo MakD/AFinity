@@ -906,6 +906,8 @@ constructor(
             .setSeekBackIncrementMs(10000)
             .setSeekForwardIncrementMs(10000)
             .setPauseAtEndOfMediaItems(true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
             .apply {
                 handler?.init(this)
@@ -1044,6 +1046,8 @@ constructor(
                 .setSeekBackIncrementMs(10000)
                 .setSeekForwardIncrementMs(10000)
                 .setPauseAtEndOfMediaItems(true)
+                .setHandleAudioBecomingNoisy(true)
+                .setWakeMode(C.WAKE_MODE_NETWORK)
                 .setVideoOutput(mpvVideoOutput)
                 .setAudioOutput(mpvAudioOutput)
                 .setHwDec(mpvHwDec)

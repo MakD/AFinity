@@ -320,7 +320,7 @@ class AndroidDeviceProfileFactory @Inject constructor() {
                 }
 
         private val EXO_SUBTITLE_PROFILES =
-            listOf("subrip", "srt", "ttml", "pgssub", "dvbsub").map {
+            listOf("subrip", "srt", "ttml", "ass", "ssa", "pgssub", "dvdsub", "dvbsub").map {
                 SubtitleProfile(format = it, method = SubtitleDeliveryMethod.EMBED)
             } +
                 listOf("srt", "subrip", "ttml", "vtt", "webvtt", "ass", "ssa").map {
@@ -328,7 +328,7 @@ class AndroidDeviceProfileFactory @Inject constructor() {
                 }
 
         private val MPV_SUBTITLE_PROFILES =
-            listOf("subrip", "srt", "ttml", "ass", "ssa", "pgssub", "dvbsub").map {
+            listOf("subrip", "srt", "ttml", "ass", "ssa", "pgssub", "dvdsub", "dvbsub").map {
                 SubtitleProfile(format = it, method = SubtitleDeliveryMethod.EMBED)
             } +
                 listOf("srt", "subrip", "ttml", "vtt", "webvtt", "ass", "ssa", "sub", "idx").map {

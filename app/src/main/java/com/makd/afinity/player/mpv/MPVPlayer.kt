@@ -1,6 +1,10 @@
 package com.makd.afinity.player.mpv
 
+import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.AssetManager
 import android.hardware.display.DisplayManager
@@ -8,12 +12,14 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.Display
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.TextureView
+import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.media3.common.AdPlaybackState
@@ -83,6 +89,8 @@ class MPVPlayer(
     private val seekBackIncrement: Long = C.DEFAULT_SEEK_BACK_INCREMENT_MS,
     private val seekForwardIncrement: Long = C.DEFAULT_SEEK_FORWARD_INCREMENT_MS,
     private val pauseAtEndOfMediaItems: Boolean = false,
+    private val handleAudioBecomingNoisy: Boolean = false,
+    private val wakeMode: Int = C.WAKE_MODE_NONE,
     private val videoOutput: String = VIDEO_OUTPUT_PLANE,
     private val audioOutput: String = "aaudio",
     private val hwDec: String = "mediacodec",
@@ -105,6 +113,21 @@ class MPVPlayer(
 
     private lateinit var audioFocusRequest: AudioFocusRequestCompat
     private val handler = Handler(context.mainLooper)
+    private val becomingNoisyReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                    pauseForBecomingNoisy()
+                }
+            }
+        }
+    private var becomingNoisyRegistered = false
+    private val wakeLock: PowerManager.WakeLock? by lazy {
+        appContext
+            .getSystemService<PowerManager>()
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+            ?.apply { setReferenceCounted(false) }
+    }
     private val subtitleExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "mpv-subtitles").apply { isDaemon = true }
     }
@@ -124,6 +147,8 @@ class MPVPlayer(
         seekBackIncrement = builder.seekBackIncrementMs,
         seekForwardIncrement = builder.seekForwardIncrementMs,
         pauseAtEndOfMediaItems = builder.pauseAtEndOfMediaItems,
+        handleAudioBecomingNoisy = builder.handleAudioBecomingNoisy,
+        wakeMode = builder.wakeMode,
         videoOutput = builder.videoOutput,
         audioOutput = builder.audioOutput,
         hwDec = builder.hwDec,
@@ -151,6 +176,12 @@ class MPVPlayer(
             private set
 
         var pauseAtEndOfMediaItems: Boolean = false
+            private set
+
+        var handleAudioBecomingNoisy: Boolean = false
+            private set
+
+        var wakeMode: Int = C.WAKE_MODE_NONE
             private set
 
         var videoOutput: String = VIDEO_OUTPUT_PLANE
@@ -199,6 +230,12 @@ class MPVPlayer(
         fun setPauseAtEndOfMediaItems(pauseAtEndOfMediaItems: Boolean) = apply {
             this.pauseAtEndOfMediaItems = pauseAtEndOfMediaItems
         }
+
+        fun setHandleAudioBecomingNoisy(handleAudioBecomingNoisy: Boolean) = apply {
+            this.handleAudioBecomingNoisy = handleAudioBecomingNoisy
+        }
+
+        fun setWakeMode(wakeMode: Int) = apply { this.wakeMode = wakeMode }
 
         fun setVideoOutput(videoOutput: String) = apply { this.videoOutput = videoOutput }
 
@@ -935,6 +972,49 @@ class MPVPlayer(
             }
         }
         listeners.flushEvents()
+        updatePlaybackHolds()
+    }
+
+    private fun pauseForBecomingNoisy() {
+        if (isReleased || !currentPlayWhenReady) return
+        resumeOnFocusGain = false
+        setPlayerStateAndNotifyIfChanged(
+            playWhenReady = false,
+            playWhenReadyChangeReason = PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY,
+        )
+        mpv.setPropertyBoolean("pause", true)
+    }
+
+    private fun updatePlaybackHolds() {
+        val active = !isReleased && currentPlayWhenReady
+        val stayAwake = active && (playbackState == STATE_READY || playbackState == STATE_BUFFERING)
+        if (handleAudioBecomingNoisy) setBecomingNoisyRegistered(active)
+        if (wakeMode != C.WAKE_MODE_NONE) setWakeLockHeld(stayAwake)
+    }
+
+    private fun setBecomingNoisyRegistered(registered: Boolean) {
+        if (registered == becomingNoisyRegistered) return
+        becomingNoisyRegistered = registered
+        if (registered) {
+            ContextCompat.registerReceiver(
+                appContext,
+                becomingNoisyReceiver,
+                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        } else {
+            runCatching { appContext.unregisterReceiver(becomingNoisyReceiver) }
+        }
+    }
+
+    @SuppressLint("WakelockTimeout")
+    private fun setWakeLockHeld(held: Boolean) {
+        val lock = wakeLock ?: return
+        if (held && !lock.isHeld) {
+            lock.acquire()
+        } else if (!held && lock.isHeld) {
+            lock.release()
+        }
     }
 
     private val timeline: Timeline =
@@ -1227,6 +1307,7 @@ class MPVPlayer(
     override fun release() {
         if (isReleased) return
         isReleased = true
+        updatePlaybackHolds()
         host = null
         handler.removeCallbacksAndMessages(null)
         listeners.release()
@@ -1487,6 +1568,7 @@ class MPVPlayer(
         playbackParameters = PlaybackParameters.DEFAULT
         initialCommands.clear()
         subtitleGeneration.incrementAndGet()
+        updatePlaybackHolds()
     }
 
     override fun onAudioFocusChange(focusChange: Int) {
@@ -2089,6 +2171,7 @@ class MPVPlayer(
         const val ERROR_CODE_VIDEO_OUTPUT_FAILED = PlaybackException.CUSTOM_ERROR_CODE_BASE + 1
         const val ERROR_CODE_AUDIO_OUTPUT_FAILED = PlaybackException.CUSTOM_ERROR_CODE_BASE + 2
         private const val AUDIO_FOCUS_DUCKING = 0.5f
+        private const val WAKE_LOCK_TAG = "AFinity:MpvPlayback"
         private const val GESTURE_KEYCODE_CENTER = 0x10002
         private const val GESTURE_KEYCODE_LONG_PRESS = 0x10004
         private const val MAX_EXTRAPOLATION_MS = 999L
