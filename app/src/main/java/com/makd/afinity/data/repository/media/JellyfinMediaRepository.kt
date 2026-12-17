@@ -1521,16 +1521,7 @@ constructor(
         itemId: UUID,
         fields: List<ItemFields>?,
     ): Result<BaseItemDto?> = apiInvoker.apiResult { apiClient, userId ->
-        LibraryApi(apiClient)
-            .getItems(
-                userId = userId,
-                ids = listOf(itemId),
-                fields = fields,
-                enableTotalRecordCount = false,
-            )
-            .content
-            .items
-            .firstOrNull() ?: getSingleItemOrNull(apiClient, itemId, userId)
+        getSingleItemOrNull(apiClient, itemId, userId)
     }
 
     private suspend fun getSingleItemOrNull(
@@ -2043,7 +2034,6 @@ constructor(
                     imageTypeLimit = imageTypes?.let { 1 },
                     enableImageTypes = imageTypes,
                     enableUserData = true,
-                    sortBy = ItemSortBy.SORT_NAME,
                     startIndex = startIndex.takeIf { it > 0 },
                     limit = limit,
                 )
@@ -2355,7 +2345,7 @@ constructor(
         fields: List<ItemFields>?,
     ): List<AfinityEpisode> =
         apiCall(emptyList(), "Failed to get upcoming episodes") { apiClient, userId ->
-            val now = java.time.LocalDateTime.now()
+            val now = LocalDateTime.now()
             ShowApi(apiClient)
                 .getUpcomingEpisodes(
                     userId = userId,

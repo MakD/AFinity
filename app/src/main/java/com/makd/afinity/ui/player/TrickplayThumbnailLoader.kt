@@ -105,6 +105,17 @@ class TrickplayThumbnailLoader(
         }
     }
 
+    fun isRunningFor(
+        itemId: UUID,
+        mediaSourceId: String?,
+        info: AfinityTrickplayInfo? = null,
+    ): Boolean {
+        val s = session ?: return false
+        return s.itemId == itemId &&
+            s.mediaSourceId == mediaSourceId &&
+            (info == null || s.info == info)
+    }
+
     fun reset() {
         session = null
         fillJob?.cancel()

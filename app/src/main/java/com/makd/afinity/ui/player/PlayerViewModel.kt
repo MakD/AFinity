@@ -65,6 +65,7 @@ import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinitySources
+import com.makd.afinity.data.models.media.AfinityTrickplayInfo
 import com.makd.afinity.data.models.media.closestTo
 import com.makd.afinity.data.models.media.forSource
 import com.makd.afinity.data.models.media.toAfinityTrickplayInfoMap
@@ -323,6 +324,10 @@ constructor(
             }
         }
     private var trickplayLoadJob: Job? = null
+    private val fallbackTrickplay = HashMap<UUID, Map<String, List<AfinityTrickplayInfo>>?>()
+    private var ratingsItemId: UUID? = null
+    private val additionalPartsChecked = HashSet<UUID>()
+    @Volatile private var segmentsCache: Pair<String, List<AfinitySegment>>? = null
     private val trickplayTargetWidthPx: Int by lazy {
         val metrics = context.resources.displayMetrics
         val longSide = maxOf(metrics.widthPixels, metrics.heightPixels)
@@ -2910,8 +2915,8 @@ constructor(
                             )
                         },
                     isQualityLocked = !allowTranscoding,
-                    mdbRatings = emptyList(),
-                    omdbAwards = null,
+                    mdbRatings = if (ratingsItemId == fullItem.id) it.mdbRatings else emptyList(),
+                    omdbAwards = if (ratingsItemId == fullItem.id) it.omdbAwards else null,
                 )
             }
             loadItemRatings(fullItem)
@@ -3150,7 +3155,10 @@ constructor(
                     }
                 }
 
-                if (fullItem is AfinityMovie || fullItem is AfinityEpisode) {
+                if (
+                    (fullItem is AfinityMovie || fullItem is AfinityEpisode) &&
+                        additionalPartsChecked.add(fullItem.id)
+                ) {
                     viewModelScope.launch(Dispatchers.IO) {
                         try {
                             Timber.d(
@@ -3164,7 +3172,10 @@ constructor(
                             val inserted =
                                 parts.isNotEmpty() &&
                                     withContext(Dispatchers.Main) {
-                                        if (currentItem?.id != fullItem.id) return@withContext false
+                                        if (currentItem?.id != fullItem.id) {
+                                            additionalPartsChecked.remove(fullItem.id)
+                                            return@withContext false
+                                        }
                                         playlistManager.insertAfterCurrent(parts)
                                         true
                                     }
@@ -3347,25 +3358,42 @@ constructor(
 
     private fun startTrickplay(item: AfinityItem, mediaSourceId: String?) {
         trickplayLoadJob?.cancel()
-        trickplayLoader.reset()
-        if (item !is AfinitySources) return
+        if (item !is AfinitySources) {
+            trickplayLoader.reset()
+            return
+        }
+        if (!trickplayLoader.isRunningFor(item.id, mediaSourceId)) trickplayLoader.reset()
         trickplayLoadJob = viewModelScope.launch {
-            val infoMap =
-                item.trickplayInfo
-                    ?: mediaRepository
-                        .getItem(item.id, listOf(ItemFields.TRICKPLAY))
-                        ?.trickplay
-                        ?.toAfinityTrickplayInfoMap()
-            val info =
-                infoMap?.forSource(mediaSourceId)?.closestTo(trickplayTargetWidthPx)
-                    ?: return@launch
+            val infoMap = item.trickplayInfo ?: fallbackTrickplayInfo(item)
+            val info = infoMap?.forSource(mediaSourceId)?.closestTo(trickplayTargetWidthPx)
+            if (info == null) {
+                trickplayLoader.reset()
+                return@launch
+            }
+            if (trickplayLoader.isRunningFor(item.id, mediaSourceId, info)) return@launch
             val localDir = mediaRepository.getTrickplayLocalDir(item.id, mediaSourceId)
             if (currentItem?.id != item.id) return@launch
             trickplayLoader.start(item.id, mediaSourceId, info, localDir) { player.currentPosition }
         }
     }
 
+    private suspend fun fallbackTrickplayInfo(
+        item: AfinityItem,
+    ): Map<String, List<AfinityTrickplayInfo>>? {
+        if (item.sources.none { it.type == AfinitySourceType.LOCAL }) return null
+        if (fallbackTrickplay.containsKey(item.id)) return fallbackTrickplay[item.id]
+        val infoMap =
+            mediaRepository
+                .getItem(item.id, listOf(ItemFields.TRICKPLAY))
+                ?.trickplay
+                ?.toAfinityTrickplayInfoMap()
+        fallbackTrickplay[item.id] = infoMap
+        return infoMap
+    }
+
     private fun loadItemRatings(item: AfinityItem) {
+        if (ratingsItemId == item.id) return
+        ratingsItemId = item.id
         viewModelScope.launch {
             val ratings = runCatching { itemRatingsLoader.load(item) }.getOrNull() ?: return@launch
             if (currentItem?.id != item.id) return@launch
@@ -3769,15 +3797,19 @@ constructor(
         clearUndoSkip()
         updateUiState { it.copy(currentSegment = null, showSkipButton = false) }
 
+        val segmentsKey = "$itemId:$mediaSourceId"
         currentMediaSegments =
-            try {
-                segmentsRepository.getSegments(itemId, mediaSourceId, preferCache = isLocalSource)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to load segments for item $itemId")
-                emptyList()
-            }
+            segmentsCache?.takeIf { it.first == segmentsKey }?.second
+                ?: try {
+                    segmentsRepository
+                        .getSegments(itemId, mediaSourceId, preferCache = isLocalSource)
+                        .also { segmentsCache = segmentsKey to it }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load segments for item $itemId")
+                    emptyList()
+                }
 
         if (currentMediaSegments.isNotEmpty()) {
             startSegmentMonitoring()
@@ -4341,6 +4373,7 @@ constructor(
                     showPlaybackError(context.getString(R.string.player_error_connection))
                     return
                 }
+                playlistManager.replaceItem(fetched)
                 fetched
             } else {
                 item
