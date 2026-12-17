@@ -2197,11 +2197,17 @@ constructor(
     private fun subtitleTrackLabel(currentSource: AfinitySource?): String {
         val index = _uiState.value.subtitleStreamIndex
         if (index == null || index < 0) return context.getString(R.string.track_none)
+        deviceSubtitles[index]?.meta?.let { meta ->
+            return buildString {
+                append(meta.language.ifEmpty { meta.fileName }.uppercase())
+                if (meta.format.isNotBlank()) append(" • ${meta.format.uppercase()}")
+                append(" • EXT")
+            }
+        }
         val stream =
-            currentSource
-                ?.mediaStreams
-                ?.filter { it.type == MediaStreamType.SUBTITLE }
-                ?.getOrNull(index) ?: return ""
+            currentSource?.mediaStreams?.firstOrNull {
+                it.type == MediaStreamType.SUBTITLE && it.index == index
+            } ?: return ""
         return buildString {
             append(stream.language.ifEmpty { stream.title }.uppercase())
             if (stream.codec.isNotBlank()) append(" • ${stream.codec.uppercase()}")
