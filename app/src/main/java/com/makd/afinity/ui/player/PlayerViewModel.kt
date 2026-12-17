@@ -137,6 +137,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -2790,17 +2791,29 @@ constructor(
             val useLocalSource = mediaSource.type == AfinitySourceType.LOCAL
             val allowTranscoding = isTranscodingAllowed()
             val quality = resolveVideoQuality()
-            val playbackInfo =
-                if (useLocalSource) null
-                else
-                    playbackRepository.getPlaybackInfo(
-                        itemId = fullItem.id,
-                        quality = quality,
-                        mediaSourceId = actualMediaSourceId,
-                        enableDirectPlay = !forceTranscodeFallback,
-                        allowTranscoding = allowTranscoding,
-                    )
-            logStartPhase("PlaybackInfo fetched")
+            val subtitleScope = subtitleSearchRepository.currentScope()
+            val (playbackInfo, loadedDeviceSubtitles) =
+                coroutineScope {
+                    val deviceSubtitleLookup = async {
+                        loadDeviceSubtitles(
+                            fullItem,
+                            subtitleScope,
+                            allowReattach = !useLocalSource,
+                        )
+                    }
+                    val info =
+                        if (useLocalSource) null
+                        else
+                            playbackRepository.getPlaybackInfo(
+                                itemId = fullItem.id,
+                                quality = quality,
+                                mediaSourceId = actualMediaSourceId,
+                                enableDirectPlay = !forceTranscodeFallback,
+                                allowTranscoding = allowTranscoding,
+                            )
+                    logStartPhase("PlaybackInfo fetched")
+                    info to deviceSubtitleLookup.await()
+                }
             val negotiatedSource =
                 playbackInfo?.mediaSources?.firstOrNull { it.id == actualMediaSourceId }
                     ?: playbackInfo?.mediaSources?.firstOrNull()
@@ -2830,13 +2843,10 @@ constructor(
             val subtitleStreams =
                 mediaSource.mediaStreams.filter { it.type == MediaStreamType.SUBTITLE }
 
-            val subtitleScope = subtitleSearchRepository.currentScope()
             val requestedDeviceFile =
                 pendingDeviceSubtitleFile
                     ?: subtitleStreamIndex?.let { deviceSubtitles[it]?.meta?.fileName }
             pendingDeviceSubtitleFile = null
-            val loadedDeviceSubtitles =
-                loadDeviceSubtitles(fullItem, subtitleScope, allowReattach = !useLocalSource)
             deviceSubtitles = loadedDeviceSubtitles
             val deviceSubtitleFile =
                 requestedDeviceFile

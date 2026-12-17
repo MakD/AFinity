@@ -332,6 +332,7 @@ class MPVPlayer(
         setOption("keep-open", "always")
         setOption("save-position-on-quit", "no")
         setOption("ytdl", "no")
+        for (name in UNUSED_BUILTIN_SCRIPT_OPTIONS) setOption(name, "no")
         setOption("audio-set-media-role", "yes")
 
         for ((name, value) in initialOptions) setOption(name, value)
@@ -850,7 +851,11 @@ class MPVPlayer(
             schedulePresentedRateMeasurement()
             if (!isPlayerReady) {
                 isPlayerReady = true
-                seekTo(C.TIME_UNSET)
+                if (initialSeekTo > 0L) {
+                    seekTo(C.TIME_UNSET)
+                } else {
+                    setPlayerStateAndNotifyIfChanged(playbackState = STATE_READY)
+                }
                 if (playWhenReady) {
                     Timber.d("Starting playback...")
                     mpv.setPropertyBoolean("pause", false)
@@ -1152,14 +1157,24 @@ class MPVPlayer(
                 ?.uri
                 ?.toString(),
         )
+        val startMs = initialSeekTo
+        initialSeekTo = 0L
         internalMediaItems.forEachIndexed { index, mediaItem ->
-            mpv.command(
-                arrayOf(
-                    "loadfile",
-                    playbackUrl("${mediaItem.localConfiguration?.uri}"),
-                    if (index == 0) "replace" else "append",
-                ),
-            )
+            val url = playbackUrl("${mediaItem.localConfiguration?.uri}")
+            val mode = if (index == 0) "replace" else "append"
+            val command =
+                if (index == initialIndex && startMs > 0L) {
+                    arrayOf(
+                        "loadfile",
+                        url,
+                        mode,
+                        "-1",
+                        "start=${startMs.toDouble() / C.MILLIS_PER_SECOND}",
+                    )
+                } else {
+                    arrayOf("loadfile", url, mode)
+                }
+            mpv.command(command)
         }
 
         internalMediaItems.getOrNull(initialIndex)?.let { mediaItem ->
@@ -2181,6 +2196,17 @@ class MPVPlayer(
         const val VIDEO_OUTPUT_PLANE = "mediacodec"
 
         private const val HWDEC_CODECS = "h264,hevc,mpeg2video,vp8,vp9,av1"
+
+        private val UNUSED_BUILTIN_SCRIPT_OPTIONS =
+            listOf(
+                "load-stats-overlay",
+                "load-console",
+                "load-auto-profiles",
+                "load-select",
+                "load-positioning",
+                "load-commands",
+                "load-context-menu",
+            )
 
         private val DECODER_QUEUE_OPTIONS =
             listOf(
