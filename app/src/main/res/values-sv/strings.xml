@@ -4167,4 +4167,8 @@
     <string name="home_collection_watched_fmt">%1$d%% sedda</string>
     <string name="home_collection_up_next">Nästa</string>
     <string name="playback_stats_value_dv_base_layer_fmt">%1$s → HDR10 baslager</string>
+    <string name="pref_mpv_hdr_output_plane_hint">Auto skickar HDR direkt till skärmen när den stöder det; i annat fall tonmappas HDR-innehållet</string>
+    <string name="pref_mpv_vo_mediacodec">Direkt (standard)</string>
+    <string name="settings_pick_section_title">Välj en inställning</string>
+    <string name="settings_pick_section_message">Välj ett avsnitt från listan för att se dess alternativ.</string>
 </resources>
