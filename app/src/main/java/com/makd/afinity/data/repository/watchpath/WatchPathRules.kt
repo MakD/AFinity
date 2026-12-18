@@ -105,6 +105,12 @@ object WatchPathRules {
         return keys.mapNotNull { byKey[it] }
     }
 
+    fun withoutDuplicateRoutes(pack: WatchPathPack): WatchPathPack {
+        val release = pack.routes[RELEASE_ROUTE]?.keys ?: return pack
+        if (pack.routes[CHRONOLOGICAL_ROUTE]?.keys != release) return pack
+        return pack.copy(routes = pack.routes - CHRONOLOGICAL_ROUTE)
+    }
+
     fun phases(nodes: List<WatchPathNode>): List<WatchPathPhase> {
         val result = mutableListOf<WatchPathPhase>()
         var start = 0
@@ -124,6 +130,9 @@ object WatchPathRules {
         }
         return result
     }
+
+    private const val RELEASE_ROUTE = "release"
+    private const val CHRONOLOGICAL_ROUTE = "chronological"
 
     private class IdIndex(entries: List<LibraryIndexEntry>, id: (LibraryIndexEntry) -> String?) {
         private val movies = HashMap<String, UUID>()

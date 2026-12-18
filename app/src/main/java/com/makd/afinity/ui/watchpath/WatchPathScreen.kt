@@ -504,13 +504,10 @@ private fun RoutePickerButton(
     onRouteSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pack = state.pack ?: return
+    val pack = state.pack?.takeIf { it.routes.size > 1 } ?: return
     var menuOpen by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        OutlinedButton(
-            onClick = { menuOpen = true },
-            enabled = pack.routes.size > 1,
-        ) {
+        OutlinedButton(onClick = { menuOpen = true }) {
             Text(
                 stringResource(
                     R.string.watch_path_route,

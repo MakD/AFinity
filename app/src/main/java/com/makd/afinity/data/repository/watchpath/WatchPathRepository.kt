@@ -611,6 +611,7 @@ constructor(
                 .onFailure { Timber.e(it, "Failed to read watch path pack $file") }
                 .getOrNull()
         }
+        .map(WatchPathRules::withoutDuplicateRoutes)
 
     private companion object {
         const val PACK_DIR = "watch_paths"
