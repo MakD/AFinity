@@ -231,6 +231,7 @@ constructor(
         personWithCount: PersonWithCount,
         sectionType: PersonSectionType,
         bypassCache: Boolean = false,
+        allowStale: Boolean = false,
     ): PersonSection? {
         try {
             val serverId = currentServerId()
@@ -245,13 +246,14 @@ constructor(
 
             if (
                 cached != null &&
-                    personSectionDao.isSectionCacheFresh(
-                        cacheKey,
-                        serverId,
-                        userId,
-                        personCacheTTL,
-                        currentTime,
-                    )
+                    (allowStale ||
+                        personSectionDao.isSectionCacheFresh(
+                            cacheKey,
+                            serverId,
+                            userId,
+                            personCacheTTL,
+                            currentTime,
+                        ))
             ) {
                 val imageBase = mediaRepository.getImageBase()
                 val cachedPersonData =
@@ -318,6 +320,25 @@ constructor(
             return null
         }
     }
+
+    suspend fun personSectionCacheFresh(
+        personName: String,
+        sectionType: PersonSectionType,
+    ): Boolean? =
+        try {
+            personSectionDao
+                .getCachedSection(
+                    "${personName}_${sectionType.name}",
+                    currentServerId(),
+                    currentUserId(),
+                )
+                ?.let { System.currentTimeMillis() - it.cachedTimestamp < personCacheTTL }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to read person section cache for $personName")
+            null
+        }
 
     suspend fun removeItem(itemId: String) {
         val normalized = ItemIds.normalize(itemId) ?: return

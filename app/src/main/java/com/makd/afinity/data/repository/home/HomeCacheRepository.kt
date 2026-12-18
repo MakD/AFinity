@@ -140,6 +140,8 @@ constructor(
         return entity.json
     }
 
+    suspend fun cachedAt(key: String): Long? = dao.updatedAt(key)
+
     suspend fun getRawStamped(key: String): Pair<String, Long>? =
         dao.get(key)?.let { it.json to it.updatedAt }
 
