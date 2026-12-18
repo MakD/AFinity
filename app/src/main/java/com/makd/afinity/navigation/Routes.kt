@@ -1,6 +1,7 @@
 package com.makd.afinity.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.makd.afinity.ui.settings.SettingsPaneDestination
 import kotlinx.serialization.Serializable
 
 @Serializable data object SplashKey : NavKey
@@ -58,7 +59,13 @@ data class ItemDetailKey(
 
 @Serializable data class GenreResultsKey(val genre: String) : NavKey
 
-@Serializable data class SettingsKey(val page: String? = null) : NavKey
+@Serializable data object SettingsKey : NavKey
+
+@Serializable data class SettingsSectionKey(val section: SettingsPaneDestination) : NavKey
+
+@Serializable data object CustomSectionsKey : NavKey
+
+@Serializable data class AddEditServerKey(val serverId: String? = null) : NavKey
 
 @Serializable data object LiveTvGuideKey : NavKey
 

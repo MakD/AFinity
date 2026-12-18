@@ -1814,6 +1814,8 @@
     <string name="error_switch_session_failed_fmt">Failed to switch session: %1$s</string>
 
     <string name="settings_title">Settings</string>
+    <string name="settings_pick_section_title">Pick a Setting</string>
+    <string name="settings_pick_section_message">Choose a section from the list to see its options.</string>
     <string name="unknown_user">Unknown User</string>
     <string name="unknown_server">Unknown Server</string>
     <string name="cd_profile_picture">Profile Picture</string>

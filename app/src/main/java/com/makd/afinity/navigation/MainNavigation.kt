@@ -191,6 +191,10 @@ import com.makd.afinity.ui.search.SearchScreen
 import com.makd.afinity.ui.settings.SessionSwitcherBottomSheet
 import com.makd.afinity.ui.settings.SettingsPaneDestination
 import com.makd.afinity.ui.settings.SettingsScreen
+import com.makd.afinity.ui.settings.SettingsSectionScreen
+import com.makd.afinity.ui.settings.home.CustomSectionsScreen
+import com.makd.afinity.ui.settings.servers.AddEditServerScreen
+import com.makd.afinity.ui.settings.servers.AddEditServerViewModel
 import com.makd.afinity.ui.settings.update.GlobalUpdateDialog
 import com.makd.afinity.ui.theme.LocalCardSize
 import com.makd.afinity.ui.watchlist.WatchlistCategory
@@ -267,7 +271,6 @@ fun MainNavigation(
             viewModel.themeMusicPlayer.stop()
         }
     }
-    var settingsShowsServerManagement by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val pendingNavigationRoute by viewModel.pendingNavigationRoute.collectAsStateWithLifecycle()
 
@@ -287,7 +290,8 @@ fun MainNavigation(
     LaunchedEffect(pendingNavigationRoute, isPreAuth) {
         if (isPreAuth) return@LaunchedEffect
         pendingNavigationRoute?.let { key ->
-            navigator.navigateSingleTop(key)
+            if (key is SettingsSectionKey) navigator.openSettings(key.section)
+            else navigator.navigateSingleTop(key)
             viewModel.consumePendingNavigation()
         }
     }
@@ -617,10 +621,8 @@ fun MainNavigation(
                                         onProfileClick = { navigator.navigateToSettings() },
                                         onSearchClick = { navigator.navigateToSearch() },
                                         onServerManagementClick = {
-                                            navigator.navigate(
-                                                SettingsKey(
-                                                    SettingsPaneDestination.PAGE_SERVER_MANAGEMENT,
-                                                ),
+                                            navigator.openSettings(
+                                                SettingsPaneDestination.ServerManagement,
                                             )
                                         },
                                         onLibraryClick = { library ->
@@ -1575,26 +1577,71 @@ fun MainNavigation(
                                     )
                                 }
 
-                                entry<SettingsKey> { key ->
+                                entry<SettingsKey>(metadata = settingsListPane()) {
                                     SettingsScreen(
-                                        onBackClick = dropUnlessResumed { navigator.goBack() },
-                                        onAddAccountClick = { serverUrl ->
-                                            navigator.navigate(LoginKey(serverUrl = serverUrl))
+                                        onBackClick =
+                                            dropUnlessResumed { navigator.closeSettings() },
+                                        onSectionClick = { section ->
+                                            navigator.openSettings(section)
                                         },
                                         onControlPanelClick = {
                                             navigator.navigateSingleTop(AdminServerKey)
-                                        },
-                                        onAbsItemClick = { itemId ->
-                                            navigator.navigate(AudiobookshelfItemKey(itemId))
-                                        },
-                                        initialPane = SettingsPaneDestination.fromPageKey(key.page),
-                                        onServerManagementShownChange = { shown ->
-                                            settingsShowsServerManagement = shown
                                         },
                                         onOpenYourYear = { year ->
                                             navigator.navigate(YourYearKey(year))
                                         },
                                     )
+                                }
+
+                                entry<SettingsSectionKey>(metadata = settingsDetailPane()) { key ->
+                                    SettingsSectionScreen(
+                                        section = key.section,
+                                        onBackClick = { navigator.popIfTop(key) },
+                                        onOpenSection = { section ->
+                                            navigator.openSettings(section)
+                                        },
+                                        onCustomSectionsClick = {
+                                            navigator.navigate(CustomSectionsKey)
+                                        },
+                                        onAddServerClick = {
+                                            navigator.navigate(AddEditServerKey())
+                                        },
+                                        onEditServerClick = { serverId ->
+                                            navigator.navigate(AddEditServerKey(serverId))
+                                        },
+                                        onControlPanelClick = {
+                                            navigator.navigateSingleTop(AdminServerKey)
+                                        },
+                                        onAddAccountClick = { serverUrl ->
+                                            navigator.navigate(LoginKey(serverUrl = serverUrl))
+                                        },
+                                        onAbsItemClick = { itemId ->
+                                            navigator.navigate(AudiobookshelfItemKey(itemId))
+                                        },
+                                    )
+                                }
+
+                                entry<CustomSectionsKey>(metadata = settingsDetailPane()) { key ->
+                                    Box(modifier = Modifier.fillMaxSize().settingsDetailInsets()) {
+                                        CustomSectionsScreen(
+                                            onBackClick = { navigator.popIfTop(key) },
+                                        )
+                                    }
+                                }
+
+                                entry<AddEditServerKey>(metadata = settingsDetailPane()) { key ->
+                                    Box(modifier = Modifier.fillMaxSize().settingsDetailInsets()) {
+                                        AddEditServerScreen(
+                                            onBackClick = { navigator.popIfTop(key) },
+                                            viewModel =
+                                                hiltViewModel<
+                                                    AddEditServerViewModel,
+                                                    AddEditServerViewModel.Factory,
+                                                > {
+                                                    it.create(key)
+                                                },
+                                        )
+                                    }
                                 }
 
                                 entry<AdminServerKey> {
@@ -1644,10 +1691,8 @@ fun MainNavigation(
                                             }
                                         },
                                         onNavigateToServerManagement = {
-                                            navigator.navigateSingleTop(
-                                                SettingsKey(
-                                                    SettingsPaneDestination.PAGE_SERVER_MANAGEMENT,
-                                                ),
+                                            navigator.openSettings(
+                                                SettingsPaneDestination.ServerManagement,
                                             )
                                         },
                                         finishLabel =
@@ -2208,14 +2253,25 @@ fun MainNavigation(
                                 }
                             }
 
+                            val settingsSceneStrategy = rememberSettingsSceneStrategy()
                             NavDisplay(
                                 entries = navigationState.toDecoratedEntries(entryProvider),
                                 modifier = Modifier.fillMaxSize(),
+                                sceneStrategies = listOf(settingsSceneStrategy),
                                 sharedTransitionScope = this@SharedTransitionLayout,
                                 transitionSpec = { navigationFade() },
                                 popTransitionSpec = { navigationFade() },
                                 predictivePopTransitionSpec = { navigationFade() },
-                                onBack = { navigator.goBack() },
+                                onBack = {
+                                    if (
+                                        settingsSceneStrategy.twoPane &&
+                                            navigator.currentKey is SettingsSectionKey
+                                    ) {
+                                        navigator.closeSettings()
+                                    } else {
+                                        navigator.goBack()
+                                    }
+                                },
                             )
 
                             SnackbarHost(
@@ -2398,7 +2454,7 @@ fun MainNavigation(
                             },
                             onSettingsClick = {
                                 coroutineScope.launch { railState.collapse() }
-                                navigator.navigate(SettingsKey())
+                                navigator.openSettings()
                             },
                             onAddAccountClick = { server ->
                                 coroutineScope.launch { railState.collapse() }
@@ -2462,7 +2518,12 @@ fun MainNavigation(
         val unsupportedServerVersion by
             viewModel.unsupportedServerVersion.collectAsStateWithLifecycle()
 
-        val onEscapeRoute = currentKey is SettingsKey && settingsShowsServerManagement
+        val onEscapeRoute =
+            currentKey?.isSettingsDetail() == true &&
+                navigator.visibleKeys
+                    .filterIsInstance<SettingsSectionKey>()
+                    .lastOrNull()
+                    ?.section == SettingsPaneDestination.ServerManagement
 
         if (unsupportedServerVersion != null && !onEscapeRoute) {
             var showSessionSwitcher by rememberSaveable { mutableStateOf(false) }
@@ -2472,7 +2533,7 @@ fun MainNavigation(
                 version = unsupportedServerVersion,
                 onSwitchAccount = { showSessionSwitcher = true },
                 onServerSettings = {
-                    navigator.navigate(SettingsKey(SettingsPaneDestination.PAGE_SERVER_MANAGEMENT))
+                    navigator.openSettings(SettingsPaneDestination.ServerManagement)
                 },
             )
 
@@ -2492,7 +2553,7 @@ fun MainNavigation(
 
 private class ViewModelStoreOwnerHolder(var owner: ViewModelStoreOwner? = null)
 
-private fun navigationFade() =
+internal fun navigationFade() =
     fadeIn(animationSpec = tween(700)) togetherWith fadeOut(animationSpec = tween(700))
 
 private fun LifecycleOwner.isResumed(): Boolean =
@@ -2520,7 +2581,7 @@ private fun Navigator.navigateToSearch() {
 }
 
 private fun Navigator.navigateToSettings() {
-    navigate(SettingsKey())
+    openSettings()
 }
 
 private fun Navigator.navigateToPerson(personId: String) {

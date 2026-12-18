@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.settings.servers
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -11,11 +10,14 @@ import com.makd.afinity.data.models.server.ServerAddress
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.server.JellyfinServerRepository
 import com.makd.afinity.data.repository.server.ServerRepository
+import com.makd.afinity.navigation.AddEditServerKey
 import com.makd.afinity.util.LocalNetworkPermission
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,20 +47,24 @@ sealed class ConnectionTestResult {
 
 data class ServerInfo(val id: String, val name: String, val version: String, val address: String)
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = AddEditServerViewModel.Factory::class)
 class AddEditServerViewModel
-@Inject
+@AssistedInject
 constructor(
     @param:ApplicationContext private val context: Context,
     private val serverRepository: ServerRepository,
     private val databaseRepository: DatabaseRepository,
     private val sessionManager: SessionManager,
     private val localNetworkPermission: LocalNetworkPermission,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AddEditServerKey,
 ) : ViewModel() {
 
-    private val serverId: String? =
-        savedStateHandle.get<String>("serverId")?.takeIf { it != "null" }
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AddEditServerKey): AddEditServerViewModel
+    }
+
+    private val serverId: String? = navKey.serverId
 
     fun onLocalNetworkPermissionGranted() {
         localNetworkPermission.refresh()

@@ -2,6 +2,7 @@ package com.makd.afinity.navigation
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.makd.afinity.ui.settings.SettingsPaneDestination
 
 class Navigator(private val state: NavigationState) {
 
@@ -42,6 +43,21 @@ class Navigator(private val state: NavigationState) {
         val stack = state.currentBackStack()
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
         stack.add(key)
+    }
+
+    fun openSettings(section: SettingsPaneDestination? = null) {
+        val stack = state.currentBackStack()
+        val listIndex = stack.indexOfLast { it is SettingsKey }
+        val inSettings =
+            listIndex >= 0 && stack.subList(listIndex + 1, stack.size).all { it.isSettingsDetail() }
+        if (inSettings) stack.truncateTo(listIndex + 1) else stack.add(SettingsKey)
+        if (section != null) stack.add(SettingsSectionKey(section))
+    }
+
+    fun closeSettings() {
+        val stack = state.currentBackStack()
+        val listIndex = stack.indexOfLast { it is SettingsKey }
+        if (listIndex > 0) stack.truncateTo(listIndex) else goBack()
     }
 
     fun truncateCurrent() {
@@ -85,3 +101,6 @@ class Navigator(private val state: NavigationState) {
 fun NavBackStack<NavKey>.truncateTo(size: Int) {
     while (this.size > size) removeAt(lastIndex)
 }
+
+fun NavKey.isSettingsDetail(): Boolean =
+    this is SettingsSectionKey || this is CustomSectionsKey || this is AddEditServerKey

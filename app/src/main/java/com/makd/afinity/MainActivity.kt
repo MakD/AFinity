@@ -48,7 +48,7 @@ import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
 import com.makd.afinity.navigation.AudiobookshelfPlayerKey
 import com.makd.afinity.navigation.MainNavigation
 import com.makd.afinity.navigation.MusicPlayerKey
-import com.makd.afinity.navigation.SettingsKey
+import com.makd.afinity.navigation.SettingsSectionKey
 import com.makd.afinity.ui.components.LocalStatusBarIcons
 import com.makd.afinity.ui.components.RemoteMessagePill
 import com.makd.afinity.ui.components.StatusBarIconsEffect
@@ -234,7 +234,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleNavigationExtras(intent: Intent) {
         if (intent.getBooleanExtra(PendingNavigationManager.EXTRA_OPEN_DOWNLOADS, false)) {
             pendingNavigationManager.navigateTo(
-                SettingsKey(SettingsPaneDestination.PAGE_DOWNLOADS),
+                SettingsSectionKey(SettingsPaneDestination.Downloads),
             )
         }
         when (intent.getStringExtra(AudioWidgetIntents.EXTRA_OPEN_PLAYER)) {
