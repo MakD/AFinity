@@ -155,7 +155,7 @@ object NetworkModule {
                 )
                 .apply {
                     maxRequests = 45
-                    maxRequestsPerHost = 6
+                    maxRequestsPerHost = 10
                 }
 
         val connectionPool =
@@ -436,6 +436,17 @@ object NetworkModule {
         }
     }
 
+    private fun serviceDispatcher(threadName: String): Dispatcher =
+        Dispatcher(
+                Executors.newCachedThreadPool { runnable ->
+                    Thread(runnable, threadName).apply { isDaemon = false }
+                },
+            )
+            .apply {
+                maxRequests = 20
+                maxRequestsPerHost = 10
+            }
+
     @Provides
     @Singleton
     @JellyseerrClient
@@ -444,9 +455,11 @@ object NetworkModule {
         securePreferencesRepository: SecurePreferencesRepository,
         seerrCookieJar: SeerrCookieJar,
     ): OkHttpClient {
+        val seerrDispatcher = serviceDispatcher("Seerr-OkHttp")
         val csrfSeedClient =
             baseOkHttpClient
                 .newBuilder()
+                .dispatcher(seerrDispatcher)
                 .cookieJar(seerrCookieJar)
                 .connectTimeout(10, TimeUnit.SECONDS)
                 .readTimeout(10, TimeUnit.SECONDS)
@@ -456,6 +469,7 @@ object NetworkModule {
 
         return baseOkHttpClient
             .newBuilder()
+            .dispatcher(seerrDispatcher)
             .cookieJar(seerrCookieJar)
             .addInterceptor { chain ->
                 val originalRequest = chain.request()
@@ -570,6 +584,7 @@ object NetworkModule {
     ): OkHttpClient {
         return baseOkHttpClient
             .newBuilder()
+            .dispatcher(serviceDispatcher("Audiobookshelf-OkHttp"))
             .addInterceptor { chain ->
                 val originalRequest = chain.request()
 

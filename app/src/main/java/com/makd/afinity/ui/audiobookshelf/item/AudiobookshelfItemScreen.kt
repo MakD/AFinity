@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
@@ -106,7 +105,7 @@ fun AudiobookshelfItemScreen(
     onBackClick: () -> Unit = {},
     onNavigateHome: (() -> Unit)? = null,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
-    viewModel: AudiobookshelfItemViewModel = hiltViewModel(),
+    viewModel: AudiobookshelfItemViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val item by viewModel.item.collectAsStateWithLifecycle()
@@ -193,7 +192,7 @@ fun AudiobookshelfItemScreen(
             imageUrl =
                 localEpisodeCover
                     ?: config
-                        ?.serverUrl
+                        ?.imageBase
                         ?.takeIf { mediaInfoItem.media.coverPath != null }
                         ?.let { mediaInfoItem.coverUrl(it, 200) },
             onDismiss = { mediaInfoEpisode = null },
@@ -309,7 +308,7 @@ fun AudiobookshelfItemScreen(
                             detailItem("series", DetailGutter) {
                                 IncludedInSeriesSection(
                                     seriesList = uiState.seriesDetails,
-                                    serverUrl = config?.serverUrl,
+                                    imageBase = config?.imageBase,
                                     onSeriesClick = { seriesId, seriesName ->
                                         onNavigateToSeries(
                                             seriesId,
@@ -333,7 +332,7 @@ fun AudiobookshelfItemScreen(
                                 AuthorCard(
                                     authorName = authorName,
                                     details = authorDetails,
-                                    serverUrl = config?.serverUrl,
+                                    imageBase = config?.imageBase,
                                 )
                             }
                         }
@@ -423,7 +422,7 @@ fun AudiobookshelfItemScreen(
                                     recommendationRows.forEach { row ->
                                         RecommendationRowSection(
                                             row = row,
-                                            serverUrl = config?.serverUrl,
+                                            imageBase = config?.imageBase,
                                             cardWidth = widthSizeClass.portraitWidth,
                                             onItemClick = { onNavigateToItem(it.id) },
                                             onSeriesClick = { series ->
@@ -449,9 +448,9 @@ fun AudiobookshelfItemScreen(
                         } else if (localEpisodeCover != null) {
                             localEpisodeCover
                         } else if (
-                            config?.serverUrl != null && currentItem.media.coverPath != null
+                            config?.imageBase != null && currentItem.media.coverPath != null
                         ) {
-                            currentItem.coverUrl(config?.serverUrl ?: "")
+                            currentItem.coverUrl(config?.imageBase ?: "")
                         } else null
 
                     if (isLandscape) {

@@ -30,7 +30,7 @@ import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 @Composable
 fun IncludedInSeriesSection(
     seriesList: List<SeriesDisplayData>,
-    serverUrl: String?,
+    imageBase: String?,
     onSeriesClick: (seriesId: String, seriesName: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -43,8 +43,8 @@ fun IncludedInSeriesSection(
 
         seriesList.forEach { series ->
             val coverUrls =
-                if (serverUrl != null) {
-                    series.bookItems.take(4).map { it.coverUrl(serverUrl) }
+                if (imageBase != null) {
+                    series.bookItems.take(4).map { it.coverUrl(imageBase) }
                 } else {
                     emptyList()
                 }

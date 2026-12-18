@@ -174,7 +174,7 @@ fun AudiobookshelfLibrariesScreen(
                         AudiobookshelfHomeTab(
                             sections = personalizedSections,
                             libraries = libraries,
-                            serverUrl = config?.serverUrl,
+                            imageBase = config?.imageBase,
                             onItemClick = { item ->
                                 val episodeId = item.recentEpisode?.id
                                 if (episodeId != null) {

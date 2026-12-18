@@ -55,7 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminDiscardDialog
@@ -80,7 +79,7 @@ private const val SEARCHABLE_CHOICE_MIN_OPTIONS = 12
 fun ConfigFormScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ConfigFormViewModel = hiltViewModel(),
+    viewModel: ConfigFormViewModel,
 ) {
     ConfigFormEditorScreen(
         editor = viewModel.editor,

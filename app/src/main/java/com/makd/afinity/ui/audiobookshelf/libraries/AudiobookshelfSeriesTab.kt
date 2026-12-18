@@ -37,7 +37,7 @@ import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 @Composable
 fun AudiobookshelfSeriesTab(
     seriesList: List<AudiobookshelfSeries>,
-    serverUrl: String?,
+    imageBase: String?,
     onItemClick: (LibraryItem) -> Unit,
     isLoading: Boolean,
     widthSizeClass: WindowWidthSizeClass,
@@ -117,7 +117,7 @@ fun AudiobookshelfSeriesTab(
                                 ) { item ->
                                     AudiobookCard(
                                         item = item,
-                                        serverUrl = serverUrl,
+                                        imageBase = imageBase,
                                         onClick = { onItemClick(item) },
                                         modifier = Modifier.width(cardWidth),
                                     )

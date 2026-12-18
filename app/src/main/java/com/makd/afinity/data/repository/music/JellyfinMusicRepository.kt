@@ -1128,7 +1128,7 @@ constructor(
 
     override suspend fun getMusicGenres(limit: Int, parentId: UUID?): List<AfinityMusicGenre> =
         apiCall(emptyList(), "Failed to fetch music genres") { apiClient, userId ->
-            val baseUrl = getBaseUrlInternal()
+            val imageBase = sessionManager.currentSession.value?.imageBase.orEmpty()
 
             val response =
                 GenreApi(apiClient)
@@ -1146,8 +1146,7 @@ constructor(
                 val id = dto.id
                 val imageUrl =
                     dto.imageTags?.get(org.jellyfin.sdk.model.api.ImageType.PRIMARY)?.let { tag ->
-                        baseUrl
-                            .trimEnd('/')
+                        imageBase
                             .toUri()
                             .buildUpon()
                             .appendEncodedPath("Items/$id/Images/Primary")
@@ -1165,7 +1164,7 @@ constructor(
         limit: Int,
     ): List<AfinityMusicGenre> =
         apiCall(emptyList(), "Failed to fetch all music genres") { apiClient, userId ->
-            val baseUrl = getBaseUrlInternal()
+            val imageBase = sessionManager.currentSession.value?.imageBase.orEmpty()
 
             val response =
                 GenreApi(apiClient)
@@ -1184,8 +1183,7 @@ constructor(
                 val id = dto.id
                 val imageUrl =
                     dto.imageTags?.get(org.jellyfin.sdk.model.api.ImageType.PRIMARY)?.let { tag ->
-                        baseUrl
-                            .trimEnd('/')
+                        imageBase
                             .toUri()
                             .buildUpon()
                             .appendEncodedPath("Items/$id/Images/Primary")

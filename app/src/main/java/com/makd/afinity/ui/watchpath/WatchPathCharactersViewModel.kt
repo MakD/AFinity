@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.watchpath
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.models.media.AfinityItem
@@ -12,9 +11,12 @@ import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.watchpath.WatchPathRepository
 import com.makd.afinity.data.repository.watchpath.WatchPathSeasonFacts
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.WatchPathCharactersKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,18 +55,23 @@ data class WatchPathCharactersUiState(
         get() = groups.sumOf { it.characters.size }
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = WatchPathCharactersViewModel.Factory::class)
 class WatchPathCharactersViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     private val watchPathRepository: WatchPathRepository,
     private val itemStore: ItemStore,
     jellyseerrRepository: JellyseerrRepository,
+    @param:Assisted private val navKey: WatchPathCharactersKey,
 ) : ViewModel() {
 
-    private val packId: String = savedStateHandle["packId"] ?: ""
-    private val requestedRoute: String = savedStateHandle["routeId"] ?: ""
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: WatchPathCharactersKey): WatchPathCharactersViewModel
+    }
+
+    private val packId: String = navKey.packId
+    private val requestedRoute: String = navKey.routeId
 
     private val _uiState = MutableStateFlow(WatchPathCharactersUiState())
     val uiState: StateFlow<WatchPathCharactersUiState> =

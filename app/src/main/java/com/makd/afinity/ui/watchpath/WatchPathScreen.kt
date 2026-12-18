@@ -49,7 +49,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
@@ -86,7 +85,7 @@ fun WatchPathScreen(
     onRequestClick: (WatchPathNode) -> Unit,
     onCharactersClick: (packId: String, routeId: String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: WatchPathViewModel = hiltViewModel(),
+    viewModel: WatchPathViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val seerrAvailable by viewModel.seerrAvailable.collectAsStateWithLifecycle()

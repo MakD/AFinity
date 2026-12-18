@@ -213,14 +213,14 @@ private fun InitialsAvatar(name: String, size: Dp, modifier: Modifier = Modifier
 fun AuthorCard(
     authorName: String,
     details: AuthorDetails?,
-    serverUrl: String?,
+    imageBase: String?,
     modifier: Modifier = Modifier,
 ) {
     val photoPx = with(LocalDensity.current) { 56.dp.roundToPx() }
     val photoUrl =
-        remember(details, serverUrl, photoPx) {
+        remember(details, imageBase, photoPx) {
             details?.localImageUrl
-                ?: serverUrl?.let { url -> details?.author?.imageUrl(url, photoPx * 2) }
+                ?: imageBase?.let { url -> details?.author?.imageUrl(url, photoPx * 2) }
         }
     val bio = details?.author?.description?.takeIf { it.isNotBlank() }
 
@@ -447,7 +447,7 @@ private fun SessionRow(session: ListeningSession, dateText: String?) {
 @Composable
 fun RecommendationRowSection(
     row: RecommendationRow,
-    serverUrl: String?,
+    imageBase: String?,
     cardWidth: Dp,
     onItemClick: (LibraryItem) -> Unit,
     onSeriesClick: (CollapsedSeries) -> Unit,
@@ -497,7 +497,7 @@ fun RecommendationRowSection(
                     }
                 AudiobookCard(
                     item = display,
-                    serverUrl = serverUrl,
+                    imageBase = imageBase,
                     onClick = { if (series != null) onSeriesClick(series) else onItemClick(entry) },
                     modifier = Modifier.width(cardWidth),
                 )

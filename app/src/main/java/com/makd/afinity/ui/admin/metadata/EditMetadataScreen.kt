@@ -73,7 +73,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.EditableItem
@@ -242,7 +241,7 @@ private fun metadataChipColors() =
 fun EditMetadataScreen(
     onNavigateUp: () -> Unit,
     onSaveSuccess: () -> Unit = onNavigateUp,
-    viewModel: EditMetadataViewModel = hiltViewModel(),
+    viewModel: EditMetadataViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }

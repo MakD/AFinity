@@ -11,6 +11,8 @@ object DeviceCodecs {
 
     private const val HEVC_MAIN_10 = "Main 10"
 
+    private val HARDWARE_ONLY_VIDEO_CODECS = setOf("hevc", "vp9", "av1")
+
     private val PCM_CODECS =
         listOf(
             "pcm_s8",
@@ -141,13 +143,11 @@ object DeviceCodecs {
         val profiles = mutableMapOf<String, MutableSet<String>>()
         val levels = mutableMapOf<String, Int>()
         val dolbyVisionProfiles = mutableSetOf<Int>()
-        var hasDolbyVisionDecoder = false
 
         for (info in codecList.codecInfos) {
             if (info.isEncoder) continue
             for (mimeType in info.supportedTypes) {
                 if (mimeType == MediaFormat.MIMETYPE_VIDEO_DOLBY_VISION) {
-                    hasDolbyVisionDecoder = true
                     video.add("hevc")
                     val capabilities =
                         runCatching { info.getCapabilitiesForType(mimeType) }.getOrNull()
@@ -157,6 +157,7 @@ object DeviceCodecs {
                 }
                 val videoCodec = videoCodecFor(mimeType)
                 if (videoCodec != null) {
+                    if (info.isSoftwareOnly && videoCodec in HARDWARE_ONLY_VIDEO_CODECS) continue
                     video.add(videoCodec)
                     val capabilities =
                         runCatching { info.getCapabilitiesForType(mimeType) }.getOrNull()
@@ -178,7 +179,9 @@ object DeviceCodecs {
         audio.addAll(FORCED_AUDIO_CODECS)
 
         val hevcProfiles = profiles["hevc"].orEmpty()
-        val stripsDolbyVisionProfile7 = !hasDolbyVisionDecoder && HEVC_MAIN_10 in hevcProfiles
+        val stripsDolbyVisionProfile7 =
+            CodecProfileLevel.DolbyVisionProfileDvheDtb !in dolbyVisionProfiles &&
+                HEVC_MAIN_10 in hevcProfiles
 
         return Capabilities(
             videoCodecs = video,
@@ -216,7 +219,10 @@ object DeviceCodecs {
         if ("Main 10 HDR 10" in hevcProfiles) {
             ranges.add(VideoRangeType.DOVI_INVALID)
         }
-        if (dolbyVisionProfiles.isNotEmpty() || stripsDolbyVisionProfile7) {
+        if (
+            CodecProfileLevel.DolbyVisionProfileDvheDtb in dolbyVisionProfiles ||
+                stripsDolbyVisionProfile7
+        ) {
             ranges.add(VideoRangeType.DOVI_WITH_EL)
             ranges.add(VideoRangeType.DOVI_WITH_ELHDR10_PLUS)
         }

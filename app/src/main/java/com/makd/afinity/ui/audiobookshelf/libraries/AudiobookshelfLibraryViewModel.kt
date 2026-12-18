@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.audiobookshelf.libraries
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
@@ -10,9 +9,11 @@ import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
 import com.makd.afinity.data.websocket.WebSocketState
+import com.makd.afinity.navigation.AudiobookshelfLibraryKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.net.URLDecoder
-import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -35,19 +36,23 @@ private data class AbsItemQuery(
     val orderVersion: Int,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = AudiobookshelfLibraryViewModel.Factory::class)
 class AudiobookshelfLibraryViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val socketManager: AudiobookshelfSocketManager,
     private val preferencesRepository: PreferencesRepository,
+    @param:Assisted private val navKey: AudiobookshelfLibraryKey,
 ) : ViewModel() {
 
-    val libraryId: String = checkNotNull(savedStateHandle["libraryId"])
-    val libraryName: String =
-        URLDecoder.decode(checkNotNull(savedStateHandle["libraryName"]), "UTF-8")
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AudiobookshelfLibraryKey): AudiobookshelfLibraryViewModel
+    }
+
+    val libraryId: String = navKey.libraryId
+    val libraryName: String = navKey.libraryName
 
     val currentConfig: StateFlow<AudiobookshelfConfig?> = audiobookshelfRepository.currentConfig
 

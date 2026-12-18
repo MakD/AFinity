@@ -171,10 +171,8 @@ constructor(
                         Timber.d(
                             "Home essentials ready: triggering secondary content load (Studios, Genres, Recs)",
                         )
-                        coroutineScope {
-                            launch { loadCombinedGenres() }
-                            launch { loadUpcomingEpisodes() }
-                        }
+                        launch { loadUpcomingEpisodes() }
+                        loadCombinedGenres()
                         if (!offlineModeManager.isOffline.first()) {
                             homeSectionsRepository.ensureLayout()
                         }
@@ -517,6 +515,7 @@ constructor(
 
                 if (previousIsOffline == true && !isOffline) {
                     scheduleHomeDataReload()
+                    reloadDiscoveryAfterReconnect()
                 }
                 previousIsOffline = isOffline
             }
@@ -918,6 +917,16 @@ constructor(
                 return@launch
             }
             IntentUtils.openYouTubeUrl(context, trailerUrl, onError)
+        }
+    }
+
+    private fun reloadDiscoveryAfterReconnect() {
+        if (!appDataRepository.isInitialDataLoaded.value) return
+        if (homeSectionsRepository.layout.value.isNotEmpty()) return
+        viewModelScope.launch {
+            homeSectionsRepository.restoreCachedLayout()
+            if (appDataRepository.combinedGenres.value.isEmpty()) loadCombinedGenres()
+            if (!offlineModeManager.isOffline.first()) homeSectionsRepository.ensureLayout()
         }
     }
 

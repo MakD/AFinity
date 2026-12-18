@@ -404,7 +404,7 @@ private fun ControlPanelOverview(
     if (remoteSession != null) {
         SessionRemoteSheet(
             session = remoteSession,
-            baseUrl = viewModel.baseUrl,
+            imageBase = viewModel.imageBase,
             isOwnSession = remoteSession.userId == viewModel.currentUserId,
             pendingPause = remoteSession.id?.let { pendingPause[it] },
             onDismiss = { viewModel.showRemote(null) },
@@ -548,7 +548,7 @@ private fun ControlPanelOverview(
         if (!sessionsFailed) {
             ActiveSessionsSection(
                 sessions = sessions ?: emptyList(),
-                baseUrl = viewModel.baseUrl,
+                imageBase = viewModel.imageBase,
                 loading = sessions == null,
                 pendingPause = pendingPause,
                 onOpenRemote = { viewModel.showRemote(it.id) },
@@ -842,7 +842,7 @@ private fun QuickActionButton(
 @Composable
 private fun ActiveSessionsSection(
     sessions: List<SessionInfoDto>,
-    baseUrl: String,
+    imageBase: String,
     loading: Boolean = false,
     pendingPause: Map<String, Boolean> = emptyMap(),
     onOpenRemote: (SessionInfoDto) -> Unit = {},
@@ -910,7 +910,7 @@ private fun ActiveSessionsSection(
                     val session = playingSessions[page]
                     PlayingSessionCard(
                         session = session,
-                        baseUrl = baseUrl,
+                        imageBase = imageBase,
                         pendingPause = session.id?.let { pendingPause[it] },
                         onOpenRemote = { onOpenRemote(session) },
                     )
@@ -945,21 +945,21 @@ private fun ActiveSessionsSection(
 @Composable
 private fun PlayingSessionCard(
     session: SessionInfoDto,
-    baseUrl: String,
+    imageBase: String,
     pendingPause: Boolean? = null,
     onOpenRemote: () -> Unit = {},
 ) {
     val item = session.nowPlayingItem ?: return
 
     val backdropUrl =
-        remember(baseUrl, item.id, item.backdropImageTags, item.imageTags) {
+        remember(imageBase, item.id, item.backdropImageTags, item.imageTags) {
             val backdropTag = item.backdropImageTags?.firstOrNull()
-            if (backdropTag != null && baseUrl.isNotEmpty()) {
-                "$baseUrl/Items/${item.id}/Images/Backdrop?tag=$backdropTag&maxWidth=600"
+            if (backdropTag != null && imageBase.isNotEmpty()) {
+                "$imageBase/Items/${item.id}/Images/Backdrop?tag=$backdropTag&maxWidth=600"
             } else {
                 val primaryTag = item.imageTags?.get(ImageType.PRIMARY)
-                if (primaryTag != null && baseUrl.isNotEmpty())
-                    "$baseUrl/Items/${item.id}/Images/Primary?tag=$primaryTag&maxWidth=600"
+                if (primaryTag != null && imageBase.isNotEmpty())
+                    "$imageBase/Items/${item.id}/Images/Primary?tag=$primaryTag&maxWidth=600"
                 else null
             }
         }
@@ -967,16 +967,18 @@ private fun PlayingSessionCard(
     val clientName = session.client.orEmpty()
     val deviceName = session.deviceName.orEmpty()
     val clientLogoUrl =
-        remember(baseUrl, clientName, deviceName) {
-            baseUrl.takeIf { it.isNotEmpty() }?.let { webDeviceLogoUrl(it, clientName, deviceName) }
+        remember(imageBase, clientName, deviceName) {
+            imageBase
+                .takeIf { it.isNotEmpty() }
+                ?.let { webDeviceLogoUrl(it, clientName, deviceName) }
         }
 
     val userAvatarUrl =
-        remember(baseUrl, session.userId, session.userPrimaryImageTag) {
+        remember(imageBase, session.userId, session.userPrimaryImageTag) {
             val uid = session.userId
             val tag = session.userPrimaryImageTag
-            if (baseUrl.isNotEmpty() && tag != null) {
-                "$baseUrl/Users/$uid/Images/Primary?tag=$tag&maxWidth=48"
+            if (imageBase.isNotEmpty() && tag != null) {
+                "$imageBase/Users/$uid/Images/Primary?tag=$tag&maxWidth=48"
             } else {
                 null
             }

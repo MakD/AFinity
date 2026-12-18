@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.audiobookshelf.item
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.OfflineModeManager
@@ -24,10 +23,13 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
 import com.makd.afinity.data.websocket.WebSocketState
+import com.makd.afinity.navigation.AudiobookshelfItemKey
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -42,11 +44,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = AudiobookshelfItemViewModel.Factory::class)
 class AudiobookshelfItemViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val absDownloadRepository: AbsDownloadRepository,
     private val offlineModeManager: OfflineModeManager,
@@ -54,9 +55,15 @@ constructor(
     private val networkMonitor: NetworkConnectivityMonitor,
     private val playbackManager: AudiobookshelfPlaybackManager,
     private val socketManager: AudiobookshelfSocketManager,
+    @param:Assisted private val navKey: AudiobookshelfItemKey,
 ) : ViewModel() {
 
-    val itemId: String = savedStateHandle.get<String>("itemId") ?: ""
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AudiobookshelfItemKey): AudiobookshelfItemViewModel
+    }
+
+    val itemId: String = navKey.itemId
 
     private val _uiState = MutableStateFlow(AudiobookshelfItemUiState())
     val uiState: StateFlow<AudiobookshelfItemUiState> = _uiState.asStateFlow()
@@ -212,7 +219,7 @@ constructor(
             }
         val authorName = if (episodeId != null) metadata?.title else metadata?.authorName
         val coverUrl =
-            currentConfig.value?.serverUrl?.let { "${it.trimEnd('/')}/api/items/$itemId/cover" }
+            currentConfig.value?.imageBase?.let { "${it.trimEnd('/')}/api/items/$itemId/cover" }
         viewModelScope.launch {
             absDownloadRepository
                 .startDownload(

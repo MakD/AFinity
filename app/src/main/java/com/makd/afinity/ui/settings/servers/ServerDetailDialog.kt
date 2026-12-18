@@ -85,6 +85,7 @@ internal fun ServerDetailContent(
     onDismiss: () -> Unit,
     onControlPanelClick: () -> Unit,
     modifier: Modifier = Modifier,
+    framed: Boolean = false,
     accountsSection: (@Composable () -> Unit)? = null,
     snackbarHostState: SnackbarHostState? = null,
 ) {
@@ -99,63 +100,76 @@ internal fun ServerDetailContent(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(start = 24.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
+            if (!framed || serverWithCount.server.version != null) {
+                Row(
                     modifier =
-                        Modifier.size(48.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primaryContainer,
-                                RoundedCornerShape(14.dp),
+                        Modifier.fillMaxWidth()
+                            .padding(
+                                start = 24.dp,
+                                end = 16.dp,
+                                top = if (framed) 8.dp else 24.dp,
+                                bottom = 16.dp,
                             ),
-                    contentAlignment = Alignment.Center,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_server),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = serverWithCount.server.name,
-                        style =
-                            MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (serverWithCount.server.version != null) {
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.server_version_fmt,
-                                    serverWithCount.server.version,
+                    Box(
+                        modifier =
+                            Modifier.size(48.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    RoundedCornerShape(14.dp),
                                 ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_server),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier =
-                        Modifier.background(
-                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                            CircleShape,
-                        ),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.action_close),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (!framed) {
+                            Text(
+                                text = serverWithCount.server.name,
+                                style =
+                                    MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (serverWithCount.server.version != null) {
+                            Text(
+                                text =
+                                    stringResource(
+                                        R.string.server_version_fmt,
+                                        serverWithCount.server.version,
+                                    ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (!framed) {
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier =
+                                Modifier.background(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    CircleShape,
+                                ),
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_close),
+                                contentDescription = stringResource(R.string.action_close),
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
                 }
             }
 

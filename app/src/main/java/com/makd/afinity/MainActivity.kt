@@ -45,8 +45,10 @@ import com.makd.afinity.data.updater.UpdateScheduler
 import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.data.updater.notification.UpdateNotificationManager
 import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
-import com.makd.afinity.navigation.Destination
+import com.makd.afinity.navigation.AudiobookshelfPlayerKey
 import com.makd.afinity.navigation.MainNavigation
+import com.makd.afinity.navigation.MusicPlayerKey
+import com.makd.afinity.navigation.SettingsSectionKey
 import com.makd.afinity.ui.components.LocalStatusBarIcons
 import com.makd.afinity.ui.components.RemoteMessagePill
 import com.makd.afinity.ui.components.StatusBarIconsEffect
@@ -232,16 +234,15 @@ class MainActivity : AppCompatActivity() {
     private fun handleNavigationExtras(intent: Intent) {
         if (intent.getBooleanExtra(PendingNavigationManager.EXTRA_OPEN_DOWNLOADS, false)) {
             pendingNavigationManager.navigateTo(
-                Destination.createSettingsRoute(SettingsPaneDestination.PAGE_DOWNLOADS),
+                SettingsSectionKey(SettingsPaneDestination.Downloads),
             )
         }
         when (intent.getStringExtra(AudioWidgetIntents.EXTRA_OPEN_PLAYER)) {
-            AudioWidgetIntents.PLAYER_MUSIC ->
-                pendingNavigationManager.navigateTo(Destination.MUSIC_PLAYER_ROUTE)
+            AudioWidgetIntents.PLAYER_MUSIC -> pendingNavigationManager.navigateTo(MusicPlayerKey)
             AudioWidgetIntents.PLAYER_ABS ->
                 intent.getStringExtra(AudioWidgetIntents.EXTRA_ABS_ITEM_ID)?.let { itemId ->
                     pendingNavigationManager.navigateTo(
-                        Destination.createAudiobookshelfPlayerRoute(
+                        AudiobookshelfPlayerKey(
                             itemId = itemId,
                             episodeId =
                                 intent.getStringExtra(AudioWidgetIntents.EXTRA_ABS_EPISODE_ID),

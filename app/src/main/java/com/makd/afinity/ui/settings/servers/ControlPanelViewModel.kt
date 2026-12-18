@@ -189,8 +189,8 @@ constructor(
             .map { it?.getOrNull() ?: 0 }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
 
-    val baseUrl: String
-        get() = sessionManager.currentSession.value?.serverUrl ?: ""
+    val imageBase: String
+        get() = sessionManager.currentSession.value?.imageBase ?: ""
 
     val isAdmin: StateFlow<Boolean?> =
         sessionManager.currentSession

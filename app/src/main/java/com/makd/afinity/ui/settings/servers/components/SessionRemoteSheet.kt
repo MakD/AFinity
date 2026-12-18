@@ -105,7 +105,7 @@ private fun SessionMessageDialog(onDismiss: () -> Unit, onSend: (String) -> Unit
 @Composable
 fun SessionRemoteSheet(
     session: SessionInfoDto,
-    baseUrl: String,
+    imageBase: String,
     isOwnSession: Boolean,
     pendingPause: Boolean?,
     onDismiss: () -> Unit,
@@ -180,15 +180,15 @@ fun SessionRemoteSheet(
             }
 
             val artworkUrl =
-                remember(baseUrl, item?.id, item?.backdropImageTags, item?.imageTags) {
+                remember(imageBase, item?.id, item?.backdropImageTags, item?.imageTags) {
                     val id = item?.id ?: return@remember null
-                    if (baseUrl.isEmpty()) return@remember null
+                    if (imageBase.isEmpty()) return@remember null
                     val backdropTag = item.backdropImageTags?.firstOrNull()
                     if (backdropTag != null) {
-                        "$baseUrl/Items/$id/Images/Backdrop?tag=$backdropTag&maxWidth=600"
+                        "$imageBase/Items/$id/Images/Backdrop?tag=$backdropTag&maxWidth=600"
                     } else {
                         item.imageTags?.get(ImageType.PRIMARY)?.let {
-                            "$baseUrl/Items/$id/Images/Primary?tag=$it&maxWidth=600"
+                            "$imageBase/Items/$id/Images/Primary?tag=$it&maxWidth=600"
                         }
                     }
                 }
@@ -224,7 +224,7 @@ fun SessionRemoteSheet(
                     deviceName = deviceName,
                     iconUrl = session.capabilities?.iconUrl,
                     logoUrl =
-                        baseUrl
+                        imageBase
                             .takeIf { it.isNotEmpty() }
                             ?.let { webDeviceLogoUrl(it, clientName, deviceName) },
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,

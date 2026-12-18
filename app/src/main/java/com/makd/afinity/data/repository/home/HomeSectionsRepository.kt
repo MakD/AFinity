@@ -32,7 +32,6 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.toItemFilterCriteria
-import com.makd.afinity.data.models.media.withBaseUrl
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.GenreRepository
 import com.makd.afinity.data.repository.PeopleRepository
@@ -52,6 +51,8 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -67,6 +68,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -465,7 +467,9 @@ constructor(
     private val visibleSectionKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val hydrationQueue = LinkedHashSet<String>()
     private val hydrationRefreshKeys = mutableSetOf<String>()
-    private var isHydrating = false
+    private var activeHydrations = 0
+    private val inFlightKeys = mutableSetOf<String>()
+    private val staleRefreshKeys = mutableSetOf<String>()
     private var hydrationGeneration = 0
     private val renderedItemIds = mutableSetOf<UUID>()
     private val spotlightSeenIds = mutableSetOf<UUID>()
@@ -481,6 +485,8 @@ constructor(
     private var buildJob: Job? = null
     private var restoreJob: Job? = null
     private var layoutSessionKey: String? = null
+    @Volatile private var staleLayoutShown = false
+    @Volatile private var nextLayout: List<HomeSectionDescriptor>? = null
     private var recentWatchedCache: Pair<Long, List<AfinityMovie>>? = null
     private var favoriteMoviesCache: Pair<Long, List<AfinityMovie>>? = null
 
@@ -529,13 +535,11 @@ constructor(
     private suspend fun restoreStudios() {
         val sk = sessionKey() ?: return
         val (raw, updatedAt) = homeCacheRepository.getRawStamped(studiosCacheKey(sk)) ?: return
-        val baseUrl = mediaRepository.getBaseUrl()
         val restored = runCatching {
             json.decodeFromString<List<CachedStudio>>(raw)
         }
             .getOrNull()
             ?.mapNotNull { it.toStudio() }
-            ?.map { it.withBaseUrl(baseUrl) }
         if (!restored.isNullOrEmpty()) {
             cachedStudios = restored
             studiosFetchedAt = updatedAt
@@ -649,9 +653,7 @@ constructor(
 
     private suspend fun restoreBoxSets() {
         val sk = sessionKey() ?: return
-        val (items, updatedAt) =
-            homeCacheRepository.getItemsStamped(boxSetsCacheKey(sk), mediaRepository.getBaseUrl())
-                ?: return
+        val (items, updatedAt) = homeCacheRepository.getItemsStamped(boxSetsCacheKey(sk)) ?: return
         val restored = items.filterIsInstance<AfinityBoxSet>()
         if (restored.isNotEmpty()) {
             cachedBoxSets = restored
@@ -724,16 +726,15 @@ constructor(
     }
 
     private suspend fun restoreLayoutFromCache(sk: String): Boolean {
+        val (raw, savedAt) = homeCacheRepository.getRawStamped(layoutCacheKey(sk)) ?: return false
         val cachedLayout =
-            homeCacheRepository.getRaw(layoutCacheKey(sk), layoutTTL)?.let {
-                try {
-                    json.decodeFromString<List<HomeSectionDescriptor>>(it)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to decode cached home layout")
-                    null
-                }
+            try {
+                json.decodeFromString<List<HomeSectionDescriptor>>(raw)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to decode cached home layout")
+                null
             }
         if (cachedLayout.isNullOrEmpty()) return false
         hydrationMutex.withLock {
@@ -741,9 +742,13 @@ constructor(
             spotlightSeenIds.clear()
         }
         layoutSessionKey = sk
+        staleLayoutShown = System.currentTimeMillis() - savedAt > layoutTTL
+        nextLayout = null
         retainPinnedContent()
-        _layout.value = reinterleave(cachedLayout.distinctBy { it.key })
-        Timber.d("Home layout restored from cache (${cachedLayout.size} sections)")
+        val restored = reinterleave(cachedLayout.distinctBy { it.key })
+        _layout.value = restored
+        prefetchCachedRows(restored)
+        Timber.d("Home layout restored (${cachedLayout.size} sections, stale=$staleLayoutShown)")
         return true
     }
 
@@ -755,7 +760,9 @@ constructor(
         ensureWatchPaths(force)
         ensurePopularStudios(force)
         val sk = sessionKey() ?: return
-        if (!force && sk == layoutSessionKey && _layout.value.isNotEmpty()) return
+        if (!force && sk == layoutSessionKey && _layout.value.isNotEmpty() && !staleLayoutShown) {
+            return
+        }
         if (!force && buildJob?.isActive == true) return
 
         buildJob?.cancel()
@@ -765,16 +772,37 @@ constructor(
                 try {
                     pendingRestore?.join()
                     if (!force) {
-                        if (sk == layoutSessionKey && _layout.value.isNotEmpty()) return@launch
-                        if (restoreLayoutFromCache(sk)) return@launch
+                        if (sk != layoutSessionKey || _layout.value.isEmpty()) {
+                            restoreLayoutFromCache(sk)
+                        }
+                        if (
+                            sk == layoutSessionKey &&
+                                _layout.value.isNotEmpty() &&
+                                !staleLayoutShown
+                        ) {
+                            return@launch
+                        }
                     }
 
+                    val keepShown = !force && sk == layoutSessionKey && _layout.value.isNotEmpty()
                     val oldKeys = _layout.value.map { it.key }
                     val discovery = homeLayoutPreferencesRepository.getDiscoveryConfig()
                     val fresh =
-                        if (discovery.isDiscoveryOff) emptyList() else buildLayout(discovery)
+                        if (discovery.isDiscoveryOff) emptyList()
+                        else buildLayoutWithRetry(discovery)
                     if (fresh.isEmpty() && !discovery.isDiscoveryOff) {
                         Timber.d("Home layout build produced no sections, keeping current state")
+                        return@launch
+                    }
+                    if (keepShown) {
+                        val freshKeys = fresh.mapTo(HashSet()) { it.key }
+                        oldKeys
+                            .filterNot { it in freshKeys }
+                            .forEach { homeCacheRepository.invalidate(contentCacheKey(sk, it)) }
+                        nextLayout = fresh
+                        staleLayoutShown = false
+                        homeCacheRepository.putRaw(layoutCacheKey(sk), json.encodeToString(fresh))
+                        Timber.d("Saved rebuilt home layout for next open (${fresh.size} sections)")
                         return@launch
                     }
                     hydrationMutex.withLock {
@@ -782,6 +810,8 @@ constructor(
                         spotlightSeenIds.clear()
                     }
                     layoutSessionKey = sk
+                    staleLayoutShown = false
+                    nextLayout = null
                     retainPinnedContent()
                     oldKeys.forEach { homeCacheRepository.invalidate(contentCacheKey(sk, it)) }
                     _layout.value = fresh
@@ -980,10 +1010,9 @@ constructor(
             }
         if (cached.isNullOrEmpty()) return
         val backdrops =
-            homeCacheRepository
-                .getItems(watchPathItemsCacheKey(sk), mediaRepository.getBaseUrl())
-                .orEmpty()
-                .associateBy { it.id.toString() }
+            homeCacheRepository.getItems(watchPathItemsCacheKey(sk)).orEmpty().associateBy {
+                it.id.toString()
+            }
         val cards = cached.map { it.toCard(backdrops[it.backdropItemId]) }
         if (sessionKey() == sk && !_watchPathsLoaded.value && _watchPaths.value.isEmpty()) {
             _watchPaths.value = cards
@@ -1191,57 +1220,173 @@ constructor(
 
     private fun enqueueHydration(keys: List<String>, refresh: Boolean = false) {
         scope.launch(Dispatchers.IO) {
-            var generation = 0
-            val shouldDrain = hydrationMutex.withLock {
-                generation = hydrationGeneration
-                if (refresh) {
-                    hydrationRefreshKeys.addAll(keys)
-                    hydrationQueue.addAll(keys)
-                } else {
-                    hydrationQueue.addAll(keys.filterNot(::isHydrated))
+            val (generation, claimed) =
+                hydrationMutex.withLock {
+                    hydrationGeneration to if (refresh) emptyList() else claimForHydration(keys)
                 }
-                if (isHydrating || hydrationQueue.isEmpty()) {
-                    false
-                } else {
-                    isHydrating = true
-                    true
-                }
+            val network = if (refresh) keys else publishCachedRows(claimed, generation)
+            val workers = hydrationMutex.withLock {
+                if (hydrationGeneration != generation) return@launch
+                if (refresh) hydrationRefreshKeys.addAll(network)
+                hydrationQueue.addAll(network)
+                val count =
+                    minOf(HYDRATION_WORKERS - activeHydrations, hydrationQueue.size)
+                        .coerceAtLeast(0)
+                activeHydrations += count
+                count
             }
-            if (shouldDrain) drainHydrationQueue(generation)
+            repeat(workers) { scope.launch(Dispatchers.IO) { drainHydrationQueue(generation) } }
         }
     }
+
+    private fun prefetchCachedRows(layout: List<HomeSectionDescriptor>) {
+        val keys = layout.take(PREFETCH_CACHED_ROWS).map { it.key }
+        if (keys.isEmpty()) return
+        scope.launch(Dispatchers.IO) {
+            val (generation, claimed) =
+                hydrationMutex.withLock { hydrationGeneration to claimForHydration(keys) }
+            publishCachedRows(claimed, generation)
+        }
+    }
+
+    private fun claimForHydration(keys: List<String>): List<String> =
+        keys
+            .filter { key ->
+                (!isHydrated(key) || key in staleRefreshKeys) &&
+                    key !in inFlightKeys &&
+                    key !in hydrationQueue
+            }
+            .also { inFlightKeys.addAll(it) }
+
+    private suspend fun publishCachedRows(keys: List<String>, generation: Int): List<String> {
+        if (keys.isEmpty()) return emptyList()
+        val network = mutableListOf<String>()
+        try {
+            for (key in keys) {
+                val pending = hydrationMutex.withLock {
+                    if (hydrationGeneration != generation) return emptyList()
+                    key in hydrationRefreshKeys || key in staleRefreshKeys
+                }
+                val descriptor = findDescriptor(key)
+                if (pending || descriptor == null || descriptor.isGenre()) {
+                    network += key
+                    continue
+                }
+                when (rowCacheState(descriptor)) {
+                    RowCacheState.NONE -> network += key
+                    RowCacheState.FRESH -> {
+                        hydrateAndPublish(descriptor, isRefresh = false, generation = generation)
+                        if (!_content.value.containsKey(key)) network += key
+                    }
+                    RowCacheState.STALE -> {
+                        withContext(RowCacheReadMode(RowCacheRead.STALE)) {
+                            hydrateAndPublish(descriptor, isRefresh = false, generation)
+                        }
+                        when (_content.value[key]) {
+                            null -> network += key
+                            HomeSectionContent.Empty,
+                            HomeSectionContent.Unavailable -> Unit
+                            else -> {
+                                hydrationMutex.withLock {
+                                    if (hydrationGeneration == generation) staleRefreshKeys.add(key)
+                                }
+                                network += key
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            hydrationMutex.withLock {
+                if (hydrationGeneration == generation) inFlightKeys.removeAll(keys.toSet())
+            }
+        }
+        return network
+    }
+
+    private suspend fun rowCacheState(descriptor: HomeSectionDescriptor): RowCacheState {
+        val sk = sessionKey() ?: return RowCacheState.NONE
+        val fresh =
+            when (descriptor.type) {
+                HomeSectionType.STARRING,
+                HomeSectionType.DIRECTED_BY,
+                HomeSectionType.WRITTEN_BY -> {
+                    val person = descriptor.person ?: return RowCacheState.NONE
+                    peopleRepository.personSectionCacheFresh(
+                        person.personName,
+                        personSectionType(descriptor.type),
+                    )
+                }
+                HomeSectionType.FINISH_COLLECTIONS,
+                HomeSectionType.GENRE_MOVIE,
+                HomeSectionType.GENRE_SHOW -> null
+                else ->
+                    homeCacheRepository.cachedAt(contentCacheKey(sk, descriptor.key))?.let {
+                        System.currentTimeMillis() - it <= recentCacheTTL
+                    }
+            }
+        return when (fresh) {
+            null -> RowCacheState.NONE
+            true -> RowCacheState.FRESH
+            false -> RowCacheState.STALE
+        }
+    }
+
+    private fun findDescriptor(descriptorKey: String): HomeSectionDescriptor? =
+        _layout.value.firstOrNull { it.key == descriptorKey }
+            ?: _pinnedLayout.value.firstOrNull { it.key == descriptorKey }
 
     private suspend fun drainHydrationQueue(generation: Int) {
         while (true) {
             val next =
                 hydrationMutex.withLock {
                     if (hydrationGeneration != generation) return
-                    val key =
-                        hydrationQueue.firstOrNull { it in visibleSectionKeys }
-                            ?: hydrationQueue.firstOrNull()
+                    val ready = hydrationQueue.filterNot { it in inFlightKeys }
+                    val key = ready.firstOrNull { it in visibleSectionKeys } ?: ready.firstOrNull()
                     if (key == null) {
-                        isHydrating = false
+                        activeHydrations--
                         null
                     } else {
                         hydrationQueue.remove(key)
-                        key to hydrationRefreshKeys.remove(key)
+                        inFlightKeys.add(key)
+                        Triple(key, hydrationRefreshKeys.remove(key), staleRefreshKeys.remove(key))
                     }
                 } ?: break
-            val (descriptorKey, isRefresh) = next
-
-            val descriptor =
-                _layout.value.firstOrNull { it.key == descriptorKey }
-                    ?: _pinnedLayout.value.firstOrNull { it.key == descriptorKey }
-                    ?: continue
-
-            if (descriptor.isGenre()) {
-                hydrateGenre(descriptor)
-                continue
+            val (descriptorKey, isRefresh, isStaleRefresh) = next
+            try {
+                hydrateQueued(descriptorKey, isRefresh, isStaleRefresh, generation)
+            } finally {
+                hydrationMutex.withLock {
+                    if (hydrationGeneration == generation) inFlightKeys.remove(descriptorKey)
+                }
             }
+        }
+    }
 
-            if (!isRefresh && _content.value.containsKey(descriptorKey)) continue
-
-            hydrateAndPublish(descriptor, isRefresh, generation)
+    private suspend fun hydrateQueued(
+        descriptorKey: String,
+        isRefresh: Boolean,
+        isStaleRefresh: Boolean,
+        generation: Int,
+    ) {
+        val descriptor = findDescriptor(descriptorKey) ?: return
+        if (descriptor.isGenre()) {
+            hydrateGenre(descriptor)
+            return
+        }
+        when {
+            isRefresh -> hydrateAndPublish(descriptor, isRefresh = true, generation = generation)
+            isStaleRefresh ->
+                withContext(RowCacheReadMode(RowCacheRead.SKIP)) {
+                    hydrateAndPublish(
+                        descriptor,
+                        isRefresh = false,
+                        generation = generation,
+                        keepExisting = true,
+                    )
+                }
+            !_content.value.containsKey(descriptorKey) ->
+                hydrateAndPublish(descriptor, isRefresh = false, generation = generation)
         }
     }
 
@@ -1296,11 +1441,20 @@ constructor(
         descriptor: HomeSectionDescriptor,
         isRefresh: Boolean,
         generation: Int,
+        keepExisting: Boolean = false,
     ) {
         val descriptorKey = descriptor.key
         try {
             val content = hydrateDescriptor(descriptor, bypassCache = isRefresh)
             if (hydrationMutex.withLock { hydrationGeneration != generation }) return
+            if (
+                keepExisting &&
+                    (content == HomeSectionContent.Empty ||
+                        content == HomeSectionContent.Unavailable) &&
+                    _content.value.containsKey(descriptorKey)
+            ) {
+                return
+            }
             if (content != null) {
                 registerRenderedItems(content)
                 _content.update { it + (descriptorKey to content) }
@@ -1320,7 +1474,9 @@ constructor(
             current.filterNot { it.key == descriptorKey }
         }
         homeCacheRepository.invalidate(contentCacheKey(sk, descriptorKey))
-        homeCacheRepository.putRaw(layoutCacheKey(sk), json.encodeToString(pruned))
+        val saved =
+            nextLayout?.filterNot { it.key == descriptorKey }?.also { nextLayout = it } ?: pruned
+        homeCacheRepository.putRaw(layoutCacheKey(sk), json.encodeToString(saved))
     }
 
     private fun retainPinnedContent() {
@@ -1515,6 +1671,8 @@ constructor(
         restoreJob?.cancel()
         customRefreshJob?.cancel()
         layoutSessionKey = null
+        staleLayoutShown = false
+        nextLayout = null
         recentWatchedCache = null
         favoriteMoviesCache = null
         notInAnyCollection.clear()
@@ -1523,7 +1681,9 @@ constructor(
             hydrationGeneration++
             hydrationQueue.clear()
             hydrationRefreshKeys.clear()
-            isHydrating = false
+            staleRefreshKeys.clear()
+            inFlightKeys.clear()
+            activeHydrations = 0
             renderedItemIds.clear()
             spotlightSeenIds.clear()
         }
@@ -1730,24 +1890,42 @@ constructor(
         bypassCache: Boolean = false,
     ): HomeSectionContent {
         val cachedPerson = descriptor.person ?: return HomeSectionContent.Empty
-        val personWithCount = PersonWithCount.fromCached(cachedPerson, mediaRepository.getBaseUrl())
-        val sectionType =
-            when (descriptor.type) {
-                HomeSectionType.DIRECTED_BY -> PersonSectionType.DIRECTED_BY
-                HomeSectionType.WRITTEN_BY -> PersonSectionType.WRITTEN_BY
-                else -> PersonSectionType.STARRING
-            }
+        val personWithCount =
+            PersonWithCount.fromCached(cachedPerson, mediaRepository.getImageBase())
+        val read = rowCacheRead()
         val section =
-            peopleRepository.getPersonSection(personWithCount, sectionType, bypassCache)
-                ?: return HomeSectionContent.Empty
+            peopleRepository.getPersonSection(
+                personWithCount,
+                personSectionType(descriptor.type),
+                bypassCache = bypassCache || read == RowCacheRead.SKIP,
+                allowStale = read == RowCacheRead.STALE,
+            ) ?: return HomeSectionContent.Empty
         return HomeSectionContent.Person(
             section.copy(items = presentationOrder(descriptor.key, section.items)),
         )
     }
 
+    private fun personSectionType(type: HomeSectionType): PersonSectionType =
+        when (type) {
+            HomeSectionType.DIRECTED_BY -> PersonSectionType.DIRECTED_BY
+            HomeSectionType.WRITTEN_BY -> PersonSectionType.WRITTEN_BY
+            else -> PersonSectionType.STARRING
+        }
+
+    private suspend fun rowCacheRead(): RowCacheRead =
+        currentCoroutineContext()[RowCacheReadMode]?.read ?: RowCacheRead.FRESH
+
+    private suspend fun cachedRowItems(cacheKey: String, bypassCache: Boolean): List<AfinityItem>? {
+        if (bypassCache) return null
+        return when (rowCacheRead()) {
+            RowCacheRead.FRESH -> homeCacheRepository.getItems(cacheKey, recentCacheTTL)
+            RowCacheRead.STALE -> homeCacheRepository.getItems(cacheKey)
+            RowCacheRead.SKIP -> null
+        }
+    }
+
     private fun decodeReferenceMovie(movieJson: String?): AfinityMovie? {
-        val movie = movieJson?.let { converters.toAfinityMovie(it) } ?: return null
-        return movie.copy(images = movie.images.withBaseUrl(mediaRepository.getBaseUrl()))
+        return movieJson?.let { converters.toAfinityMovie(it) }
     }
 
     private suspend fun hydrateSimilarToReference(
@@ -1760,12 +1938,7 @@ constructor(
 
         val sk = sessionKey() ?: return HomeSectionContent.Empty
         val cacheKey = contentCacheKey(sk, descriptor.key)
-        val cachedItems =
-            if (bypassCache) null
-            else
-                homeCacheRepository
-                    .getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
-                    ?.filterIsInstance<AfinityMovie>()
+        val cachedItems = cachedRowItems(cacheKey, bypassCache)?.filterIsInstance<AfinityMovie>()
         if (!cachedItems.isNullOrEmpty()) {
             return HomeSectionContent.Movie(
                 MovieSection(
@@ -1813,9 +1986,7 @@ constructor(
         val sk = sessionKey() ?: return emptyList()
         val cacheKey = contentCacheKey(sk, descriptorKey)
         val baseUrl = mediaRepository.getBaseUrl()
-        val cachedItems =
-            if (bypassCache) null
-            else homeCacheRepository.getItems(cacheKey, baseUrl, recentCacheTTL)
+        val cachedItems = cachedRowItems(cacheKey, bypassCache)
         if (!cachedItems.isNullOrEmpty()) {
             val playedOnly = cachedItems.filter { it.played }
             return if (playedOnly.size < WATCH_AGAIN_MIN_ITEMS) emptyList() else playedOnly
@@ -1952,10 +2123,7 @@ constructor(
     ): List<AfinityItem> {
         val sk = sessionKey() ?: return emptyList()
         val cacheKey = contentCacheKey(sk, descriptorKey)
-        val cachedItems =
-            if (bypassCache) null
-            else
-                homeCacheRepository.getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
+        val cachedItems = cachedRowItems(cacheKey, bypassCache)
         if (!cachedItems.isNullOrEmpty()) {
             return rankByRating(presentationSample(descriptorKey, cachedItems, CRITICS_ROW_SIZE))
         }
@@ -2047,9 +2215,7 @@ constructor(
         val sk = sessionKey() ?: return HomeSectionContent.Empty
         val cacheKey = contentCacheKey(sk, descriptor.key)
         val baseUrl = mediaRepository.getBaseUrl()
-        val cachedItems =
-            if (bypassCache) null
-            else homeCacheRepository.getItems(cacheKey, baseUrl, recentCacheTTL)
+        val cachedItems = cachedRowItems(cacheKey, bypassCache)
         if (!cachedItems.isNullOrEmpty()) {
             val shown = present(cachedItems)
             if (shown.size >= MIN_DISCOVERY_ITEMS) return HomeSectionContent.Items(shown)
@@ -2336,19 +2502,15 @@ constructor(
     ): HomeSectionContent {
         val sk = sessionKey() ?: return HomeSectionContent.Empty
         val cacheKey = contentCacheKey(sk, descriptor.key)
-        val baseUrl = mediaRepository.getBaseUrl()
-        if (!bypassCache) {
-            homeCacheRepository
-                .getItems(cacheKey, baseUrl, recentCacheTTL)
-                ?.takeIf { it.isNotEmpty() }
-                ?.let {
-                    return HomeSectionContent.RankedItems(it)
-                }
-        }
+        cachedRowItems(cacheKey, bypassCache)
+            ?.takeIf { it.isNotEmpty() }
+            ?.let {
+                return HomeSectionContent.RankedItems(it)
+            }
 
         val rankedImdbIds = rankedIds(list)
         val index = imdbIndex(list.itemType, bypassCache)
-        if (rankedImdbIds == null || index == null) return staleRankedList(cacheKey, baseUrl)
+        if (rankedImdbIds == null || index == null) return staleRankedList(cacheKey)
 
         val matchedIds = rankedImdbIds.mapNotNull { index[it] }.distinct().take(RANKED_ROW_SIZE)
         if (matchedIds.isEmpty()) return HomeSectionContent.Empty
@@ -2358,15 +2520,15 @@ constructor(
                 it.id
             }
         val items = matchedIds.mapNotNull { byId[it] }
-        if (items.isEmpty()) return staleRankedList(cacheKey, baseUrl)
+        if (items.isEmpty()) return staleRankedList(cacheKey)
 
         homeCacheRepository.putItems(cacheKey, items)
         return HomeSectionContent.RankedItems(items)
     }
 
-    private suspend fun staleRankedList(cacheKey: String, baseUrl: String): HomeSectionContent =
+    private suspend fun staleRankedList(cacheKey: String): HomeSectionContent =
         homeCacheRepository
-            .getItems(cacheKey, baseUrl)
+            .getItems(cacheKey)
             ?.takeIf { it.isNotEmpty() }
             ?.let { HomeSectionContent.RankedItems(it) } ?: HomeSectionContent.Unavailable
 
@@ -2470,10 +2632,9 @@ constructor(
 
         val sk = sessionKey() ?: return HomeSectionContent.Empty
         val cacheKey = contentCacheKey(sk, descriptor.key)
-        val baseUrl = mediaRepository.getBaseUrl()
 
-        if (!section.randomOrder && !bypassCache) {
-            val cachedItems = homeCacheRepository.getItems(cacheKey, baseUrl, recentCacheTTL)
+        if (!section.randomOrder) {
+            val cachedItems = cachedRowItems(cacheKey, bypassCache)
             if (!cachedItems.isNullOrEmpty()) {
                 return HomeSectionContent.Items(cachedItems.take(section.itemLimit))
             }
@@ -2491,8 +2652,7 @@ constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load custom home section ${section.id}")
                 val stale =
-                    if (section.randomOrder) null
-                    else homeCacheRepository.getItems(cacheKey, baseUrl)
+                    if (section.randomOrder) null else homeCacheRepository.getItems(cacheKey)
                 return if (stale.isNullOrEmpty()) {
                     HomeSectionContent.Empty
                 } else {
@@ -2581,16 +2741,13 @@ constructor(
         bypassCache: Boolean = false,
     ): HomeSectionContent {
         val cachedPerson = descriptor.person ?: return HomeSectionContent.Empty
-        val person = PersonWithCount.fromCached(cachedPerson, mediaRepository.getBaseUrl()).person
+        val person = PersonWithCount.fromCached(cachedPerson, mediaRepository.getImageBase()).person
         val referenceMovie =
             decodeReferenceMovie(descriptor.referenceMovieJson) ?: return HomeSectionContent.Empty
 
         val sk = sessionKey() ?: return HomeSectionContent.Empty
         val cacheKey = contentCacheKey(sk, descriptor.key)
-        val cachedItems =
-            if (bypassCache) null
-            else
-                homeCacheRepository.getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
+        val cachedItems = cachedRowItems(cacheKey, bypassCache)
         if (!cachedItems.isNullOrEmpty()) {
             return HomeSectionContent.PersonFromMovie(
                 PersonFromMovieSection(
@@ -2633,11 +2790,9 @@ constructor(
         val sk = sessionKey() ?: return HomeSectionContent.Empty
         val cacheKey = contentCacheKey(sk, descriptor.key)
         val cachedItems =
-            if (bypassCache) null
-            else
-                homeCacheRepository
-                    .getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
-                    ?.filter { it is AfinityMovie || it is AfinityShow }
+            cachedRowItems(cacheKey, bypassCache)?.filter {
+                it is AfinityMovie || it is AfinityShow
+            }
         if (cachedItems != null && cachedItems.size >= 3) {
             return HomeSectionContent.Spotlight(
                 presentationSample(descriptor.key, cachedItems, SPOTLIGHT_ROW_SIZE),
@@ -2696,6 +2851,25 @@ constructor(
         return HomeSectionContent.Spotlight(
             presentationSample(descriptor.key, pool, SPOTLIGHT_ROW_SIZE),
         )
+    }
+
+    private suspend fun buildLayoutWithRetry(
+        discovery: DiscoveryConfig,
+    ): List<HomeSectionDescriptor> {
+        repeat(LAYOUT_BUILD_ATTEMPTS - 1) { attempt ->
+            val built =
+                try {
+                    buildLayout(discovery)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Home layout build attempt ${attempt + 1} failed")
+                    emptyList()
+                }
+            if (built.isNotEmpty()) return built
+            delay(LAYOUT_RETRY_DELAY * (attempt + 1))
+        }
+        return buildLayout(discovery)
     }
 
     private suspend fun buildLayout(discovery: DiscoveryConfig): List<HomeSectionDescriptor> =
@@ -2848,10 +3022,17 @@ constructor(
                     val ids = recentlyWatchedMovies().map { it.id }
                     if (ids.isEmpty()) emptyMap()
                     else
-                        mediaRepository
-                            .getItemsByIds(ids, fields = listOf(ItemFields.PEOPLE))
-                            .filterIsInstance<AfinityMovie>()
-                            .associateBy { it.id }
+                        try {
+                            mediaRepository
+                                .getItemsByIds(ids, fields = listOf(ItemFields.PEOPLE))
+                                .filterIsInstance<AfinityMovie>()
+                                .associateBy { it.id }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Timber.w(e, "Failed to load people for recently watched movies")
+                            emptyMap()
+                        }
                 }
 
             suspend fun addPersonFromMovieDescriptors(
@@ -3283,6 +3464,28 @@ private const val MIN_CRITICS_RATING = 6.5f
 private const val CRITICS_CHOICE_KEY = "critics_choice"
 
 private const val HYDRATE_AHEAD = 4
+private const val HYDRATION_WORKERS = 2
+private const val PREFETCH_CACHED_ROWS = 6
+private const val LAYOUT_BUILD_ATTEMPTS = 3
+private val LAYOUT_RETRY_DELAY = 5.seconds
+
+private enum class RowCacheRead {
+    FRESH,
+    STALE,
+    SKIP,
+}
+
+private enum class RowCacheState {
+    NONE,
+    FRESH,
+    STALE,
+}
+
+private class RowCacheReadMode(val read: RowCacheRead) :
+    AbstractCoroutineContextElement(RowCacheReadMode) {
+    companion object Key : CoroutineContext.Key<RowCacheReadMode>
+}
+
 private const val GENRE_POOL = 50
 
 private const val ROW_SIZE = 20

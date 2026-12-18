@@ -347,7 +347,7 @@ fun SearchScreen(
                     uiState.audiobookshelfSearchResults.isNotEmpty() -> {
                     AudiobookshelfSearchResultsContent(
                         results = uiState.audiobookshelfSearchResults,
-                        serverUrl = uiState.audiobookshelfServerUrl,
+                        imageBase = uiState.audiobookshelfImageBase,
                         onItemClick = onAudiobookshelfItemClick,
                     )
                 }
@@ -394,7 +394,7 @@ fun SearchScreen(
                         isAudiobookshelfSearching = uiState.isAudiobookshelfSearching,
                         isJellyseerrSearching = uiState.isJellyseerrSearching,
                         isMusicSearching = uiState.isMusicSearching,
-                        serverUrl = uiState.audiobookshelfServerUrl,
+                        imageBase = uiState.audiobookshelfImageBase,
                         onItemClick = onItemClick,
                         onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
                         onAudiobookshelfItemClick = onAudiobookshelfItemClick,
@@ -1360,7 +1360,7 @@ private fun getGenreIcon(genre: String, isAudiobookshelf: Boolean = false): Pain
 @Composable
 private fun AudiobookshelfSearchResultItem(
     item: LibraryItem,
-    serverUrl: String?,
+    imageBase: String?,
     onClick: () -> Unit,
 ) {
     val isFinished =
@@ -1383,7 +1383,7 @@ private fun AudiobookshelfSearchResultItem(
             Box(modifier = Modifier.size(80.dp)) {
                 Card(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(8.dp)) {
                     AsyncImage(
-                        imageUrl = serverUrl?.let { item.coverUrl(it, width = 240) },
+                        imageUrl = imageBase?.let { item.coverUrl(it, width = 240) },
                         contentDescription = item.media.metadata.title,
                         blurHash = null,
                         modifier = Modifier.fillMaxSize(),
@@ -1495,7 +1495,7 @@ private fun AudiobookshelfSearchResultItem(
 @Composable
 private fun AudiobookshelfSearchResultsContent(
     results: List<LibraryItem>,
-    serverUrl: String?,
+    imageBase: String?,
     onItemClick: (String) -> Unit,
 ) {
     val playerClearance = playerClearance()
@@ -1526,7 +1526,7 @@ private fun AudiobookshelfSearchResultsContent(
         items(results, key = { it.id }) { item ->
             AudiobookshelfSearchResultItem(
                 item = item,
-                serverUrl = serverUrl,
+                imageBase = imageBase,
                 onClick = { onItemClick(item.id) },
             )
         }
@@ -1562,7 +1562,7 @@ private fun CombinedSearchResultsContent(
     isAudiobookshelfSearching: Boolean,
     isJellyseerrSearching: Boolean,
     isMusicSearching: Boolean,
-    serverUrl: String?,
+    imageBase: String?,
     onItemClick: (AfinityItem) -> Unit,
     onEpisodeClick: (AfinityEpisode) -> Unit,
     onAudiobookshelfItemClick: (String) -> Unit,
@@ -1729,7 +1729,7 @@ private fun CombinedSearchResultsContent(
             items(audiobookshelfResults, key = { it.id }) { item ->
                 AudiobookshelfSearchResultItem(
                     item = item,
-                    serverUrl = serverUrl,
+                    imageBase = imageBase,
                     onClick = { onAudiobookshelfItemClick(item.id) },
                 )
             }

@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.admin.metadata
 
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -9,8 +8,11 @@ import com.makd.afinity.data.models.admin.AdminRequestStillRunningException
 import com.makd.afinity.data.models.admin.EditableItem
 import com.makd.afinity.data.models.admin.EditablePerson
 import com.makd.afinity.data.repository.admin.AdminRepository
+import com.makd.afinity.navigation.EditMetadataKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,15 +57,20 @@ data class EditMetadataUiState(
         get() = !item?.displayOrder.orEmpty().equals(edited?.displayOrder.orEmpty(), true)
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = EditMetadataViewModel.Factory::class)
 class EditMetadataViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: AdminRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: EditMetadataKey,
 ) : ViewModel() {
 
-    val itemId: String = checkNotNull(savedStateHandle["itemId"])
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: EditMetadataKey): EditMetadataViewModel
+    }
+
+    val itemId: String = navKey.itemId
 
     private val _uiState = MutableStateFlow(EditMetadataUiState())
     val uiState: StateFlow<EditMetadataUiState> = _uiState.asStateFlow()

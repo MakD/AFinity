@@ -1964,6 +1964,13 @@ object DatabaseMigrations {
             }
         }
 
+    val MIGRATION_96_97 =
+        object : Migration(96, 97) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                ImageRefMigration.migrate(db)
+            }
+        }
+
     val ALL_MIGRATIONS =
         arrayOf(
             MIGRATION_1_2,
@@ -2061,5 +2068,6 @@ object DatabaseMigrations {
             MIGRATION_93_94,
             MIGRATION_94_95,
             MIGRATION_95_96,
+            MIGRATION_96_97,
         )
 }

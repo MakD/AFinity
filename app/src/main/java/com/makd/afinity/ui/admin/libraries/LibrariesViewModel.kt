@@ -206,7 +206,7 @@ constructor(
                 if (refreshImages || itemIds.any { it !in imageTags }) {
                     adminRepository.getLibraryImageTags(itemIds).onSuccess { imageTags = it }
                 }
-                val baseUrl = sessionManager.currentSession.value?.serverUrl
+                val imageBase = sessionManager.currentSession.value?.imageBase
                 val rows = folders.mapIndexed { index, folder ->
                     val itemId = folder.itemId?.toUUIDOrNull()
                     AdminLibraryRow(
@@ -227,12 +227,12 @@ constructor(
                             },
                         imageUrl =
                             if (
-                                baseUrl != null &&
+                                imageBase != null &&
                                     itemId != null &&
                                     folder.primaryImageItemId != null
                             ) {
                                 imageUrlBuilder.buildPrimaryImageUrl(
-                                    baseUrl = baseUrl,
+                                    imageBase = imageBase,
                                     itemId = itemId.toString(),
                                     tag = imageTags[itemId],
                                     maxWidth = LIBRARY_COVER_MAX_WIDTH,

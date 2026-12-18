@@ -104,6 +104,7 @@ internal val PluginStatus.isProblem: Boolean
 
 internal fun PluginInfo.toAdminRow(
     baseUrl: String?,
+    imageBase: String?,
     settingsPages: Map<UUID, String>,
     pendingChange: PendingPluginChange?,
 ): AdminPluginRow {
@@ -114,7 +115,7 @@ internal fun PluginInfo.toAdminRow(
         version = version,
         status = status,
         isBuiltIn = !canUninstall,
-        imageUrl = pluginImageUrl(this, baseUrl),
+        imageUrl = pluginImageUrl(this, imageBase),
         settingsUrl =
             if (settingsPage != null && baseUrl != null) {
                 "$baseUrl/web/#/configurationpage?name=${Uri.encode(settingsPage)}"
@@ -173,14 +174,14 @@ constructor(
             packagesFailed ->
             val plugins = pluginsResult?.getOrNull()
             val systemInfo = systemInfoResult?.getOrNull()
-            val baseUrl = sessionManager.currentSession.value?.serverUrl?.trimEnd('/')
+            val imageBase = sessionManager.currentSession.value?.imageBase
             val restartingNames =
                 (plugins.orEmpty().filter { it.status == PluginStatus.RESTART }.map { it.name } +
                         systemInfo?.completedInstallations.orEmpty().mapNotNull { it.name })
                     .distinct()
             val hasConfigRestart = systemInfo?.hasPendingRestart == true
             PluginData(
-                cards = plugins?.let { buildPluginCards(it, packages, baseUrl) },
+                cards = plugins?.let { buildPluginCards(it, packages, imageBase) },
                 failed = pluginsResult?.isFailure == true,
                 catalogLoaded = packages != null,
                 catalogFailed = packagesFailed,

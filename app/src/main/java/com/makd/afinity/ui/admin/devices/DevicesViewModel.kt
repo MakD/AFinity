@@ -156,7 +156,7 @@ constructor(
     }
 
     private suspend fun loadUserImages() {
-        val baseUrl = sessionManager.currentSession.value?.serverUrl ?: return
+        val imageBase = sessionManager.currentSession.value?.imageBase ?: return
         adminRepository.getUsers().onSuccess { users ->
             userImageUrls =
                 users
@@ -164,7 +164,7 @@ constructor(
                         val tag = user.primaryImageTag ?: return@mapNotNull null
                         user.id to
                             imageUrlBuilder.buildUserPrimaryImageUrl(
-                                baseUrl = baseUrl,
+                                imageBase = imageBase,
                                 userId = user.id.toString(),
                                 tag = tag,
                                 maxWidth = USER_AVATAR_MAX_WIDTH,
@@ -178,7 +178,7 @@ constructor(
 
     private fun List<DeviceInfoDto>.toRecords(): List<DeviceRecord> {
         val ownId = adminRepository.findOwnDeviceId(this)
-        val baseUrl = sessionManager.currentSession.value?.serverUrl
+        val imageBase = sessionManager.currentSession.value?.imageBase
         val sessionIcons =
             adminRepository.sessions.value
                 ?.getOrNull()
@@ -204,7 +204,7 @@ constructor(
                     device.iconUrl?.takeIf { it.isNotBlank() }
                         ?: device.capabilities.iconUrl?.takeIf { it.isNotBlank() }
                         ?: sessionIcons[id],
-                logoUrl = baseUrl?.let { webDeviceLogoUrl(it, appName, device.name.orEmpty()) },
+                logoUrl = imageBase?.let { webDeviceLogoUrl(it, appName, device.name.orEmpty()) },
                 isThisDevice = id == ownId,
             )
         }

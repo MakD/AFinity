@@ -507,7 +507,7 @@ constructor(
                         hours = hours,
                         coverUrls =
                             (stats.booksWithCovers + stats.finishedBooksWithCovers).distinct().map {
-                                "${config.serverUrl}/api/items/$it/cover?width=$REWIND_COVER_PX"
+                                "${config.imageBase}/api/items/$it/cover?width=$REWIND_COVER_PX"
                             },
                     )
             }

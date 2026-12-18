@@ -601,6 +601,12 @@ constructor(
         Timber.d("Inserted ${items.size} additional parts at index $insertIndex")
     }
 
+    fun replaceItem(item: AfinityItem) {
+        val index = currentQueue.indexOfFirst { it.id == item.id }
+        if (index == -1) return
+        currentQueue[index] = item
+    }
+
     fun markCurrentItemAsPlayed() {
         val item = currentQueue.getOrNull(currentIndex) ?: return
         currentQueue[currentIndex] =

@@ -3,6 +3,7 @@ package com.makd.afinity.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
@@ -26,42 +27,52 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavHostController
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.activity.ActivityScreen
+import com.makd.afinity.ui.admin.activity.ActivityViewModel
 import com.makd.afinity.ui.admin.backups.ServerBackupsScreen
 import com.makd.afinity.ui.admin.components.AdminDiscardDialog
 import com.makd.afinity.ui.admin.components.AdminNavigationGuard
 import com.makd.afinity.ui.admin.components.LocalAdminNavigationGuard
 import com.makd.afinity.ui.admin.config.ConfigFormScreen
+import com.makd.afinity.ui.admin.config.ConfigFormViewModel
 import com.makd.afinity.ui.admin.devices.DevicesScreen
 import com.makd.afinity.ui.admin.images.EditImagesScreen
+import com.makd.afinity.ui.admin.images.EditImagesViewModel
 import com.makd.afinity.ui.admin.keys.ApiKeysScreen
 import com.makd.afinity.ui.admin.libraries.AddLibraryScreen
 import com.makd.afinity.ui.admin.libraries.LibrariesScreen
 import com.makd.afinity.ui.admin.libraries.LibraryDetailScreen
+import com.makd.afinity.ui.admin.libraries.LibraryDetailViewModel
 import com.makd.afinity.ui.admin.logs.ServerLogViewerScreen
+import com.makd.afinity.ui.admin.logs.ServerLogViewerViewModel
 import com.makd.afinity.ui.admin.logs.ServerLogsScreen
 import com.makd.afinity.ui.admin.plugins.PluginDetailScreen
+import com.makd.afinity.ui.admin.plugins.PluginDetailViewModel
 import com.makd.afinity.ui.admin.plugins.PluginRepositoriesScreen
 import com.makd.afinity.ui.admin.plugins.PluginsScreen
 import com.makd.afinity.ui.admin.tasks.TaskDetailScreen
+import com.makd.afinity.ui.admin.tasks.TaskDetailViewModel
 import com.makd.afinity.ui.admin.users.UserDetailScreen
+import com.makd.afinity.ui.admin.users.UserDetailViewModel
 import com.makd.afinity.ui.admin.users.UserParentalScreen
+import com.makd.afinity.ui.admin.users.UserParentalViewModel
 import com.makd.afinity.ui.admin.users.UserPermissionsScreen
+import com.makd.afinity.ui.admin.users.UserPermissionsViewModel
 import com.makd.afinity.ui.admin.users.UsersScreen
 import com.makd.afinity.ui.components.listDetailPaneDirective
 import com.makd.afinity.ui.settings.servers.ControlPanelOverviewScreen
@@ -81,9 +92,16 @@ fun ControlPanelRoute(
 
     LaunchedEffect(isAdmin) { if (isAdmin == false) currentOnBackClick() }
 
-    val detailNavController = rememberNavController()
+    val detailBackStack = rememberNavBackStack(AdminOverviewKey)
     val navigationGuard = remember { AdminNavigationGuard() }
-    var pendingRoute by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingKey by remember { mutableStateOf<NavKey?>(null) }
+
+    val saveableStateHolderDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
+    val viewModelStoreDecorator = rememberViewModelStoreNavEntryDecorator<NavKey>()
+    val entryDecorators =
+        remember(saveableStateHolderDecorator, viewModelStoreDecorator) {
+            listOf(saveableStateHolderDecorator, viewModelStoreDecorator)
+        }
 
     val directive = listDetailPaneDirective()
     val scaffoldValue =
@@ -97,34 +115,53 @@ fun ControlPanelRoute(
     val currentIsDualPane by rememberUpdatedState(isDualPane)
 
     val openDetail =
-        remember<(String) -> Unit>(detailNavController) {
-            { route ->
-                detailNavController.navigate(route) {
-                    popUpTo(Destination.ADMIN_OVERVIEW_ROUTE)
-                    launchSingleTop = true
-                }
+        remember<(NavKey) -> Unit>(detailBackStack) {
+            { key ->
+                while (detailBackStack.size > 1) detailBackStack.removeAt(detailBackStack.lastIndex)
+                if (detailBackStack.lastOrNull() != key) detailBackStack.add(key)
             }
         }
     val open =
-        remember<(String) -> Unit>(navigationGuard, openDetail) {
-            { route ->
+        remember<(NavKey) -> Unit>(navigationGuard, openDetail) {
+            { key ->
                 if (navigationGuard.hasUnsavedChanges) {
-                    pendingRoute = route
+                    pendingKey = key
                 } else {
-                    openDetail(route)
+                    openDetail(key)
                 }
             }
         }
 
-    pendingRoute?.let { route ->
+    pendingKey?.let { key ->
         AdminDiscardDialog(
             message = stringResource(R.string.admin_discard_message),
             onDiscard = {
-                pendingRoute = null
-                openDetail(route)
+                pendingKey = null
+                openDetail(key)
             },
-            onDismiss = { pendingRoute = null },
+            onDismiss = { pendingKey = null },
         )
+    }
+
+    val entryProvider = entryProvider {
+        entry<AdminOverviewKey> {
+            if (currentIsDualPane) {
+                ControlPanelOverviewScreen(
+                    onOpenActivity = { filter -> open(AdminActivityKey(filter.name)) },
+                    onOpenPlugins = { open(AdminPluginsKey) },
+                    onOpenTask = { taskId -> open(AdminTaskDetailKey(taskId)) },
+                    viewModel = viewModel,
+                )
+            } else {
+                ControlPanelHub(
+                    isDualPane = false,
+                    onBackClick = { currentOnBackClick() },
+                    onOpen = open,
+                    viewModel = viewModel,
+                )
+            }
+        }
+        adminEntries(detailBackStack)
     }
 
     CompositionLocalProvider(LocalAdminNavigationGuard provides navigationGuard) {
@@ -153,249 +190,214 @@ fun ControlPanelRoute(
                                 .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                         ),
                 ) {
-                    NavHost(
-                        navController = detailNavController,
-                        startDestination = Destination.ADMIN_OVERVIEW_ROUTE,
+                    NavDisplay(
+                        backStack = detailBackStack,
                         modifier = Modifier.fillMaxSize(),
-                        predictivePopEnterTransition = { fadeIn(animationSpec = tween(700)) },
-                        predictivePopExitTransition = { fadeOut(animationSpec = tween(700)) },
-                    ) {
-                        composable(Destination.ADMIN_OVERVIEW_ROUTE) {
-                            if (currentIsDualPane) {
-                                ControlPanelOverviewScreen(
-                                    onOpenActivity = { filter ->
-                                        open(Destination.createAdminActivityRoute(filter.name))
-                                    },
-                                    onOpenPlugins = { open(Destination.ADMIN_PLUGINS_ROUTE) },
-                                    onOpenTask = { taskId ->
-                                        open(Destination.createAdminTaskDetailRoute(taskId))
-                                    },
-                                    viewModel = viewModel,
-                                )
-                            } else {
-                                ControlPanelHub(
-                                    isDualPane = false,
-                                    onBackClick = { currentOnBackClick() },
-                                    onOpen = open,
-                                    viewModel = viewModel,
-                                )
-                            }
-                        }
-                        adminDestinations(detailNavController)
-                    }
+                        onBack = { detailBackStack.removeLastOrNull() },
+                        entryDecorators = entryDecorators,
+                        transitionSpec = { adminFade() },
+                        popTransitionSpec = { adminFade() },
+                        predictivePopTransitionSpec = { adminFade() },
+                        entryProvider = entryProvider,
+                    )
                 }
             },
         )
     }
 }
 
+private fun adminFade() =
+    fadeIn(animationSpec = tween(700)) togetherWith fadeOut(animationSpec = tween(700))
+
 @Composable
 private fun ControlPanelHub(
     isDualPane: Boolean,
     onBackClick: () -> Unit,
-    onOpen: (String) -> Unit,
+    onOpen: (NavKey) -> Unit,
     viewModel: ControlPanelViewModel,
     modifier: Modifier = Modifier,
 ) {
     ControlPanelScreen(
         onBackClick = onBackClick,
-        onOpenUsers = { onOpen(Destination.ADMIN_USERS_ROUTE) },
-        onOpenLibraries = { onOpen(Destination.ADMIN_LIBRARIES_ROUTE) },
-        onOpenActivity = { filter -> onOpen(Destination.createAdminActivityRoute(filter.name)) },
-        onOpenDevices = { onOpen(Destination.ADMIN_DEVICES_ROUTE) },
-        onOpenLogs = { onOpen(Destination.ADMIN_LOGS_ROUTE) },
-        onOpenPlugins = { onOpen(Destination.ADMIN_PLUGINS_ROUTE) },
-        onOpenTasks = { onOpen(Destination.ADMIN_TASKS_ROUTE) },
-        onOpenTask = { taskId -> onOpen(Destination.createAdminTaskDetailRoute(taskId)) },
-        onOpenApiKeys = { onOpen(Destination.ADMIN_API_KEYS_ROUTE) },
-        onOpenBackups = { onOpen(Destination.ADMIN_BACKUPS_ROUTE) },
-        onOpenSettings = { formId -> onOpen(Destination.createAdminSettingsRoute(formId)) },
+        onOpenUsers = { onOpen(AdminUsersKey) },
+        onOpenLibraries = { onOpen(AdminLibrariesKey) },
+        onOpenActivity = { filter -> onOpen(AdminActivityKey(filter.name)) },
+        onOpenDevices = { onOpen(AdminDevicesKey) },
+        onOpenLogs = { onOpen(AdminLogsKey) },
+        onOpenPlugins = { onOpen(AdminPluginsKey) },
+        onOpenTasks = { onOpen(AdminTasksKey) },
+        onOpenTask = { taskId -> onOpen(AdminTaskDetailKey(taskId)) },
+        onOpenApiKeys = { onOpen(AdminApiKeysKey) },
+        onOpenBackups = { onOpen(AdminBackupsKey) },
+        onOpenSettings = { formId -> onOpen(AdminSettingsKey(formId)) },
         modifier = modifier,
         isDualPane = isDualPane,
         viewModel = viewModel,
     )
 }
 
-private fun NavGraphBuilder.adminDestinations(navController: NavHostController) {
-    composable(
-        route = Destination.ADMIN_SETTINGS_ROUTE,
-        arguments = listOf(navArgument("formId") { type = NavType.StringType }),
-    ) {
-        ConfigFormScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+private fun NavBackStack<NavKey>.pushSingleTop(key: NavKey) {
+    if (lastOrNull() != key) add(key)
+}
+
+private fun NavBackStack<NavKey>.popDetail() {
+    if (size > 1) removeLastOrNull()
+}
+
+private fun EntryProviderScope<NavKey>.adminEntries(backStack: NavBackStack<NavKey>) {
+    entry<AdminSettingsKey> { key ->
+        ConfigFormScreen(
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            viewModel =
+                hiltViewModel<ConfigFormViewModel, ConfigFormViewModel.Factory> { it.create(key) },
+        )
     }
 
-    composable(Destination.ADMIN_BACKUPS_ROUTE) {
-        ServerBackupsScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+    entry<AdminBackupsKey> {
+        ServerBackupsScreen(onBackClick = dropUnlessResumed { backStack.popDetail() })
     }
 
-    composable(Destination.ADMIN_API_KEYS_ROUTE) {
-        ApiKeysScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+    entry<AdminApiKeysKey> {
+        ApiKeysScreen(onBackClick = dropUnlessResumed { backStack.popDetail() })
     }
 
-    composable(Destination.ADMIN_TASKS_ROUTE) {
+    entry<AdminTasksKey> {
         ScheduledTasksScreen(
-            onBackClick = dropUnlessResumed { navController.popBackStack() },
-            onOpenTask = { taskId ->
-                navController.navigate(Destination.createAdminTaskDetailRoute(taskId)) {
-                    launchSingleTop = true
-                }
-            },
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            onOpenTask = { taskId -> backStack.pushSingleTop(AdminTaskDetailKey(taskId)) },
         )
     }
 
-    composable(
-        route = Destination.ADMIN_TASK_DETAIL_ROUTE,
-        arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
-    ) {
-        TaskDetailScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+    entry<AdminTaskDetailKey> { key ->
+        TaskDetailScreen(
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            viewModel =
+                hiltViewModel<TaskDetailViewModel, TaskDetailViewModel.Factory> { it.create(key) },
+        )
     }
 
-    composable(Destination.ADMIN_USERS_ROUTE) {
+    entry<AdminUsersKey> {
         UsersScreen(
-            onBackClick = dropUnlessResumed { navController.popBackStack() },
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
             onOpenUser = { userId ->
-                navController.navigate(Destination.createAdminUserDetailRoute(userId.toString())) {
-                    launchSingleTop = true
-                }
+                backStack.pushSingleTop(AdminUserDetailKey(userId.toString()))
             },
         )
     }
 
-    composable(
-        route = Destination.ADMIN_USER_DETAIL_ROUTE,
-        arguments = listOf(navArgument("userId") { type = NavType.StringType }),
-    ) { backStackEntry ->
-        val userId = backStackEntry.arguments?.getString("userId").orEmpty()
+    entry<AdminUserDetailKey> { key ->
         UserDetailScreen(
-            onBackClick = dropUnlessResumed { navController.popBackStack() },
-            onOpenPermissions = {
-                navController.navigate(Destination.createAdminUserPermissionsRoute(userId)) {
-                    launchSingleTop = true
-                }
-            },
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            onOpenPermissions = { backStack.pushSingleTop(AdminUserPermissionsKey(key.userId)) },
             onOpenParentalControls = {
-                navController.navigate(Destination.createAdminUserParentalRoute(userId)) {
-                    launchSingleTop = true
-                }
+                backStack.pushSingleTop(AdminUserParentalKey(key.userId))
             },
+            viewModel =
+                hiltViewModel<UserDetailViewModel, UserDetailViewModel.Factory> { it.create(key) },
         )
     }
 
-    composable(
-        route = Destination.ADMIN_USER_PARENTAL_ROUTE,
-        arguments = listOf(navArgument("userId") { type = NavType.StringType }),
-    ) {
-        UserParentalScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
-    }
-
-    composable(
-        route = Destination.ADMIN_USER_PERMISSIONS_ROUTE,
-        arguments = listOf(navArgument("userId") { type = NavType.StringType }),
-    ) {
-        UserPermissionsScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
-    }
-
-    composable(Destination.ADMIN_LIBRARIES_ROUTE) {
-        LibrariesScreen(
-            onBackClick = dropUnlessResumed { navController.popBackStack() },
-            onOpenLibrary = { name ->
-                navController.navigate(Destination.createAdminLibraryDetailRoute(name)) {
-                    launchSingleTop = true
-                }
-            },
-            onAddLibrary = {
-                navController.navigate(Destination.ADMIN_LIBRARY_ADD_ROUTE) {
-                    launchSingleTop = true
-                }
-            },
-            onEditImage = { itemId ->
-                navController.navigate(Destination.createEditImagesRoute(itemId.toString())) {
-                    launchSingleTop = true
-                }
-            },
-        )
-    }
-
-    composable(
-        route = Destination.EDIT_IMAGES_ROUTE,
-        arguments = listOf(navArgument("itemId") { type = NavType.StringType }),
-    ) {
-        EditImagesScreen(onNavigateUp = dropUnlessResumed { navController.popBackStack() })
-    }
-
-    composable(Destination.ADMIN_LIBRARY_ADD_ROUTE) {
-        AddLibraryScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
-    }
-
-    composable(
-        route = Destination.ADMIN_LIBRARY_DETAIL_ROUTE,
-        arguments = listOf(navArgument("libraryName") { type = NavType.StringType }),
-    ) {
-        LibraryDetailScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
-    }
-
-    composable(
-        route = Destination.ADMIN_ACTIVITY_ROUTE,
-        arguments =
-            listOf(
-                navArgument("filter") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
+    entry<AdminUserParentalKey> { key ->
+        UserParentalScreen(
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            viewModel =
+                hiltViewModel<UserParentalViewModel, UserParentalViewModel.Factory> {
+                    it.create(key)
                 },
-            ),
-    ) {
-        ActivityScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+        )
     }
 
-    composable(Destination.ADMIN_PLUGINS_ROUTE) {
+    entry<AdminUserPermissionsKey> { key ->
+        UserPermissionsScreen(
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            viewModel =
+                hiltViewModel<UserPermissionsViewModel, UserPermissionsViewModel.Factory> {
+                    it.create(key)
+                },
+        )
+    }
+
+    entry<AdminLibrariesKey> {
+        LibrariesScreen(
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            onOpenLibrary = { name -> backStack.pushSingleTop(AdminLibraryDetailKey(name)) },
+            onAddLibrary = { backStack.pushSingleTop(AdminLibraryAddKey) },
+            onEditImage = { itemId -> backStack.pushSingleTop(EditImagesKey(itemId.toString())) },
+        )
+    }
+
+    entry<EditImagesKey> { key ->
+        EditImagesScreen(
+            onNavigateUp = dropUnlessResumed { backStack.popDetail() },
+            viewModel =
+                hiltViewModel<EditImagesViewModel, EditImagesViewModel.Factory> { it.create(key) },
+        )
+    }
+
+    entry<AdminLibraryAddKey> {
+        AddLibraryScreen(onBackClick = dropUnlessResumed { backStack.popDetail() })
+    }
+
+    entry<AdminLibraryDetailKey> { key ->
+        LibraryDetailScreen(
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            viewModel =
+                hiltViewModel<LibraryDetailViewModel, LibraryDetailViewModel.Factory> {
+                    it.create(key)
+                },
+        )
+    }
+
+    entry<AdminActivityKey> { key ->
+        ActivityScreen(
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            viewModel =
+                hiltViewModel<ActivityViewModel, ActivityViewModel.Factory> { it.create(key) },
+        )
+    }
+
+    entry<AdminPluginsKey> {
         PluginsScreen(
-            onBackClick = dropUnlessResumed { navController.popBackStack() },
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
             onOpenPlugin = { pluginId ->
-                navController.navigate(
-                    Destination.createAdminPluginDetailRoute(pluginId.toString()),
-                ) {
-                    launchSingleTop = true
-                }
+                backStack.pushSingleTop(AdminPluginDetailKey(pluginId.toString()))
             },
-            onOpenRepositories = {
-                navController.navigate(Destination.ADMIN_PLUGIN_REPOSITORIES_ROUTE) {
-                    launchSingleTop = true
-                }
-            },
+            onOpenRepositories = { backStack.pushSingleTop(AdminPluginRepositoriesKey) },
         )
     }
 
-    composable(
-        route = Destination.ADMIN_PLUGIN_DETAIL_ROUTE,
-        arguments = listOf(navArgument("pluginId") { type = NavType.StringType }),
-    ) {
-        PluginDetailScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+    entry<AdminPluginDetailKey> { key ->
+        PluginDetailScreen(
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            viewModel =
+                hiltViewModel<PluginDetailViewModel, PluginDetailViewModel.Factory> {
+                    it.create(key)
+                },
+        )
     }
 
-    composable(Destination.ADMIN_PLUGIN_REPOSITORIES_ROUTE) {
-        PluginRepositoriesScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+    entry<AdminPluginRepositoriesKey> {
+        PluginRepositoriesScreen(onBackClick = dropUnlessResumed { backStack.popDetail() })
     }
 
-    composable(Destination.ADMIN_LOGS_ROUTE) {
+    entry<AdminLogsKey> {
         ServerLogsScreen(
-            onBackClick = dropUnlessResumed { navController.popBackStack() },
-            onOpenLog = { name ->
-                navController.navigate(Destination.createAdminLogViewerRoute(name)) {
-                    launchSingleTop = true
-                }
-            },
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            onOpenLog = { name -> backStack.pushSingleTop(AdminLogViewerKey(name)) },
         )
     }
 
-    composable(
-        route = Destination.ADMIN_LOG_VIEWER_ROUTE,
-        arguments = listOf(navArgument("name") { type = NavType.StringType }),
-    ) {
-        ServerLogViewerScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+    entry<AdminLogViewerKey> { key ->
+        ServerLogViewerScreen(
+            onBackClick = dropUnlessResumed { backStack.popDetail() },
+            viewModel =
+                hiltViewModel<ServerLogViewerViewModel, ServerLogViewerViewModel.Factory> {
+                    it.create(key)
+                },
+        )
     }
 
-    composable(Destination.ADMIN_DEVICES_ROUTE) {
-        DevicesScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+    entry<AdminDevicesKey> {
+        DevicesScreen(onBackClick = dropUnlessResumed { backStack.popDetail() })
     }
 }

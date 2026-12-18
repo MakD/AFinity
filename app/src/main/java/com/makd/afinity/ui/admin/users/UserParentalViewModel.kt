@@ -1,14 +1,16 @@
 package com.makd.afinity.ui.admin.users
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.models.admin.UserPolicyDocument
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.navigation.AdminUserParentalKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,16 +112,21 @@ internal fun groupRatings(ratings: List<ParentalRating>): List<RatingOption> {
     return grouped
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = UserParentalViewModel.Factory::class)
 class UserParentalViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: ServerAdminRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AdminUserParentalKey,
 ) : ViewModel() {
 
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AdminUserParentalKey): UserParentalViewModel
+    }
+
     private val userId: UUID? =
-        savedStateHandle.get<String>("userId")?.let { raw ->
+        navKey.userId.let { raw ->
             runCatching { UUID.fromString(raw) }.getOrNull()
         }
 

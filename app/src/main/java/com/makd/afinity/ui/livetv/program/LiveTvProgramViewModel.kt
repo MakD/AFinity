@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.livetv.program
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.SessionManager
@@ -13,10 +12,13 @@ import com.makd.afinity.data.models.livetv.SeriesRecordingOptions
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
+import com.makd.afinity.navigation.LiveTvProgramKey
 import com.makd.afinity.ui.livetv.ProgramRecorder
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,17 +43,22 @@ data class LiveTvProgramUiState(
 )
 
 @OptIn(FlowPreview::class)
-@HiltViewModel
+@HiltViewModel(assistedFactory = LiveTvProgramViewModel.Factory::class)
 class LiveTvProgramViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     private val liveTvRepository: LiveTvRepository,
     preferencesRepository: PreferencesRepository,
     sessionManager: SessionManager,
+    @param:Assisted private val navKey: LiveTvProgramKey,
 ) : ViewModel() {
 
-    private val programIdStr = savedStateHandle.get<String>("programId")
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: LiveTvProgramKey): LiveTvProgramViewModel
+    }
+
+    private val programIdStr = navKey.programId
     private val programId: UUID? =
         try {
             programIdStr?.let { UUID.fromString(it) }

@@ -51,6 +51,22 @@ configure<ComposeCompilerGradlePluginExtension> {
     }
 }
 
+val mpvAarNatives = configurations.create("mpvAarNatives") { isCanBeConsumed = false }
+val mpvLibcxxDir = layout.buildDirectory.dir("mpv-android/libcxx").get().asFile
+val mpvLibcxxJniDir = File(mpvLibcxxDir, "jni")
+val extractMpvLibcxx =
+    tasks.register<Sync>("extractMpvLibcxx") {
+        from(provider { zipTree(mpvAarNatives.singleFile) }) {
+            include("jni/armeabi-v7a/libc++_shared.so", "jni/arm64-v8a/libc++_shared.so")
+        }
+        into(mpvLibcxxDir)
+        includeEmptyDirs = false
+    }
+
+tasks
+    .matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
+    .configureEach { dependsOn(extractMpvLibcxx) }
+
 configure<ApplicationExtension> {
     namespace = "com.makd.afinity"
     compileSdk = 37
@@ -112,6 +128,12 @@ configure<ApplicationExtension> {
             resValue("string", "app_name", "AFinity Nightly")
             buildConfigField("boolean", "IS_NIGHTLY", "true")
             buildConfigField("String", "BUILD_TIME", "\"${System.currentTimeMillis()}\"")
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            jniLibs.directories.add(mpvLibcxxJniDir.path)
         }
     }
 
@@ -221,21 +243,24 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.fragment.compose)
-    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.mediarouter)
-    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigationevent)
     implementation(libs.androidx.navigationevent.compose)
+    implementation(libs.androidx.savedstate.compose)
     implementation(libs.androidx.paging.compose)
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.palette.ktx)
@@ -255,7 +280,7 @@ dependencies {
     implementation(libs.kotlin.logging)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.libarchive)
-    implementation(libs.libmpv)
+    implementation(libs.mpv.android)
     implementation(libs.lottie.compose)
     implementation(libs.media3.ffmpeg.decoder)
     implementation(libs.okhttp)
@@ -290,6 +315,8 @@ dependencies {
 
     baselineProfile(project(":benchmark"))
 }
+
+dependencies.add("mpvAarNatives", "${libs.mpv.android.get()}@aar")
 
 val cancellationRethrowAllowlist =
     setOf(

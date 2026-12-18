@@ -65,12 +65,12 @@ import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinitySources
+import com.makd.afinity.data.models.media.AfinityTrickplayInfo
 import com.makd.afinity.data.models.media.closestTo
 import com.makd.afinity.data.models.media.forSource
 import com.makd.afinity.data.models.media.toAfinityTrickplayInfoMap
 import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.GestureConfig
-import com.makd.afinity.data.models.player.MpvGpuApi
 import com.makd.afinity.data.models.player.MpvHdrOutput
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.PlayerEvent
@@ -111,7 +111,6 @@ import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.player.common.TrackSelection
 import com.makd.afinity.player.dovi.DolbyVisionStripExtractorsFactory
 import com.makd.afinity.player.mpv.MPVPlayer
-import com.makd.afinity.player.mpv.MpvDeviceSupport
 import com.makd.afinity.player.profile.DeviceCodecs
 import com.makd.afinity.ui.player.components.TRICKPLAY_PREVIEW_FRACTION
 import com.makd.afinity.ui.player.components.TrickplayPreviewMaxSize
@@ -138,6 +137,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -325,6 +325,10 @@ constructor(
             }
         }
     private var trickplayLoadJob: Job? = null
+    private val fallbackTrickplay = HashMap<UUID, Map<String, List<AfinityTrickplayInfo>>?>()
+    private var ratingsItemId: UUID? = null
+    private val additionalPartsChecked = HashSet<UUID>()
+    @Volatile private var segmentsCache: Pair<String, List<AfinitySegment>>? = null
     private val trickplayTargetWidthPx: Int by lazy {
         val metrics = context.resources.displayMetrics
         val longSide = maxOf(metrics.widthPixels, metrics.heightPixels)
@@ -908,6 +912,8 @@ constructor(
             .setSeekBackIncrementMs(10000)
             .setSeekForwardIncrementMs(10000)
             .setPauseAtEndOfMediaItems(true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
             .apply {
                 handler?.init(this)
@@ -949,7 +955,7 @@ constructor(
             }
     }
 
-    var mpvVideoOutputValue: String = "gpu-next"
+    var mpvVideoOutputValue: String = MPVPlayer.VIDEO_OUTPUT_PLANE
         private set
 
     private suspend fun createMPVPlayer(): MPVPlayer {
@@ -972,11 +978,8 @@ constructor(
         mpvVideoOutputValue = mpvVideoOutput
 
         val bufferSizeMb = preferencesRepository.getBufferSizeMb()
-        val gpuApi =
-            preferencesRepository.getMpvGpuApi().let {
-                if (it == MpvGpuApi.VULKAN && !isVulkanVerified()) MpvGpuApi.OPENGL else it
-            }
         val hdrOutput = preferencesRepository.getMpvHdrOutput()
+        updateUiState { it.copy(mpvHdrOutput = hdrOutput == MpvHdrOutput.AUTO) }
         val toneMapping = preferencesRepository.getMpvToneMapping()
         val hdrPeakDetection = preferencesRepository.getMpvHdrPeakDetection()
 
@@ -1049,11 +1052,12 @@ constructor(
                 .setSeekBackIncrementMs(10000)
                 .setSeekForwardIncrementMs(10000)
                 .setPauseAtEndOfMediaItems(true)
+                .setHandleAudioBecomingNoisy(true)
+                .setWakeMode(C.WAKE_MODE_NETWORK)
                 .setVideoOutput(mpvVideoOutput)
                 .setAudioOutput(mpvAudioOutput)
                 .setHwDec(mpvHwDec)
                 .setBufferSizeMb(bufferSizeMb)
-                .setGpuApi(gpuApi.value)
                 .setHdrPassthrough(hdrOutput == MpvHdrOutput.AUTO)
                 .setToneMapping(toneMapping.value)
                 .setHdrPeakDetection(hdrPeakDetection)
@@ -2039,17 +2043,25 @@ constructor(
                 val sourceGamma = mpv.gamma
                 val targetGamma = mpv.targetGamma
                 val isSourceHdr = sourceGamma == "pq" || sourceGamma == "hlg"
+                val directOutput = mpv.videoOutput == MPVPlayer.VIDEO_OUTPUT_PLANE
                 val mpvVideoRange =
                     effectiveVideoRange(
                         videoRange,
                         isSourceHdr,
-                        targetGamma?.let { it == "pq" || it == "hlg" },
+                        if (directOutput) isDisplayHdr()
+                        else targetGamma?.let { it == "pq" || it == "hlg" },
                     )
+                val videoOutputLabel =
+                    when {
+                        mpv.videoOutput == null -> mpvVideoOutputValue
+                        directOutput || mpv.routeReasons.isEmpty() -> mpv.videoOutput
+                        else -> "${mpv.videoOutput} (${mpv.routeReasons.joinToString(", ")})"
+                    }
 
                 PlaybackStats(
                     playerType = "MPV",
                     playMethod = playMethod,
-                    videoOutput = mpvVideoOutputValue,
+                    videoOutput = videoOutputLabel,
                     connection = connection,
                     decoderName = decoderName,
                     avSync = mpv.avSync?.let { String.format(Locale.US, "%+.3f s", it) } ?: "",
@@ -2199,11 +2211,17 @@ constructor(
     private fun subtitleTrackLabel(currentSource: AfinitySource?): String {
         val index = _uiState.value.subtitleStreamIndex
         if (index == null || index < 0) return context.getString(R.string.track_none)
+        deviceSubtitles[index]?.meta?.let { meta ->
+            return buildString {
+                append(meta.language.ifEmpty { meta.fileName }.uppercase())
+                if (meta.format.isNotBlank()) append(" • ${meta.format.uppercase()}")
+                append(" • EXT")
+            }
+        }
         val stream =
-            currentSource
-                ?.mediaStreams
-                ?.filter { it.type == MediaStreamType.SUBTITLE }
-                ?.getOrNull(index) ?: return ""
+            currentSource?.mediaStreams?.firstOrNull {
+                it.type == MediaStreamType.SUBTITLE && it.index == index
+            } ?: return ""
         return buildString {
             append(stream.language.ifEmpty { stream.title }.uppercase())
             if (stream.codec.isNotBlank()) append(" • ${stream.codec.uppercase()}")
@@ -2232,22 +2250,6 @@ constructor(
         }
     }
 
-    private suspend fun isVulkanVerified(): Boolean =
-        try {
-            val savedSignature = preferencesRepository.getMpvDeviceCheckSignature()
-            withContext(Dispatchers.IO) {
-                MpvDeviceSupport.isVulkanVerified(
-                    MpvDeviceSupport.capabilities(context),
-                    savedSignature,
-                )
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to verify Vulkan support")
-            false
-        }
-
     private fun isDisplayHdr(): Boolean? =
         try {
             val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
@@ -2261,7 +2263,7 @@ constructor(
     private fun displayRefreshLabel(): String =
         try {
             val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-            val rate = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 0f
+            val rate = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.mode?.refreshRate ?: 0f
             if (rate > 0f) String.format(Locale.US, "%.0f Hz", rate) else ""
         } catch (e: CancellationException) {
             throw e
@@ -2657,12 +2659,12 @@ constructor(
 
         when (mode) {
             VideoZoomMode.FIT -> {
-                mpvPlayer.setOption("video-aspect-override", "-1")
+                mpvPlayer.setOption("video-aspect-override", "no")
                 mpvPlayer.setOption("panscan", "0.0")
             }
 
             VideoZoomMode.ZOOM -> {
-                mpvPlayer.setOption("video-aspect-override", "-1")
+                mpvPlayer.setOption("video-aspect-override", "no")
                 mpvPlayer.setOption("panscan", "1.0")
             }
 
@@ -2752,7 +2754,10 @@ constructor(
 
             val chapters = fullItem.chapters
             updateUiState {
-                it.copy(chapters = chapters, baseUrl = apiClient.baseUrl ?: it.baseUrl)
+                it.copy(
+                    chapters = chapters,
+                    imageBase = sessionManager.currentSession.value?.imageBase ?: it.imageBase,
+                )
             }
 
             val finalMediaSourceId =
@@ -2797,17 +2802,29 @@ constructor(
             val useLocalSource = mediaSource.type == AfinitySourceType.LOCAL
             val allowTranscoding = isTranscodingAllowed()
             val quality = resolveVideoQuality()
-            val playbackInfo =
-                if (useLocalSource) null
-                else
-                    playbackRepository.getPlaybackInfo(
-                        itemId = fullItem.id,
-                        quality = quality,
-                        mediaSourceId = actualMediaSourceId,
-                        enableDirectPlay = !forceTranscodeFallback,
-                        allowTranscoding = allowTranscoding,
-                    )
-            logStartPhase("PlaybackInfo fetched")
+            val subtitleScope = subtitleSearchRepository.currentScope()
+            val (playbackInfo, loadedDeviceSubtitles) =
+                coroutineScope {
+                    val deviceSubtitleLookup = async {
+                        loadDeviceSubtitles(
+                            fullItem,
+                            subtitleScope,
+                            allowReattach = !useLocalSource,
+                        )
+                    }
+                    val info =
+                        if (useLocalSource) null
+                        else
+                            playbackRepository.getPlaybackInfo(
+                                itemId = fullItem.id,
+                                quality = quality,
+                                mediaSourceId = actualMediaSourceId,
+                                enableDirectPlay = !forceTranscodeFallback,
+                                allowTranscoding = allowTranscoding,
+                            )
+                    logStartPhase("PlaybackInfo fetched")
+                    info to deviceSubtitleLookup.await()
+                }
             val negotiatedSource =
                 playbackInfo?.mediaSources?.firstOrNull { it.id == actualMediaSourceId }
                     ?: playbackInfo?.mediaSources?.firstOrNull()
@@ -2837,13 +2854,10 @@ constructor(
             val subtitleStreams =
                 mediaSource.mediaStreams.filter { it.type == MediaStreamType.SUBTITLE }
 
-            val subtitleScope = subtitleSearchRepository.currentScope()
             val requestedDeviceFile =
                 pendingDeviceSubtitleFile
                     ?: subtitleStreamIndex?.let { deviceSubtitles[it]?.meta?.fileName }
             pendingDeviceSubtitleFile = null
-            val loadedDeviceSubtitles =
-                loadDeviceSubtitles(fullItem, subtitleScope, allowReattach = !useLocalSource)
             deviceSubtitles = loadedDeviceSubtitles
             val deviceSubtitleFile =
                 requestedDeviceFile
@@ -2922,8 +2936,8 @@ constructor(
                             )
                         },
                     isQualityLocked = !allowTranscoding,
-                    mdbRatings = emptyList(),
-                    omdbAwards = null,
+                    mdbRatings = if (ratingsItemId == fullItem.id) it.mdbRatings else emptyList(),
+                    omdbAwards = if (ratingsItemId == fullItem.id) it.omdbAwards else null,
                 )
             }
             loadItemRatings(fullItem)
@@ -3162,7 +3176,10 @@ constructor(
                     }
                 }
 
-                if (fullItem is AfinityMovie || fullItem is AfinityEpisode) {
+                if (
+                    (fullItem is AfinityMovie || fullItem is AfinityEpisode) &&
+                        additionalPartsChecked.add(fullItem.id)
+                ) {
                     viewModelScope.launch(Dispatchers.IO) {
                         try {
                             Timber.d(
@@ -3176,7 +3193,10 @@ constructor(
                             val inserted =
                                 parts.isNotEmpty() &&
                                     withContext(Dispatchers.Main) {
-                                        if (currentItem?.id != fullItem.id) return@withContext false
+                                        if (currentItem?.id != fullItem.id) {
+                                            additionalPartsChecked.remove(fullItem.id)
+                                            return@withContext false
+                                        }
                                         playlistManager.insertAfterCurrent(parts)
                                         true
                                     }
@@ -3359,25 +3379,42 @@ constructor(
 
     private fun startTrickplay(item: AfinityItem, mediaSourceId: String?) {
         trickplayLoadJob?.cancel()
-        trickplayLoader.reset()
-        if (item !is AfinitySources) return
+        if (item !is AfinitySources) {
+            trickplayLoader.reset()
+            return
+        }
+        if (!trickplayLoader.isRunningFor(item.id, mediaSourceId)) trickplayLoader.reset()
         trickplayLoadJob = viewModelScope.launch {
-            val infoMap =
-                item.trickplayInfo
-                    ?: mediaRepository
-                        .getItem(item.id, listOf(ItemFields.TRICKPLAY))
-                        ?.trickplay
-                        ?.toAfinityTrickplayInfoMap()
-            val info =
-                infoMap?.forSource(mediaSourceId)?.closestTo(trickplayTargetWidthPx)
-                    ?: return@launch
+            val infoMap = item.trickplayInfo ?: fallbackTrickplayInfo(item)
+            val info = infoMap?.forSource(mediaSourceId)?.closestTo(trickplayTargetWidthPx)
+            if (info == null) {
+                trickplayLoader.reset()
+                return@launch
+            }
+            if (trickplayLoader.isRunningFor(item.id, mediaSourceId, info)) return@launch
             val localDir = mediaRepository.getTrickplayLocalDir(item.id, mediaSourceId)
             if (currentItem?.id != item.id) return@launch
             trickplayLoader.start(item.id, mediaSourceId, info, localDir) { player.currentPosition }
         }
     }
 
+    private suspend fun fallbackTrickplayInfo(
+        item: AfinityItem,
+    ): Map<String, List<AfinityTrickplayInfo>>? {
+        if (item.sources.none { it.type == AfinitySourceType.LOCAL }) return null
+        if (fallbackTrickplay.containsKey(item.id)) return fallbackTrickplay[item.id]
+        val infoMap =
+            mediaRepository
+                .getItem(item.id, listOf(ItemFields.TRICKPLAY))
+                ?.trickplay
+                ?.toAfinityTrickplayInfoMap()
+        fallbackTrickplay[item.id] = infoMap
+        return infoMap
+    }
+
     private fun loadItemRatings(item: AfinityItem) {
+        if (ratingsItemId == item.id) return
+        ratingsItemId = item.id
         viewModelScope.launch {
             val ratings = runCatching { itemRatingsLoader.load(item) }.getOrNull() ?: return@launch
             if (currentItem?.id != item.id) return@launch
@@ -3781,15 +3818,19 @@ constructor(
         clearUndoSkip()
         updateUiState { it.copy(currentSegment = null, showSkipButton = false) }
 
+        val segmentsKey = "$itemId:$mediaSourceId"
         currentMediaSegments =
-            try {
-                segmentsRepository.getSegments(itemId, mediaSourceId, preferCache = isLocalSource)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to load segments for item $itemId")
-                emptyList()
-            }
+            segmentsCache?.takeIf { it.first == segmentsKey }?.second
+                ?: try {
+                    segmentsRepository
+                        .getSegments(itemId, mediaSourceId, preferCache = isLocalSource)
+                        .also { segmentsCache = segmentsKey to it }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load segments for item $itemId")
+                    emptyList()
+                }
 
         if (currentMediaSegments.isNotEmpty()) {
             startSegmentMonitoring()
@@ -4353,6 +4394,7 @@ constructor(
                     showPlaybackError(context.getString(R.string.player_error_connection))
                     return
                 }
+                playlistManager.replaceItem(fetched)
                 fetched
             } else {
                 item
@@ -4870,7 +4912,7 @@ constructor(
         val trickplayPreviewImage: ImageBitmap? = null,
         val trickplayPreviewPosition: Long = 0L,
         val chapters: List<AfinityChapter> = emptyList(),
-        val baseUrl: String = "",
+        val imageBase: String = "",
         val currentItem: AfinityItem? = null,
         val showSkipButton: Boolean = false,
         val skipButtonText: String = "Skip",
@@ -4890,6 +4932,7 @@ constructor(
         val pipGestureEnabled: Boolean = false,
         val isControlsVisible: Boolean = true,
         val videoZoomMode: VideoZoomMode = VideoZoomMode.FIT,
+        val mpvHdrOutput: Boolean = true,
         val videoAspectRatio: Float = 0f,
         val mdbRatings: List<MdbListRating> = emptyList(),
         val omdbAwards: String? = null,

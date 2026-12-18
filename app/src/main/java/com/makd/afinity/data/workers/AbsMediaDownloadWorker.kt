@@ -16,6 +16,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.database.dao.AbsDownloadDao
 import com.makd.afinity.data.database.dao.AudiobookshelfDao
 import com.makd.afinity.data.database.entities.AudiobookshelfItemEntity
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.manager.DownloadNotificationManager
 import com.makd.afinity.data.manager.DownloadSemaphoreManager
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
@@ -319,7 +320,14 @@ constructor(
                             authorName = displayAuthor,
                             duration = episodeDuration,
                             tracksTotal = audioFilesToDownload.size,
-                            coverUrl = "$baseUrl/api/items/$libraryItemId/cover",
+                            coverUrl =
+                                ImageRef.join(
+                                    ImageRef.audiobookshelfBase(
+                                        entity.jellyfinServerId,
+                                        entity.jellyfinUserId,
+                                    ),
+                                    "api/items/$libraryItemId/cover",
+                                ),
                             updatedAt = System.currentTimeMillis(),
                         ),
                 )

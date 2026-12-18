@@ -27,7 +27,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -66,7 +65,7 @@ private const val LEADING_OPTION_SECTIONS = 1
 fun LibraryDetailScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: LibraryDetailViewModel = hiltViewModel(),
+    viewModel: LibraryDetailViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val editor = viewModel.optionsEditor

@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -822,7 +823,7 @@ fun PlayerControls(
                         else playbackProgress.value.currentPosition
                     },
                     itemId = chapterItemId,
-                    baseUrl = uiState.baseUrl,
+                    imageBase = uiState.imageBase,
                     onChapterClick = { startPosition ->
                         onPlayerEvent(PlayerEvent.Seek(startPosition))
                         showChapterSwitcher = false
@@ -2527,12 +2528,7 @@ private fun PauseDetailsOverlay(
     BoxWithConstraints(
         modifier =
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        event.changes.forEach { it.consume() }
-                    }
-                }
+                detectTapGestures {}
             },
     ) {
         val compact = maxHeight < PauseCompactHeight

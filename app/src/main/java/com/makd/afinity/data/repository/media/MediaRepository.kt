@@ -47,6 +47,8 @@ interface MediaRepository {
 
     fun getBaseUrl(): String
 
+    fun getImageBase(): String
+
     val libraries: Flow<List<AfinityCollection>>
     val hasLiveTvLibrary: Flow<Boolean?>
     val continueWatching: Flow<List<AfinityItem>>

@@ -46,7 +46,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
@@ -80,7 +79,7 @@ fun UserDetailScreen(
     onOpenPermissions: () -> Unit,
     onOpenParentalControls: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: UserDetailViewModel = hiltViewModel(),
+    viewModel: UserDetailViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()

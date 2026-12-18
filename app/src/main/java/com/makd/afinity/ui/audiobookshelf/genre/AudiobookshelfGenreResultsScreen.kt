@@ -81,7 +81,7 @@ fun AudiobookshelfGenreResultsScreen(
                     AudiobookshelfGenreResultsContent(
                         audiobooks = uiState.audiobooks,
                         podcasts = uiState.podcasts,
-                        serverUrl = uiState.serverUrl,
+                        imageBase = uiState.imageBase,
                         onItemClick = onItemClick,
                     )
                 }
@@ -94,7 +94,7 @@ fun AudiobookshelfGenreResultsScreen(
 private fun AudiobookshelfGenreResultsContent(
     audiobooks: List<LibraryItem>,
     podcasts: List<LibraryItem>,
-    serverUrl: String?,
+    imageBase: String?,
     onItemClick: (String) -> Unit,
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -192,7 +192,7 @@ private fun AudiobookshelfGenreResultsContent(
                 } else {
                     AudiobookshelfItemGrid(
                         items = audiobooks,
-                        serverUrl = serverUrl,
+                        imageBase = imageBase,
                         onItemClick = onItemClick,
                     )
                 }
@@ -204,7 +204,7 @@ private fun AudiobookshelfGenreResultsContent(
                 } else {
                     AudiobookshelfItemGrid(
                         items = podcasts,
-                        serverUrl = serverUrl,
+                        imageBase = imageBase,
                         onItemClick = onItemClick,
                     )
                 }
@@ -216,7 +216,7 @@ private fun AudiobookshelfGenreResultsContent(
 @Composable
 private fun AudiobookshelfItemGrid(
     items: List<LibraryItem>,
-    serverUrl: String?,
+    imageBase: String?,
     onItemClick: (String) -> Unit,
 ) {
     val playerClearance = playerClearance()
@@ -236,7 +236,7 @@ private fun AudiobookshelfItemGrid(
         items(items, key = { it.id }) { item ->
             AudiobookCard(
                 item = item,
-                serverUrl = serverUrl,
+                imageBase = imageBase,
                 onClick = { onItemClick(item.id) },
                 modifier = Modifier.fillMaxWidth(),
             )

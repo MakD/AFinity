@@ -5,9 +5,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
+import androidx.navigation3.runtime.NavKey
 import com.makd.afinity.MainActivity
 import com.makd.afinity.data.manager.PendingNavigationManager
-import com.makd.afinity.navigation.Destination
+import com.makd.afinity.navigation.AudiobookshelfPlayerKey
+import com.makd.afinity.navigation.MusicPlayerKey
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.ui.player.PlayerLauncher
 import dagger.hilt.android.AndroidEntryPoint
@@ -32,13 +34,13 @@ class CastRemoteRouterActivity : ComponentActivity() {
         val itemId = state.currentItemId
         val mediaSourceId = state.mediaSourceId
         when {
-            state.isMusicCasting -> openMainAt(Destination.MUSIC_PLAYER_ROUTE)
+            state.isMusicCasting -> openMainAt(MusicPlayerKey)
             state.isAbsCasting -> {
                 val absState = audiobookshelfPlaybackManager.playbackState.value
                 val absItemId = absState.itemId
                 if (absItemId != null) {
                     openMainAt(
-                        Destination.createAudiobookshelfPlayerRoute(absItemId, absState.episodeId),
+                        AudiobookshelfPlayerKey(itemId = absItemId, episodeId = absState.episodeId),
                     )
                 } else {
                     openApp()
@@ -57,8 +59,8 @@ class CastRemoteRouterActivity : ComponentActivity() {
         }
     }
 
-    private fun openMainAt(route: String) {
-        pendingNavigationManager.navigateTo(route)
+    private fun openMainAt(key: NavKey) {
+        pendingNavigationManager.navigateTo(key)
         startActivity(
             Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP

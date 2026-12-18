@@ -2,13 +2,8 @@ package com.makd.afinity.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.lifecycle.Lifecycle
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation3.runtime.NavKey
 
 @Immutable
 class UpNavigation(
@@ -17,46 +12,36 @@ class UpNavigation(
     val hasPrevious: Boolean,
 )
 
-private const val BELOW_ROUTE_KEY = "up_navigation_below_route"
+private class LastBelow(var key: NavKey? = null)
 
 @Composable
-fun rememberUpNavigation(navController: NavHostController, entry: NavBackStackEntry): UpNavigation {
-    val currentEntry by navController.currentBackStackEntryAsState()
-    val isTop = currentEntry?.id == entry.id
-    val belowRoute =
-        if (isTop) navController.previousBackStackEntry?.destination?.route
-        else entry.savedStateHandle.get<String>(BELOW_ROUTE_KEY)
-
-    LaunchedEffect(isTop, belowRoute) {
-        if (isTop) entry.savedStateHandle[BELOW_ROUTE_KEY] = belowRoute
-    }
+fun rememberUpNavigation(navigator: Navigator, key: NavKey): UpNavigation {
+    val keys = navigator.visibleKeys
+    val index = keys.lastIndexOf(key)
+    val lastBelow = remember(key) { LastBelow() }
+    if (index >= 0) lastBelow.key = if (index > 0) keys[index - 1] else null
+    val below = lastBelow.key
 
     val onBack: () -> Unit =
-        remember(navController, entry) {
+        remember(navigator, key) {
             {
-                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                    if (navController.previousBackStackEntry != null) {
-                        navController.popBackStack()
+                if (navigator.currentKey == key) {
+                    if (navigator.visibleKeys.size > 1) {
+                        navigator.goBack()
                     } else {
-                        navController.navigateHome()
+                        navigator.navigateHome()
                     }
                 }
             }
         }
     val onHome: () -> Unit =
-        remember(navController, entry) {
-            {
-                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                    navController.navigateHome()
-                }
-            }
-        }
+        remember(navigator, key) { { if (navigator.currentKey == key) navigator.navigateHome() } }
 
-    return remember(onBack, onHome, belowRoute) {
+    return remember(onBack, onHome, below) {
         UpNavigation(
             onBack = onBack,
-            onHome = onHome.takeIf { belowRoute != Destination.HOME.route },
-            hasPrevious = belowRoute != null && belowRoute != Destination.SPLASH_ROUTE,
+            onHome = onHome.takeIf { below != HomeKey },
+            hasPrevious = below != null && below != SplashKey,
         )
     }
 }

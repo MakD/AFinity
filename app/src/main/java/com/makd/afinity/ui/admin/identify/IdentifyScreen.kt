@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.makd.afinity.R
@@ -108,7 +107,7 @@ private fun fileName(path: String): String =
 fun IdentifyScreen(
     onNavigateUp: () -> Unit,
     onApplySuccess: () -> Unit = onNavigateUp,
-    viewModel: IdentifyViewModel = hiltViewModel(),
+    viewModel: IdentifyViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }

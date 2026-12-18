@@ -1,5 +1,6 @@
 package com.makd.afinity.data.manager
 
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.user.User
 import com.makd.afinity.data.repository.AudiobookshelfRepository
@@ -66,7 +67,10 @@ data class Session(
     val canManageSubtitles: Boolean? = null,
     val hasSubtitleProvider: Boolean? = null,
     val userConfiguration: UserConfiguration? = null,
-)
+) {
+    val imageBase: String
+        get() = ImageRef.jellyfinBase(serverId)
+}
 
 @Singleton
 class SessionManager

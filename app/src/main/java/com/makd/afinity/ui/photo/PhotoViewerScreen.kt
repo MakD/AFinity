@@ -75,7 +75,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -119,7 +118,7 @@ private const val DETAIL_CAP_QUALITY = 85
 private val SnackbarAboveChrome = 72.dp
 
 @Composable
-fun PhotoViewerScreen(onBack: () -> Unit, viewModel: PhotoViewerViewModel = hiltViewModel()) {
+fun PhotoViewerScreen(onBack: () -> Unit, viewModel: PhotoViewerViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val canDownload by viewModel.canDownload.collectAsStateWithLifecycle()
     val context = LocalContext.current

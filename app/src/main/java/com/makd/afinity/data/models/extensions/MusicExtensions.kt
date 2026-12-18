@@ -1,6 +1,7 @@
 package com.makd.afinity.data.models.extensions
 
 import androidx.core.net.toUri
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
@@ -78,7 +79,7 @@ private fun AfinityTrack.toAlbumStub(
     )
 
 fun BaseItemDto.toAfinityTrack(baseUrl: String): AfinityTrack {
-    val baseUri = baseUrl.trimEnd('/').toUri()
+    val baseUri = ImageRef.jellyfinBaseOr(serverId, baseUrl.trimEnd('/')).toUri()
     val primary =
         imageTags?.get(ImageType.PRIMARY)?.let { tag ->
             baseUri

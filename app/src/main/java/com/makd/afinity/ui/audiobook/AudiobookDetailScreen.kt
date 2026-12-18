@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.BookChapter
@@ -97,7 +96,7 @@ fun AudiobookDetailScreen(
     onPersonClick: (UUID) -> Unit,
     onPlayClick: (AfinityAudiobook, Double?) -> Unit,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
-    viewModel: AudiobookDetailViewModel = hiltViewModel(),
+    viewModel: AudiobookDetailViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
@@ -136,6 +135,7 @@ fun AudiobookDetailScreen(
                         onTogglePlayed = viewModel::togglePlayed,
                         onToggleFavorite = viewModel::toggleFavorite,
                         modifier = modifier,
+                        viewModel = viewModel,
                     )
                 }
                 val body: LazyListScope.() -> Unit = {
@@ -360,7 +360,7 @@ private fun AudiobookActionRow(
     onTogglePlayed: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: AudiobookDetailViewModel = hiltViewModel(),
+    viewModel: AudiobookDetailViewModel,
 ) {
     val downloadInfo by viewModel.downloadInfo.collectAsStateWithLifecycle()
     val allowedByServer by viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()

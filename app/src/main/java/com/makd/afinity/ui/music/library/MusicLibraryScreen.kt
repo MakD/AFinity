@@ -134,7 +134,7 @@ fun MusicLibraryScreen(
     onMusicArtistClick: (String) -> Unit,
     onBrowseClick: (libraryId: String, libraryName: String, tab: String) -> Unit,
     onOpenMusicPlayer: () -> Unit,
-    viewModel: MusicLibraryViewModel = hiltViewModel(),
+    viewModel: MusicLibraryViewModel,
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     onMenuClick: (() -> Unit)? = null,
 ) {

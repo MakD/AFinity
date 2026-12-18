@@ -27,7 +27,7 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         _currentAudioDecoder.value = if (isHardwareAccelerated) "H/W Dec" else "S/W Dec"
     }
 
-    fun setSession(session: PlaybackSession, serverUrl: String? = null, token: String? = null) {
+    fun setSession(session: PlaybackSession, imageBase: String? = null, token: String? = null) {
         Timber.d(
             "PlaybackManager.setSession: id=${session.id} title=${session.displayTitle} author=${session.displayAuthor}",
         )
@@ -36,8 +36,8 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         val coverUrl =
             if (session.id.startsWith("local_") && session.coverPath != null) {
                 session.coverPath
-            } else if (serverUrl != null) {
-                "$serverUrl/api/items/${session.libraryItemId}/cover"
+            } else if (imageBase != null) {
+                "$imageBase/api/items/${session.libraryItemId}/cover"
             } else {
                 session.coverPath
             }

@@ -1,14 +1,16 @@
 package com.makd.afinity.ui.admin.plugins
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.navigation.AdminPluginDetailKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -62,20 +64,25 @@ private data class DetailCatalog(
     val failed: Boolean = false,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = PluginDetailViewModel.Factory::class)
 class PluginDetailViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: ServerAdminRepository,
     private val sessionManager: SessionManager,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AdminPluginDetailKey,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AdminPluginDetailKey): PluginDetailViewModel
+    }
 
     companion object {
         private const val STOP_TIMEOUT_MS = 5_000L
     }
 
-    private val pluginId: UUID? = savedStateHandle.get<String>("pluginId")?.toUUIDOrNull()
+    private val pluginId: UUID? = navKey.pluginId.toUUIDOrNull()
 
     private val catalog = MutableStateFlow(DetailCatalog())
     private val settingsPages = MutableStateFlow<Map<UUID, String>>(emptyMap())
@@ -96,7 +103,8 @@ constructor(
                 if (plugins == null || !catalogSettled) {
                     return@combine PluginDetailUiState(failed = pluginsResult?.isFailure == true)
                 }
-                val baseUrl = sessionManager.currentSession.value?.serverUrl?.trimEnd('/')
+                val session = sessionManager.currentSession.value
+                val baseUrl = session?.serverUrl?.trimEnd('/')
                 val plugin = currentPluginVersions(plugins).firstOrNull { it.id == pluginId }
                 val entry =
                     packages
@@ -105,7 +113,8 @@ constructor(
                 if (plugin == null && entry == null) {
                     return@combine PluginDetailUiState(failed = true)
                 }
-                val installed = plugin?.toAdminRow(baseUrl, pages, running.pendingChange)
+                val installed =
+                    plugin?.toAdminRow(baseUrl, session?.imageBase, pages, running.pendingChange)
                 PluginDetailUiState(
                     isLoaded = true,
                     name = plugin?.name ?: entry?.name.orEmpty(),

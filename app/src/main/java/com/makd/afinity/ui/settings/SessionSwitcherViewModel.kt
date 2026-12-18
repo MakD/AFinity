@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.manager.ForgetUserUseCase
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
@@ -95,7 +96,10 @@ constructor(
                                         userAvatar =
                                             tag?.let {
                                                 userImageStore.localAvatar(user.id, it)
-                                                    ?: "$baseUrl/Users/${user.id}/Images/Primary?tag=$it"
+                                                    ?: ImageRef.jellyfin(
+                                                        server.id,
+                                                        "Users/${user.id}/Images/Primary?tag=$it",
+                                                    )
                                             },
                                         isCurrent =
                                             currentSession?.serverId == server.id &&

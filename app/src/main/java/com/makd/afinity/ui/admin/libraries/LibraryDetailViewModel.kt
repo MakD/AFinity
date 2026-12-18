@@ -1,17 +1,19 @@
 package com.makd.afinity.ui.admin.libraries
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.models.admin.ServerFolder
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.navigation.AdminLibraryDetailKey
 import com.makd.afinity.ui.admin.config.ChoiceOptionsLoader
 import com.makd.afinity.ui.admin.config.ConfigFormEditor
 import com.makd.afinity.ui.admin.config.LoadedConfigForm
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -47,15 +49,20 @@ data class LibraryDetailUiState(
 private fun normalizePath(path: String): String =
     path.trim().replace('\\', '/').trimEnd('/').lowercase()
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = LibraryDetailViewModel.Factory::class)
 class LibraryDetailViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: ServerAdminRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AdminLibraryDetailKey,
 ) : ViewModel() {
 
-    private val libraryName: String = savedStateHandle.get<String>("libraryName").orEmpty()
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AdminLibraryDetailKey): LibraryDetailViewModel
+    }
+
+    private val libraryName: String = navKey.libraryName
 
     private val _state = MutableStateFlow(LibraryDetailUiState())
     val state: StateFlow<LibraryDetailUiState> = _state.asStateFlow()

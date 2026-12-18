@@ -52,8 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation3.runtime.NavKey
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityCollection
@@ -68,7 +67,7 @@ private val RailItemEndPadding = 20.dp
 
 @Composable
 fun AppNavigationDrawerContent(
-    currentDestination: NavDestination?,
+    currentKey: NavKey?,
     userName: String?,
     userProfileImageUrl: String?,
     serverName: String?,
@@ -326,9 +325,7 @@ fun AppNavigationDrawerContent(
                             }
                         if (!visible) return@forEach
 
-                        val selected =
-                            currentDestination?.hierarchy?.any { it.route == destination.route } ==
-                                true
+                        val selected = currentKey == destination.key
                         val badgeCount =
                             when (destination) {
                                 Destination.FAVORITES -> favoritesCount

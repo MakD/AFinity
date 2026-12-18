@@ -38,7 +38,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityBook
@@ -101,7 +100,7 @@ fun BookDetailScreen(
     onBookClick: (AfinityBook) -> Unit,
     onReadClick: (AfinityBook) -> Unit,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
-    viewModel: BookDetailViewModel = hiltViewModel(),
+    viewModel: BookDetailViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val secondsLeft by viewModel.secondsLeft.collectAsStateWithLifecycle()
@@ -164,6 +163,7 @@ fun BookDetailScreen(
                                     onToggleRead = viewModel::toggleRead,
                                     onToggleFavorite = viewModel::toggleFavorite,
                                     modifier = Modifier.padding(horizontal = DetailGutter),
+                                    viewModel = viewModel,
                                 )
                             }
                             body()
@@ -186,6 +186,7 @@ fun BookDetailScreen(
                                 onRead = { onReadClick(book) },
                                 onToggleRead = viewModel::toggleRead,
                                 onToggleFavorite = viewModel::toggleFavorite,
+                                viewModel = viewModel,
                             )
                         },
                     ) {
@@ -388,7 +389,7 @@ private fun BookActionRow(
     onToggleRead: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: BookDetailViewModel = hiltViewModel(),
+    viewModel: BookDetailViewModel,
 ) {
     val downloadInfo by viewModel.downloadInfo.collectAsStateWithLifecycle()
     val allowedByServer by viewModel.isDownloadAllowedByServer.collectAsStateWithLifecycle()

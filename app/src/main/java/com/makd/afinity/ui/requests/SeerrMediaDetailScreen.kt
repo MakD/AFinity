@@ -112,7 +112,7 @@ fun SeerrMediaDetailScreen(
     onNavigateHome: (() -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
-    viewModel: SeerrMediaDetailViewModel = hiltViewModel(),
+    viewModel: SeerrMediaDetailViewModel,
     requestDialogViewModel: SeerrRequestDialogViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

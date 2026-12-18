@@ -3,12 +3,9 @@ package com.makd.afinity.data.repository.home
 import com.makd.afinity.data.database.AfinityTypeConverters
 import com.makd.afinity.data.database.dao.HomeCacheDao
 import com.makd.afinity.data.database.entities.HomeCacheEntity
-import com.makd.afinity.data.models.media.AfinityBoxSet
-import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.data.models.media.withBaseUrl
 import com.makd.afinity.data.repository.DeletedItemsRepository
 import com.makd.afinity.data.store.ItemStore
 import javax.inject.Inject
@@ -33,42 +30,24 @@ constructor(
     private val json = Json { ignoreUnknownKeys = true }
     private val converters = AfinityTypeConverters()
 
-    private fun AfinityItem.rebase(baseUrl: String?): AfinityItem {
-        if (baseUrl.isNullOrBlank()) return this
-        return when (this) {
-            is AfinityMovie -> copy(images = images.withBaseUrl(baseUrl))
-            is AfinityShow -> copy(images = images.withBaseUrl(baseUrl))
-            is AfinityEpisode -> copy(images = images.withBaseUrl(baseUrl))
-            is AfinityBoxSet -> copy(images = images.withBaseUrl(baseUrl))
-            else -> this
-        }
-    }
-
-    suspend fun getItems(
-        key: String,
-        baseUrl: String? = null,
-        maxAgeMs: Long? = null,
-    ): List<AfinityItem>? {
+    suspend fun getItems(key: String, maxAgeMs: Long? = null): List<AfinityItem>? {
         val entity = dao.get(key) ?: return null
         if (maxAgeMs != null && System.currentTimeMillis() - entity.updatedAt > maxAgeMs) {
             return null
         }
-        return decodeItems(entity, baseUrl)
+        return decodeItems(entity)
     }
 
-    suspend fun getItemsStamped(
-        key: String,
-        baseUrl: String? = null,
-    ): Pair<List<AfinityItem>, Long>? {
+    suspend fun getItemsStamped(key: String): Pair<List<AfinityItem>, Long>? {
         val entity = dao.get(key) ?: return null
-        val items = decodeItems(entity, baseUrl) ?: return null
+        val items = decodeItems(entity) ?: return null
         return items to entity.updatedAt
     }
 
-    private suspend fun decodeItems(entity: HomeCacheEntity, baseUrl: String?): List<AfinityItem>? =
+    private suspend fun decodeItems(entity: HomeCacheEntity): List<AfinityItem>? =
         try {
             val wrapper = json.decodeFromString<StringList>(entity.json)
-            val items = wrapper.items.mapNotNull { converters.toAfinityItem(it)?.rebase(baseUrl) }
+            val items = wrapper.items.mapNotNull { converters.toAfinityItem(it) }
             deletedItemsRepository
                 .retainAlive(items) { it.id.toString() }
                 .also(itemStore::putCached)
@@ -93,14 +72,11 @@ constructor(
         }
     }
 
-    suspend fun getLatestMovies(key: String, baseUrl: String? = null): List<AfinityMovie>? {
+    suspend fun getLatestMovies(key: String): List<AfinityMovie>? {
         val entity = dao.get(key) ?: return null
         return try {
             val wrapper = json.decodeFromString<StringList>(entity.json)
-            val movies =
-                wrapper.items.mapNotNull {
-                    converters.toAfinityMovie(it)?.rebase(baseUrl) as? AfinityMovie
-                }
+            val movies = wrapper.items.mapNotNull { converters.toAfinityMovie(it) }
             deletedItemsRepository
                 .retainAlive(movies) { it.id.toString() }
                 .also(itemStore::putCached)
@@ -126,14 +102,11 @@ constructor(
         }
     }
 
-    suspend fun getLatestShows(key: String, baseUrl: String? = null): List<AfinityShow>? {
+    suspend fun getLatestShows(key: String): List<AfinityShow>? {
         val entity = dao.get(key) ?: return null
         return try {
             val wrapper = json.decodeFromString<StringList>(entity.json)
-            val shows =
-                wrapper.items.mapNotNull {
-                    converters.toAfinityShow(it)?.rebase(baseUrl) as? AfinityShow
-                }
+            val shows = wrapper.items.mapNotNull { converters.toAfinityShow(it) }
             deletedItemsRepository
                 .retainAlive(shows) { it.id.toString() }
                 .also(itemStore::putCached)
@@ -166,6 +139,8 @@ constructor(
         }
         return entity.json
     }
+
+    suspend fun cachedAt(key: String): Long? = dao.updatedAt(key)
 
     suspend fun getRawStamped(key: String): Pair<String, Long>? =
         dao.get(key)?.let { it.json to it.updatedAt }

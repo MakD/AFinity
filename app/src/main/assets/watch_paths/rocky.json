@@ -1,0 +1,292 @@
+{
+  "$schema": "./schema.json",
+  "id": "rocky",
+  "name": "Rocky",
+  "shortName": "Rocky",
+  "version": 1,
+  "category": "other",
+  "popularity": 72,
+  "theme": {
+    "accent": "#e0303f",
+    "emblem": "boxing-glove"
+  },
+  "nodes": [
+    {
+      "key": "rocky",
+      "tmdb": 1366,
+      "imdb": "tt0075148",
+      "type": "movie",
+      "title": "Rocky",
+      "year": 1976,
+      "group": "Rocky",
+      "introduces": [
+        {
+          "name": "Rocky Balboa",
+          "actor": "Sylvester Stallone"
+        },
+        {
+          "name": "Adrian",
+          "actor": "Talia Shire"
+        },
+        {
+          "name": "Paulie Pennino",
+          "actor": "Burt Young"
+        },
+        {
+          "name": "Apollo Creed",
+          "actor": "Carl Weathers"
+        },
+        {
+          "name": "Mickey Goldmill",
+          "actor": "Burgess Meredith"
+        },
+        {
+          "name": "Jergens",
+          "actor": "Thayer David"
+        },
+        {
+          "name": "Tony Gazzo",
+          "actor": "Joe Spinell"
+        },
+        {
+          "name": "Marie",
+          "actor": "Jodi Letizia"
+        },
+        {
+          "name": "Spider Rico",
+          "actor": "Pedro Lovell"
+        },
+        {
+          "name": "Tony 'Duke' Evers",
+          "actor": "Tony Burton"
+        },
+        {
+          "name": "Mary Anne Creed",
+          "actor": "Lavelle Roby"
+        }
+      ]
+    },
+    {
+      "key": "rocky-2",
+      "tmdb": 1367,
+      "imdb": "tt0079817",
+      "type": "movie",
+      "title": "Rocky II",
+      "year": 1979,
+      "group": "Rocky",
+      "introduces": [
+        {
+          "name": "Rocky Balboa Jr.",
+          "actor": "Seargeoh Stallone"
+        }
+      ]
+    },
+    {
+      "key": "rocky-3",
+      "tmdb": 1371,
+      "imdb": "tt0084602",
+      "type": "movie",
+      "title": "Rocky III",
+      "year": 1982,
+      "group": "Rocky",
+      "introduces": [
+        {
+          "name": "Clubber Lang",
+          "actor": "Mr. T"
+        },
+        {
+          "name": "Thunderlips",
+          "actor": "Hulk Hogan"
+        }
+      ]
+    },
+    {
+      "key": "rocky-4",
+      "tmdb": 1374,
+      "imdb": "tt0089927",
+      "type": "movie",
+      "title": "Rocky IV",
+      "year": 1985,
+      "group": "Rocky",
+      "introduces": [
+        {
+          "name": "Ivan Drago",
+          "actor": "Dolph Lundgren"
+        },
+        {
+          "name": "Ludmilla Drago",
+          "actor": "Brigitte Nielsen"
+        },
+        {
+          "name": "Nicoli Koloff",
+          "actor": "Michael Pataki"
+        }
+      ]
+    },
+    {
+      "key": "rocky-5",
+      "tmdb": 1375,
+      "imdb": "tt0100507",
+      "type": "movie",
+      "title": "Rocky V",
+      "year": 1990,
+      "group": "Rocky",
+      "introduces": [
+        {
+          "name": "George Washington Duke",
+          "actor": "Richard Gant"
+        },
+        {
+          "name": "Tommy Gunn",
+          "actor": "Tommy Morrison"
+        }
+      ]
+    },
+    {
+      "key": "rocky-balboa",
+      "tmdb": 1246,
+      "imdb": "tt0479143",
+      "type": "movie",
+      "title": "Rocky Balboa",
+      "year": 2006,
+      "group": "Rocky",
+      "introduces": [
+        {
+          "name": "Mason 'The Line' Dixon",
+          "actor": "Antonio Tarver"
+        },
+        {
+          "name": "Steps",
+          "actor": "James Francis Kelly III"
+        },
+        {
+          "name": "Stitch",
+          "actor": "Jacob 'Stitch' Duran"
+        }
+      ]
+    },
+    {
+      "key": "creed",
+      "tmdb": 312221,
+      "imdb": "tt3076658",
+      "type": "movie",
+      "title": "Creed",
+      "year": 2015,
+      "group": "Creed",
+      "introduces": [
+        {
+          "name": "Adonis Creed",
+          "actor": "Michael B. Jordan"
+        },
+        {
+          "name": "Bianca Taylor",
+          "actor": "Tessa Thompson"
+        },
+        {
+          "name": "Danny 'Stuntman' Wheeler",
+          "actor": "Andre Ward"
+        },
+        {
+          "name": "'Pretty' Ricky Conlan",
+          "actor": "Tony Bellew"
+        },
+        {
+          "name": "Pete Sporino",
+          "actor": "Ritchie Coster"
+        },
+        {
+          "name": "Tommy Holiday",
+          "actor": "Graham McTavish"
+        },
+        {
+          "name": "Leo 'The Lion' Sporino",
+          "actor": "Gabriel Rosado"
+        },
+        {
+          "name": "Tony 'Little Duke' Evers",
+          "actor": "Wood Harris"
+        }
+      ]
+    },
+    {
+      "key": "creed-2",
+      "tmdb": 480530,
+      "imdb": "tt6343314",
+      "type": "movie",
+      "title": "Creed II",
+      "year": 2018,
+      "group": "Creed",
+      "introduces": [
+        {
+          "name": "Buddy Marcelle",
+          "actor": "Russell Hornsby"
+        },
+        {
+          "name": "Viktor Drago",
+          "actor": "Florian Munteanu"
+        },
+        {
+          "name": "Logan Balboa",
+          "actor": "Robbie Johns"
+        },
+        {
+          "name": "Amara Creed",
+          "actor": "Hendrix McDaniel"
+        }
+      ]
+    },
+    {
+      "key": "creed-3",
+      "tmdb": 677179,
+      "imdb": "tt11145118",
+      "type": "movie",
+      "title": "Creed III",
+      "year": 2023,
+      "group": "Creed",
+      "introduces": [
+        {
+          "name": "Damian 'Dame' Anderson",
+          "actor": "Jonathan Majors"
+        },
+        {
+          "name": "Felix Chavez",
+          "actor": "José Benavidez Jr."
+        },
+        {
+          "name": "Laura Chavez",
+          "actor": "Selenis Leyva"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every Rocky and Creed movie in the order it came out, from the 1976 original to Creed III.",
+      "keys": [
+        "rocky",
+        "rocky-2",
+        "rocky-3",
+        "rocky-4",
+        "rocky-5",
+        "rocky-balboa",
+        "creed",
+        "creed-2",
+        "creed-3"
+      ]
+    },
+    "rocky": {
+      "name": "Rocky saga",
+      "tagline": "The six Balboa films",
+      "description": "Sylvester Stallone's six films back to back, from the Spectrum to one last fight in Rocky Balboa.",
+      "keys": [
+        "rocky",
+        "rocky-2",
+        "rocky-3",
+        "rocky-4",
+        "rocky-5",
+        "rocky-balboa"
+      ]
+    }
+  }
+}

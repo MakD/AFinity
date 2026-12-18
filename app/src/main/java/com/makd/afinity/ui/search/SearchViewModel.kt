@@ -178,7 +178,7 @@ constructor(
 
         viewModelScope.launch {
             audiobookshelfRepository.currentConfig.collect { config ->
-                _uiState.update { it.copy(audiobookshelfServerUrl = config?.serverUrl) }
+                _uiState.update { it.copy(audiobookshelfImageBase = config?.imageBase) }
             }
         }
 
@@ -901,7 +901,7 @@ data class SearchUiState(
     val isJellyseerrSearching: Boolean = false,
     val audiobookshelfSearchResults: List<LibraryItem> = emptyList(),
     val isAudiobookshelfSearching: Boolean = false,
-    val audiobookshelfServerUrl: String? = null,
+    val audiobookshelfImageBase: String? = null,
     val musicSearchResults: MusicSearchResults? = null,
     val isMusicSearching: Boolean = false,
 ) {

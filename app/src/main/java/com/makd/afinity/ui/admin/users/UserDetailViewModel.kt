@@ -2,19 +2,21 @@ package com.makd.afinity.ui.admin.users
 
 import android.content.Context
 import android.net.Uri
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.navigation.AdminUserDetailKey
 import com.makd.afinity.util.JellyfinImageUrlBuilder
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.time.LocalDateTime
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -71,19 +73,24 @@ data class UserDetailUiState(
     val ratings: List<RatingOption>? = null,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = UserDetailViewModel.Factory::class)
 class UserDetailViewModel
-@Inject
+@AssistedInject
 constructor(
     @param:ApplicationContext private val context: Context,
     private val adminRepository: ServerAdminRepository,
     private val sessionManager: SessionManager,
     private val imageUrlBuilder: JellyfinImageUrlBuilder,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AdminUserDetailKey,
 ) : ViewModel() {
 
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AdminUserDetailKey): UserDetailViewModel
+    }
+
     private val userId: UUID? =
-        savedStateHandle.get<String>("userId")?.let { raw ->
+        navKey.userId.let { raw ->
             runCatching { UUID.fromString(raw) }.getOrNull()
         }
 
@@ -219,7 +226,7 @@ constructor(
                 val session = sessionManager.currentSession.value
                 val detail = user?.let {
                     val isAdmin = it.policy?.isAdministrator == true
-                    val baseUrl = session?.serverUrl
+                    val imageBase = session?.imageBase
                     val imageTag = it.primaryImageTag
                     AdminUserDetail(
                         id = it.id,
@@ -230,9 +237,9 @@ constructor(
                         isSelf = it.id == session?.userId,
                         isOnlyAdmin = isAdmin && adminCount == 1,
                         imageUrl =
-                            if (baseUrl != null && imageTag != null) {
+                            if (imageBase != null && imageTag != null) {
                                 imageUrlBuilder.buildUserPrimaryImageUrl(
-                                    baseUrl = baseUrl,
+                                    imageBase = imageBase,
                                     userId = it.id.toString(),
                                     tag = imageTag,
                                     maxWidth = USER_AVATAR_MAX_WIDTH,

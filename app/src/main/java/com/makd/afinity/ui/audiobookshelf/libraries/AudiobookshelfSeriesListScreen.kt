@@ -94,7 +94,7 @@ fun AudiobookshelfSeriesListScreen(
     ) { innerPadding ->
         AudiobookshelfSeriesTab(
             seriesList = display.items,
-            serverUrl = config?.serverUrl,
+            imageBase = config?.imageBase,
             onItemClick = { item -> onNavigateToItem(item.id) },
             isLoading = isLoading,
             widthSizeClass = widthSizeClass,

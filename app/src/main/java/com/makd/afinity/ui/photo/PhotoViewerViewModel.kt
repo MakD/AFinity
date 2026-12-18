@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.DownloadPermissions
@@ -21,12 +20,15 @@ import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.di.DownloadClient
+import com.makd.afinity.navigation.PhotoViewerKey
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -64,9 +66,9 @@ sealed interface PhotoViewerEvent {
         PhotoViewerEvent
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = PhotoViewerViewModel.Factory::class)
 class PhotoViewerViewModel
-@Inject
+@AssistedInject
 constructor(
     @ApplicationContext private val context: Context,
     private val mediaRepository: MediaRepository,
@@ -75,22 +77,27 @@ constructor(
     private val sessionManager: SessionManager,
     downloadPermissions: DownloadPermissions,
     @param:DownloadClient private val okHttpClient: OkHttpClient,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: PhotoViewerKey,
 ) : ViewModel() {
 
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: PhotoViewerKey): PhotoViewerViewModel
+    }
+
     private val parentId: UUID? =
-        savedStateHandle.get<String>("parentId")?.let {
+        navKey.parentId.let {
             runCatching { UUID.fromString(it) }.getOrNull()
         }
     private val startId: UUID? =
-        savedStateHandle.get<String>("startId")?.let {
+        navKey.startId.let {
             runCatching { UUID.fromString(it) }.getOrNull()
         }
     private val sortBy: SortBy =
-        savedStateHandle.get<String>("sortBy")?.let { name ->
+        navKey.sortBy.let { name ->
             SortBy.entries.firstOrNull { it.name == name }
         } ?: SortBy.NAME
-    private val descending: Boolean = savedStateHandle.get<Boolean>("desc") ?: false
+    private val descending: Boolean = navKey.descending
 
     val canDownload: StateFlow<Boolean> = downloadPermissions.isAllowedByServer
 

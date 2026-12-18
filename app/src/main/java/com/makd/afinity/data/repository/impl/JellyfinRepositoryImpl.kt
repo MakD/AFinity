@@ -124,10 +124,10 @@ constructor(
     override suspend fun getUserProfileImageUrl(): String? {
         return try {
             val currentUser = authRepository.currentUser.value
-            val serverUrl = getBaseUrl()
+            val imageBase = sessionManager.currentSession.value?.imageBase ?: return null
 
             currentUser?.primaryImageTag?.let { imageTag ->
-                "$serverUrl/Users/${currentUser.id}/Images/Primary?tag=$imageTag"
+                "$imageBase/Users/${currentUser.id}/Images/Primary?tag=$imageTag"
             }
         } catch (e: CancellationException) {
             throw e

@@ -54,6 +54,7 @@ import com.google.common.util.concurrent.SettableFuture
 import com.makd.afinity.MainActivity
 import com.makd.afinity.R
 import com.makd.afinity.cast.CastManager
+import com.makd.afinity.data.image.ImageUrlResolver
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.RepeatMode
@@ -162,6 +163,7 @@ class AudioService : MediaLibraryService() {
     @Inject lateinit var sessionManager: SessionManager
     @Inject lateinit var authRepository: AuthRepository
     @Inject lateinit var lastPlaybackStore: LastPlaybackStore
+    @Inject lateinit var imageUrlResolver: ImageUrlResolver
     @Inject lateinit var absPlaybackStarter: AbsPlaybackStarter
     @Inject lateinit var jellyfinAudiobookStarter: JellyfinAudiobookStarter
     @Inject lateinit var jellyfinAudiobookReporter: JellyfinAudiobookReporter
@@ -1221,7 +1223,7 @@ class AudioService : MediaLibraryService() {
                     MediaMetadata.Builder()
                         .setTitle(display.title)
                         .setArtist(display.subtitle)
-                        .setArtworkUri(display.artworkUri?.toUri())
+                        .setArtworkUri(imageUrlResolver.resolve(display.artworkUri)?.toUri())
                         .setIsPlayable(true)
                         .setIsBrowsable(false)
                         .build(),

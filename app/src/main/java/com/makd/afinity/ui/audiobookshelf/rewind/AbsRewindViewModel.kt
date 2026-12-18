@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.ImageLoader
@@ -28,12 +27,15 @@ import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.audiobookshelf.toRewindFacts
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsRewindStore
+import com.makd.afinity.navigation.AudiobookshelfRewindKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeParseException
-import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -111,19 +113,24 @@ sealed interface AbsRewindUiState {
     data class Ready(val rewind: AbsRewind) : AbsRewindUiState
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = AbsRewindViewModel.Factory::class)
 class AbsRewindViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     @ApplicationContext private val appContext: Context,
     private val store: AbsRewindStore,
     private val repository: AudiobookshelfRepository,
     sessionManager: SessionManager,
     playHistoryDao: PlayHistoryDao,
+    @param:Assisted private val navKey: AudiobookshelfRewindKey,
 ) : ViewModel() {
 
-    val year: Int = savedStateHandle.get<String>(ARG_YEAR)?.toIntOrNull() ?: LocalDate.now().year
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AudiobookshelfRewindKey): AbsRewindViewModel
+    }
+
+    val year: Int = navKey.year
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val yourYearServerName: StateFlow<String?> =
@@ -189,7 +196,7 @@ constructor(
                         val rewind =
                             stats.toRewind(
                                 year,
-                                config.serverUrl,
+                                config.imageBase,
                                 coverIds,
                                 extras.days,
                                 extras.items,
@@ -252,7 +259,6 @@ constructor(
     }
 
     companion object {
-        const val ARG_YEAR = "year"
         private const val MIN_LISTENING_SECONDS = 60.0
         private const val WALL_COVER_PX = 240
         private const val LONGEST_COVER_PX = 720
@@ -268,7 +274,7 @@ constructor(
 
     private fun AbsYearStats.toRewind(
         year: Int,
-        serverUrl: String,
+        imageBase: String,
         coverIds: List<String>,
         days: Map<String, JsonElement>?,
         items: List<AbsRewindItemFacts>,
@@ -284,7 +290,7 @@ constructor(
         val rhythm = rhythmFor(year, days)
         val orderedItems = coverIds.mapNotNull { id -> items.firstOrNull { it.id == id } }
         fun urlsWhere(match: (AbsRewindItemFacts) -> Boolean): List<String> =
-            orderedItems.filter(match).map { coverUrl(serverUrl, it.id, WALL_COVER_PX) }
+            orderedItems.filter(match).map { coverUrl(imageBase, it.id, WALL_COVER_PX) }
         val cards = buildList {
             add(RewindCard.INTRO)
             add(RewindCard.HOURS)
@@ -311,14 +317,14 @@ constructor(
             monthDailySeconds = monthDaily,
             longest = longestAudiobookFinished,
             longestCoverUrl =
-                longestAudiobookFinished?.let { coverUrl(serverUrl, it.id, LONGEST_COVER_PX) },
+                longestAudiobookFinished?.let { coverUrl(imageBase, it.id, LONGEST_COVER_PX) },
             finishedCoverUrls =
                 finishedBooksWithCovers
                     .filter { it != longestAudiobookFinished?.id }
                     .take(FAN_SIDE_COVERS)
-                    .map { coverUrl(serverUrl, it, WALL_COVER_PX) },
+                    .map { coverUrl(imageBase, it, WALL_COVER_PX) },
             genres = genres,
-            wallCoverUrls = coverIds.map { coverUrl(serverUrl, it, WALL_COVER_PX) },
+            wallCoverUrls = coverIds.map { coverUrl(imageBase, it, WALL_COVER_PX) },
             rhythm = rhythm,
             authorCovers =
                 authors.associate { author ->
@@ -407,6 +413,6 @@ constructor(
             null
         }
 
-    private fun coverUrl(serverUrl: String, itemId: String, width: Int): String =
-        "$serverUrl/api/items/$itemId/cover?width=$width"
+    private fun coverUrl(imageBase: String, itemId: String, width: Int): String =
+        "$imageBase/api/items/$itemId/cover?width=$width"
 }

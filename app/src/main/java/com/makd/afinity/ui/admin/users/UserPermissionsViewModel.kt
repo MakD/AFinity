@@ -1,15 +1,17 @@
 package com.makd.afinity.ui.admin.users
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.navigation.AdminUserPermissionsKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -153,17 +155,22 @@ private fun stringSet(element: JsonElement?): Set<String> =
 private fun folderIds(element: JsonElement?): Set<String> =
     stringSet(element).map(::normalizeId).toSet()
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = UserPermissionsViewModel.Factory::class)
 class UserPermissionsViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: ServerAdminRepository,
     private val sessionManager: SessionManager,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AdminUserPermissionsKey,
 ) : ViewModel() {
 
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AdminUserPermissionsKey): UserPermissionsViewModel
+    }
+
     private val userId: UUID? =
-        savedStateHandle.get<String>("userId")?.let { raw ->
+        navKey.userId.let { raw ->
             runCatching { UUID.fromString(raw) }.getOrNull()
         }
 

@@ -1,44 +1,32 @@
 package com.makd.afinity.ui.settings
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
-sealed interface SettingsPaneDestination : Parcelable {
-    @Parcelize data object Appearance : SettingsPaneDestination
+@Serializable
+sealed interface SettingsPaneDestination {
+    @Serializable data object Appearance : SettingsPaneDestination
 
-    @Parcelize data object Player : SettingsPaneDestination
+    @Serializable data object Player : SettingsPaneDestination
 
-    @Parcelize data object Downloads : SettingsPaneDestination
+    @Serializable data object Downloads : SettingsPaneDestination
 
-    @Parcelize data object StorageSettings : SettingsPaneDestination
+    @Serializable data object StorageSettings : SettingsPaneDestination
 
-    @Parcelize data object ServerManagement : SettingsPaneDestination
+    @Serializable data object ServerManagement : SettingsPaneDestination
 
-    @Parcelize data object Backup : SettingsPaneDestination
+    @Serializable data object Backup : SettingsPaneDestination
 
-    @Parcelize data object Licenses : SettingsPaneDestination
+    @Serializable data object Licenses : SettingsPaneDestination
 
-    @Parcelize data object Logs : SettingsPaneDestination
+    @Serializable data object Logs : SettingsPaneDestination
 
-    @Parcelize data object SessionSwitcher : SettingsPaneDestination
+    @Serializable data object SessionSwitcher : SettingsPaneDestination
 
-    @Parcelize data object Language : SettingsPaneDestination
+    @Serializable data object Language : SettingsPaneDestination
 
-    @Parcelize data object QuickConnect : SettingsPaneDestination
+    @Serializable data object QuickConnect : SettingsPaneDestination
 
-    @Parcelize data object Changelog : SettingsPaneDestination
+    @Serializable data object Changelog : SettingsPaneDestination
 
-    @Parcelize data object ServicesHub : SettingsPaneDestination
-
-    companion object {
-        const val PAGE_DOWNLOADS = "downloads"
-        const val PAGE_SERVER_MANAGEMENT = "server_management"
-
-        fun fromPageKey(key: String?): SettingsPaneDestination? =
-            when (key) {
-                PAGE_DOWNLOADS -> Downloads
-                PAGE_SERVER_MANAGEMENT -> ServerManagement
-                else -> null
-            }
-    }
+    @Serializable data object ServicesHub : SettingsPaneDestination
 }

@@ -40,7 +40,7 @@ constructor(
             try {
                 _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
-                val serverUrl = audiobookshelfRepository.currentConfig.value?.serverUrl
+                val imageBase = audiobookshelfRepository.currentConfig.value?.imageBase
 
                 var libraries = audiobookshelfRepository.getLibrariesFlow().first()
                 if (libraries.isEmpty()) {
@@ -69,7 +69,7 @@ constructor(
                     _uiState.value.copy(
                         audiobooks = audiobooks,
                         podcasts = podcasts,
-                        serverUrl = serverUrl,
+                        imageBase = imageBase,
                         isLoading = false,
                     )
 
@@ -93,7 +93,7 @@ constructor(
 data class AudiobookshelfGenreResultsUiState(
     val audiobooks: List<LibraryItem> = emptyList(),
     val podcasts: List<LibraryItem> = emptyList(),
-    val serverUrl: String? = null,
+    val imageBase: String? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
 )

@@ -92,7 +92,7 @@ fun MusicGenreScreen(
     onEditMetadataClick: (String) -> Unit,
     onEditImagesClick: (String) -> Unit,
     onEditLyricsClick: (String) -> Unit,
-    viewModel: MusicGenreViewModel = hiltViewModel(),
+    viewModel: MusicGenreViewModel,
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
 ) {

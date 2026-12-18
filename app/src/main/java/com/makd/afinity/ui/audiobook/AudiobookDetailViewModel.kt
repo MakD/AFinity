@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.audiobook
 
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -20,12 +19,15 @@ import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.AudiobookDetailKey
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmKind
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,9 +49,9 @@ data class AudiobookDetailUiState(
     @StringRes val errorRes: Int? = null,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = AudiobookDetailViewModel.Factory::class)
 class AudiobookDetailViewModel
-@Inject
+@AssistedInject
 constructor(
     private val audiobookLoader: JellyfinAudiobookLoader,
     private val userDataRepository: UserDataRepository,
@@ -59,10 +61,15 @@ constructor(
     private val downloadRepository: DownloadRepository,
     private val offlineModeManager: OfflineModeManager,
     downloadPermissions: DownloadPermissions,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AudiobookDetailKey,
 ) : ViewModel() {
 
-    val itemId: UUID = UUID.fromString(savedStateHandle.get<String>("itemId")!!)
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AudiobookDetailKey): AudiobookDetailViewModel
+    }
+
+    val itemId: UUID = UUID.fromString(navKey.itemId)
 
     val isOffline: StateFlow<Boolean> = offlineModeManager.isOffline
 

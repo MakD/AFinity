@@ -38,7 +38,6 @@ import com.makd.afinity.data.models.livetv.LiveTvPlaybackInfo
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.models.player.SubtitlePreferences
-import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.player.mpv.MPVPlayer
 import com.makd.afinity.ui.components.rememberCastChooserLauncher
 import com.makd.afinity.ui.player.cast.CastRemoteControllerScreen
@@ -365,12 +364,8 @@ fun PlayerScreen(
                         MpvSurface(
                             modifier = Modifier.fillMaxSize(),
                             player = player,
-                            aspectRatio = uiState.videoAspectRatio,
-                            fitToVideo = uiState.videoZoomMode == VideoZoomMode.FIT,
-                            onSurfaceCreated = { Timber.d("MPV surface created in player screen") },
-                            onSurfaceDestroyed = {
-                                Timber.d("MPV surface destroyed in player screen")
-                            },
+                            zoomMode = uiState.videoZoomMode,
+                            hdrOutput = uiState.mpvHdrOutput,
                         )
                     }
                 }
@@ -488,7 +483,7 @@ fun PlayerScreen(
 
     ScreenBrightnessController(brightness = uiState.brightnessLevel)
     KeepScreenOn(keepOn = uiState.isPlaying)
-    PlayerSystemBarsController(isControlsVisible = uiState.showControls)
+    PlayerSystemBarsController()
 }
 
 @OptIn(UnstableApi::class)

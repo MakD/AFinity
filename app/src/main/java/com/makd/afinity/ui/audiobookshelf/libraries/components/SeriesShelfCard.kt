@@ -39,15 +39,15 @@ private const val MAX_FANNED_COVERS = 5
 @Composable
 fun SeriesShelfCard(
     series: AudiobookshelfSeries,
-    serverUrl: String?,
+    imageBase: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val screenWidthPx = LocalWindowInfo.current.containerSize.width
     val coverPx = (screenWidthPx / 2).coerceAtLeast(100)
     val coverUrls =
-        if (serverUrl != null) {
-            series.books.take(MAX_FANNED_COVERS).map { it.coverUrl(serverUrl, width = coverPx) }
+        if (imageBase != null) {
+            series.books.take(MAX_FANNED_COVERS).map { it.coverUrl(imageBase, width = coverPx) }
         } else {
             emptyList()
         }
