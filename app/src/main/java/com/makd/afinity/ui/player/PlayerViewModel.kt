@@ -985,8 +985,8 @@ constructor(
 
         val initialOptions = buildList {
             add("sub-ass-override" to "no")
-            add("sub-ass-force-margins" to "yes")
-            add("sub-use-margins" to "yes")
+            add("sub-ass-force-margins" to "no")
+            add("sub-use-margins" to "no")
             add("sub-color" to SubtitlePreferences.colorToMpvHex(subtitlePrefs.textColor))
             add("sub-font-size" to subtitlePrefs.toMpvFontSize().toString())
             add("sub-bold" to if (subtitlePrefs.bold) "yes" else "no")

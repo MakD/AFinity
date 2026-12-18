@@ -335,7 +335,6 @@ class MPVPlayer(
         setOption("demuxer-readahead-secs", "36000")
 
         setOption("sub-scale-with-window", "no")
-        setOption("sub-use-margins", "no")
         setOption("sub-auto", "exact")
         setOption("sub-visibility", "yes")
 
