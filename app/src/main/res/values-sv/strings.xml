@@ -4166,4 +4166,5 @@
     </plurals>
     <string name="home_collection_watched_fmt">%1$d%% sedda</string>
     <string name="home_collection_up_next">Nästa</string>
+    <string name="playback_stats_value_dv_base_layer_fmt">%1$s → HDR10 baslager</string>
 </resources>
