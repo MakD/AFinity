@@ -32,10 +32,10 @@ data class PersonWithCount(val person: AfinityPerson, val appearanceCount: Int) 
     }
 
     companion object {
-        fun fromCached(cached: CachedPersonWithCount, baseUrl: String): PersonWithCount {
+        fun fromCached(cached: CachedPersonWithCount, imageBase: String): PersonWithCount {
             val imageUri =
                 cached.imageTag?.let { tag ->
-                    baseUrl
+                    imageBase
                         .toUri()
                         .buildUpon()
                         .appendEncodedPath("Items/${cached.personId}/Images/Primary")

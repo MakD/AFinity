@@ -212,7 +212,7 @@ constructor(
             }
         val authorName = if (episodeId != null) metadata?.title else metadata?.authorName
         val coverUrl =
-            currentConfig.value?.serverUrl?.let { "${it.trimEnd('/')}/api/items/$itemId/cover" }
+            currentConfig.value?.imageBase?.let { "${it.trimEnd('/')}/api/items/$itemId/cover" }
         viewModelScope.launch {
             absDownloadRepository
                 .startDownload(

@@ -193,7 +193,7 @@ fun AudiobookshelfItemScreen(
             imageUrl =
                 localEpisodeCover
                     ?: config
-                        ?.serverUrl
+                        ?.imageBase
                         ?.takeIf { mediaInfoItem.media.coverPath != null }
                         ?.let { mediaInfoItem.coverUrl(it, 200) },
             onDismiss = { mediaInfoEpisode = null },
@@ -309,7 +309,7 @@ fun AudiobookshelfItemScreen(
                             detailItem("series", DetailGutter) {
                                 IncludedInSeriesSection(
                                     seriesList = uiState.seriesDetails,
-                                    serverUrl = config?.serverUrl,
+                                    imageBase = config?.imageBase,
                                     onSeriesClick = { seriesId, seriesName ->
                                         onNavigateToSeries(
                                             seriesId,
@@ -333,7 +333,7 @@ fun AudiobookshelfItemScreen(
                                 AuthorCard(
                                     authorName = authorName,
                                     details = authorDetails,
-                                    serverUrl = config?.serverUrl,
+                                    imageBase = config?.imageBase,
                                 )
                             }
                         }
@@ -423,7 +423,7 @@ fun AudiobookshelfItemScreen(
                                     recommendationRows.forEach { row ->
                                         RecommendationRowSection(
                                             row = row,
-                                            serverUrl = config?.serverUrl,
+                                            imageBase = config?.imageBase,
                                             cardWidth = widthSizeClass.portraitWidth,
                                             onItemClick = { onNavigateToItem(it.id) },
                                             onSeriesClick = { series ->
@@ -449,9 +449,9 @@ fun AudiobookshelfItemScreen(
                         } else if (localEpisodeCover != null) {
                             localEpisodeCover
                         } else if (
-                            config?.serverUrl != null && currentItem.media.coverPath != null
+                            config?.imageBase != null && currentItem.media.coverPath != null
                         ) {
-                            currentItem.coverUrl(config?.serverUrl ?: "")
+                            currentItem.coverUrl(config?.imageBase ?: "")
                         } else null
 
                     if (isLandscape) {

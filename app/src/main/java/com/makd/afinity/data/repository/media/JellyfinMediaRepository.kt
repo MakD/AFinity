@@ -859,6 +859,8 @@ constructor(
         return sessionManager.currentSession.value?.serverUrl ?: ""
     }
 
+    override fun getImageBase(): String = sessionManager.currentSession.value?.imageBase ?: ""
+
     override fun getItemsPaging(
         parentId: UUID?,
         libraryType: CollectionType,
@@ -2281,7 +2283,7 @@ constructor(
             val tag = person.imageTags?.get(ImageType.PRIMARY) ?: return@apiCall null
             AfinityPersonImage(
                 uri =
-                    getBaseUrl()
+                    getImageBase()
                         .toUri()
                         .buildUpon()
                         .appendEncodedPath("Items/${person.id}/Images/Primary")
@@ -2759,7 +2761,7 @@ constructor(
                 val childCount = studioDto.childCount ?: 0
                 val thumbImageUrl =
                     studioDto.imageTags?.get(ImageType.THUMB)?.let { tag ->
-                        getBaseUrl()
+                        getImageBase()
                             .toUri()
                             .buildUpon()
                             .appendEncodedPath("Items/$id/Images/Thumb")

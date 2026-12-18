@@ -219,7 +219,7 @@ constructor(
                 val session = sessionManager.currentSession.value
                 val detail = user?.let {
                     val isAdmin = it.policy?.isAdministrator == true
-                    val baseUrl = session?.serverUrl
+                    val imageBase = session?.imageBase
                     val imageTag = it.primaryImageTag
                     AdminUserDetail(
                         id = it.id,
@@ -230,9 +230,9 @@ constructor(
                         isSelf = it.id == session?.userId,
                         isOnlyAdmin = isAdmin && adminCount == 1,
                         imageUrl =
-                            if (baseUrl != null && imageTag != null) {
+                            if (imageBase != null && imageTag != null) {
                                 imageUrlBuilder.buildUserPrimaryImageUrl(
-                                    baseUrl = baseUrl,
+                                    imageBase = imageBase,
                                     userId = it.id.toString(),
                                     tag = imageTag,
                                     maxWidth = USER_AVATAR_MAX_WIDTH,

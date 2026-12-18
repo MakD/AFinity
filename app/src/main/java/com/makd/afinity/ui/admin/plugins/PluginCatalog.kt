@@ -87,9 +87,9 @@ internal fun currentPluginVersions(installed: List<PluginInfo>): List<PluginInfo
                 }
         }
 
-internal fun pluginImageUrl(plugin: PluginInfo, baseUrl: String?): String? =
-    if (plugin.hasImage && baseUrl != null) {
-        "$baseUrl/Plugins/${plugin.id}/${plugin.version}/Image"
+internal fun pluginImageUrl(plugin: PluginInfo, imageBase: String?): String? =
+    if (plugin.hasImage && imageBase != null) {
+        "$imageBase/Plugins/${plugin.id}/${plugin.version}/Image"
     } else {
         null
     }
@@ -140,7 +140,7 @@ internal fun buildCatalogRows(
 internal fun buildPluginCards(
     installed: List<PluginInfo>,
     packages: List<PackageInfo>?,
-    baseUrl: String?,
+    imageBase: String?,
 ): List<PluginCardRow> {
     val catalog = packages?.let { buildCatalogRows(it, installed) }.orEmpty().associateBy { it.id }
     val current = currentPluginVersions(installed)
@@ -152,7 +152,7 @@ internal fun buildPluginCards(
             name = plugin.name,
             summary = entry?.summary ?: plugin.description,
             category = entry?.category,
-            imageUrl = pluginImageUrl(plugin, baseUrl) ?: entry?.imageUrl,
+            imageUrl = pluginImageUrl(plugin, imageBase) ?: entry?.imageUrl,
             version = plugin.version,
             status = plugin.status,
             isBuiltIn = !plugin.canUninstall,

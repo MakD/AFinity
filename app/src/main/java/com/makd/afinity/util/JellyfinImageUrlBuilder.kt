@@ -9,7 +9,7 @@ import javax.inject.Singleton
 class JellyfinImageUrlBuilder @Inject constructor() {
 
     fun buildOptimizedImageUrl(
-        baseUrl: String,
+        imageBase: String,
         itemId: String,
         imageType: String = "Primary",
         tag: String? = null,
@@ -20,7 +20,7 @@ class JellyfinImageUrlBuilder @Inject constructor() {
         endpoint: String = "Items",
     ): String {
         return buildString {
-            append(baseUrl.trimEnd('/'))
+            append(imageBase.trimEnd('/'))
             append("/$endpoint/$itemId/Images/$imageType")
 
             val params = mutableListOf<String>()
@@ -38,7 +38,7 @@ class JellyfinImageUrlBuilder @Inject constructor() {
     }
 
     fun buildPrimaryImageUrl(
-        baseUrl: String,
+        imageBase: String,
         itemId: String,
         tag: String? = null,
         maxWidth: Int? = null,
@@ -46,7 +46,7 @@ class JellyfinImageUrlBuilder @Inject constructor() {
         quality: Int = 90,
     ): String =
         buildOptimizedImageUrl(
-            baseUrl = baseUrl,
+            imageBase = imageBase,
             itemId = itemId,
             imageType = "Primary",
             tag = tag,
@@ -57,14 +57,14 @@ class JellyfinImageUrlBuilder @Inject constructor() {
         )
 
     fun buildUserPrimaryImageUrl(
-        baseUrl: String,
+        imageBase: String,
         userId: String,
         tag: String? = null,
         maxWidth: Int? = null,
         quality: Int = 90,
     ): String =
         buildOptimizedImageUrl(
-            baseUrl = baseUrl,
+            imageBase = imageBase,
             itemId = userId,
             imageType = "Primary",
             tag = tag,
@@ -74,14 +74,14 @@ class JellyfinImageUrlBuilder @Inject constructor() {
         )
 
     fun buildBackdropUrl(
-        baseUrl: String,
+        imageBase: String,
         itemId: String,
         tag: String? = null,
         maxWidth: Int = 1920,
         quality: Int = 85,
     ): String =
         buildOptimizedImageUrl(
-            baseUrl = baseUrl,
+            imageBase = imageBase,
             itemId = itemId,
             imageType = "Backdrop",
             tag = tag,

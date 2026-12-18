@@ -103,7 +103,7 @@ constructor(
         adminRepository
             .getUsers()
             .onSuccess { users ->
-                val baseUrl = sessionManager.currentSession.value?.serverUrl
+                val imageBase = sessionManager.currentSession.value?.imageBase
                 val rows =
                     users
                         .map { user ->
@@ -115,9 +115,9 @@ constructor(
                                 isDisabled = user.policy?.isDisabled == true,
                                 lastActivity = user.lastActivityDate,
                                 imageUrl =
-                                    if (baseUrl != null && imageTag != null) {
+                                    if (imageBase != null && imageTag != null) {
                                         imageUrlBuilder.buildUserPrimaryImageUrl(
-                                            baseUrl = baseUrl,
+                                            imageBase = imageBase,
                                             userId = user.id.toString(),
                                             tag = imageTag,
                                             maxWidth = USER_AVATAR_MAX_WIDTH,

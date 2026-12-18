@@ -32,7 +32,6 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.toItemFilterCriteria
-import com.makd.afinity.data.models.media.withBaseUrl
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.GenreRepository
 import com.makd.afinity.data.repository.PeopleRepository
@@ -529,13 +528,11 @@ constructor(
     private suspend fun restoreStudios() {
         val sk = sessionKey() ?: return
         val (raw, updatedAt) = homeCacheRepository.getRawStamped(studiosCacheKey(sk)) ?: return
-        val baseUrl = mediaRepository.getBaseUrl()
         val restored = runCatching {
             json.decodeFromString<List<CachedStudio>>(raw)
         }
             .getOrNull()
             ?.mapNotNull { it.toStudio() }
-            ?.map { it.withBaseUrl(baseUrl) }
         if (!restored.isNullOrEmpty()) {
             cachedStudios = restored
             studiosFetchedAt = updatedAt
@@ -649,9 +646,7 @@ constructor(
 
     private suspend fun restoreBoxSets() {
         val sk = sessionKey() ?: return
-        val (items, updatedAt) =
-            homeCacheRepository.getItemsStamped(boxSetsCacheKey(sk), mediaRepository.getBaseUrl())
-                ?: return
+        val (items, updatedAt) = homeCacheRepository.getItemsStamped(boxSetsCacheKey(sk)) ?: return
         val restored = items.filterIsInstance<AfinityBoxSet>()
         if (restored.isNotEmpty()) {
             cachedBoxSets = restored
@@ -980,10 +975,9 @@ constructor(
             }
         if (cached.isNullOrEmpty()) return
         val backdrops =
-            homeCacheRepository
-                .getItems(watchPathItemsCacheKey(sk), mediaRepository.getBaseUrl())
-                .orEmpty()
-                .associateBy { it.id.toString() }
+            homeCacheRepository.getItems(watchPathItemsCacheKey(sk)).orEmpty().associateBy {
+                it.id.toString()
+            }
         val cards = cached.map { it.toCard(backdrops[it.backdropItemId]) }
         if (sessionKey() == sk && !_watchPathsLoaded.value && _watchPaths.value.isEmpty()) {
             _watchPaths.value = cards
@@ -1730,7 +1724,8 @@ constructor(
         bypassCache: Boolean = false,
     ): HomeSectionContent {
         val cachedPerson = descriptor.person ?: return HomeSectionContent.Empty
-        val personWithCount = PersonWithCount.fromCached(cachedPerson, mediaRepository.getBaseUrl())
+        val personWithCount =
+            PersonWithCount.fromCached(cachedPerson, mediaRepository.getImageBase())
         val sectionType =
             when (descriptor.type) {
                 HomeSectionType.DIRECTED_BY -> PersonSectionType.DIRECTED_BY
@@ -1746,8 +1741,7 @@ constructor(
     }
 
     private fun decodeReferenceMovie(movieJson: String?): AfinityMovie? {
-        val movie = movieJson?.let { converters.toAfinityMovie(it) } ?: return null
-        return movie.copy(images = movie.images.withBaseUrl(mediaRepository.getBaseUrl()))
+        return movieJson?.let { converters.toAfinityMovie(it) }
     }
 
     private suspend fun hydrateSimilarToReference(
@@ -1764,7 +1758,7 @@ constructor(
             if (bypassCache) null
             else
                 homeCacheRepository
-                    .getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
+                    .getItems(cacheKey, recentCacheTTL)
                     ?.filterIsInstance<AfinityMovie>()
         if (!cachedItems.isNullOrEmpty()) {
             return HomeSectionContent.Movie(
@@ -1814,8 +1808,7 @@ constructor(
         val cacheKey = contentCacheKey(sk, descriptorKey)
         val baseUrl = mediaRepository.getBaseUrl()
         val cachedItems =
-            if (bypassCache) null
-            else homeCacheRepository.getItems(cacheKey, baseUrl, recentCacheTTL)
+            if (bypassCache) null else homeCacheRepository.getItems(cacheKey, recentCacheTTL)
         if (!cachedItems.isNullOrEmpty()) {
             val playedOnly = cachedItems.filter { it.played }
             return if (playedOnly.size < WATCH_AGAIN_MIN_ITEMS) emptyList() else playedOnly
@@ -1953,9 +1946,7 @@ constructor(
         val sk = sessionKey() ?: return emptyList()
         val cacheKey = contentCacheKey(sk, descriptorKey)
         val cachedItems =
-            if (bypassCache) null
-            else
-                homeCacheRepository.getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
+            if (bypassCache) null else homeCacheRepository.getItems(cacheKey, recentCacheTTL)
         if (!cachedItems.isNullOrEmpty()) {
             return rankByRating(presentationSample(descriptorKey, cachedItems, CRITICS_ROW_SIZE))
         }
@@ -2048,8 +2039,7 @@ constructor(
         val cacheKey = contentCacheKey(sk, descriptor.key)
         val baseUrl = mediaRepository.getBaseUrl()
         val cachedItems =
-            if (bypassCache) null
-            else homeCacheRepository.getItems(cacheKey, baseUrl, recentCacheTTL)
+            if (bypassCache) null else homeCacheRepository.getItems(cacheKey, recentCacheTTL)
         if (!cachedItems.isNullOrEmpty()) {
             val shown = present(cachedItems)
             if (shown.size >= MIN_DISCOVERY_ITEMS) return HomeSectionContent.Items(shown)
@@ -2336,10 +2326,9 @@ constructor(
     ): HomeSectionContent {
         val sk = sessionKey() ?: return HomeSectionContent.Empty
         val cacheKey = contentCacheKey(sk, descriptor.key)
-        val baseUrl = mediaRepository.getBaseUrl()
         if (!bypassCache) {
             homeCacheRepository
-                .getItems(cacheKey, baseUrl, recentCacheTTL)
+                .getItems(cacheKey, recentCacheTTL)
                 ?.takeIf { it.isNotEmpty() }
                 ?.let {
                     return HomeSectionContent.RankedItems(it)
@@ -2348,7 +2337,7 @@ constructor(
 
         val rankedImdbIds = rankedIds(list)
         val index = imdbIndex(list.itemType, bypassCache)
-        if (rankedImdbIds == null || index == null) return staleRankedList(cacheKey, baseUrl)
+        if (rankedImdbIds == null || index == null) return staleRankedList(cacheKey)
 
         val matchedIds = rankedImdbIds.mapNotNull { index[it] }.distinct().take(RANKED_ROW_SIZE)
         if (matchedIds.isEmpty()) return HomeSectionContent.Empty
@@ -2358,15 +2347,15 @@ constructor(
                 it.id
             }
         val items = matchedIds.mapNotNull { byId[it] }
-        if (items.isEmpty()) return staleRankedList(cacheKey, baseUrl)
+        if (items.isEmpty()) return staleRankedList(cacheKey)
 
         homeCacheRepository.putItems(cacheKey, items)
         return HomeSectionContent.RankedItems(items)
     }
 
-    private suspend fun staleRankedList(cacheKey: String, baseUrl: String): HomeSectionContent =
+    private suspend fun staleRankedList(cacheKey: String): HomeSectionContent =
         homeCacheRepository
-            .getItems(cacheKey, baseUrl)
+            .getItems(cacheKey)
             ?.takeIf { it.isNotEmpty() }
             ?.let { HomeSectionContent.RankedItems(it) } ?: HomeSectionContent.Unavailable
 
@@ -2470,10 +2459,9 @@ constructor(
 
         val sk = sessionKey() ?: return HomeSectionContent.Empty
         val cacheKey = contentCacheKey(sk, descriptor.key)
-        val baseUrl = mediaRepository.getBaseUrl()
 
         if (!section.randomOrder && !bypassCache) {
-            val cachedItems = homeCacheRepository.getItems(cacheKey, baseUrl, recentCacheTTL)
+            val cachedItems = homeCacheRepository.getItems(cacheKey, recentCacheTTL)
             if (!cachedItems.isNullOrEmpty()) {
                 return HomeSectionContent.Items(cachedItems.take(section.itemLimit))
             }
@@ -2491,8 +2479,7 @@ constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load custom home section ${section.id}")
                 val stale =
-                    if (section.randomOrder) null
-                    else homeCacheRepository.getItems(cacheKey, baseUrl)
+                    if (section.randomOrder) null else homeCacheRepository.getItems(cacheKey)
                 return if (stale.isNullOrEmpty()) {
                     HomeSectionContent.Empty
                 } else {
@@ -2581,16 +2568,14 @@ constructor(
         bypassCache: Boolean = false,
     ): HomeSectionContent {
         val cachedPerson = descriptor.person ?: return HomeSectionContent.Empty
-        val person = PersonWithCount.fromCached(cachedPerson, mediaRepository.getBaseUrl()).person
+        val person = PersonWithCount.fromCached(cachedPerson, mediaRepository.getImageBase()).person
         val referenceMovie =
             decodeReferenceMovie(descriptor.referenceMovieJson) ?: return HomeSectionContent.Empty
 
         val sk = sessionKey() ?: return HomeSectionContent.Empty
         val cacheKey = contentCacheKey(sk, descriptor.key)
         val cachedItems =
-            if (bypassCache) null
-            else
-                homeCacheRepository.getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
+            if (bypassCache) null else homeCacheRepository.getItems(cacheKey, recentCacheTTL)
         if (!cachedItems.isNullOrEmpty()) {
             return HomeSectionContent.PersonFromMovie(
                 PersonFromMovieSection(
@@ -2635,9 +2620,9 @@ constructor(
         val cachedItems =
             if (bypassCache) null
             else
-                homeCacheRepository
-                    .getItems(cacheKey, mediaRepository.getBaseUrl(), recentCacheTTL)
-                    ?.filter { it is AfinityMovie || it is AfinityShow }
+                homeCacheRepository.getItems(cacheKey, recentCacheTTL)?.filter {
+                    it is AfinityMovie || it is AfinityShow
+                }
         if (cachedItems != null && cachedItems.size >= 3) {
             return HomeSectionContent.Spotlight(
                 presentationSample(descriptor.key, cachedItems, SPOTLIGHT_ROW_SIZE),

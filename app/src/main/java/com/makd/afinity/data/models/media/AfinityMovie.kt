@@ -74,7 +74,7 @@ suspend fun BaseItemDto.toAfinityMovie(
         communityRating = communityRating,
         criticRating = criticRating,
         genres = genres ?: emptyList(),
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         officialRating = officialRating,
         status = status ?: "Ended",
         productionYear = productionYear,

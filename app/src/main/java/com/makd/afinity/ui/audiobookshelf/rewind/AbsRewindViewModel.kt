@@ -189,7 +189,7 @@ constructor(
                         val rewind =
                             stats.toRewind(
                                 year,
-                                config.serverUrl,
+                                config.imageBase,
                                 coverIds,
                                 extras.days,
                                 extras.items,
@@ -268,7 +268,7 @@ constructor(
 
     private fun AbsYearStats.toRewind(
         year: Int,
-        serverUrl: String,
+        imageBase: String,
         coverIds: List<String>,
         days: Map<String, JsonElement>?,
         items: List<AbsRewindItemFacts>,
@@ -284,7 +284,7 @@ constructor(
         val rhythm = rhythmFor(year, days)
         val orderedItems = coverIds.mapNotNull { id -> items.firstOrNull { it.id == id } }
         fun urlsWhere(match: (AbsRewindItemFacts) -> Boolean): List<String> =
-            orderedItems.filter(match).map { coverUrl(serverUrl, it.id, WALL_COVER_PX) }
+            orderedItems.filter(match).map { coverUrl(imageBase, it.id, WALL_COVER_PX) }
         val cards = buildList {
             add(RewindCard.INTRO)
             add(RewindCard.HOURS)
@@ -311,14 +311,14 @@ constructor(
             monthDailySeconds = monthDaily,
             longest = longestAudiobookFinished,
             longestCoverUrl =
-                longestAudiobookFinished?.let { coverUrl(serverUrl, it.id, LONGEST_COVER_PX) },
+                longestAudiobookFinished?.let { coverUrl(imageBase, it.id, LONGEST_COVER_PX) },
             finishedCoverUrls =
                 finishedBooksWithCovers
                     .filter { it != longestAudiobookFinished?.id }
                     .take(FAN_SIDE_COVERS)
-                    .map { coverUrl(serverUrl, it, WALL_COVER_PX) },
+                    .map { coverUrl(imageBase, it, WALL_COVER_PX) },
             genres = genres,
-            wallCoverUrls = coverIds.map { coverUrl(serverUrl, it, WALL_COVER_PX) },
+            wallCoverUrls = coverIds.map { coverUrl(imageBase, it, WALL_COVER_PX) },
             rhythm = rhythm,
             authorCovers =
                 authors.associate { author ->
@@ -407,6 +407,6 @@ constructor(
             null
         }
 
-    private fun coverUrl(serverUrl: String, itemId: String, width: Int): String =
-        "$serverUrl/api/items/$itemId/cover?width=$width"
+    private fun coverUrl(imageBase: String, itemId: String, width: Int): String =
+        "$imageBase/api/items/$itemId/cover?width=$width"
 }

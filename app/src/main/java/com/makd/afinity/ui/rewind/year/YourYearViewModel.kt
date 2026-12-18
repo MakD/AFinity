@@ -57,19 +57,19 @@ enum class YearCard {
 data class WallTile(val url: String, val poster: Boolean)
 
 class YearImages(
-    private val baseUrl: String,
-    private val absServerUrl: String?,
+    private val imageBase: String,
+    private val absImageBase: String?,
     private val builder: JellyfinImageUrlBuilder,
 ) {
     fun item(itemId: String, tag: String? = null, width: Int = POSTER_PX): String =
         builder.buildPrimaryImageUrl(
-            baseUrl = baseUrl,
+            imageBase = imageBase,
             itemId = itemId,
             tag = tag,
             maxWidth = width,
         )
 
-    fun abs(itemId: String, width: Int = POSTER_PX): String? = absServerUrl?.let {
+    fun abs(itemId: String, width: Int = POSTER_PX): String? = absImageBase?.let {
         "$it/api/items/$itemId/cover?width=$width"
     }
 
@@ -134,9 +134,9 @@ constructor(
                     } else {
                         val images =
                             YearImages(
-                                baseUrl = mediaRepository.getBaseUrl(),
-                                absServerUrl =
-                                    audiobookshelfRepository.currentConfig.value?.serverUrl,
+                                imageBase = mediaRepository.getImageBase(),
+                                absImageBase =
+                                    audiobookshelfRepository.currentConfig.value?.imageBase,
                                 builder = imageUrlBuilder,
                             )
                         val ready =

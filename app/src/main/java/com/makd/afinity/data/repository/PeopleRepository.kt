@@ -12,13 +12,11 @@ import com.makd.afinity.data.models.PersonSection
 import com.makd.afinity.data.models.PersonSectionType
 import com.makd.afinity.data.models.PersonWithCount
 import com.makd.afinity.data.models.common.SortBy
-import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityPersonImage
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.data.models.media.withBaseUrl
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.util.ItemIds
@@ -93,8 +91,8 @@ constructor(
                 }
                 val cachedData =
                     json.decodeFromString<List<CachedPersonWithCount>>(cached.peopleData)
-                val baseUrl = mediaRepository.getBaseUrl()
-                return cachedData.take(limit).map { PersonWithCount.fromCached(it, baseUrl) }
+                val imageBase = mediaRepository.getImageBase()
+                return cachedData.take(limit).map { PersonWithCount.fromCached(it, imageBase) }
             }
 
             return scanAllRoles(scanLimit, force = false)?.get(type).orEmpty().take(limit)
@@ -158,8 +156,8 @@ constructor(
             return null
         }
 
-        val baseUrl = mediaRepository.getBaseUrl()
-        val result = SCANNED_ROLES.associateWith { role -> rankPeople(items, role, baseUrl) }
+        val imageBase = mediaRepository.getImageBase()
+        val result = SCANNED_ROLES.associateWith { role -> rankPeople(items, role, imageBase) }
         Timber.d(
             "Scan complete: " +
                 result.entries.joinToString { (role, people) -> "${people.size} ${role.name}s" },
@@ -186,7 +184,7 @@ constructor(
     private fun rankPeople(
         items: List<BaseItemDto>,
         type: PersonKind,
-        baseUrl: String,
+        imageBase: String,
     ): List<PersonWithCount> {
         val peopleFrequency = mutableMapOf<String, Pair<AfinityPerson, Int>>()
 
@@ -201,7 +199,7 @@ constructor(
                         val id = personDto.id
                         val imageUri =
                             personDto.primaryImageTag?.let { tag ->
-                                baseUrl
+                                imageBase
                                     .toUri()
                                     .buildUpon()
                                     .appendEncodedPath("Items/$id/Images/Primary")
@@ -255,21 +253,15 @@ constructor(
                         currentTime,
                     )
             ) {
-                val baseUrl = mediaRepository.getBaseUrl()
+                val imageBase = mediaRepository.getImageBase()
                 val cachedPersonData =
                     PersonWithCount.fromCached(
                         json.decodeFromString<CachedPersonWithCount>(cached.personData),
-                        baseUrl,
+                        imageBase,
                     )
                 val decodedItems =
                     json.decodeFromString<List<String>>(cached.itemsData).mapNotNull { itemJson ->
-                        when (val item = afinityTypeConverters.toAfinityItem(itemJson)) {
-                            is AfinityMovie -> item.copy(images = item.images.withBaseUrl(baseUrl))
-                            is AfinityShow -> item.copy(images = item.images.withBaseUrl(baseUrl))
-                            is AfinityEpisode ->
-                                item.copy(images = item.images.withBaseUrl(baseUrl))
-                            else -> item
-                        }
+                        afinityTypeConverters.toAfinityItem(itemJson)
                     }
                 val cachedItems =
                     deletedItemsRepository.retainAlive(decodedItems) { it.id.toString() }

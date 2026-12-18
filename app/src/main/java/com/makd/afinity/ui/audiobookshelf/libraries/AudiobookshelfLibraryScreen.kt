@@ -188,7 +188,7 @@ fun AudiobookshelfLibraryScreen(
                             items(displayItems, key = { it.id }) { item ->
                                 AudiobookCard(
                                     item = item,
-                                    serverUrl = config?.serverUrl,
+                                    imageBase = config?.imageBase,
                                     onClick = { onNavigateToItem(item.id) },
                                 )
                             }

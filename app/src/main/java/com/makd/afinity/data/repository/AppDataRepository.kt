@@ -200,7 +200,7 @@ constructor(
                 if (session?.user != null && !session.user.primaryImageTag.isNullOrBlank()) {
                     userImageStore.localAvatar(session.user.id, session.user.primaryImageTag)
                         ?: jellyfinImageUrlBuilder.buildUserPrimaryImageUrl(
-                            baseUrl = session.serverUrl,
+                            imageBase = session.imageBase,
                             userId = session.user.id.toString(),
                             tag = session.user.primaryImageTag,
                         )
@@ -879,23 +879,19 @@ constructor(
         if (hasSession) {
             seedNavCounts(session.serverId, session.userId.toString())
             mediaRepository.seedHasLiveTvLibrary()
-            val currentBaseUrl = mediaRepository.getBaseUrl()
-            val cachedMovies =
-                homeCacheRepository.getLatestMovies("latest_movies_$cacheKey", currentBaseUrl)
+            val cachedMovies = homeCacheRepository.getLatestMovies("latest_movies_$cacheKey")
             val latestMoviesHidden =
                 HomeRow.LATEST_MOVIES in homeLayoutPreferencesRepository.getHiddenRows()
             if (cachedMovies != null || latestMoviesHidden) {
                 Timber.d("Cache hit — rendering immediately, refreshing in the background")
                 _latestMovies.value = cachedMovies.orEmpty()
                 _latestTvSeries.value =
-                    homeCacheRepository.getLatestShows("latest_shows_$cacheKey", currentBaseUrl)
-                        ?: emptyList()
+                    homeCacheRepository.getLatestShows("latest_shows_$cacheKey") ?: emptyList()
                 mediaRepository.restoreCachedLibraries()?.let { _libraries.value = it }
                 restoreBookShelves(cacheKey)
                 restoreVideoShelves(cacheKey)
 
-                val cachedHero =
-                    homeCacheRepository.getItems(heroCacheKey(cacheKey), currentBaseUrl)
+                val cachedHero = homeCacheRepository.getItems(heroCacheKey(cacheKey))
                 if (!cachedHero.isNullOrEmpty()) {
                     _heroSettings.value =
                         preferencesRepository.getHeroContentSource(

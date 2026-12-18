@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
 import com.makd.afinity.data.models.jellyseerr.MediaStatus
 import com.makd.afinity.data.models.jellyseerr.RequestDownloadSummary
@@ -113,11 +114,8 @@ fun RequestCard(
                     remember(rawAvatarUrl, baseUrl) {
                         if (rawAvatarUrl.isNullOrBlank()) null
                         else if (rawAvatarUrl.startsWith("http")) rawAvatarUrl
-                        else if (!baseUrl.isNullOrBlank()) {
-                            var cleanBase = baseUrl.trimEnd('/')
-                            if (!cleanBase.startsWith("http")) cleanBase = "http://$cleanBase"
-                            "$cleanBase/${rawAvatarUrl.trimStart('/')}"
-                        } else null
+                        else if (!baseUrl.isNullOrBlank()) ImageRef.seerrServer(rawAvatarUrl)
+                        else null
                     }
 
                 Row(

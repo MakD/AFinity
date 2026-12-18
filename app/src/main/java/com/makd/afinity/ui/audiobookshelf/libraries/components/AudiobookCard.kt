@@ -34,16 +34,16 @@ import com.makd.afinity.ui.components.PlayedBadge
 @Composable
 fun AudiobookCard(
     item: LibraryItem,
-    serverUrl: String?,
+    imageBase: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
 ) {
     val screenWidthPx = LocalWindowInfo.current.containerSize.width
     val coverUrl =
-        if (serverUrl != null && item.media.coverPath != null) {
+        if (imageBase != null && item.media.coverPath != null) {
             val coverPx = (screenWidthPx / 2).coerceAtLeast(100)
-            item.coverUrl(serverUrl, width = coverPx)
+            item.coverUrl(imageBase, width = coverPx)
         } else null
 
     Column(modifier = modifier) {

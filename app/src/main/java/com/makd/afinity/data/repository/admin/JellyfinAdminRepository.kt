@@ -276,7 +276,7 @@ constructor(
                     LibraryApi(apiClient)
                         .getItem(userId = userId, itemId = UUID.fromString(itemId))
                         .content
-                val baseUrl = sessionManager.currentSession.value?.serverUrl ?: ""
+                val imageBase = sessionManager.currentSession.value?.imageBase ?: ""
                 val primaryTag = dto.imageTags?.get(ImageType.PRIMARY)
                 IdentifyTarget(
                     name = dto.name ?: "",
@@ -284,8 +284,8 @@ constructor(
                     type = dto.type.serialName,
                     path = dto.path,
                     imageUrl =
-                        if (baseUrl.isNotEmpty() && primaryTag != null) {
-                            "${baseUrl.trimEnd('/')}/Items/$itemId/Images/Primary" +
+                        if (imageBase.isNotEmpty() && primaryTag != null) {
+                            "${imageBase.trimEnd('/')}/Items/$itemId/Images/Primary" +
                                 "?maxWidth=$SERVER_THUMB_WIDTH&quality=90&format=webp&tag=$primaryTag"
                         } else null,
                     albumArtist = dto.albumArtistNames().firstOrNull(),
@@ -699,7 +699,7 @@ constructor(
                 val apiClient =
                     getApiClient()
                         ?: return@withContext Result.failure(IllegalStateException("No API client"))
-                val baseUrl = sessionManager.currentSession.value?.serverUrl ?: ""
+                val imageBase = sessionManager.currentSession.value?.imageBase ?: ""
                 val response =
                     ImageApi(apiClient).getItemImageInfos(itemId = UUID.fromString(itemId))
                 Result.success(
@@ -707,7 +707,7 @@ constructor(
                         ItemImage(
                             imageType = info.imageType.serialName,
                             imageIndex = info.imageIndex,
-                            url = serverImageUrl(baseUrl, itemId, info, SERVER_THUMB_WIDTH),
+                            url = serverImageUrl(imageBase, itemId, info, SERVER_THUMB_WIDTH),
                             providerName = null,
                             width = info.width ?: 0,
                             height = info.height ?: 0,
@@ -717,7 +717,7 @@ constructor(
                             isServerImage = true,
                             remoteUrl = null,
                             previewUrl =
-                                serverImageUrl(baseUrl, itemId, info, SERVER_PREVIEW_WIDTH),
+                                serverImageUrl(imageBase, itemId, info, SERVER_PREVIEW_WIDTH),
                             fileSize = info.size,
                             isLocalFile = info.path?.startsWith("http", ignoreCase = true) != true,
                         )
@@ -1107,7 +1107,7 @@ constructor(
 
     override suspend fun getCollections(): Result<List<CollectionChoice>> =
         collectionResult("Failed to load collections") { apiClient ->
-            val baseUrl = sessionManager.currentSession.value?.serverUrl.orEmpty().trimEnd('/')
+            val imageBase = sessionManager.currentSession.value?.imageBase.orEmpty().trimEnd('/')
             LibraryApi(apiClient)
                 .getItems(
                     userId = getUserId(),
@@ -1126,8 +1126,8 @@ constructor(
                         name = dto.name.orEmpty(),
                         itemCount = dto.childCount,
                         imageUrl =
-                            if (baseUrl.isNotEmpty() && tag != null) {
-                                "$baseUrl/Items/${dto.id}/Images/Primary" +
+                            if (imageBase.isNotEmpty() && tag != null) {
+                                "$imageBase/Items/${dto.id}/Images/Primary" +
                                     "?maxWidth=$COLLECTION_THUMB_WIDTH&quality=90&format=webp&tag=$tag"
                             } else null,
                     )
@@ -1217,14 +1217,14 @@ constructor(
         }
 
     private fun serverImageUrl(
-        baseUrl: String,
+        imageBase: String,
         itemId: String,
         info: ImageInfo,
         maxWidth: Int,
     ): String? {
-        if (baseUrl.isEmpty()) return null
+        if (imageBase.isEmpty()) return null
         return buildString {
-            append(baseUrl.trimEnd('/'))
+            append(imageBase.trimEnd('/'))
             append("/Items/$itemId/Images/${info.imageType.serialName}")
             info.imageIndex?.let { append("/$it") }
             append("?maxWidth=$maxWidth&quality=90&format=webp")
@@ -1284,9 +1284,9 @@ constructor(
         )
 
     private fun personImageUrl(personId: String, tag: String?): String? {
-        val baseUrl = sessionManager.currentSession.value?.serverUrl.orEmpty().trimEnd('/')
-        if (baseUrl.isEmpty() || tag == null) return null
-        return "$baseUrl/Items/$personId/Images/Primary" +
+        val imageBase = sessionManager.currentSession.value?.imageBase.orEmpty().trimEnd('/')
+        if (imageBase.isEmpty() || tag == null) return null
+        return "$imageBase/Items/$personId/Images/Primary" +
             "?maxWidth=$PERSON_THUMB_WIDTH&quality=90&format=webp&tag=$tag"
     }
 

@@ -823,7 +823,7 @@ fun PlayerControls(
                         else playbackProgress.value.currentPosition
                     },
                     itemId = chapterItemId,
-                    baseUrl = uiState.baseUrl,
+                    imageBase = uiState.imageBase,
                     onChapterClick = { startPosition ->
                         onPlayerEvent(PlayerEvent.Seek(startPosition))
                         showChapterSwitcher = false

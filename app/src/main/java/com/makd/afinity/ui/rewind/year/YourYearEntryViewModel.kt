@@ -56,14 +56,14 @@ constructor(
                         if (rows.isEmpty()) {
                             null
                         } else {
-                            val baseUrl = mediaRepository.getBaseUrl()
+                            val imageBase = mediaRepository.getImageBase()
                             RewindBannerState(
                                 year = year,
                                 hours = (rows.sumOf { it.runtimeTicks } / TICKS_PER_HOUR).toInt(),
                                 coverUrls =
                                     rows.take(BANNER_COVERS).map {
                                         imageUrlBuilder.buildPrimaryImageUrl(
-                                            baseUrl = baseUrl,
+                                            imageBase = imageBase,
                                             itemId = it.itemId.toString(),
                                             maxWidth = BANNER_COVER_PX,
                                         )

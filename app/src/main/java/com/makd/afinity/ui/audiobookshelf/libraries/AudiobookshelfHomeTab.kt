@@ -52,7 +52,7 @@ import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 fun AudiobookshelfHomeTab(
     sections: List<PersonalizedSection>,
     libraries: List<Library>,
-    serverUrl: String?,
+    imageBase: String?,
     onItemClick: (LibraryItem) -> Unit,
     onSeriesClick: (AudiobookshelfSeries) -> Unit,
     onBrowseSeries: () -> Unit,
@@ -230,7 +230,7 @@ fun AudiobookshelfHomeTab(
                                     ) { series ->
                                         SeriesShelfCard(
                                             series = series,
-                                            serverUrl = serverUrl,
+                                            imageBase = imageBase,
                                             onClick = { onSeriesClick(series) },
                                             modifier = Modifier.width(cardWidth * 1.5f),
                                         )
@@ -259,7 +259,7 @@ fun AudiobookshelfHomeTab(
                                         Box {
                                             AudiobookCard(
                                                 item = item,
-                                                serverUrl = serverUrl,
+                                                imageBase = imageBase,
                                                 onClick = { onItemClick(item) },
                                                 modifier = Modifier.width(cardWidth),
                                                 onLongClick =

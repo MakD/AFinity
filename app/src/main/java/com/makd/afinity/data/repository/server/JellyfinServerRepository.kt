@@ -567,8 +567,7 @@ constructor(
         maxHeight: Int?,
         quality: Int?,
     ): String {
-        val baseUrl = _currentBaseUrl.value
-        if (baseUrl.isBlank()) return ""
+        val imageBase = sessionManager.currentSession.value?.imageBase ?: return ""
 
         val params = mutableListOf<String>()
 
@@ -579,7 +578,7 @@ constructor(
 
         val queryString = if (params.isNotEmpty()) "?${params.joinToString("&")}" else ""
 
-        return "$baseUrl/Items/$itemId/Images/$imageType/$imageIndex$queryString"
+        return "$imageBase/Items/$itemId/Images/$imageType/$imageIndex$queryString"
     }
 
     sealed class ServerConnectionResult {

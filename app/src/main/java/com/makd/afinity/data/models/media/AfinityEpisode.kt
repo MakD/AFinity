@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import com.makd.afinity.data.database.dao.ServerDatabaseDao
 import com.makd.afinity.data.database.entities.AfinityEpisodeDto
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.models.extensions.toAfinityImages
 import com.makd.afinity.data.models.extensions.toAfinityPerson
 import java.util.UUID
@@ -57,7 +58,8 @@ suspend fun BaseItemDto.toAfinityEpisode(
         sources.addAll(database.getSources(id).map { it.toAfinitySource(database) })
     }
     val seriesLogo = parentLogoImageTag?.let { tag ->
-        "$baseUrl/Items/${parentLogoItemId ?: seriesId}/Images/Logo?tag=$tag".toUri()
+        "${ImageRef.jellyfinBaseOr(serverId, baseUrl)}/Items/${parentLogoItemId ?: seriesId}/Images/Logo?tag=$tag"
+            .toUri()
     }
     val seriesLogoBlurHash = imageBlurHashes?.get(ImageType.LOGO)?.get(parentLogoImageTag)
     return try {
@@ -84,7 +86,7 @@ suspend fun BaseItemDto.toAfinityEpisode(
             seriesLogoBlurHash = seriesLogoBlurHash,
             seasonId = seasonId!!,
             communityRating = communityRating,
-            people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+            people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
             missing = locationType == LocationType.VIRTUAL,
             partCount = partCount,
             images = toAfinityImages(baseUrl),

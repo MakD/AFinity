@@ -96,7 +96,8 @@ constructor(
                 if (plugins == null || !catalogSettled) {
                     return@combine PluginDetailUiState(failed = pluginsResult?.isFailure == true)
                 }
-                val baseUrl = sessionManager.currentSession.value?.serverUrl?.trimEnd('/')
+                val session = sessionManager.currentSession.value
+                val baseUrl = session?.serverUrl?.trimEnd('/')
                 val plugin = currentPluginVersions(plugins).firstOrNull { it.id == pluginId }
                 val entry =
                     packages
@@ -105,7 +106,8 @@ constructor(
                 if (plugin == null && entry == null) {
                     return@combine PluginDetailUiState(failed = true)
                 }
-                val installed = plugin?.toAdminRow(baseUrl, pages, running.pendingChange)
+                val installed =
+                    plugin?.toAdminRow(baseUrl, session?.imageBase, pages, running.pendingChange)
                 PluginDetailUiState(
                     isLoaded = true,
                     name = plugin?.name ?: entry?.name.orEmpty(),

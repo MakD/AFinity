@@ -444,7 +444,7 @@ constructor(
                 }
 
                 jellyfinRepository.getActiveSessions().onSuccess { sessions ->
-                    val baseUrl = jellyfinRepository.getBaseUrl()
+                    val imageBase = mediaRepository.getImageBase()
 
                     _memberInfoMap.value =
                         sessions
@@ -459,7 +459,7 @@ constructor(
 
                                 val imageUrl =
                                     activeSession.userPrimaryImageTag?.let { tag ->
-                                        "$baseUrl/Users/${activeSession.userId}/Images/Primary?tag=$tag"
+                                        "$imageBase/Users/${activeSession.userId}/Images/Primary?tag=$tag"
                                     }
 
                                 SyncPlayMemberInfo(

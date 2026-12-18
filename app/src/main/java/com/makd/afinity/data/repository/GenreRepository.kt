@@ -16,7 +16,6 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.data.models.media.withBaseUrl
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.util.ItemIds
@@ -234,11 +233,8 @@ constructor(
                 val cachedMovieEntities =
                     genreCacheDao.getCachedMoviesForGenre(genre, serverId, userId)
                 if (cachedMovieEntities.isNotEmpty()) {
-                    val currentBaseUrl = mediaRepository.getBaseUrl()
                     val decodedMovies = cachedMovieEntities.mapNotNull { entity ->
-                        afinityTypeConverters.toAfinityMovie(entity.movieData)?.let { movie ->
-                            movie.copy(images = movie.images.withBaseUrl(currentBaseUrl))
-                        }
+                        afinityTypeConverters.toAfinityMovie(entity.movieData)
                     }
                     val cachedMovies =
                         deletedItemsRepository.retainAlive(decodedMovies) { it.id.toString() }
@@ -307,12 +303,9 @@ constructor(
                             currentServerId(),
                             currentUserId(),
                         )
-                    val currentBaseUrl = mediaRepository.getBaseUrl()
 
                     val decodedFallback = fallbackEntities.mapNotNull { entity ->
-                        afinityTypeConverters.toAfinityMovie(entity.movieData)?.let { movie ->
-                            movie.copy(images = movie.images.withBaseUrl(currentBaseUrl))
-                        }
+                        afinityTypeConverters.toAfinityMovie(entity.movieData)
                     }
                     val fallbackMovies =
                         deletedItemsRepository.retainAlive(decodedFallback) { it.id.toString() }
@@ -336,11 +329,8 @@ constructor(
 
             val cachedShowEntities = genreCacheDao.getCachedShowsForGenre(genre, serverId, userId)
             if (cachedShowEntities.isNotEmpty()) {
-                val currentBaseUrl = mediaRepository.getBaseUrl()
                 val decodedShows = cachedShowEntities.mapNotNull { entity ->
-                    afinityTypeConverters.toAfinityShow(entity.showData)?.let { show ->
-                        show.copy(images = show.images.withBaseUrl(currentBaseUrl))
-                    }
+                    afinityTypeConverters.toAfinityShow(entity.showData)
                 }
                 val cachedShows =
                     deletedItemsRepository.retainAlive(decodedShows) { it.id.toString() }
@@ -398,12 +388,9 @@ constructor(
             try {
                 val fallbackEntities =
                     genreCacheDao.getCachedShowsForGenre(genre, currentServerId(), currentUserId())
-                val currentBaseUrl = mediaRepository.getBaseUrl()
 
                 val decodedFallback = fallbackEntities.mapNotNull { entity ->
-                    afinityTypeConverters.toAfinityShow(entity.showData)?.let { show ->
-                        show.copy(images = show.images.withBaseUrl(currentBaseUrl))
-                    }
+                    afinityTypeConverters.toAfinityShow(entity.showData)
                 }
                 val fallbackShows =
                     deletedItemsRepository.retainAlive(decodedFallback) { it.id.toString() }

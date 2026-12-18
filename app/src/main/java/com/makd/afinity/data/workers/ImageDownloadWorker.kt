@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.makd.afinity.data.database.entities.DownloadDto
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityEpisode
@@ -357,7 +358,7 @@ constructor(
     ): android.net.Uri? {
         val request =
             Request.Builder()
-                .url(url)
+                .url(ImageRef.withAddress(url, apiClient.baseUrl))
                 .header("Authorization", "MediaBrowser Token=\"${apiClient.accessToken ?: ""}\"")
                 .build()
 

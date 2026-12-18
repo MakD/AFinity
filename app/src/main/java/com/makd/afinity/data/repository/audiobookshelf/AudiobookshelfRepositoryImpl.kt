@@ -13,6 +13,7 @@ import com.makd.afinity.data.database.entities.AudiobookshelfConfigEntity
 import com.makd.afinity.data.database.entities.AudiobookshelfItemEntity
 import com.makd.afinity.data.database.entities.AudiobookshelfLibraryEntity
 import com.makd.afinity.data.database.entities.AudiobookshelfProgressEntity
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.models.audiobookshelf.AudibleRating
@@ -420,6 +421,7 @@ constructor(
                     serverUrl = activeUrl,
                     absUserId = config.absUserId,
                     username = config.username,
+                    imageBase = ImageRef.audiobookshelfBase(serverId, userId.toString()),
                 )
             _isAuthenticated.value = true
             absSyncScheduler.scheduleSync(serverId, userId)
@@ -559,6 +561,11 @@ constructor(
                             serverUrl = serverUrl,
                             absUserId = user.id,
                             username = user.username,
+                            imageBase =
+                                ImageRef.audiobookshelfBase(
+                                    currentServerId,
+                                    currentUserId.toString(),
+                                ),
                         )
 
                     user.mediaProgress?.let { progressList ->

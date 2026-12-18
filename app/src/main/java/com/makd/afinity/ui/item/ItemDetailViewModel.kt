@@ -2213,7 +2213,7 @@ constructor(
         _uiState.value = _uiState.value.copy(showQualityDialog = false, selectedVolumeId = null)
     }
 
-    fun getBaseUrl(): String = mediaRepository.getBaseUrl()
+    fun getImageBase(): String = mediaRepository.getImageBase()
 
     private fun getNextEpisodeOffline(show: AfinityShow): AfinityEpisode? {
         val allEpisodes =

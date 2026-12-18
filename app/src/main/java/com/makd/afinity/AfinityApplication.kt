@@ -24,6 +24,8 @@ import com.makd.afinity.cast.CastPlaybackBridge
 import com.makd.afinity.data.history.PlayedItemResolver
 import com.makd.afinity.data.history.YearEstimateCapturer
 import com.makd.afinity.data.history.sync.PlayHistorySync
+import com.makd.afinity.data.image.ImageRefFetcher
+import com.makd.afinity.data.image.ImageUrlResolver
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.manager.ShownSeriesRefresher
 import com.makd.afinity.data.repository.CacheMaintenance
@@ -67,6 +69,8 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
     @Inject lateinit var castPlaybackBridge: CastPlaybackBridge
 
     @Inject @ImageClient lateinit var imageOkHttpClient: OkHttpClient
+
+    @Inject lateinit var imageUrlResolver: dagger.Lazy<ImageUrlResolver>
 
     @Inject lateinit var cacheMaintenance: dagger.Lazy<CacheMaintenance>
 
@@ -221,6 +225,7 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
         return ImageLoader.Builder(context)
             .components {
                 add(OkHttpNetworkFetcherFactory(callFactory = { imageOkHttpClient }))
+                add(ImageRefFetcher.Factory { imageUrlResolver.get().resolve(it) })
                 add(SvgDecoder.Factory())
                 add(AnimatedImageDecoder.Factory())
                 add(CancelledLoadInterceptor())

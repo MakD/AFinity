@@ -63,7 +63,7 @@ fun BaseItemDto.toAfinityShow(baseUrl: String): AfinityShow {
         sources = emptyList(),
         seasons = emptyList(),
         genres = genres ?: emptyList(),
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         runtimeTicks = runTimeTicks ?: 0,
         communityRating = communityRating,
         officialRating = officialRating,

@@ -2,6 +2,7 @@ package com.makd.afinity.data.models.extensions
 
 import android.net.Uri
 import androidx.core.net.toUri
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.data.models.livetv.AfinityProgram
 import com.makd.afinity.data.models.livetv.ChannelType
@@ -99,7 +100,7 @@ fun BaseItemDto.toAfinityMovie(baseUrl: String): AfinityMovie {
         playbackPositionTicks = userData?.playbackPositionTicks ?: 0,
         premiereDate = premiereDate,
         dateCreated = dateCreated,
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         genres = genres ?: emptyList(),
         communityRating = communityRating,
         officialRating = officialRating,
@@ -132,7 +133,7 @@ fun BaseItemDto.toAfinityShow(baseUrl: String): AfinityShow {
         canDownload = canDownload == true,
         unplayedItemCount = userData?.unplayedItemCount,
         genres = genres ?: emptyList(),
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         runtimeTicks = runTimeTicks ?: 0,
         communityRating = communityRating,
         officialRating = officialRating,
@@ -173,7 +174,7 @@ fun BaseItemDto.toAfinitySeason(baseUrl: String): AfinitySeason {
         episodeCount = childCount,
         productionYear = productionYear,
         premiereDate = premiereDate,
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
         externalUrls = toAfinityExternalUrls(),
         liked = userData?.likes == true,
@@ -220,7 +221,7 @@ fun BaseItemDto.toAfinityEpisode(baseUrl: String): AfinityEpisode? {
             seriesLogoBlurHash = null,
             seasonId = seasonId!!,
             communityRating = communityRating,
-            people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+            people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
             missing = locationType == LocationType.VIRTUAL,
             images = toAfinityImages(baseUrl),
             chapters = toAfinityChapters(),
@@ -257,7 +258,7 @@ fun BaseItemDto.toAfinityBoxSet(baseUrl: String): AfinityBoxSet {
         genres = genres ?: emptyList(),
         communityRating = communityRating,
         officialRating = officialRating,
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
         externalUrls = toAfinityExternalUrls(),
         liked = userData?.likes == true,
@@ -318,7 +319,7 @@ fun BaseItemDto.toAfinityPersonDetail(baseUrl: String): AfinityPersonDetail {
 }
 
 fun BaseItemDto.toAfinityImages(baseUrl: String, imageFormat: ImageFormat? = null): AfinityImages {
-    val baseUri = baseUrl.toUri()
+    val baseUri = ImageRef.jellyfinBaseOr(serverId, baseUrl).toUri()
 
     fun Uri.Builder.withFormat(): Uri.Builder =
         if (imageFormat == null) this else appendQueryParameter("format", imageFormat.serialName)
@@ -463,7 +464,7 @@ fun BaseItemDto.toAfinityVideo(baseUrl: String): AfinityVideo {
         playbackPositionTicks = userData?.playbackPositionTicks ?: 0,
         unplayedItemCount = userData?.unplayedItemCount,
         premiereDate = premiereDate,
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         genres = genres ?: emptyList(),
         communityRating = communityRating,
         officialRating = officialRating,
@@ -518,7 +519,7 @@ fun BaseItemDto.toAfinityMusicVideo(baseUrl: String): AfinityMusicVideo {
         premiereDate = premiereDate,
         dateCreated = dateCreated,
         productionYear = productionYear,
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         genres = genres ?: emptyList(),
         studios = studios?.mapNotNull { it.name?.takeIf { name -> name.isNotBlank() } }.orEmpty(),
         tags = tags ?: emptyList(),
@@ -613,7 +614,7 @@ fun BaseItemDto.toAfinityBook(baseUrl: String): AfinityBook {
         externalUrls = toAfinityExternalUrls()?.distinctBy { it.url },
         seriesName = seriesName?.takeIf { it.isNotBlank() },
         seriesIndex = indexNumber,
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         publisher = studios?.firstOrNull()?.name,
         premiereDate = premiereDate,
         productionYear = productionYear,
@@ -646,7 +647,7 @@ fun BaseItemDto.toAfinityAudiobook(baseUrl: String): AfinityAudiobook {
         providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
         externalUrls = toAfinityExternalUrls()?.distinctBy { it.url },
         album = album?.takeIf { it.isNotBlank() },
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         publisher = studios?.firstOrNull()?.name,
         premiereDate = premiereDate,
         productionYear = productionYear,
@@ -661,8 +662,8 @@ fun BaseItemDto.toAfinityAudiobook(baseUrl: String): AfinityAudiobook {
     )
 }
 
-fun BaseItemPerson.toAfinityPerson(baseUrl: String): AfinityPerson {
-    val baseUri = baseUrl.toUri()
+fun BaseItemPerson.toAfinityPerson(baseUrl: String, serverId: String? = null): AfinityPerson {
+    val baseUri = ImageRef.jellyfinBaseOr(serverId, baseUrl).toUri()
 
     val personImage =
         AfinityPersonImage(
@@ -749,7 +750,7 @@ fun BaseItemDto.toAfinityProgram(baseUrl: String): AfinityProgram {
         channelLogo =
             channelId?.let { channel ->
                 channelPrimaryImageTag?.let { tag ->
-                    baseUrl
+                    ImageRef.jellyfinBaseOr(serverId, baseUrl)
                         .toUri()
                         .buildUpon()
                         .appendEncodedPath("Items/$channel/Images/Primary")

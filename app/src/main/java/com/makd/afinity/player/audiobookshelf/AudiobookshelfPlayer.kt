@@ -20,6 +20,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.makd.afinity.R
 import com.makd.afinity.cast.CastManager
+import com.makd.afinity.data.image.ImageUrlResolver
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.audiobookshelf.BookChapter
@@ -103,6 +104,7 @@ constructor(
     private val castManager: dagger.Lazy<CastManager>,
     private val jellyfinReporter: JellyfinAudiobookReporter,
     private val settings: AudiobookPlayerSettings,
+    private val imageUrlResolver: ImageUrlResolver,
 ) {
     private var mediaController: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -357,7 +359,7 @@ constructor(
         startPosition: Double,
     ): PreparedSession {
         playbackManager.setJellyfinSession(session)
-        val artUri = session.coverUrl?.toUri()
+        val artUri = imageUrlResolver.resolveNow(session.coverUrl)?.toUri()
         val mediaItems =
             session.tracks.mapIndexed { index, track ->
                 MediaItem.Builder()
@@ -434,7 +436,11 @@ constructor(
                 session
             }
 
-        playbackManager.setSession(enhancedSession, baseUrl, token)
+        val imageBase =
+            audiobookshelfRepository.currentConfig.value?.imageBase?.takeIf {
+                baseUrl.isNotEmpty()
+            } ?: baseUrl
+        playbackManager.setSession(enhancedSession, imageBase, token)
         progressSyncer.onSessionLoaded(session.episodeId)
         queueStartPositions = queue?.startPositions ?: emptyMap()
 
@@ -445,12 +451,13 @@ constructor(
         val artUrl =
             if (enhancedSession.id.startsWith("local_")) {
                 enhancedSession.coverPath
-            } else if (baseUrl.isNotEmpty()) {
-                "$baseUrl/api/items/${enhancedSession.libraryItemId}/cover?width=$ARTWORK_WIDTH_PX"
+            } else if (imageBase.isNotEmpty()) {
+                "$imageBase/api/items/${enhancedSession.libraryItemId}/cover?width=$ARTWORK_WIDTH_PX"
             } else {
                 enhancedSession.coverPath
             }
 
+        val artUri = imageUrlResolver.resolve(artUrl)?.toUri()
         val mediaItems = audioTracks.mapIndexed { index, track ->
             val url =
                 if (
@@ -480,7 +487,7 @@ constructor(
                                 ?: enhancedSession.mediaMetadata?.authorName
                                 ?: "",
                         )
-                        .setArtworkUri(artUrl?.toUri())
+                        .setArtworkUri(artUri)
                         .build(),
                 )
                 .build()

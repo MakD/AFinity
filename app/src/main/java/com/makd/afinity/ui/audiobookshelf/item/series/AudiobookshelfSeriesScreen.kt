@@ -65,7 +65,7 @@ fun AudiobookshelfSeriesScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val config by viewModel.currentConfig.collectAsStateWithLifecycle()
-    val serverUrl = config?.serverUrl
+    val imageBase = config?.imageBase
 
     val isLandscape = isLandscapeWindow()
 
@@ -91,8 +91,8 @@ fun AudiobookshelfSeriesScreen(
 
             uiState.books.isNotEmpty() -> {
                 val coverUrls =
-                    if (serverUrl != null) {
-                        uiState.books.take(4).map { "$serverUrl/api/items/${it.id}/cover" }
+                    if (imageBase != null) {
+                        uiState.books.take(4).map { "$imageBase/api/items/${it.id}/cover" }
                     } else {
                         emptyList()
                     }
@@ -129,7 +129,7 @@ fun AudiobookshelfSeriesScreen(
                                 SeriesBookItem(
                                     book = book,
                                     bookNumber = index + 1,
-                                    serverUrl = serverUrl,
+                                    imageBase = imageBase,
                                     onPlay = { onNavigateToPlayer(book.id, null, null) },
                                 )
                             }
@@ -165,7 +165,7 @@ fun AudiobookshelfSeriesScreen(
                             SeriesBookItem(
                                 book = book,
                                 bookNumber = index + 1,
-                                serverUrl = serverUrl,
+                                imageBase = imageBase,
                                 onPlay = { onNavigateToPlayer(book.id, null, null) },
                             )
                         }
@@ -193,11 +193,11 @@ private fun BooksSectionTitle() {
 private fun SeriesBookItem(
     book: LibraryItem,
     bookNumber: Int,
-    serverUrl: String?,
+    imageBase: String?,
     onPlay: () -> Unit,
 ) {
     val coverUrl =
-        if (serverUrl != null) "$serverUrl/api/items/${book.id}/cover?width=216" else null
+        if (imageBase != null) "$imageBase/api/items/${book.id}/cover?width=216" else null
 
     val sequence = book.media.metadata.series?.firstOrNull()?.sequence
     val bookLabel =

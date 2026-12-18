@@ -1,5 +1,6 @@
 package com.makd.afinity.data.repository.jellyseerr
 
+import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,11 +22,8 @@ constructor(private val securePreferencesRepository: SecurePreferencesRepository
 
     fun rewrite(url: String): String {
         if (!_enabled.value || !url.startsWith(TMDB_IMAGE_HOST)) return url
-        val base =
-            securePreferencesRepository.getCachedJellyseerrServerUrl()?.trimEnd('/')?.takeIf {
-                it.isNotBlank()
-            } ?: return url
-        return "$base/imageproxy/tmdb/${url.removePrefix(TMDB_IMAGE_HOST)}"
+        if (securePreferencesRepository.getCachedJellyseerrServerUrl().isNullOrBlank()) return url
+        return ImageRef.seerrProxy(url.removePrefix(TMDB_IMAGE_HOST))
     }
 
     private companion object {

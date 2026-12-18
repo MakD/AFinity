@@ -2746,7 +2746,10 @@ constructor(
 
             val chapters = fullItem.chapters
             updateUiState {
-                it.copy(chapters = chapters, baseUrl = apiClient.baseUrl ?: it.baseUrl)
+                it.copy(
+                    chapters = chapters,
+                    imageBase = sessionManager.currentSession.value?.imageBase ?: it.imageBase,
+                )
             }
 
             val finalMediaSourceId =
@@ -4901,7 +4904,7 @@ constructor(
         val trickplayPreviewImage: ImageBitmap? = null,
         val trickplayPreviewPosition: Long = 0L,
         val chapters: List<AfinityChapter> = emptyList(),
-        val baseUrl: String = "",
+        val imageBase: String = "",
         val currentItem: AfinityItem? = null,
         val showSkipButton: Boolean = false,
         val skipButtonText: String = "Skip",

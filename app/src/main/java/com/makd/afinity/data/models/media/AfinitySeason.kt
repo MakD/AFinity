@@ -58,7 +58,7 @@ fun BaseItemDto.toAfinitySeason(baseUrl: String): AfinitySeason {
         episodeCount = childCount,
         productionYear = productionYear,
         premiereDate = premiereDate,
-        people = people?.map { it.toAfinityPerson(baseUrl) } ?: emptyList(),
+        people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
         externalUrls = externalUrls?.map { it.toAfinityExternalUrl() },
         missing = locationType == LocationType.VIRTUAL,

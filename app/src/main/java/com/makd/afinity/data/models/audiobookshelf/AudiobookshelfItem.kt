@@ -47,13 +47,13 @@ data class CollapsedSeries(
     @SerialName("numBooks") val numBooks: Int? = null,
 )
 
-fun LibraryItem.coverUrl(serverUrl: String, width: Int? = null): String {
+fun LibraryItem.coverUrl(imageBase: String, width: Int? = null): String {
     val params = buildList {
         width?.let { add("width=$it") }
         updatedAt?.let { add("ts=$it") }
     }
     val query = if (params.isEmpty()) "" else "?" + params.joinToString("&")
-    return "$serverUrl/api/items/$id/cover$query"
+    return "$imageBase/api/items/$id/cover$query"
 }
 
 @Serializable
@@ -131,10 +131,10 @@ data class Author(
     @SerialName("numBooks") val numBooks: Int? = null,
 )
 
-fun Author.imageUrl(serverUrl: String, width: Int): String? {
+fun Author.imageUrl(imageBase: String, width: Int): String? {
     if (imagePath == null) return null
     val ts = updatedAt?.let { "&ts=$it" } ?: ""
-    return "$serverUrl/api/authors/$id/image?width=$width$ts"
+    return "$imageBase/api/authors/$id/image?width=$width$ts"
 }
 
 @Serializable

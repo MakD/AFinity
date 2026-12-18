@@ -241,7 +241,12 @@ interface AudiobookshelfRepository {
 class AbsSessionNotFoundException(sessionId: String) :
     Exception("Playback session $sessionId is no longer open on the server")
 
-data class AudiobookshelfConfig(val serverUrl: String, val absUserId: String, val username: String)
+data class AudiobookshelfConfig(
+    val serverUrl: String,
+    val absUserId: String,
+    val username: String,
+    val imageBase: String,
+)
 
 data class SeriesItemsResult(val items: List<LibraryItem>, val totalBooks: Int)
 
