@@ -1,23 +1,25 @@
 package com.makd.afinity.ui.admin.logs
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.models.admin.ServerLogTail
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.navigation.AdminLogViewerKey
 import com.makd.afinity.util.logging.LogClipboard
 import com.makd.afinity.util.logging.LogExporter
 import com.makd.afinity.util.logging.LogLevel
 import com.makd.afinity.util.logging.LogSecretsCollector
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
 import java.util.BitSet
 import java.util.UUID
-import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,15 +57,20 @@ private class SearchResult(val query: String, val matches: BitSet)
 
 private class LoadedLog(val document: ServerLogDocument?, val plain: ServerLogTail?)
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = ServerLogViewerViewModel.Factory::class)
 class ServerLogViewerViewModel
-@Inject
+@AssistedInject
 constructor(
     @param:ApplicationContext private val context: Context,
     private val adminRepository: ServerAdminRepository,
     private val logSecretsCollector: LogSecretsCollector,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AdminLogViewerKey,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AdminLogViewerKey): ServerLogViewerViewModel
+    }
 
     companion object {
         private const val MAX_PLAIN_LINES = 2_000
@@ -74,7 +81,7 @@ constructor(
         private const val MAX_COPY_BYTES = 256L * 1024
     }
 
-    val fileName: String = savedStateHandle.get<String>("name").orEmpty()
+    val fileName: String = navKey.name
 
     private val cacheDirectory = File(context.cacheDir, CACHE_DIRECTORY)
     private val cacheFile = File(cacheDirectory, "${UUID.randomUUID()}.log")

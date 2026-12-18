@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -12,12 +11,15 @@ import com.makd.afinity.data.models.admin.LyricsNotSavedException
 import com.makd.afinity.data.models.admin.LyricsTarget
 import com.makd.afinity.data.models.admin.RemoteLyrics
 import com.makd.afinity.data.repository.admin.AdminRepository
+import com.makd.afinity.navigation.EditLyricsKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -77,16 +79,21 @@ data class EditLyricsUiState(
     val message: EditLyricsMessage? = null,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = EditLyricsViewModel.Factory::class)
 class EditLyricsViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: AdminRepository,
     @ApplicationContext private val context: Context,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: EditLyricsKey,
 ) : ViewModel() {
 
-    val itemId: String = checkNotNull(savedStateHandle["itemId"])
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: EditLyricsKey): EditLyricsViewModel
+    }
+
+    val itemId: String = navKey.itemId
 
     private val _uiState = MutableStateFlow(EditLyricsUiState())
     val uiState: StateFlow<EditLyricsUiState> = _uiState.asStateFlow()

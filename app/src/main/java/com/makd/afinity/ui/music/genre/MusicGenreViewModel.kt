@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.music.genre
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
@@ -14,9 +13,12 @@ import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.MusicGenreKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -36,9 +38,9 @@ data class MusicGenreUiState(
     val trackDownloadInfos: Map<UUID, DownloadInfo> = emptyMap(),
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = MusicGenreViewModel.Factory::class)
 class MusicGenreViewModel
-@Inject
+@AssistedInject
 constructor(
     private val musicRepository: MusicRepository,
     private val appDataRepository: AppDataRepository,
@@ -46,17 +48,22 @@ constructor(
     private val downloadPermissions: DownloadPermissions,
     private val adminChangeBroadcaster: AdminChangeBroadcaster,
     private val itemStore: ItemStore,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: MusicGenreKey,
 ) : ViewModel() {
 
-    val genreName: String = savedStateHandle.get<String>("genreName") ?: ""
-    val genreImageUrl: String? = savedStateHandle.get<String>("imageUrl")
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: MusicGenreKey): MusicGenreViewModel
+    }
+
+    val genreName: String = navKey.genreName
+    val genreImageUrl: String? = navKey.imageUrl
     val genreId: UUID? =
-        savedStateHandle.get<String>("genreId")?.let {
+        navKey.genreId?.let {
             runCatching { UUID.fromString(it) }.getOrNull()
         }
     private val libraryId: UUID? =
-        savedStateHandle.get<String>("libraryId")?.let {
+        navKey.libraryId?.let {
             runCatching { UUID.fromString(it) }.getOrNull()
         }
 

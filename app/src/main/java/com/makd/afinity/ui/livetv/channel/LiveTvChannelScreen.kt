@@ -29,7 +29,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
@@ -68,7 +67,7 @@ fun LiveTvChannelScreen(
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    viewModel: LiveTvChannelViewModel = hiltViewModel(),
+    viewModel: LiveTvChannelViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val canManageLiveTv by viewModel.canManageLiveTv.collectAsStateWithLifecycle()

@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.admin.identify
 
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -10,8 +9,11 @@ import com.makd.afinity.data.models.admin.ExternalIdProvider
 import com.makd.afinity.data.models.admin.IdentifyResult
 import com.makd.afinity.data.models.admin.IdentifyTarget
 import com.makd.afinity.data.repository.admin.AdminRepository
+import com.makd.afinity.navigation.IdentifyItemKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,17 +68,22 @@ data class IdentifyUiState(
             !searching && (searchName.isNotBlank() || providerIds.values.any { it.isNotBlank() })
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = IdentifyViewModel.Factory::class)
 class IdentifyViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: AdminRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: IdentifyItemKey,
 ) : ViewModel() {
 
-    val itemId: String = checkNotNull(savedStateHandle["itemId"])
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: IdentifyItemKey): IdentifyViewModel
+    }
 
-    private var itemType: String = savedStateHandle["itemType"] ?: MOVIE
+    val itemId: String = navKey.itemId
+
+    private var itemType: String = navKey.itemType.ifEmpty { MOVIE }
     private var nameEdited = false
     private var albumArtistEdited = false
     private var searchJob: Job? = null

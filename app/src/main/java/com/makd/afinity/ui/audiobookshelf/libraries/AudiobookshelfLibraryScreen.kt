@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.audiobookshelf.libraries.components.AudiobookCard
@@ -53,7 +52,7 @@ fun AudiobookshelfLibraryScreen(
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
     mainUiState: MainUiState,
-    viewModel: AudiobookshelfLibraryViewModel = hiltViewModel(),
+    viewModel: AudiobookshelfLibraryViewModel,
 ) {
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()

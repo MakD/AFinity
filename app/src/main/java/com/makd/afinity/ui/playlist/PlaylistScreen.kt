@@ -111,7 +111,7 @@ fun PlaylistScreen(
     onEditMetadataClick: (String) -> Unit,
     onEditImagesClick: (String) -> Unit,
     onEditLyricsClick: (String) -> Unit,
-    viewModel: PlaylistViewModel = hiltViewModel(),
+    viewModel: PlaylistViewModel,
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),

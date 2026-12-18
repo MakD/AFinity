@@ -3,16 +3,18 @@ package com.makd.afinity.ui.admin.images
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ItemImage
 import com.makd.afinity.data.repository.admin.AdminRepository
+import com.makd.afinity.navigation.EditImagesKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
-import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,16 +61,21 @@ data class EditImagesUiState(
     val message: EditImagesMessage? = null,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = EditImagesViewModel.Factory::class)
 class EditImagesViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: AdminRepository,
     @param:ApplicationContext private val context: Context,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: EditImagesKey,
 ) : ViewModel() {
 
-    val itemId: String = checkNotNull(savedStateHandle["itemId"])
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: EditImagesKey): EditImagesViewModel
+    }
+
+    val itemId: String = navKey.itemId
 
     private val _uiState = MutableStateFlow(EditImagesUiState())
     val uiState: StateFlow<EditImagesUiState> = _uiState.asStateFlow()

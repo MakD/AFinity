@@ -78,7 +78,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -132,7 +131,7 @@ private sealed interface PageLoad {
 fun PageReaderScreen(
     onBack: () -> Unit,
     onOpenBook: (AfinityBook) -> Unit,
-    viewModel: PageReaderViewModel = hiltViewModel(),
+    viewModel: PageReaderViewModel,
 ) {
     val nextBook by viewModel.nextBook.collectAsStateWithLifecycle()
     val endCard: (@Composable () -> Unit)? = nextBook?.let { next ->

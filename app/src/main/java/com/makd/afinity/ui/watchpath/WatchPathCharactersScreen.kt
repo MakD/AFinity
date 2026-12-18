@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityItem
@@ -44,7 +43,7 @@ fun WatchPathCharactersScreen(
     onItemClick: (AfinityItem) -> Unit,
     onRequestClick: (WatchPathNode) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: WatchPathCharactersViewModel = hiltViewModel(),
+    viewModel: WatchPathCharactersViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val seerrAvailable by viewModel.seerrAvailable.collectAsStateWithLifecycle()

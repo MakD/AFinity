@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.music.library
 
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
@@ -40,10 +39,13 @@ import com.makd.afinity.data.repository.music.MadeForYouCache
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemProjection
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.MusicLibrarySource
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -191,9 +193,9 @@ private data class AlbumQuery(
     val letter: String?,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = MusicLibraryViewModel.Factory::class)
 class MusicLibraryViewModel
-@Inject
+@AssistedInject
 constructor(
     private val musicRepository: MusicRepository,
     private val appDataRepository: AppDataRepository,
@@ -203,11 +205,16 @@ constructor(
     private val madeForYouCache: MadeForYouCache,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: MusicLibrarySource,
 ) : ViewModel() {
 
-    val libraryId: UUID = UUID.fromString(savedStateHandle.get<String>("libraryId")!!)
-    val libraryName: String = savedStateHandle.get<String>("libraryName") ?: ""
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: MusicLibrarySource): MusicLibraryViewModel
+    }
+
+    val libraryId: UUID = UUID.fromString(navKey.libraryId)
+    val libraryName: String = navKey.libraryName
     val isDownloadAllowedByServer: StateFlow<Boolean> = downloadPermissions.isAllowedByServer
 
     val canDownloadOnNetwork: StateFlow<Boolean> = downloadPermissions.isAllowedOnNetwork

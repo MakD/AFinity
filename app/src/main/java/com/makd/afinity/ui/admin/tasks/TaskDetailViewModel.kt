@@ -1,11 +1,13 @@
 package com.makd.afinity.ui.admin.tasks
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.navigation.AdminTaskDetailKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -30,13 +32,18 @@ data class TaskDetailUiState(
     val isRunCommandPending: Boolean = false,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = TaskDetailViewModel.Factory::class)
 class TaskDetailViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: ServerAdminRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AdminTaskDetailKey,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AdminTaskDetailKey): TaskDetailViewModel
+    }
 
     companion object {
         private const val STOP_TIMEOUT_MS = 5_000L
@@ -44,7 +51,7 @@ constructor(
         private const val TRIGGER_CONFIRM_TIMEOUT_MS = 5_000L
     }
 
-    private val taskId: String = savedStateHandle.get<String>("taskId").orEmpty()
+    private val taskId: String = navKey.taskId
 
     private val isSavingTriggers = MutableStateFlow(false)
     private val isRunCommandPending = MutableStateFlow(false)

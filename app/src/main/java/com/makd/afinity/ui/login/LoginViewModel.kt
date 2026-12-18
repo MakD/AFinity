@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.login
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -17,11 +16,14 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.server.AddressResolutionResult
 import com.makd.afinity.data.repository.server.JellyfinServerRepository
 import com.makd.afinity.data.repository.server.ServerAddressResolver
+import com.makd.afinity.navigation.LoginKey
 import com.makd.afinity.util.LocalNetworkPermission
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
-import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
@@ -34,12 +36,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = LoginViewModel.Factory::class)
 class LoginViewModel
-@Inject
+@AssistedInject
 constructor(
     @param:ApplicationContext private val context: Context,
-    private val savedStateHandle: SavedStateHandle,
     private val jellyfinRepository: JellyfinRepository,
     private val authRepository: AuthRepository,
     private val databaseRepository: DatabaseRepository,
@@ -48,7 +49,13 @@ constructor(
     private val serverAddressResolver: ServerAddressResolver,
     private val forgetUser: ForgetUserUseCase,
     private val localNetworkPermission: LocalNetworkPermission,
+    @param:Assisted private val navKey: LoginKey,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: LoginKey): LoginViewModel
+    }
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -95,7 +102,7 @@ constructor(
             }
         }
 
-        val passedServerUrl = savedStateHandle.get<String>("serverUrl")
+        val passedServerUrl = navKey.serverUrl
 
         if (!passedServerUrl.isNullOrBlank()) {
             Timber.d("Login initialized with passed server URL: $passedServerUrl")

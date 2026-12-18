@@ -1,13 +1,15 @@
 package com.makd.afinity.ui.franchise
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.repository.franchise.FranchiseRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.FranchiseKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,16 +18,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = FranchiseViewModel.Factory::class)
 class FranchiseViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     private val franchiseRepository: FranchiseRepository,
     private val itemStore: ItemStore,
+    @param:Assisted private val navKey: FranchiseKey,
 ) : ViewModel() {
 
-    private val franchiseId: String = savedStateHandle["franchiseId"] ?: ""
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: FranchiseKey): FranchiseViewModel
+    }
+
+    private val franchiseId: String = navKey.franchiseId
 
     private val _uiState = MutableStateFlow(FranchiseUiState())
     val uiState: StateFlow<FranchiseUiState> =

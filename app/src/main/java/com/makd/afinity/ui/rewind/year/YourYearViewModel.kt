@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.ImageLoader
@@ -21,12 +20,14 @@ import com.makd.afinity.data.models.extensions.toAfinityTrack
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.navigation.YourYearKey
 import com.makd.afinity.util.JellyfinImageUrlBuilder
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.time.LocalDate
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -96,20 +97,25 @@ sealed interface YourYearUiState {
     data class Ready(val year: YourYear) : YourYearUiState
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = YourYearViewModel.Factory::class)
 class YourYearViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     @ApplicationContext private val appContext: Context,
     private val loader: YearRecapLoader,
     private val sessionManager: SessionManager,
     private val mediaRepository: MediaRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val imageUrlBuilder: JellyfinImageUrlBuilder,
+    @param:Assisted private val navKey: YourYearKey,
 ) : ViewModel() {
 
-    val year: Int = savedStateHandle.get<String>(ARG_YEAR)?.toIntOrNull() ?: LocalDate.now().year
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: YourYearKey): YourYearViewModel
+    }
+
+    val year: Int = navKey.year
 
     private val _state = MutableStateFlow<YourYearUiState>(YourYearUiState.Loading)
     val state: StateFlow<YourYearUiState> = _state.asStateFlow()
@@ -255,7 +261,6 @@ constructor(
     }
 
     companion object {
-        const val ARG_YEAR = "year"
         private const val SHARE_COVER_PX = 240
     }
 }

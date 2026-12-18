@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
@@ -62,7 +61,7 @@ import kotlinx.coroutines.launch
 fun ServerLogViewerScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ServerLogViewerViewModel = hiltViewModel(),
+    viewModel: ServerLogViewerViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val view = state.view

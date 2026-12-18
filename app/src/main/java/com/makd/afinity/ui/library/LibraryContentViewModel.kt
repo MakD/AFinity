@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.library
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -37,14 +36,20 @@ import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.store.withUserDataOverlay
+import com.makd.afinity.navigation.CustomSectionContentKey
+import com.makd.afinity.navigation.FolderContentKey
+import com.makd.afinity.navigation.LibraryContentKey
+import com.makd.afinity.navigation.LibraryContentSource
+import com.makd.afinity.navigation.StudioContentKey
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
 import com.makd.afinity.util.ItemIds
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.net.URLDecoder
 import java.util.UUID
-import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -67,9 +72,9 @@ import kotlinx.serialization.json.Json
 import timber.log.Timber
 
 @OptIn(FlowPreview::class)
-@HiltViewModel
+@HiltViewModel(assistedFactory = LibraryContentViewModel.Factory::class)
 class LibraryContentViewModel
-@Inject
+@AssistedInject
 constructor(
     @param:ApplicationContext private val context: Context,
     private val mediaRepository: MediaRepository,
@@ -83,8 +88,13 @@ constructor(
     private val itemUserDataDelegate: ItemUserDataDelegate,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: LibraryContentSource,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: LibraryContentSource): LibraryContentViewModel
+    }
 
     val isDownloadAllowedByServer: StateFlow<Boolean> = downloadPermissions.isAllowedByServer
 
@@ -115,15 +125,14 @@ constructor(
 
     fun toggleEpisodeWatched(episode: AfinityEpisode) = episodeSelection.toggleWatched(episode)
 
-    private val libraryId: String? = savedStateHandle["libraryId"]
-    private val libraryName: String? = savedStateHandle["libraryName"]
-    private val studioName: String? = savedStateHandle["studioName"]
-    private val sectionId: String? = savedStateHandle["sectionId"]
-    private val folderId: String? = savedStateHandle["folderId"]
-    private val folderName: String? =
-        savedStateHandle.get<String>("folderName")?.let { URLDecoder.decode(it, "UTF-8") }
+    private val libraryId: String? = (navKey as? LibraryContentKey)?.libraryId
+    private val libraryName: String? = (navKey as? LibraryContentKey)?.libraryName
+    private val studioName: String? = (navKey as? StudioContentKey)?.studioName
+    private val sectionId: String? = (navKey as? CustomSectionContentKey)?.sectionId
+    private val folderId: String? = (navKey as? FolderContentKey)?.folderId
+    private val folderName: String? = (navKey as? FolderContentKey)?.folderName
     private val browseParentId: UUID? = (folderId ?: libraryId)?.let { UUID.fromString(it) }
-    private val isGalleryFolder: Boolean = savedStateHandle.get<Boolean>("gallery") ?: false
+    private val isGalleryFolder: Boolean = (navKey as? FolderContentKey)?.gallery ?: false
     private var isMixedLibrary = false
 
     private var customSection: CustomHomeSection? = null

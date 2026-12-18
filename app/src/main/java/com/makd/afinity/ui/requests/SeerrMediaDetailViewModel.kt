@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.requests
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.SessionManager
@@ -16,8 +15,11 @@ import com.makd.afinity.data.network.TmdbApiService
 import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.watchlist.SeerrWatchlistMirror
+import com.makd.afinity.navigation.SeerrMediaDetailKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -31,27 +33,30 @@ import timber.log.Timber
 
 private const val DOWNLOAD_POLL_INTERVAL_MS = 60_000L
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = SeerrMediaDetailViewModel.Factory::class)
 class SeerrMediaDetailViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     private val jellyseerrRepository: JellyseerrRepository,
     private val tmdbApiService: TmdbApiService,
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val sessionManager: SessionManager,
     private val seerrWatchlistMirror: SeerrWatchlistMirror,
+    @param:Assisted private val navKey: SeerrMediaDetailKey,
 ) : ViewModel() {
 
-    val tmdbId: Int = checkNotNull(savedStateHandle["seerrTmdbId"])
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: SeerrMediaDetailKey): SeerrMediaDetailViewModel
+    }
+
+    val tmdbId: Int = navKey.tmdbId
     val mediaType: MediaType =
-        if (savedStateHandle.get<String>("seerrMediaType")?.lowercase() == "tv") MediaType.TV
-        else MediaType.MOVIE
-    val previewTitle: String? =
-        savedStateHandle.get<String>("seerrTitle")?.takeIf { it.isNotBlank() }
+        if (navKey.mediaType.lowercase() == "tv") MediaType.TV else MediaType.MOVIE
+    val previewTitle: String? = navKey.title?.takeIf { it.isNotBlank() }
     val previewImageUrl: String? =
-        savedStateHandle.get<String>("seerrBackdrop")?.takeIf { it.isNotBlank() }
-            ?: savedStateHandle.get<String>("seerrPoster")?.takeIf { it.isNotBlank() }
+        navKey.backdropUrl?.takeIf { it.isNotBlank() }
+            ?: navKey.posterUrl?.takeIf { it.isNotBlank() }
 
     private val _uiState = MutableStateFlow(SeerrMediaDetailUiState(isLoading = true))
     val uiState: StateFlow<SeerrMediaDetailUiState> = _uiState.asStateFlow()

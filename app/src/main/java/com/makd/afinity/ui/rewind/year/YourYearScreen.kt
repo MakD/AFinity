@@ -38,7 +38,7 @@ fun YourYearScreen(
     onClose: () -> Unit,
     onShowMessage: (String) -> Unit,
     onOpenAudiobooks: ((year: Int) -> Unit)?,
-    viewModel: YourYearViewModel = hiltViewModel(),
+    viewModel: YourYearViewModel,
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
 ) {
     RequestDarkStatusBar(enabled = true)

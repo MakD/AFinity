@@ -40,7 +40,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
@@ -121,7 +120,7 @@ fun LiveTvProgramScreen(
     onHomeClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
-    viewModel: LiveTvProgramViewModel = hiltViewModel(),
+    viewModel: LiveTvProgramViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val indicators by viewModel.indicators.collectAsStateWithLifecycle()

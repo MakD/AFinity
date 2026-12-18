@@ -1,28 +1,34 @@
 package com.makd.afinity.ui.admin.config
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import com.makd.afinity.data.repository.server.ServerRepository
+import com.makd.afinity.navigation.AdminSettingsKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 private const val NESTED_SEPARATOR = '.'
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = ConfigFormViewModel.Factory::class)
 class ConfigFormViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: ServerAdminRepository,
     private val serverRepository: ServerRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AdminSettingsKey,
 ) : ViewModel() {
 
-    private val form: ServerConfigForm? =
-        savedStateHandle.get<String>("formId")?.let { serverConfigForm(it) }
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AdminSettingsKey): ConfigFormViewModel
+    }
+
+    private val form: ServerConfigForm? = serverConfigForm(navKey.formId)
 
     private val optionsLoader = ChoiceOptionsLoader(adminRepository)
 

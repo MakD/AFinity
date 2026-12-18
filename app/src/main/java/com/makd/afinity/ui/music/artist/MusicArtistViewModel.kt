@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.music.artist
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
@@ -23,9 +22,12 @@ import com.makd.afinity.data.repository.lastfm.PopularRanking
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.MusicArtistKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -54,9 +56,9 @@ data class MusicArtistUiState(
     val hotTrackIds: Set<UUID> = emptySet(),
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = MusicArtistViewModel.Factory::class)
 class MusicArtistViewModel
-@Inject
+@AssistedInject
 constructor(
     private val musicRepository: MusicRepository,
     private val downloadRepository: DownloadRepository,
@@ -68,10 +70,15 @@ constructor(
     private val offlineModeManager: OfflineModeManager,
     private val preferencesRepository: PreferencesRepository,
     private val mediaRepository: MediaRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: MusicArtistKey,
 ) : ViewModel() {
 
-    val artistId: UUID = UUID.fromString(savedStateHandle.get<String>("artistId")!!)
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: MusicArtistKey): MusicArtistViewModel
+    }
+
+    val artistId: UUID = UUID.fromString(navKey.artistId)
 
     val isDownloadAllowedByServer: StateFlow<Boolean> = downloadPermissions.isAllowedByServer
 

@@ -1,29 +1,36 @@
 package com.makd.afinity.ui.audiobookshelf.item.series
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.repository.AudiobookshelfRepository
+import com.makd.afinity.navigation.AudiobookshelfSeriesKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = AudiobookshelfSeriesViewModel.Factory::class)
 class AudiobookshelfSeriesViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     private val audiobookshelfRepository: AudiobookshelfRepository,
+    @param:Assisted private val navKey: AudiobookshelfSeriesKey,
 ) : ViewModel() {
 
-    val seriesId: String = savedStateHandle.get<String>("seriesId") ?: ""
-    val seriesName: String = savedStateHandle.get<String>("seriesName") ?: ""
-    val libraryId: String = savedStateHandle.get<String>("libraryId") ?: ""
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AudiobookshelfSeriesKey): AudiobookshelfSeriesViewModel
+    }
+
+    val seriesId: String = navKey.seriesId
+    val seriesName: String = navKey.seriesName
+    val libraryId: String = navKey.libraryId
 
     private val _uiState = MutableStateFlow(AudiobookshelfSeriesUiState())
     val uiState: StateFlow<AudiobookshelfSeriesUiState> = _uiState.asStateFlow()

@@ -66,7 +66,7 @@ fun MusicBrowseScreen(
     onEditMetadataClick: (String) -> Unit,
     onEditImagesClick: (String) -> Unit,
     onEditLyricsClick: (String) -> Unit,
-    viewModel: MusicLibraryViewModel = hiltViewModel(),
+    viewModel: MusicLibraryViewModel,
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),

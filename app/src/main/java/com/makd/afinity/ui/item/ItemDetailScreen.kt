@@ -154,7 +154,7 @@ fun ItemDetailScreen(
     onCollectionCreated: (collectionId: String, message: String) -> Unit = { _, message ->
         onShowSnackbar(message)
     },
-    viewModel: ItemDetailViewModel = hiltViewModel(),
+    viewModel: ItemDetailViewModel,
     widthSizeClass: WindowWidthSizeClass,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

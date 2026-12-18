@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.makd.afinity.R
@@ -61,7 +60,7 @@ fun AudiobookshelfSeriesScreen(
     onNavigateToPlayer: (String, String?, Double?) -> Unit,
     onBackClick: () -> Unit = {},
     onNavigateHome: (() -> Unit)? = null,
-    viewModel: AudiobookshelfSeriesViewModel = hiltViewModel(),
+    viewModel: AudiobookshelfSeriesViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val config by viewModel.currentConfig.collectAsStateWithLifecycle()

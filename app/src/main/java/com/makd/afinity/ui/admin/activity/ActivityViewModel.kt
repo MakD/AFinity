@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.admin.activity
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -12,9 +11,12 @@ import com.makd.afinity.data.models.admin.ActivityEntry
 import com.makd.afinity.data.models.admin.ActivityFilter
 import com.makd.afinity.data.models.admin.ActivityToday
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.navigation.AdminActivityKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
-import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,18 +33,22 @@ sealed interface ActivityListItem {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
+@HiltViewModel(assistedFactory = ActivityViewModel.Factory::class)
 class ActivityViewModel
-@Inject
+@AssistedInject
 constructor(
     private val adminRepository: ServerAdminRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: AdminActivityKey,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AdminActivityKey): ActivityViewModel
+    }
 
     private val _filter =
         MutableStateFlow(
-            ActivityFilter.entries.firstOrNull { it.name == savedStateHandle.get<String>("filter") }
-                ?: ActivityFilter.ALL,
+            ActivityFilter.entries.firstOrNull { it.name == navKey.filter } ?: ActivityFilter.ALL,
         )
     val filter: StateFlow<ActivityFilter> = _filter.asStateFlow()
 

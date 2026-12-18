@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.reader
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.books.BookContainer
@@ -29,11 +28,14 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.books.BookAnnotationRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.di.ApplicationScope
+import com.makd.afinity.navigation.BookReaderKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.UUID
-import javax.inject.Inject
 import kotlin.math.max
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -89,9 +91,9 @@ data class PageReaderUiState(
 )
 
 @OptIn(FlowPreview::class)
-@HiltViewModel
+@HiltViewModel(assistedFactory = PageReaderViewModel.Factory::class)
 class PageReaderViewModel
-@Inject
+@AssistedInject
 constructor(
     @ApplicationContext private val context: Context,
     private val mediaRepository: MediaRepository,
@@ -104,8 +106,13 @@ constructor(
     private val seriesResolver: BookSeriesResolver,
     private val offlineModeManager: OfflineModeManager,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: BookReaderKey,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: BookReaderKey): PageReaderViewModel
+    }
 
     private val _nextBook = MutableStateFlow<AfinityBook?>(null)
     val nextBook: StateFlow<AfinityBook?> = _nextBook.asStateFlow()
@@ -115,7 +122,7 @@ constructor(
     private val _millisPerPage = MutableStateFlow(PaceKind.PAGES.defaultMillisPerUnit)
     val millisPerPage: StateFlow<Double> = _millisPerPage.asStateFlow()
 
-    val itemId: UUID = UUID.fromString(savedStateHandle.get<String>("itemId")!!)
+    val itemId: UUID = UUID.fromString(navKey.itemId)
 
     private val _uiState = MutableStateFlow(PageReaderUiState())
     val uiState: StateFlow<PageReaderUiState> = _uiState.asStateFlow()

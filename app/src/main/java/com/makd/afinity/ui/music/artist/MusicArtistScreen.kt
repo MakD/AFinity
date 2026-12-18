@@ -115,7 +115,7 @@ fun MusicArtistScreen(
     onEditImagesClick: (String) -> Unit,
     onEditLyricsClick: (String) -> Unit,
     onNavigateUp: () -> Unit,
-    viewModel: MusicArtistViewModel = hiltViewModel(),
+    viewModel: MusicArtistViewModel,
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),

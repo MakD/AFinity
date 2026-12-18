@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.music.album
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
@@ -23,12 +22,15 @@ import com.makd.afinity.data.repository.lastfm.LastFmRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.MusicAlbumKey
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmKind
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,9 +61,9 @@ data class MusicAlbumUiState(
     val hasInternet: Boolean = true,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = MusicAlbumViewModel.Factory::class)
 class MusicAlbumViewModel
-@Inject
+@AssistedInject
 constructor(
     private val musicRepository: MusicRepository,
     private val downloadRepository: DownloadRepository,
@@ -74,10 +76,15 @@ constructor(
     private val networkMonitor: NetworkConnectivityMonitor,
     private val mediaRepository: MediaRepository,
     preferencesRepository: PreferencesRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: MusicAlbumKey,
 ) : ViewModel() {
 
-    val albumId: UUID = UUID.fromString(savedStateHandle.get<String>("albumId")!!)
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: MusicAlbumKey): MusicAlbumViewModel
+    }
+
+    val albumId: UUID = UUID.fromString(navKey.albumId)
 
     val defaultMusicDownloadQuality: StateFlow<Int> =
         preferencesRepository

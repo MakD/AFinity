@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.book
 
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -24,11 +23,14 @@ import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
+import com.makd.afinity.navigation.BookDetailKey
 import com.makd.afinity.ui.item.delegates.ItemDownloadDelegate
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,9 +53,9 @@ data class BookDetailUiState(
     @StringRes val errorRes: Int? = null,
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = BookDetailViewModel.Factory::class)
 class BookDetailViewModel
-@Inject
+@AssistedInject
 constructor(
     private val mediaRepository: MediaRepository,
     private val userDataRepository: UserDataRepository,
@@ -67,10 +69,15 @@ constructor(
     private val seriesResolver: BookSeriesResolver,
     private val offlineModeManager: OfflineModeManager,
     downloadPermissions: DownloadPermissions,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: BookDetailKey,
 ) : ViewModel() {
 
-    val itemId: UUID = UUID.fromString(savedStateHandle.get<String>("itemId")!!)
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: BookDetailKey): BookDetailViewModel
+    }
+
+    val itemId: UUID = UUID.fromString(navKey.itemId)
 
     val isOffline: StateFlow<Boolean> = offlineModeManager.isOffline
 

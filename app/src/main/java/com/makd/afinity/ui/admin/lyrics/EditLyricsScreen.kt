@@ -52,7 +52,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.LyricsContent
@@ -82,7 +81,7 @@ private val ANY_FILE = arrayOf("*/*")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditLyricsScreen(onNavigateUp: () -> Unit, viewModel: EditLyricsViewModel = hiltViewModel()) {
+fun EditLyricsScreen(onNavigateUp: () -> Unit, viewModel: EditLyricsViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var previewResult by remember { mutableStateOf<RemoteLyrics?>(null) }

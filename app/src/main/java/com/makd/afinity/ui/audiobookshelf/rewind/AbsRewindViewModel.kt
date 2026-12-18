@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.ImageLoader
@@ -28,12 +27,15 @@ import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.audiobookshelf.toRewindFacts
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsRewindStore
+import com.makd.afinity.navigation.AudiobookshelfRewindKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeParseException
-import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -111,19 +113,24 @@ sealed interface AbsRewindUiState {
     data class Ready(val rewind: AbsRewind) : AbsRewindUiState
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = AbsRewindViewModel.Factory::class)
 class AbsRewindViewModel
-@Inject
+@AssistedInject
 constructor(
-    savedStateHandle: SavedStateHandle,
     @ApplicationContext private val appContext: Context,
     private val store: AbsRewindStore,
     private val repository: AudiobookshelfRepository,
     sessionManager: SessionManager,
     playHistoryDao: PlayHistoryDao,
+    @param:Assisted private val navKey: AudiobookshelfRewindKey,
 ) : ViewModel() {
 
-    val year: Int = savedStateHandle.get<String>(ARG_YEAR)?.toIntOrNull() ?: LocalDate.now().year
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: AudiobookshelfRewindKey): AbsRewindViewModel
+    }
+
+    val year: Int = navKey.year
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val yourYearServerName: StateFlow<String?> =
@@ -252,7 +259,6 @@ constructor(
     }
 
     companion object {
-        const val ARG_YEAR = "year"
         private const val MIN_LISTENING_SECONDS = 60.0
         private const val WALL_COVER_PX = 240
         private const val LONGEST_COVER_PX = 720

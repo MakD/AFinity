@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.playlist
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
@@ -25,12 +24,15 @@ import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.store.QueryInvalidator
 import com.makd.afinity.data.store.QueryKey
+import com.makd.afinity.navigation.PlaylistKey
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmKind
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -112,9 +114,9 @@ data class PlaylistUiState(
                 entries.mapTo(HashSet()) { it.playlistItemId }.size == entries.size
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = PlaylistViewModel.Factory::class)
 class PlaylistViewModel
-@Inject
+@AssistedInject
 constructor(
     @param:ApplicationContext private val context: Context,
     private val musicRepository: MusicRepository,
@@ -125,10 +127,15 @@ constructor(
     private val itemStore: ItemStore,
     private val queryInvalidator: QueryInvalidator,
     preferencesRepository: PreferencesRepository,
-    savedStateHandle: SavedStateHandle,
+    @param:Assisted private val navKey: PlaylistKey,
 ) : ViewModel() {
 
-    val playlistId: UUID = UUID.fromString(savedStateHandle.get<String>("playlistId")!!)
+    @AssistedFactory
+    interface Factory {
+        fun create(navKey: PlaylistKey): PlaylistViewModel
+    }
+
+    val playlistId: UUID = UUID.fromString(navKey.playlistId)
 
     val defaultMusicDownloadQuality: StateFlow<Int> =
         preferencesRepository
@@ -143,7 +150,7 @@ constructor(
 
     val canDownloadOnNetwork: StateFlow<Boolean> = downloadPermissions.isAllowedOnNetwork
 
-    private val audioOnly: Boolean = savedStateHandle.get<String>("audioOnly")?.toBoolean() == true
+    private val audioOnly: Boolean = navKey.audioOnly
 
     private val _uiState = MutableStateFlow(PlaylistUiState(audioOnly = audioOnly))
 
