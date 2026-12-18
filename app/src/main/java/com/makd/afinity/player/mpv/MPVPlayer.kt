@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.content.res.AssetManager
 import android.hardware.display.DisplayManager
 import android.media.AudioManager
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -126,6 +127,13 @@ class MPVPlayer(
         appContext
             .getSystemService<PowerManager>()
             ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+            ?.apply { setReferenceCounted(false) }
+    }
+    @Suppress("DEPRECATION")
+    private val wifiLock: WifiManager.WifiLock? by lazy {
+        appContext
+            .getSystemService<WifiManager>()
+            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, WAKE_LOCK_TAG)
             ?.apply { setReferenceCounted(false) }
     }
     private val subtitleExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
@@ -267,10 +275,11 @@ class MPVPlayer(
         val cacheDir = File(context.cacheDir, "mpv")
 
         setupDirectories(context, configDir, cacheDir)
+        val userConf = readMpvConf(configDir)
         val placeholderSurface = MpvPlaceholderSurface.create()
         val session =
             try {
-                MpvSession.create(context, callbacks) { configure(configDir, cacheDir) }
+                MpvSession.create(context, callbacks) { configure(configDir, cacheDir, userConf) }
             } catch (e: Throwable) {
                 placeholderSurface.close()
                 throw e
@@ -284,10 +293,11 @@ class MPVPlayer(
         }
         placeholder = placeholderSurface
         lib = session
+        if (needsGlRendering(userConf)) setGpuVoRequirement(GpuVoPolicy.REASON_SHADERS, true)
         syncSurfaces()
     }
 
-    private fun MpvPlayerConfig.configure(configDir: File, cacheDir: File) {
+    private fun MpvPlayerConfig.configure(configDir: File, cacheDir: File, userConf: List<String>) {
         setLogLevel(if (BuildConfig.DEBUG) "v" else "warn")
 
         val effectiveHwDec = if (hwDec == "mediacodec") "mediacodec,mediacodec-copy" else hwDec
@@ -324,7 +334,7 @@ class MPVPlayer(
         setOption("cache-secs", "36000")
         setOption("demuxer-readahead-secs", "36000")
 
-        setOption("sub-scale-with-window", "yes")
+        setOption("sub-scale-with-window", "no")
         setOption("sub-use-margins", "no")
         setOption("sub-auto", "exact")
         setOption("sub-visibility", "yes")
@@ -333,6 +343,9 @@ class MPVPlayer(
         setOption("save-position-on-quit", "no")
         setOption("ytdl", "no")
         for (name in UNUSED_BUILTIN_SCRIPT_OPTIONS) setOption(name, "no")
+        if (userConf.any { it.substringBefore('=').trim() == "profile-cond" }) {
+            setOption("load-auto-profiles", "yes")
+        }
         setOption("audio-set-media-role", "yes")
 
         for ((name, value) in initialOptions) setOption(name, value)
@@ -397,6 +410,30 @@ class MPVPlayer(
         } catch (e: IOException) {
             Timber.w("Could not read input.conf: ${e.message}")
             emptySet()
+        }
+    }
+
+    private fun readMpvConf(configDir: File): List<String> {
+        val mpvConf = File(configDir, "mpv.conf")
+        if (!mpvConf.exists()) return emptyList()
+        return try {
+            mpvConf.readLines().mapNotNull { line ->
+                line.trim().removePrefix("--").takeUnless { it.isEmpty() || it.startsWith("#") }
+            }
+        } catch (e: IOException) {
+            Timber.w("Could not read mpv.conf: ${e.message}")
+            emptyList()
+        }
+    }
+
+    private fun needsGlRendering(userConf: List<String>): Boolean = userConf.any { line ->
+        val name = line.substringBefore('=').trim()
+        val value = line.substringAfter('=', "yes").substringBefore('#').trim()
+        when (name) {
+            in GL_SHADER_OPTIONS -> value.isNotEmpty() && value != "\"\""
+            "deband" -> value != "no"
+            "profile" -> value.split(',').any { it.trim() in GL_QUALITY_PROFILES }
+            else -> false
         }
     }
 
@@ -555,6 +592,7 @@ class MPVPlayer(
             override fun onEvent(event: MpvEvent) {
                 when (event) {
                     is MpvEvent.StartFile -> onStartFile()
+                    is MpvEvent.FileLoaded -> onFileLoaded()
                     is MpvEvent.EndFile -> onEndFile(event)
                     is MpvEvent.PlaybackRestart -> onPlaybackRestart()
                     is MpvEvent.LogMessage -> onLogMessage(event)
@@ -837,6 +875,9 @@ class MPVPlayer(
 
     private fun onStartFile() {
         calls.post("new file routes") { resetFileRoutes() }
+    }
+
+    private fun onFileLoaded() {
         handler.post {
             if (isReleased) return@post
             if (!isPlayerReady) {
@@ -995,6 +1036,7 @@ class MPVPlayer(
         val stayAwake = active && (playbackState == STATE_READY || playbackState == STATE_BUFFERING)
         if (handleAudioBecomingNoisy) setBecomingNoisyRegistered(active)
         if (wakeMode != C.WAKE_MODE_NONE) setWakeLockHeld(stayAwake)
+        if (wakeMode == C.WAKE_MODE_NETWORK) setWifiLockHeld(stayAwake)
     }
 
     private fun setBecomingNoisyRegistered(registered: Boolean) {
@@ -1009,6 +1051,15 @@ class MPVPlayer(
             )
         } else {
             runCatching { appContext.unregisterReceiver(becomingNoisyReceiver) }
+        }
+    }
+
+    private fun setWifiLockHeld(held: Boolean) {
+        val lock = wifiLock ?: return
+        if (held && !lock.isHeld) {
+            lock.acquire()
+        } else if (!held && lock.isHeld) {
+            lock.release()
         }
     }
 
@@ -1660,6 +1711,11 @@ class MPVPlayer(
     private var videoOutputFailed = false
     private val hostSurfacesReleased = CountDownLatch(1)
     private val gpuVoReasons = mutableSetOf<String>()
+    private var backgroundVid: String? = null
+    private val parkBackgroundVideo = Runnable {
+        calls.post("background video off") { parkVideoInBackground() }
+    }
+    @Volatile private var routeReasons: List<String> = emptyList()
     private var appliedGpuVo: String? = null
     @Volatile private var gpuVoActive = !usesVideoPlane
     private val hwdecHoldReasons = mutableSetOf<String>()
@@ -1752,6 +1808,7 @@ class MPVPlayer(
         val real = videoSurface?.takeIf { it.isValid }
         val video = real ?: placeholderSurface
         val videoGen = if (real != null) videoGeneration else 0L
+        val wasReal = attachedVideo != null && attachedVideo !== placeholderSurface
         val osd =
             if (real != null && appliedGpuVo == null && usesVideoPlane)
                 osdSurface?.takeIf { it.isValid }
@@ -1779,7 +1836,15 @@ class MPVPlayer(
             )
         }
         frameRateVote.onSurfaceChanged(real)
-        if (real == null) return
+        if (real == null) {
+            if (wasReal) {
+                handler.removeCallbacks(parkBackgroundVideo)
+                handler.postDelayed(parkBackgroundVideo, BACKGROUND_VIDEO_DELAY_MS)
+            }
+            return
+        }
+        handler.removeCallbacks(parkBackgroundVideo)
+        restoreBackgroundVideo(p)
         applySurfaceSize()
         applyVideoRect()
         if (
@@ -1787,6 +1852,28 @@ class MPVPlayer(
         ) {
             runCatching { p.command("seek", "0", "relative+exact") }
         }
+    }
+
+    private fun parkVideoInBackground() {
+        val p = lib ?: return
+        if (backgroundVid != null || videoSurface?.isValid == true) return
+        val vid = p.getString("vid")?.takeIf { it != "no" } ?: return
+        val id = p.getString("current-tracks/video/id") ?: vid
+        try {
+            p.setProperty("vid", "no")
+            backgroundVid = id
+            Timber.d("mpv video off while in background (vid=$id)")
+        } catch (e: RuntimeException) {
+            Timber.w(e, "mpv could not turn video off in background")
+        }
+    }
+
+    private fun restoreBackgroundVideo(p: MpvSession) {
+        val vid = backgroundVid ?: return
+        backgroundVid = null
+        if (p.getString("vid") != "no") return
+        runCatching { p.setProperty("vid", vid) }
+            .onFailure { Timber.w(it, "mpv could not turn video back on") }
     }
 
     private fun letGoOfHostSurfaces(p: MpvSession): Boolean {
@@ -1847,6 +1934,7 @@ class MPVPlayer(
         if (!usesVideoPlane) return
         val changed = if (active) gpuVoReasons.add(reason) else gpuVoReasons.remove(reason)
         if (!changed) return
+        routeReasons = gpuVoReasons.sorted()
         Timber.i(
             "mpv video route: ${appliedGpuVo ?: "mediacodec"} -> " +
                 "${GpuVoPolicy.targetFor(gpuVoReasons) ?: "mediacodec"} (reasons=$gpuVoReasons)",
@@ -1887,7 +1975,11 @@ class MPVPlayer(
         appliedSurfaceSize = null
         appliedVideoRect = null
         gpuVoActive = target != null
-        if (target != null && p.getString("vid").let { it == null || it == "no" }) {
+        if (
+            target != null &&
+                backgroundVid == null &&
+                p.getString("vid").let { it == null || it == "no" }
+        ) {
             runCatching { p.setProperty("vid", "auto") }
         }
         applySurfaceSize()
@@ -1922,6 +2014,7 @@ class MPVPlayer(
         videoGamma = null
         pendingDoviProfile = null
         dolbyVisionDecoder = false
+        if (backgroundVid != null) backgroundVid = "auto"
         frameRateVote.onMediaFrameRate(0f)
         frameRateVote.onPresentedRateFactor(1f)
     }
@@ -2098,6 +2191,7 @@ class MPVPlayer(
         val audioSampleRate: Int?,
         val droppedFrames: Int?,
         val videoOutput: String?,
+        val routeReasons: List<String>,
     )
 
     fun readStats(): Stats? =
@@ -2123,6 +2217,7 @@ class MPVPlayer(
                 audioSampleRate = native.getInt("audio-params/samplerate"),
                 droppedFrames = native.getInt("frame-drop-count"),
                 videoOutput = native.getString("current-vo"),
+                routeReasons = routeReasons,
             )
         }
 
@@ -2192,10 +2287,22 @@ class MPVPlayer(
         private const val MAX_EXTRAPOLATION_MS = 999L
         private const val CACHE_TIME_POST_STEP_S = 0.5
         private const val SURFACE_DETACH_TIMEOUT_MS = 2_000L
+        private const val BACKGROUND_VIDEO_DELAY_MS = 1_000L
         private const val PRESENTED_RATE_SETTLE_MS = 600L
         const val VIDEO_OUTPUT_PLANE = "mediacodec"
 
         private const val HWDEC_CODECS = "h264,hevc,mpeg2video,vp8,vp9,av1"
+
+        private val GL_SHADER_OPTIONS =
+            setOf(
+                "glsl-shaders",
+                "glsl-shader",
+                "glsl-shaders-append",
+                "glsl-shaders-add",
+                "glsl-shaders-pre",
+            )
+
+        private val GL_QUALITY_PROFILES = setOf("high-quality", "gpu-hq")
 
         private val UNUSED_BUILTIN_SCRIPT_OPTIONS =
             listOf(

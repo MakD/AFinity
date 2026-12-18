@@ -4,7 +4,7 @@ import android.view.Surface
 import timber.log.Timber
 
 internal class SurfaceFrameRateVote(
-    private val setFrameRate: (Surface, Float) -> Unit = ::setSurfaceFrameRate,
+    private val setFrameRate: (Surface, Float, Boolean) -> Unit = ::setSurfaceFrameRate,
 ) {
     private var surface: Surface? = null
     private var mediaFrameRate = 0f
@@ -59,24 +59,27 @@ internal class SurfaceFrameRateVote(
         val rate = if (started && presented > 0f) presented * playbackSpeed else 0f
         if (!force && rate == votedFrameRate) return
         votedFrameRate = rate
-        setFrameRate(target, rate)
+        setFrameRate(target, rate, playbackSpeed == 1f)
     }
 
     private fun clear() {
         val target = surface ?: return
         if (votedFrameRate == 0f) return
         votedFrameRate = 0f
-        setFrameRate(target, 0f)
+        setFrameRate(target, 0f, false)
     }
 
     companion object {
-        private fun setSurfaceFrameRate(surface: Surface, frameRate: Float) {
+        private fun setSurfaceFrameRate(surface: Surface, frameRate: Float, switchMode: Boolean) {
             if (!surface.isValid) return
             val compatibility =
                 if (frameRate == 0f) Surface.FRAME_RATE_COMPATIBILITY_DEFAULT
                 else Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
+            val strategy =
+                if (switchMode && frameRate > 0f) Surface.CHANGE_FRAME_RATE_ALWAYS
+                else Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
             try {
-                surface.setFrameRate(frameRate, compatibility)
+                surface.setFrameRate(frameRate, compatibility, strategy)
             } catch (e: IllegalStateException) {
                 Timber.w(e, "Surface.setFrameRate($frameRate) failed")
             }

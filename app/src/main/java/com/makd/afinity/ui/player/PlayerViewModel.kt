@@ -2043,17 +2043,25 @@ constructor(
                 val sourceGamma = mpv.gamma
                 val targetGamma = mpv.targetGamma
                 val isSourceHdr = sourceGamma == "pq" || sourceGamma == "hlg"
+                val directOutput = mpv.videoOutput == MPVPlayer.VIDEO_OUTPUT_PLANE
                 val mpvVideoRange =
                     effectiveVideoRange(
                         videoRange,
                         isSourceHdr,
-                        targetGamma?.let { it == "pq" || it == "hlg" },
+                        if (directOutput) isDisplayHdr()
+                        else targetGamma?.let { it == "pq" || it == "hlg" },
                     )
+                val videoOutputLabel =
+                    when {
+                        mpv.videoOutput == null -> mpvVideoOutputValue
+                        directOutput || mpv.routeReasons.isEmpty() -> mpv.videoOutput
+                        else -> "${mpv.videoOutput} (${mpv.routeReasons.joinToString(", ")})"
+                    }
 
                 PlaybackStats(
                     playerType = "MPV",
                     playMethod = playMethod,
-                    videoOutput = mpv.videoOutput ?: mpvVideoOutputValue,
+                    videoOutput = videoOutputLabel,
                     connection = connection,
                     decoderName = decoderName,
                     avSync = mpv.avSync?.let { String.format(Locale.US, "%+.3f s", it) } ?: "",
@@ -2255,7 +2263,7 @@ constructor(
     private fun displayRefreshLabel(): String =
         try {
             val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-            val rate = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 0f
+            val rate = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.mode?.refreshRate ?: 0f
             if (rate > 0f) String.format(Locale.US, "%.0f Hz", rate) else ""
         } catch (e: CancellationException) {
             throw e
