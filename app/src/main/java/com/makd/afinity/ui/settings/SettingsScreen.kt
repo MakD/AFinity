@@ -76,6 +76,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.ConnectionIndicatorBadge
+import com.makd.afinity.ui.components.PaneSubPageFrame
 import com.makd.afinity.ui.components.PaneSubPageHost
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
@@ -598,17 +599,39 @@ fun SettingsSectionScreen(
                 SettingsPaneDestination.Logs ->
                     LogViewerScreen(showBackButton = !isDualPane, onBackClick = onBackClick)
                 SettingsPaneDestination.SessionSwitcher ->
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        SessionSwitcherContent(
-                            modifier =
-                                Modifier.widthIn(max = SettingsPaneContentMaxWidth).fillMaxHeight(),
-                            onClose = onBackClick,
-                            onDismiss = onBackClick,
-                            onAddAccountClick = { server ->
-                                onBackClick()
-                                onAddAccountClick(server.address)
-                            },
-                        )
+                    if (isDualPane) {
+                        PaneSubPageFrame(
+                            title = stringResource(R.string.session_switcher_title),
+                            onBack = onBackClick,
+                            showBackButton = false,
+                        ) {
+                            SessionSwitcherContent(
+                                modifier = Modifier.fillMaxSize(),
+                                showHeader = false,
+                                onDismiss = onBackClick,
+                                onAddAccountClick = { server ->
+                                    onBackClick()
+                                    onAddAccountClick(server.address)
+                                },
+                            )
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            SessionSwitcherContent(
+                                modifier =
+                                    Modifier.widthIn(max = SettingsPaneContentMaxWidth)
+                                        .fillMaxHeight(),
+                                onClose = onBackClick,
+                                onDismiss = onBackClick,
+                                onAddAccountClick = { server ->
+                                    onBackClick()
+                                    onAddAccountClick(server.address)
+                                },
+                            )
+                        }
                     }
                 SettingsPaneDestination.Language ->
                     LanguagePickerPane(showBackButton = !isDualPane, onBackClick = onBackClick)
