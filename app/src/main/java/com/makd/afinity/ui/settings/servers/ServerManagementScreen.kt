@@ -1,20 +1,12 @@
 package com.makd.afinity.ui.settings.servers
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +19,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,12 +41,13 @@ import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.ForgetAccountDialog
+import com.makd.afinity.ui.components.LocalPaneSubPageHost
+import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.SettingsGroupTitle
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.settings.ServerSessionGroup
 import com.makd.afinity.ui.settings.ServerSessionGroupItem
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
-import com.makd.afinity.ui.settings.SettingsPaneContentMaxWidth
 import com.makd.afinity.ui.settings.UserSession
 import com.makd.afinity.ui.settings.servers.components.DeleteServerConfirmationDialog
 import com.makd.afinity.ui.settings.servers.components.EmptyServersState
@@ -127,54 +121,47 @@ fun ServerManagementScreen(
         if (!isDetailOpen) detailSnackbarHostState.currentSnackbarData?.dismiss()
     }
 
-    val inlineDualPaneServer = if (isDualPane) state.detailServer else null
+    val usePaneDetail = isDualPane && LocalPaneSubPageHost.current != null
 
-    AnimatedContent(
-        targetState = inlineDualPaneServer,
-        modifier = modifier.fillMaxSize(),
-        transitionSpec = {
-            if (targetState != null) {
-                (slideInHorizontally { it } + fadeIn()) togetherWith
-                    (slideOutHorizontally { -it } + fadeOut())
-            } else {
-                (slideInHorizontally { -it } + fadeIn()) togetherWith
-                    (slideOutHorizontally { it } + fadeOut())
-            }
-        },
-        label = "ServerDetailInline",
-    ) { inlineServer ->
-        if (inlineServer != null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    ServerListPane(
+        state = state,
+        isOffline = isOffline,
+        isAdmin = isAdmin,
+        snackbarHostState = snackbarHostState,
+        detailSnackbarHostState = detailSnackbarHostState,
+        playerOffset = playerOffset,
+        showDetailDialog = !usePaneDetail,
+        showBackButton = !isDualPane,
+        onBackClick = onBackClick,
+        onAddServerClick = onAddServerClick,
+        onEditServerClick = onEditServerClick,
+        onOpenControlPanel = onOpenControlPanel,
+        viewModel = viewModel,
+        accountsSection = accountsSection,
+        modifier = modifier,
+    )
+
+    val paneServer = state.detailServer
+    if (usePaneDetail && paneServer != null) {
+        key(paneServer.server.id) {
+            PaneSubPage(
+                title = paneServer.server.name,
+                onDismiss = { viewModel.hideServerDetail() },
+            ) {
                 ServerDetailContent(
-                    serverWithCount = inlineServer,
+                    serverWithCount = paneServer,
                     stats = state.detailStats,
                     statsLoading = state.statsLoading,
                     serverStorage = state.detailStorage,
                     isAdmin = isAdmin,
                     onDismiss = { viewModel.hideServerDetail() },
                     onControlPanelClick = onOpenControlPanel,
-                    modifier = Modifier.widthIn(max = SettingsPaneContentMaxWidth).fillMaxHeight(),
-                    accountsSection = { accountsSection(inlineServer) },
+                    framed = true,
+                    modifier = Modifier.fillMaxSize(),
+                    accountsSection = { accountsSection(paneServer) },
                     snackbarHostState = detailSnackbarHostState,
                 )
             }
-        } else {
-            ServerListPane(
-                state = state,
-                isOffline = isOffline,
-                isAdmin = isAdmin,
-                snackbarHostState = snackbarHostState,
-                detailSnackbarHostState = detailSnackbarHostState,
-                playerOffset = playerOffset,
-                showDetailDialog = !isDualPane,
-                showBackButton = !isDualPane,
-                onBackClick = onBackClick,
-                onAddServerClick = onAddServerClick,
-                onEditServerClick = onEditServerClick,
-                onOpenControlPanel = onOpenControlPanel,
-                viewModel = viewModel,
-                accountsSection = accountsSection,
-            )
         }
     }
 }
@@ -195,6 +182,7 @@ private fun ServerListPane(
     onOpenControlPanel: () -> Unit,
     viewModel: ServerManagementViewModel,
     accountsSection: @Composable (ServerWithUserCount) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -225,7 +213,7 @@ private fun ServerListPane(
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, snackbar = { AFinitySnackbar(it) })
         },
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
     ) { paddingValues ->
         val layoutDirection = LocalLayoutDirection.current

@@ -69,6 +69,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.server.ConnectionType
+import com.makd.afinity.navigation.LocalSettingsTwoPane
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
@@ -79,6 +80,8 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.DisclosureBlock
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
+import com.makd.afinity.ui.components.LocalPaneSubPageHost
+import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
@@ -269,6 +272,7 @@ fun ServicesHubScreen(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
         val expanded = maxWidth >= ExpandedThreshold
+        val inSettingsPane = LocalSettingsTwoPane.current && LocalPaneSubPageHost.current != null
         val sheetPaneModifier = if (expanded) Modifier.padding(start = ListPaneWidth) else Modifier
         val contentInsets =
             if (showAppBar)
@@ -388,20 +392,16 @@ fun ServicesHubScreen(
                         onFinish = onFinish,
                         onServerManagement = onNavigateToServerManagement,
                         markDone = viewModel::markFirstRunDone,
+                        capWidth = !inSettingsPane,
                     )
 
                     val kind = selected
                     if (kind != null && (kind == EditorKind.RATINGS || currentServer != null)) {
-                        AfinityModalBottomSheet(
-                            onDismissRequest = { selected = null },
-                            sheetState = editorSheetState,
-                            modifier = sheetPaneModifier,
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth().imePadding()) {
-                                AfinitySheetTitle(
-                                    text = stringResource(editorTitle(kind)),
-                                    modifier = Modifier.padding(bottom = 8.dp),
-                                )
+                        if (inSettingsPane) {
+                            PaneSubPage(
+                                title = stringResource(editorTitle(kind)),
+                                onDismiss = { selected = null },
+                            ) {
                                 EditorContent(
                                     kind = kind,
                                     server = currentServer,
@@ -422,8 +422,44 @@ fun ServicesHubScreen(
                                     remoteNeedsLocalNetworkPermission = remoteNeedsPermission,
                                     onLocalNetworkPermissionGranted =
                                         viewModel::onLocalNetworkPermissionGranted,
-                                    modifier = Modifier.padding(bottom = 24.dp),
+                                    modifier = Modifier.weight(1f).imePadding(),
                                 )
+                            }
+                        } else {
+                            AfinityModalBottomSheet(
+                                onDismissRequest = { selected = null },
+                                sheetState = editorSheetState,
+                                modifier = sheetPaneModifier,
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth().imePadding()) {
+                                    AfinitySheetTitle(
+                                        text = stringResource(editorTitle(kind)),
+                                        modifier = Modifier.padding(bottom = 8.dp),
+                                    )
+                                    EditorContent(
+                                        kind = kind,
+                                        server = currentServer,
+                                        smViewModel = smViewModel,
+                                        settingsViewModel = settingsViewModel,
+                                        onDisconnect = {
+                                            selected = null
+                                            if (kind == EditorKind.SEERR) showSeerrDisconnect = true
+                                            else if (kind == EditorKind.ABS)
+                                                showAbsDisconnect = true
+                                        },
+                                        onAddJellyfin = { url ->
+                                            viewModel.verifyAndSaveRemoteAddress(url) {
+                                                smViewModel.loadServers()
+                                            }
+                                        },
+                                        remoteVerifying = remoteVerifying,
+                                        remoteError = remoteError,
+                                        remoteNeedsLocalNetworkPermission = remoteNeedsPermission,
+                                        onLocalNetworkPermissionGranted =
+                                            viewModel::onLocalNetworkPermissionGranted,
+                                        modifier = Modifier.padding(bottom = 24.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -628,13 +664,14 @@ private fun HubList(
     onFinish: () -> Unit,
     onServerManagement: () -> Unit,
     markDone: () -> Unit,
+    capWidth: Boolean = true,
 ) {
     Column(modifier = modifier) {
         Column(
             modifier =
                 Modifier.weight(1f)
                     .align(Alignment.CenterHorizontally)
-                    .widthIn(max = ContentMaxWidth)
+                    .then(if (capWidth) Modifier.widthIn(max = ContentMaxWidth) else Modifier)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp),
