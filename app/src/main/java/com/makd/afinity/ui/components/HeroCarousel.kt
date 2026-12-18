@@ -52,14 +52,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -107,11 +112,20 @@ import kotlinx.coroutines.delay
 import timber.log.Timber
 
 private val HeroMaxHeight = 560.dp
-private val HeroBottomOverlap = 40.dp
 internal val HeroFadeHeight = 135.dp
 private const val HeroDimAlpha = 0.25f
 private const val HeroPortraitFraction = 0.65f
 private const val HeroLandscapeFraction = 0.95f
+private const val HeroSplitFraction = 0.85f
+private val HeroSplitOverlap = 50.dp
+private const val HeroSplitArtworkFraction = 0.8f
+private const val HeroSplitDimAlpha = 0.1f
+private const val HeroSplitFadeCenterY = 0.2f
+private const val HeroSplitFadeReachX = 1f
+private const val HeroSplitFadeReachY = 1.4f
+private const val HeroSplitFadeSolid = 0.4f
+private const val HeroSplitDetailsFraction = 0.4f
+private val HeroSplitArtworkAlignment = BiasAlignment(0.3f, -0.2f)
 private val HeroLogoHeight = 140.dp
 private const val HeroLogoPortraitWidthFraction = 0.8f
 private const val HeroLogoLandscapeWidthFraction = 0.4f
@@ -263,18 +277,12 @@ private suspend fun loadHeroBackdropSample(context: Context, url: String): HeroB
 private fun heroTextTone(
     sample: HeroBackdropSample?,
     region: HeroTextRegion?,
-    isLandscape: Boolean,
     fadeHeight: Float,
     pageColor: Color,
 ): HeroTextTone? {
     if (sample == null || region == null) return null
-    val sampled =
-        if (isLandscape) {
-            region
-        } else {
-            val inset = (region.right - region.left) * (1f - HeroCenteredToneWidthFraction) / 2f
-            region.copy(left = region.left + inset, right = region.right - inset)
-        }
+    val inset = (region.right - region.left) * (1f - HeroCenteredToneWidthFraction) / 2f
+    val sampled = region.copy(left = region.left + inset, right = region.right - inset)
     return measureHeroTextTone(
             sample = sample,
             region = sampled,
@@ -319,8 +327,9 @@ private fun heroCardSidePadding(isLandscape: Boolean, peek: Boolean): Dp =
     }
 
 private fun heroFullBleedHeight(screenHeightDp: Dp, isLandscape: Boolean): Dp =
-    (screenHeightDp * (if (isLandscape) HeroLandscapeFraction else HeroPortraitFraction))
-        .coerceAtMost(HeroMaxHeight)
+    (screenHeightDp * (if (isLandscape) HeroSplitFraction else HeroPortraitFraction)).coerceAtMost(
+        HeroMaxHeight,
+    )
 
 private fun heroLandscapeLogoHeight(containerHeight: Dp, maxHeight: Dp): Dp =
     minOf(maxHeight, containerHeight * HeroLandscapeLogoHeightFraction)
@@ -344,7 +353,7 @@ fun heroCarouselLayoutHeight(): Dp {
         LocalHeroStyle.current != HeroStyle.FULL_BLEED ->
             heroPeekMetrics(screenHeightDp, isLandscape).total
         isLandscape ->
-            (screenHeightDp * HeroLandscapeFraction).coerceAtMost(HeroMaxHeight) - HeroBottomOverlap
+            (screenHeightDp * HeroSplitFraction).coerceAtMost(HeroMaxHeight) - HeroSplitOverlap
         else -> (screenHeightDp * HeroPortraitFraction).coerceAtMost(HeroMaxHeight)
     }
 }
@@ -451,7 +460,7 @@ private fun HeroFullBleed(
 
     val currentItem by
         remember(items) { derivedStateOf { items[pagerState.currentPage % items.size] } }
-    val contentAlpha by remember {
+    val contentAlphaState = remember {
         computedStateOf {
             1f - (kotlin.math.abs(pagerState.currentPageOffsetFraction) * 2f).coerceIn(0f, 1f)
         }
@@ -462,7 +471,10 @@ private fun HeroFullBleed(
     val pageColor = colorScheme.surface
     val context = LocalContext.current
     val urlRewriter = LocalImageUrlRewriter.current
-    val backdropUrls = remember(items) { items.mapNotNull(::heroBackdropUrl).distinct() }
+    val backdropUrls =
+        remember(items, isLandscape) {
+            if (isLandscape) emptyList() else items.mapNotNull(::heroBackdropUrl).distinct()
+        }
     val backdropSamples by
         produceState(emptyMap<String, HeroBackdropSample>(), backdropUrls, urlRewriter) {
             value = value.filterKeys { it in backdropUrls }
@@ -481,12 +493,13 @@ private fun HeroFullBleed(
     val currentSample = heroBackdropUrl(currentItem)?.let { backdropSamples[it] }
     val textRegion = toneTracker.region
     val measuredTone =
-        remember(currentSample, textRegion, isLandscape, fadeHeightPx, pageColor) {
-            heroTextTone(currentSample, textRegion, isLandscape, fadeHeightPx, pageColor)
+        remember(currentSample, textRegion, fadeHeightPx, pageColor) {
+            heroTextTone(currentSample, textRegion, fadeHeightPx, pageColor)
         }
-    val textTone = measuredTone ?: if (isLightTheme) HeroTextTone.DARK else HeroTextTone.LIGHT
+    val themeTone = if (isLightTheme) HeroTextTone.DARK else HeroTextTone.LIGHT
+    val textTone = if (isLandscape) themeTone else measuredTone ?: themeTone
 
-    val overlap = if (isLandscape) HeroBottomOverlap else 0.dp
+    val overlap = if (isLandscape) HeroSplitOverlap else 0.dp
 
     Box(
         modifier =
@@ -500,16 +513,16 @@ private fun HeroFullBleed(
             items = items,
             screenWidthDp = screenWidthDp,
             height = heroHeight,
+            isLandscape = isLandscape,
         )
 
-        HeroTextColors(tone = textTone, shadow = true) {
+        HeroTextColors(tone = textTone, shadow = !isLandscape) {
             if (isLandscape) {
                 HeroContentRich(
                     currentItem = currentItem,
                     items = items,
                     pagerState = pagerState,
-                    contentAlpha = contentAlpha,
-                    toneTracker = toneTracker,
+                    contentAlpha = { contentAlphaState.value },
                     screenWidthDp = screenWidthDp,
                     logoHeight = logoHeight,
                     onWatchNowClick = onWatchNowClick,
@@ -521,7 +534,7 @@ private fun HeroFullBleed(
                     currentItem = currentItem,
                     items = items,
                     pagerState = pagerState,
-                    contentAlpha = contentAlpha,
+                    contentAlpha = { contentAlphaState.value },
                     toneTracker = toneTracker,
                     screenWidthDp = screenWidthDp,
                     logoHeight = logoHeight,
@@ -655,6 +668,7 @@ private fun HeroBackdrop(
     items: List<AfinityItem>,
     screenWidthDp: Dp,
     height: Dp,
+    isLandscape: Boolean,
 ) {
     HorizontalPager(
         state = pagerState,
@@ -664,33 +678,102 @@ private fun HeroBackdrop(
     ) { page ->
         val actualIndex = page % items.size
         val item = items[actualIndex]
-        AsyncImage(
-            imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
-            contentDescription = item.name,
-            blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
-            targetWidth = screenWidthDp,
-            targetHeight = height,
-            contentScale = ContentScale.Crop,
-            modifier =
-                Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = 0.99f }
-                    .drawWithCache {
-                        val fadeStart =
-                            (size.height - HeroFadeHeight.toPx()).coerceAtLeast(size.height * 0.35f)
-                        val gradient =
-                            Brush.verticalGradient(
-                                colors = HeroFadeStops,
-                                startY = fadeStart,
-                                endY = size.height,
-                            )
-                        onDrawWithContent {
-                            drawContent()
-                            drawRect(Color.Black.copy(alpha = HeroDimAlpha))
-                            drawRect(gradient, blendMode = BlendMode.DstIn)
-                        }
-                    },
-        )
+        if (isLandscape) {
+            HeroSplitArtwork(
+                item = item,
+                width = screenWidthDp * HeroSplitArtworkFraction,
+                height = height,
+                modifier = Modifier.fillMaxSize().wrapContentWidth(Alignment.End),
+            )
+        } else {
+            AsyncImage(
+                imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
+                contentDescription = item.name,
+                blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
+                targetWidth = screenWidthDp,
+                targetHeight = height,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier.fillMaxSize()
+                        .graphicsLayer { alpha = 0.99f }
+                        .drawWithCache {
+                            val fadeStart =
+                                (size.height - HeroFadeHeight.toPx()).coerceAtLeast(
+                                    size.height * 0.35f,
+                                )
+                            val gradient =
+                                Brush.verticalGradient(
+                                    colors = HeroFadeStops,
+                                    startY = fadeStart,
+                                    endY = size.height,
+                                )
+                            onDrawWithContent {
+                                drawContent()
+                                drawRect(Color.Black.copy(alpha = HeroDimAlpha))
+                                drawRect(gradient, blendMode = BlendMode.DstIn)
+                            }
+                        },
+            )
+        }
     }
+}
+
+@Composable
+private fun HeroSplitArtwork(
+    item: AfinityItem,
+    width: Dp,
+    height: Dp,
+    modifier: Modifier = Modifier,
+) {
+    AsyncImage(
+        imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
+        contentDescription = item.name,
+        blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
+        targetWidth = width,
+        targetHeight = height,
+        contentScale = ContentScale.Crop,
+        alignment = HeroSplitArtworkAlignment,
+        modifier =
+            modifier
+                .width(width)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithCache {
+                    val center = Offset(size.width, size.height * HeroSplitFadeCenterY)
+                    val radius = size.width * HeroSplitFadeReachX
+                    val scaleY = size.height * HeroSplitFadeReachY / radius
+                    val radial =
+                        Brush.radialGradient(
+                            0f to Color.Black,
+                            HeroSplitFadeSolid to Color.Black,
+                            1f to Color.Transparent,
+                            center = center,
+                            radius = radius,
+                        )
+                    val top = center.y - center.y / scaleY
+                    val bottom = center.y + (size.height - center.y) / scaleY
+                    val fadeStart =
+                        (size.height - HeroFadeHeight.toPx()).coerceAtLeast(size.height * 0.35f)
+                    val vertical =
+                        Brush.verticalGradient(
+                            colors = HeroFadeStops,
+                            startY = fadeStart,
+                            endY = size.height,
+                        )
+                    onDrawWithContent {
+                        drawContent()
+                        drawRect(Color.Black.copy(alpha = HeroSplitDimAlpha))
+                        scale(scaleX = 1f, scaleY = scaleY, pivot = center) {
+                            drawRect(
+                                brush = radial,
+                                topLeft = Offset(0f, top),
+                                size = Size(size.width, bottom - top),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                        drawRect(vertical, blendMode = BlendMode.DstIn)
+                    }
+                },
+    )
 }
 
 @Composable
@@ -1100,7 +1183,7 @@ private fun BoxScope.HeroContentCentered(
     currentItem: AfinityItem,
     items: List<AfinityItem>,
     pagerState: PagerState,
-    contentAlpha: Float,
+    contentAlpha: () -> Float,
     toneTracker: HeroTextRegionTracker,
     screenWidthDp: Dp,
     logoHeight: Dp,
@@ -1119,7 +1202,7 @@ private fun BoxScope.HeroContentCentered(
                 Modifier.align(Alignment.BottomCenter)
                     .padding(bottom = bottomPad)
                     .fillMaxWidth()
-                    .graphicsLayer { alpha = contentAlpha }
+                    .graphicsLayer { alpha = contentAlpha() }
                     .onGloballyPositioned {
                         toneTracker.column = it
                         toneTracker.update()
@@ -1253,8 +1336,7 @@ private fun HeroContentRich(
     currentItem: AfinityItem,
     items: List<AfinityItem>,
     pagerState: PagerState,
-    contentAlpha: Float,
-    toneTracker: HeroTextRegionTracker,
+    contentAlpha: () -> Float,
     screenWidthDp: Dp,
     logoHeight: Dp,
     onWatchNowClick: (AfinityItem) -> Unit,
@@ -1274,6 +1356,7 @@ private fun HeroContentRich(
         val availableHeight = maxHeight
         val isCompactHeight = availableHeight < 380.dp
         val verticalPad = if (isCompactHeight) 24.dp else 48.dp
+        val bottomPad = HeroSplitOverlap + if (isCompactHeight) 12.dp else 24.dp
         val contentSpacing = if (isCompactHeight) 8.dp else 16.dp
         val clampedLogoHeight = if (isCompactHeight) minOf(logoHeight, 80.dp) else logoHeight
 
@@ -1281,28 +1364,18 @@ private fun HeroContentRich(
             modifier =
                 Modifier.align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(top = verticalPad, bottom = verticalPad),
+                    .padding(top = verticalPad, bottom = bottomPad),
             verticalArrangement = Arrangement.spacedBy(contentSpacing),
         ) {
             Column(
                 modifier =
                     Modifier.weight(1f, fill = false)
-                        .fillMaxWidth(0.75f)
-                        .graphicsLayer { alpha = contentAlpha }
-                        .onGloballyPositioned {
-                            toneTracker.column = it
-                            toneTracker.update()
-                        },
+                        .width(screenWidthDp * HeroSplitDetailsFraction)
+                        .graphicsLayer { alpha = contentAlpha() },
                 verticalArrangement = Arrangement.spacedBy(contentSpacing),
             ) {
                 Box(
-                    modifier =
-                        Modifier.fillMaxWidth(0.5f)
-                            .heightIn(max = clampedLogoHeight)
-                            .onGloballyPositioned {
-                                toneTracker.logo = it
-                                toneTracker.update()
-                            },
+                    modifier = Modifier.fillMaxWidth().heightIn(max = clampedLogoHeight),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Box(
