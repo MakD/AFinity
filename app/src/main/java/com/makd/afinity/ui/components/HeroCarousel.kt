@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -117,7 +118,7 @@ private const val HeroDimAlpha = 0.25f
 private const val HeroPortraitFraction = 0.65f
 private const val HeroLandscapeFraction = 0.95f
 private const val HeroSplitFraction = 0.85f
-private val HeroSplitOverlap = 50.dp
+private val HeroSplitOverlap = 100.dp
 private const val HeroSplitArtworkFraction = 0.8f
 private const val HeroSplitDimAlpha = 0.1f
 private const val HeroSplitFadeCenterY = 0.2f
@@ -1351,28 +1352,34 @@ private fun HeroContentRich(
         modifier =
             Modifier.fillMaxSize()
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-                .padding(start = 14.dp, end = 48.dp),
+                .padding(start = 14.dp, end = CardDimensions.RowGutter),
     ) {
         val availableHeight = maxHeight
         val isCompactHeight = availableHeight < 380.dp
-        val verticalPad = if (isCompactHeight) 24.dp else 48.dp
-        val bottomPad = HeroSplitOverlap + if (isCompactHeight) 12.dp else 24.dp
-        val contentSpacing = if (isCompactHeight) 8.dp else 16.dp
+        val topPad =
+            if (isCompactHeight) 24.dp
+            else
+                WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+                    afinityTopAppBarHeight() +
+                    HeroPeekTopGap
+        val bottomPad = HeroSplitOverlap + if (isCompactHeight) 8.dp else 16.dp
+        val logoGap = if (isCompactHeight) 8.dp else 16.dp
+        val detailsGap = if (isCompactHeight) 4.dp else 8.dp
+        val buttonsGap = if (isCompactHeight) 12.dp else 24.dp
         val clampedLogoHeight = if (isCompactHeight) minOf(logoHeight, 80.dp) else logoHeight
 
         Column(
             modifier =
                 Modifier.align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(top = verticalPad, bottom = bottomPad),
-            verticalArrangement = Arrangement.spacedBy(contentSpacing),
+                    .padding(top = topPad, bottom = bottomPad),
+            verticalArrangement = Arrangement.spacedBy(buttonsGap),
         ) {
             Column(
                 modifier =
                     Modifier.weight(1f, fill = false)
                         .width(screenWidthDp * HeroSplitDetailsFraction)
                         .graphicsLayer { alpha = contentAlpha() },
-                verticalArrangement = Arrangement.spacedBy(contentSpacing),
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().heightIn(max = clampedLogoHeight),
@@ -1411,10 +1418,13 @@ private fun HeroContentRich(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(logoGap))
+
                 HeroMetadata(currentItem)
 
                 val genres = heroGenres(currentItem)
                 if (genres.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(detailsGap))
                     Text(
                         text = genres.take(3).joinToString(", "),
                         style =
@@ -1427,16 +1437,6 @@ private fun HeroContentRich(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-
-                if (currentItem.overview.isNotBlank()) {
-                    Text(
-                        text = currentItem.overview,
-                        style = MaterialTheme.typography.bodyMedium.copy(shadow = textShadow),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = if (isCompactHeight) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
 
             Row(
@@ -1446,15 +1446,15 @@ private fun HeroContentRich(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     IconButton(
-                        onClick = { onMoreInformationClick(currentItem) },
+                        onClick = { onWatchNowClick(currentItem) },
                         modifier =
                             Modifier.size(HeroRichButtonSize * buttonScale)
-                                .background(buttonContainer.copy(alpha = 0.8f), CircleShape),
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_info),
-                            contentDescription = stringResource(R.string.hero_btn_more_info),
-                            tint = buttonContent,
+                            painter = painterResource(id = R.drawable.ic_player_play_filled),
+                            contentDescription = stringResource(R.string.hero_btn_watch_now),
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(HeroButtonPlayIconSize * buttonScale),
                         )
                     }
@@ -1472,15 +1472,15 @@ private fun HeroContentRich(
                         )
                     }
                     IconButton(
-                        onClick = { onWatchNowClick(currentItem) },
+                        onClick = { onMoreInformationClick(currentItem) },
                         modifier =
                             Modifier.size(HeroRichButtonSize * buttonScale)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                                .background(buttonContainer.copy(alpha = 0.8f), CircleShape),
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_player_play_filled),
-                            contentDescription = stringResource(R.string.hero_btn_watch_now),
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            painter = painterResource(id = R.drawable.ic_info),
+                            contentDescription = stringResource(R.string.hero_btn_more_info),
+                            tint = buttonContent,
                             modifier = Modifier.size(HeroButtonPlayIconSize * buttonScale),
                         )
                     }
