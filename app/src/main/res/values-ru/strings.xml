@@ -3992,9 +3992,9 @@
     <string name="rewind_link_title_fmt">AFinity Итоги · %1$s</string>
     <string name="rewind_new_badge">НОВОЕ</string>
     <plurals name="rewind_banner_hours">
-        <item quantity="one">%1$d час. Переживите его заново.</item>
-        <item quantity="few">%1$d часа. Переживите их заново.</item>
-        <item quantity="many">%1$d часов. Переживите их заново.</item>
+        <item quantity="one">%1$d час. Проживите это время заново.</item>
+        <item quantity="few">%1$d часа. Проживите это время заново.</item>
+        <item quantity="many">%1$d часов. Проживите это время заново.</item>
         <item quantity="other">%1$d hours. Relive them.</item>
     </plurals>
     <string name="rewind_press_play">Начать</string>
