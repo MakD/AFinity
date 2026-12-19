@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.utils.tvFocusIndication
 
 private val ThumbHeight = 44.dp
 
@@ -130,7 +131,7 @@ fun PickerListDialog(
                         modifier =
                             Modifier.fillMaxWidth()
                                 .clickable(
-                                    indication = null,
+                                    indication = tvFocusIndication(horizontalOutset = 8.dp),
                                     interactionSource = remember { MutableInteractionSource() },
                                     role = Role.Button,
                                     onClick = onCreateNew,
@@ -180,7 +181,7 @@ private fun PickerChoiceRow(
             Modifier.fillMaxWidth()
                 .clickable(
                     enabled = enabled,
-                    indication = null,
+                    indication = tvFocusIndication(horizontalOutset = 8.dp),
                     interactionSource = remember { MutableInteractionSource() },
                     role = Role.Button,
                     onClick = onClick,

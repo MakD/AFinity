@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.afinitySectionChevronSize
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.utils.tvFocusUnderline
 
 @Composable
 fun HomeSectionHeader(
@@ -30,20 +31,22 @@ fun HomeSectionHeader(
     bottomPadding: Dp = 16.dp,
     onViewAllClick: (() -> Unit)? = null,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
                 .then(
                     if (onViewAllClick != null) {
                         Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = interactionSource,
                             indication = null,
                             role = Role.Button,
                             onClick = onViewAllClick,
                         )
                     } else Modifier,
                 )
-                .padding(start = startPadding, bottom = bottomPadding),
+                .padding(start = startPadding, bottom = bottomPadding)
+                .tvFocusUnderline(interactionSource),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

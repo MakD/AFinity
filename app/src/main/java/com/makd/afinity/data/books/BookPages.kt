@@ -3,6 +3,7 @@ package com.makd.afinity.data.books
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import java.io.Closeable
 import java.io.File
@@ -321,11 +322,15 @@ private constructor(
         render(index, THUMBNAIL_WIDTH, thumbnailTarget)
 
     suspend fun pageText(index: Int): String = rendererLock.withLock {
-        withContext(Dispatchers.IO) {
-            checkOpen()
-            renderer.openPage(index).use { page ->
-                page.textContents.joinToString(" ") { it.text.orEmpty() }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            withContext(Dispatchers.IO) {
+                checkOpen()
+                renderer.openPage(index).use { page ->
+                    page.textContents.joinToString(" ") { it.text.orEmpty() }
+                }
             }
+        } else {
+            ""
         }
     }
 

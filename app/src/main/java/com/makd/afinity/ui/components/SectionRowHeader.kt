@@ -27,6 +27,7 @@ import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
+import com.makd.afinity.ui.utils.tvFocusUnderline
 
 @Composable
 fun SectionRowHeader(
@@ -34,6 +35,7 @@ fun SectionRowHeader(
     modifier: Modifier = Modifier,
     onViewAllClick: (() -> Unit)? = null,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -45,14 +47,14 @@ fun SectionRowHeader(
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).tvFocusUnderline(interactionSource),
         )
 
         if (onViewAllClick != null) {
             Box(
                 modifier =
                     Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = interactionSource,
                             indication = null,
                             role = Role.Button,
                             onClick = onViewAllClick,

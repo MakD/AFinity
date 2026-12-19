@@ -63,6 +63,7 @@ import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
+import com.makd.afinity.ui.utils.tvFocusIndication
 import java.util.Locale
 
 @Composable
@@ -383,7 +384,11 @@ fun ContinueWatchingCard(
                         Modifier.size(20.dp)
                             .clickable(
                                 interactionSource = moreInteractionSource,
-                                indication = null,
+                                indication =
+                                    tvFocusIndication(
+                                        horizontalOutset = 6.dp,
+                                        verticalOutset = 6.dp,
+                                    ),
                                 role = Role.Button,
                                 onClick = onMoreClick,
                             ),

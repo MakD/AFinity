@@ -104,6 +104,7 @@ fun WatchlistScreen(
                         name = mainUiState.userName,
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
+                isTopLevel = true,
             )
         },
         modifier = modifier,

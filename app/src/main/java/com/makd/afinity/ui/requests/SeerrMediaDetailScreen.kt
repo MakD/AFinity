@@ -99,6 +99,7 @@ import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
+import com.makd.afinity.ui.utils.tvFocusRing
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
 import java.util.Locale
@@ -642,11 +643,12 @@ private fun SeerrCastSection(
 
         CardRow {
             items(cast.take(15), key = { it.id }) { member ->
+                val interactionSource = remember { MutableInteractionSource() }
                 Column(
                     modifier =
                         Modifier.width(cardWidth).clickable(
                             indication = null,
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = interactionSource,
                         ) {
                             onPersonClick(member)
                         },
@@ -659,7 +661,10 @@ private fun SeerrCastSection(
                         blurHash = null,
                         targetWidth = cardWidth,
                         targetHeight = cardWidth,
-                        modifier = Modifier.size(cardWidth).clip(CircleShape),
+                        modifier =
+                            Modifier.size(cardWidth)
+                                .tvFocusRing(interactionSource, CircleShape)
+                                .clip(CircleShape),
                         contentScale = ContentScale.Crop,
                         placeholder = painterResource(id = R.drawable.ic_person_placeholder),
                         error = painterResource(id = R.drawable.ic_person_placeholder),

@@ -52,6 +52,7 @@ import com.makd.afinity.ui.components.rememberDownloadVolumes
 import com.makd.afinity.ui.components.singleDownloadConfirm
 import com.makd.afinity.ui.item.components.DownloadProgressIndicator
 import com.makd.afinity.ui.item.components.StorageLocationDialog
+import com.makd.afinity.ui.utils.tvFocusIndication
 
 @Composable
 fun MusicTrackRow(
@@ -126,7 +127,7 @@ fun MusicTrackRow(
                     },
                 )
                 .clickable(
-                    indication = null,
+                    indication = tvFocusIndication(),
                     interactionSource = remember { MutableInteractionSource() },
                     role = Role.Button,
                     onClick = onClick,

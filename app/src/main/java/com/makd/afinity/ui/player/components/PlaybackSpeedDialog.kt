@@ -91,10 +91,7 @@ fun PlaybackSpeedPanel(
     }
 
     Card(
-        modifier =
-            modifier.pointerInput(Unit) {
-                detectTapGestures(onTap = { /* Consume tap - prevent dismissal */ })
-            },
+        modifier = modifier.panelSurface(),
         shape = RoundedCornerShape(16.dp),
         colors =
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),

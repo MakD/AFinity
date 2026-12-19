@@ -33,17 +33,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.player.PlaybackStats
+import com.makd.afinity.ui.utils.skipFocusOnTv
+import com.makd.afinity.ui.utils.tvPanelFocus
 
 @Composable
 fun PlaybackStatsOverlay(stats: PlaybackStats, onClose: () -> Unit) {
     Box(
         modifier =
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                onClose()
-            },
+            Modifier.fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.6f))
+                .skipFocusOnTv()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    onClose()
+                },
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -51,6 +56,8 @@ fun PlaybackStatsOverlay(stats: PlaybackStats, onClose: () -> Unit) {
                 Modifier.playerOverlayInsets()
                     .padding(horizontal = 24.dp, vertical = 24.dp)
                     .widthIn(max = 420.dp)
+                    .tvPanelFocus()
+                    .skipFocusOnTv()
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

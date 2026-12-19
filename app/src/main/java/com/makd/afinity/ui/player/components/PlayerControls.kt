@@ -19,6 +19,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -67,6 +68,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -169,100 +172,51 @@ data class SubtitleStreamOption(
     val secondaryName: String? = null,
 )
 
-@OptIn(UnstableApi::class)
-@Composable
-fun PlayerControls(
-    uiState: PlayerViewModel.PlayerUiState,
-    playbackProgress: State<PlayerViewModel.PlaybackProgress>,
-    player: Player,
-    onPlayerEvent: (PlayerEvent) -> Unit,
-    onBackClick: () -> Unit,
-    onNextClick: () -> Unit = {},
-    onPreviousClick: () -> Unit = {},
-    onPipToggle: () -> Unit = {},
-    playlistQueue: List<AfinityItem> = emptyList(),
-    currentPlaylistIndex: Int = -1,
-    playlistContentStartIndex: Int = 0,
-    playlistCollectionName: String? = null,
-    onJumpToEpisode: (java.util.UUID) -> Unit = {},
-    onVersionToggleRequest: () -> Unit = {},
-    isSyncPlay: Boolean = false,
-    onSyncPlayClick: () -> Unit = {},
-    syncPlayMembers: List<String> = emptyList(),
-    syncPlayGroupName: String = "",
-    syncPlayMemberInfo: Map<String, SyncPlayMemberInfo> = emptyMap(),
-    onPanelOpenChange: (Boolean) -> Unit = {},
-    seekBarAnchor: SeekBarAnchor? = null,
-) {
-    var showTrackPanel by remember { mutableStateOf(false) }
-    var showQualityPanel by remember { mutableStateOf(false) }
-    var showSpeedDialog by remember { mutableStateOf(false) }
-    var showEpisodeSwitcher by remember { mutableStateOf(false) }
-    var showChapterSwitcher by remember { mutableStateOf(false) }
-    var showMembersPopup by remember { mutableStateOf(false) }
-    var showSleepTimerPanel by remember { mutableStateOf(false) }
-    var showSubtitleSearchPanel by remember { mutableStateOf(false) }
-
-    val subtitleSearchViewModel: SubtitleSearchViewModel = hiltViewModel()
-    val subtitleSearchAvailable by subtitleSearchViewModel.available.collectAsStateWithLifecycle()
-    val subtitleSearchState by subtitleSearchViewModel.uiState.collectAsStateWithLifecycle()
-    val canSearchSubtitles =
-        subtitleSearchAvailable &&
-            !uiState.isCasting &&
-            !uiState.isLiveChannel &&
-            uiState.currentItem != null
-
-    LaunchedEffect(uiState.sleepTimerExpired) {
-        if (uiState.sleepTimerExpired) showSleepTimerPanel = false
-    }
-
-    LaunchedEffect(uiState.currentItem?.id) { showSubtitleSearchPanel = false }
-
-    LaunchedEffect(canSearchSubtitles) { if (!canSearchSubtitles) showSubtitleSearchPanel = false }
-
-    LaunchedEffect(subtitleSearchViewModel) {
-        subtitleSearchViewModel.added.collect { added ->
-            showSubtitleSearchPanel = false
-            onPlayerEvent(PlayerEvent.SubtitleAdded(added))
-        }
-    }
+@Stable
+internal class PlayerPanelState {
+    var tracks by mutableStateOf(false)
+    var quality by mutableStateOf(false)
+    var speed by mutableStateOf(false)
+    var episodes by mutableStateOf(false)
+    var chapters by mutableStateOf(false)
+    var members by mutableStateOf(false)
+    var sleepTimer by mutableStateOf(false)
+    var subtitleSearch by mutableStateOf(false)
 
     // Same conditions the panels render under, so a panel that vanished doesn't stay "open".
-    val isPanelOpen =
-        showTrackPanel ||
-            showQualityPanel ||
-            showSpeedDialog ||
-            (showEpisodeSwitcher && playlistQueue.isNotEmpty()) ||
-            (showChapterSwitcher && uiState.chapters.isNotEmpty()) ||
-            (showMembersPopup && isSyncPlay) ||
-            showSleepTimerPanel ||
-            showSubtitleSearchPanel
-    DisposableEffect(isPanelOpen) {
-        onPanelOpenChange(isPanelOpen)
-        onDispose { onPanelOpenChange(false) }
-    }
+    fun isAnyOpen(hasQueue: Boolean, hasChapters: Boolean, isSyncPlay: Boolean): Boolean =
+        tracks ||
+            quality ||
+            speed ||
+            (episodes && hasQueue) ||
+            (chapters && hasChapters) ||
+            (members && isSyncPlay) ||
+            sleepTimer ||
+            subtitleSearch
 
-    BackHandler(enabled = isPanelOpen) {
-        showTrackPanel = false
-        showQualityPanel = false
-        showSpeedDialog = false
-        showEpisodeSwitcher = false
-        showChapterSwitcher = false
-        showMembersPopup = false
-        showSleepTimerPanel = false
-        showSubtitleSearchPanel = false
+    fun closeAll() {
+        tracks = false
+        quality = false
+        speed = false
+        episodes = false
+        chapters = false
+        members = false
+        sleepTimer = false
+        subtitleSearch = false
     }
+}
 
-    val sleepTimerEndOfItemRemainingMs: () -> Long = {
-        if (uiState.isLiveChannel || uiState.duration <= 0L) {
-            0L
-        } else {
-            ((uiState.duration - playbackProgress.value.currentPosition).coerceAtLeast(0L) /
-                    uiState.playbackSpeed.coerceAtLeast(0.1f))
-                .toLong()
-        }
-    }
+private class PlayerTrackOptions(
+    val audio: List<AudioStreamOption>,
+    val subtitles: List<SubtitleStreamOption>,
+)
 
+@OptIn(UnstableApi::class)
+@Composable
+private fun rememberPlayerTrackOptions(
+    uiState: PlayerViewModel.PlayerUiState,
+    player: Player,
+): PlayerTrackOptions {
     val currentItem = uiState.currentItem
 
     val unknownLang = stringResource(R.string.track_unknown)
@@ -493,6 +447,140 @@ fun PlayerControls(
             assertSubtitleOptions(ordered, trackFmt)
         }
 
+    return PlayerTrackOptions(audioStreamOptions, subtitleStreamOptions)
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+internal fun rememberPauseDetailsVisible(
+    uiState: PlayerViewModel.PlayerUiState,
+): MutableState<Boolean> {
+    val visible = remember { mutableStateOf(false) }
+    val eligible =
+        uiState.pauseScreenEnabled &&
+            !uiState.isPlaying &&
+            !uiState.playWhenReady &&
+            !uiState.isControlsLocked &&
+            !uiState.isInPictureInPictureMode &&
+            !uiState.sleepTimerExpired &&
+            uiState.currentItem != null &&
+            !uiState.isLiveChannel &&
+            !uiState.isPlayingIntro
+
+    LaunchedEffect(eligible, uiState.pauseScreenDelaySeconds) {
+        if (eligible) {
+            delay(uiState.pauseScreenDelaySeconds.seconds)
+            visible.value = true
+        } else {
+            visible.value = false
+        }
+    }
+    return visible
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+internal fun PlayerTitle(
+    uiState: PlayerViewModel.PlayerUiState,
+    playlistQueue: List<AfinityItem>,
+    currentPlaylistIndex: Int,
+    modifier: Modifier = Modifier,
+) {
+    val displayItem =
+        if (uiState.isPlayingIntro) {
+            playlistQueue.getOrNull(currentPlaylistIndex + 1) ?: uiState.currentItem
+        } else {
+            uiState.currentItem
+        }
+
+    Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
+        if (displayItem is AfinityMovie) {
+            if (displayItem.images.logo != null) {
+                AsyncImage(
+                    imageUrl = displayItem.images.logoImageUrlWithTransparency(),
+                    contentDescription = stringResource(R.string.cd_logo),
+                    modifier = Modifier.height(60.dp).widthIn(max = 200.dp),
+                    contentScale = ContentScale.Fit,
+                    blurHash = null,
+                    targetWidth = 200.dp,
+                    targetHeight = 60.dp,
+                )
+            } else {
+                Text(
+                    text = displayItem.name,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        if (displayItem is AfinityEpisode) {
+            Column(
+                horizontalAlignment = Alignment.Start,
+                modifier = Modifier.wrapContentWidth(),
+            ) {
+                val seriesLogoUri = displayItem.seriesLogo ?: displayItem.images.showLogo
+                if (seriesLogoUri != null) {
+                    AsyncImage(
+                        imageUrl = seriesLogoUri.toString().withLogoFormat(),
+                        contentDescription = stringResource(R.string.cd_series_logo),
+                        modifier = Modifier.height(60.dp).widthIn(max = 200.dp),
+                        contentScale = ContentScale.Fit,
+                        targetWidth = 200.dp,
+                        targetHeight = 60.dp,
+                    )
+                } else {
+                    Text(
+                        text = displayItem.seriesName,
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 18.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = episodeDesignatorWithTitle(displayItem, displayItem.name),
+                    color = Color.White.copy(alpha = 0.8f),
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+fun PlayerControls(
+    uiState: PlayerViewModel.PlayerUiState,
+    playbackProgress: State<PlayerViewModel.PlaybackProgress>,
+    player: Player,
+    onPlayerEvent: (PlayerEvent) -> Unit,
+    onBackClick: () -> Unit,
+    onNextClick: () -> Unit = {},
+    onPreviousClick: () -> Unit = {},
+    onPipToggle: () -> Unit = {},
+    playlistQueue: List<AfinityItem> = emptyList(),
+    currentPlaylistIndex: Int = -1,
+    playlistContentStartIndex: Int = 0,
+    playlistCollectionName: String? = null,
+    onJumpToEpisode: (java.util.UUID) -> Unit = {},
+    onVersionToggleRequest: () -> Unit = {},
+    isSyncPlay: Boolean = false,
+    onSyncPlayClick: () -> Unit = {},
+    syncPlayMembers: List<String> = emptyList(),
+    syncPlayGroupName: String = "",
+    syncPlayMemberInfo: Map<String, SyncPlayMemberInfo> = emptyMap(),
+    onPanelOpenChange: (Boolean) -> Unit = {},
+    seekBarAnchor: SeekBarAnchor? = null,
+) {
+    val panels = remember { PlayerPanelState() }
+    val showPauseDetails by rememberPauseDetailsVisible(uiState)
     val shouldShowControls = uiState.showControls && !uiState.isInPictureInPictureMode
     val logoStartPadding =
         animateDpAsState(
@@ -508,27 +596,6 @@ fun PlayerControls(
         )
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val pauseDetailsEligible =
-            uiState.pauseScreenEnabled &&
-                !uiState.isPlaying &&
-                !uiState.playWhenReady &&
-                !uiState.isControlsLocked &&
-                !uiState.isInPictureInPictureMode &&
-                !uiState.sleepTimerExpired &&
-                uiState.currentItem != null &&
-                !uiState.isLiveChannel &&
-                !uiState.isPlayingIntro
-
-        var showPauseDetails by remember { mutableStateOf(false) }
-        LaunchedEffect(pauseDetailsEligible, uiState.pauseScreenDelaySeconds) {
-            if (pauseDetailsEligible) {
-                delay(uiState.pauseScreenDelaySeconds.seconds)
-                showPauseDetails = true
-            } else {
-                showPauseDetails = false
-            }
-        }
-
         AnimatedVisibility(
             visible = shouldShowControls,
             enter = fadeIn(animationSpec = tween(200)),
@@ -564,84 +631,12 @@ fun PlayerControls(
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
                         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(
-                        modifier = Modifier.deferredPadding(start = { logoStartPadding.value }),
-                        horizontalAlignment = Alignment.Start,
-                    ) {
-                        val displayItem =
-                            if (uiState.isPlayingIntro) {
-                                playlistQueue.getOrNull(currentPlaylistIndex + 1)
-                                    ?: uiState.currentItem
-                            } else {
-                                uiState.currentItem
-                            }
-
-                        if (displayItem is AfinityMovie) {
-                            if (displayItem.images.logo != null) {
-                                AsyncImage(
-                                    imageUrl = displayItem.images.logoImageUrlWithTransparency(),
-                                    contentDescription = stringResource(R.string.cd_logo),
-                                    modifier = Modifier.height(60.dp).widthIn(max = 200.dp),
-                                    contentScale = ContentScale.Fit,
-                                    blurHash = null,
-                                    targetWidth = 200.dp,
-                                    targetHeight = 60.dp,
-                                )
-                            } else {
-                                Text(
-                                    text = displayItem.name,
-                                    color = Color.White,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-
-                        if (displayItem is AfinityEpisode) {
-                            val episodeTitle = displayItem.name
-                            val seriesName = displayItem.seriesName
-
-                            Column(
-                                horizontalAlignment = Alignment.Start,
-                                modifier = Modifier.wrapContentWidth(),
-                            ) {
-                                val seriesLogoUri =
-                                    displayItem.seriesLogo ?: displayItem.images.showLogo
-                                if (seriesLogoUri != null) {
-                                    val logoUrl = seriesLogoUri.toString().withLogoFormat()
-                                    AsyncImage(
-                                        imageUrl = logoUrl,
-                                        contentDescription =
-                                            stringResource(R.string.cd_series_logo),
-                                        modifier = Modifier.height(60.dp).widthIn(max = 200.dp),
-                                        contentScale = ContentScale.Fit,
-                                        targetWidth = 200.dp,
-                                        targetHeight = 60.dp,
-                                    )
-                                } else {
-                                    Text(
-                                        text = seriesName,
-                                        color = Color.White.copy(alpha = 0.8f),
-                                        fontSize = 18.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Text(
-                                    text = episodeDesignatorWithTitle(displayItem, episodeTitle),
-                                    color = Color.White.copy(alpha = 0.8f),
-                                    fontSize = 14.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 4.dp),
-                                )
-                            }
-                        }
-                    }
-                }
+                PlayerTitle(
+                    uiState = uiState,
+                    playlistQueue = playlistQueue,
+                    currentPlaylistIndex = currentPlaylistIndex,
+                    modifier = Modifier.deferredPadding(start = { logoStartPadding.value }),
+                )
             }
         }
         AnimatedVisibility(
@@ -659,7 +654,7 @@ fun PlayerControls(
                     onPipToggle = onPipToggle,
                     isSyncPlay = isSyncPlay,
                     onSyncPlayClick = {
-                        if (isSyncPlay) showMembersPopup = !showMembersPopup else onSyncPlayClick()
+                        if (isSyncPlay) panels.members = !panels.members else onSyncPlayClick()
                     },
                 )
 
@@ -694,24 +689,24 @@ fun PlayerControls(
                         uiState = uiState,
                         playbackProgress = playbackProgress,
                         onPlayerEvent = onPlayerEvent,
-                        onSpeedToggle = { showSpeedDialog = !showSpeedDialog },
-                        onTrackPanelToggle = { showTrackPanel = !showTrackPanel },
+                        onSpeedToggle = { panels.speed = !panels.speed },
+                        onTrackPanelToggle = { panels.tracks = !panels.tracks },
                         onQualityToggle =
                             if (
                                 uiState.availableQualities.size > 1 &&
                                     !uiState.isLiveChannel &&
                                     !uiState.isQualityLocked
                             ) {
-                                { showQualityPanel = !showQualityPanel }
+                                { panels.quality = !panels.quality }
                             } else {
                                 null
                             },
-                        onSleepTimerToggle = { showSleepTimerPanel = !showSleepTimerPanel },
-                        onEpisodeSwitcherToggle = { showEpisodeSwitcher = !showEpisodeSwitcher },
+                        onSleepTimerToggle = { panels.sleepTimer = !panels.sleepTimer },
+                        onEpisodeSwitcherToggle = { panels.episodes = !panels.episodes },
                         showEpisodeSwitcherButton =
                             (playlistQueue.size - playlistContentStartIndex) > 1 &&
                                 !uiState.isPlayingIntro,
-                        onChapterSwitcherToggle = { showChapterSwitcher = !showChapterSwitcher },
+                        onChapterSwitcherToggle = { panels.chapters = !panels.chapters },
                         showChapterSwitcherButton =
                             uiState.chapters.isNotEmpty() && !uiState.isPlayingIntro,
                         onVersionToggle = onVersionToggleRequest,
@@ -748,494 +743,549 @@ fun PlayerControls(
                 }
             }
         }
-        val currentSegment = uiState.currentSegment
-        AnimatedVisibility(
-            visible =
-                uiState.showSkipButton && currentSegment != null && !uiState.sleepTimerExpired,
-            modifier =
-                Modifier.align(Alignment.BottomEnd)
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                        ),
-                    )
-                    .deferredPadding(end = 16.dp, bottom = { overlayBottomPadding.value }),
-            enter =
-                fadeIn(tween(300)) +
-                    scaleIn(
-                        initialScale = 0.8f,
-                        animationSpec = tween(300),
-                        transformOrigin = TransformOrigin(1f, 1f),
-                    ),
-            exit =
-                fadeOut(tween(300)) +
-                    scaleOut(
-                        targetScale = 0.8f,
-                        animationSpec = tween(300),
-                        transformOrigin = TransformOrigin(1f, 1f),
-                    ),
-        ) {
-            if (currentSegment != null) {
-                val nextItem = playlistQueue.getOrNull(currentPlaylistIndex + 1)
+        PlayerPrompts(
+            uiState = uiState,
+            playlistQueue = playlistQueue,
+            currentPlaylistIndex = currentPlaylistIndex,
+            bottomPadding = { overlayBottomPadding.value },
+            onPlayerEvent = onPlayerEvent,
+        )
+        PlayerPanels(
+            panels = panels,
+            uiState = uiState,
+            playbackProgress = playbackProgress,
+            player = player,
+            onPlayerEvent = onPlayerEvent,
+            playlistQueue = playlistQueue,
+            currentPlaylistIndex = currentPlaylistIndex,
+            playlistContentStartIndex = playlistContentStartIndex,
+            playlistCollectionName = playlistCollectionName,
+            onJumpToEpisode = onJumpToEpisode,
+            isSyncPlay = isSyncPlay,
+            onSyncPlayClick = onSyncPlayClick,
+            syncPlayMembers = syncPlayMembers,
+            syncPlayGroupName = syncPlayGroupName,
+            syncPlayMemberInfo = syncPlayMemberInfo,
+            onPanelOpenChange = onPanelOpenChange,
+        )
+    }
+}
 
-                NextUpSkipOverlay(
-                    nextItem = nextItem,
-                    segment = currentSegment,
-                    skipButtonText = uiState.skipButtonText,
-                    onSkipClick = { onPlayerEvent(PlayerEvent.SkipPromptPressed) },
-                    countdownMs = uiState.skipCountdownMs,
-                    isAutoSkip = uiState.skipPromptIsAuto,
-                )
-            }
-        }
-
-        AnimatedVisibility(
-            visible =
-                uiState.undoSkipPositionMs != null &&
-                    !uiState.showSkipButton &&
-                    !uiState.sleepTimerExpired,
-            modifier =
-                Modifier.align(Alignment.BottomEnd)
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                        ),
-                    )
-                    .deferredPadding(end = 16.dp, bottom = { overlayBottomPadding.value }),
-            enter =
-                fadeIn(tween(300)) +
-                    scaleIn(
-                        initialScale = 0.8f,
-                        animationSpec = tween(300),
-                        transformOrigin = TransformOrigin(1f, 1f),
-                    ),
-            exit =
-                fadeOut(tween(300)) +
-                    scaleOut(
-                        targetScale = 0.8f,
-                        animationSpec = tween(300),
-                        transformOrigin = TransformOrigin(1f, 1f),
-                    ),
-        ) {
-            UndoSkipChip(onClick = { onPlayerEvent(PlayerEvent.UndoSkip) })
-        }
-
-        if (showChapterSwitcher && uiState.chapters.isNotEmpty()) {
-            val chapterItemId = uiState.currentItem?.id
-            if (chapterItemId != null) {
-                ChapterSwitcher(
-                    chapters = uiState.chapters,
-                    currentPosition = {
-                        if (uiState.isSeeking) uiState.seekPosition
-                        else playbackProgress.value.currentPosition
-                    },
-                    itemId = chapterItemId,
-                    imageBase = uiState.imageBase,
-                    onChapterClick = { startPosition ->
-                        onPlayerEvent(PlayerEvent.Seek(startPosition))
-                        showChapterSwitcher = false
-                    },
-                    onDismiss = { showChapterSwitcher = false },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
-        }
-
-        AnimatedVisibility(
-            visible =
-                uiState.showSleepTimerExtendPrompt &&
-                    uiState.isPlaying &&
-                    !uiState.showSkipButton &&
-                    uiState.undoSkipPositionMs == null &&
-                    !uiState.isControlsLocked &&
-                    !uiState.isInPictureInPictureMode,
-            modifier =
-                Modifier.align(Alignment.BottomEnd)
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                        ),
-                    )
-                    .deferredPadding(end = 16.dp, bottom = { overlayBottomPadding.value }),
-            enter =
-                fadeIn(tween(300)) +
-                    scaleIn(
-                        initialScale = 0.8f,
-                        animationSpec = tween(300),
-                        transformOrigin = TransformOrigin(1f, 1f),
-                    ),
-            exit =
-                fadeOut(tween(300)) +
-                    scaleOut(
-                        targetScale = 0.8f,
-                        animationSpec = tween(300),
-                        transformOrigin = TransformOrigin(1f, 1f),
-                    ),
-        ) {
-            SleepTimerExtendPrompt(
-                remainingMs = uiState.sleepTimerRemainingMs,
-                onExtend = { onPlayerEvent(PlayerEvent.ExtendSleepTimer) },
+@OptIn(UnstableApi::class)
+@Composable
+internal fun BoxScope.PlayerPrompts(
+    uiState: PlayerViewModel.PlayerUiState,
+    playlistQueue: List<AfinityItem>,
+    currentPlaylistIndex: Int,
+    bottomPadding: () -> Dp,
+    onPlayerEvent: (PlayerEvent) -> Unit,
+) {
+    val currentSegment = uiState.currentSegment
+    PlayerPrompt(
+        visible = uiState.showSkipButton && currentSegment != null && !uiState.sleepTimerExpired,
+        bottomPadding = bottomPadding,
+    ) {
+        if (currentSegment != null) {
+            NextUpSkipOverlay(
+                nextItem = playlistQueue.getOrNull(currentPlaylistIndex + 1),
+                segment = currentSegment,
+                skipButtonText = uiState.skipButtonText,
+                onSkipClick = { onPlayerEvent(PlayerEvent.SkipPromptPressed) },
+                countdownMs = uiState.skipCountdownMs,
+                isAutoSkip = uiState.skipPromptIsAuto,
             )
         }
+    }
+    PlayerPrompt(
+        visible =
+            uiState.undoSkipPositionMs != null &&
+                !uiState.showSkipButton &&
+                !uiState.sleepTimerExpired,
+        bottomPadding = bottomPadding,
+    ) {
+        UndoSkipChip(onClick = { onPlayerEvent(PlayerEvent.UndoSkip) })
+    }
+    PlayerPrompt(
+        visible =
+            uiState.showSleepTimerExtendPrompt &&
+                uiState.isPlaying &&
+                !uiState.showSkipButton &&
+                uiState.undoSkipPositionMs == null &&
+                !uiState.isControlsLocked &&
+                !uiState.isInPictureInPictureMode,
+        bottomPadding = bottomPadding,
+    ) {
+        SleepTimerExtendPrompt(
+            remainingMs = uiState.sleepTimerRemainingMs,
+            onExtend = { onPlayerEvent(PlayerEvent.ExtendSleepTimer) },
+        )
+    }
+}
 
-        if (showSleepTimerPanel) {
-            SleepTimerPanel(
-                uiState = uiState,
-                endOfItemRemainingMs = sleepTimerEndOfItemRemainingMs,
-                onSelectMode = { mode -> onPlayerEvent(PlayerEvent.SetSleepTimer(mode)) },
-                onCancel = { onPlayerEvent(PlayerEvent.CancelSleepTimer) },
-                onDismiss = { showSleepTimerPanel = false },
-            )
+@Composable
+private fun BoxScope.PlayerPrompt(
+    visible: Boolean,
+    bottomPadding: () -> Dp,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier =
+            Modifier.align(Alignment.BottomEnd)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                    ),
+                )
+                .deferredPadding(end = 16.dp, bottom = bottomPadding),
+        enter =
+            fadeIn(tween(300)) +
+                scaleIn(
+                    initialScale = 0.8f,
+                    animationSpec = tween(300),
+                    transformOrigin = TransformOrigin(1f, 1f),
+                ),
+        exit =
+            fadeOut(tween(300)) +
+                scaleOut(
+                    targetScale = 0.8f,
+                    animationSpec = tween(300),
+                    transformOrigin = TransformOrigin(1f, 1f),
+                ),
+    ) {
+        content()
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+internal fun BoxScope.PlayerPanels(
+    panels: PlayerPanelState,
+    uiState: PlayerViewModel.PlayerUiState,
+    playbackProgress: State<PlayerViewModel.PlaybackProgress>,
+    player: Player,
+    onPlayerEvent: (PlayerEvent) -> Unit,
+    playlistQueue: List<AfinityItem>,
+    currentPlaylistIndex: Int,
+    playlistContentStartIndex: Int,
+    playlistCollectionName: String?,
+    onJumpToEpisode: (java.util.UUID) -> Unit,
+    isSyncPlay: Boolean,
+    onSyncPlayClick: () -> Unit,
+    syncPlayMembers: List<String>,
+    syncPlayGroupName: String,
+    syncPlayMemberInfo: Map<String, SyncPlayMemberInfo>,
+    onPanelOpenChange: (Boolean) -> Unit,
+) {
+    val subtitleSearchViewModel: SubtitleSearchViewModel = hiltViewModel()
+    val subtitleSearchAvailable by subtitleSearchViewModel.available.collectAsStateWithLifecycle()
+    val subtitleSearchState by subtitleSearchViewModel.uiState.collectAsStateWithLifecycle()
+    val canSearchSubtitles =
+        subtitleSearchAvailable &&
+            !uiState.isCasting &&
+            !uiState.isLiveChannel &&
+            uiState.currentItem != null
+
+    LaunchedEffect(uiState.sleepTimerExpired) {
+        if (uiState.sleepTimerExpired) panels.sleepTimer = false
+    }
+
+    LaunchedEffect(uiState.currentItem?.id) { panels.subtitleSearch = false }
+
+    LaunchedEffect(canSearchSubtitles) { if (!canSearchSubtitles) panels.subtitleSearch = false }
+
+    LaunchedEffect(subtitleSearchViewModel) {
+        subtitleSearchViewModel.added.collect { added ->
+            panels.subtitleSearch = false
+            onPlayerEvent(PlayerEvent.SubtitleAdded(added))
         }
+    }
 
-        if (showTrackPanel) {
-            TrackPanel(
-                uiState = uiState,
-                audioOptions = audioStreamOptions,
-                subtitleOptions = subtitleStreamOptions,
-                currentAudioIndex = uiState.audioStreamIndex ?: -1,
-                currentSubtitleIndex = uiState.subtitleStreamIndex ?: -1,
-                onSelectTrack = { trackType, index ->
-                    val subtitleOption = subtitleStreamOptions.firstOrNull { it.index == index }
-                    val needsServer =
-                        isServerTranscoding &&
-                            when {
-                                trackType == C.TRACK_TYPE_AUDIO -> true
-                                trackType != C.TRACK_TYPE_TEXT -> false
-                                TrackMapping.isDeviceSubtitleIndex(index) ->
-                                    uiState.burnedInSubtitleIndex != null
-                                subtitleOption?.stream?.index?.let {
-                                    it in uiState.clientRenderedSubtitles
-                                } == true -> false
-                                subtitleOption?.stream?.isExternal == true -> false
-                                subtitleOption?.isNone == true ->
-                                    uiState.burnedInSubtitleIndex != null
-                                else -> true
-                            }
-                    if (needsServer) {
-                        onPlayerEvent(
-                            if (trackType == C.TRACK_TYPE_AUDIO) {
-                                PlayerEvent.RenegotiateTracks(audioStreamIndex = index)
-                            } else {
-                                PlayerEvent.RenegotiateTracks(subtitleStreamIndex = index)
-                            },
-                        )
-                    } else {
-                        onPlayerEvent(PlayerEvent.SwitchToTrack(trackType, index))
-                    }
+    val isPanelOpen =
+        panels.isAnyOpen(
+            hasQueue = playlistQueue.isNotEmpty(),
+            hasChapters = uiState.chapters.isNotEmpty(),
+            isSyncPlay = isSyncPlay,
+        )
+    DisposableEffect(isPanelOpen) {
+        onPanelOpenChange(isPanelOpen)
+        onDispose { onPanelOpenChange(false) }
+    }
+
+    BackHandler(enabled = isPanelOpen) { panels.closeAll() }
+
+    val sleepTimerEndOfItemRemainingMs: () -> Long = {
+        if (uiState.isLiveChannel || uiState.duration <= 0L) {
+            0L
+        } else {
+            ((uiState.duration - playbackProgress.value.currentPosition).coerceAtLeast(0L) /
+                    uiState.playbackSpeed.coerceAtLeast(0.1f))
+                .toLong()
+        }
+    }
+
+    val isServerTranscoding = uiState.playMethod == PlayMethod.TRANSCODE
+    val trackOptions = rememberPlayerTrackOptions(uiState, player)
+    val audioStreamOptions = trackOptions.audio
+    val subtitleStreamOptions = trackOptions.subtitles
+
+    if (panels.chapters && uiState.chapters.isNotEmpty()) {
+        val chapterItemId = uiState.currentItem?.id
+        if (chapterItemId != null) {
+            ChapterSwitcher(
+                chapters = uiState.chapters,
+                currentPosition = {
+                    if (uiState.isSeeking) uiState.seekPosition
+                    else playbackProgress.value.currentPosition
                 },
-                onDismiss = { showTrackPanel = false },
-                onSearchOnline =
-                    if (canSearchSubtitles) {
-                        {
-                            val item = uiState.currentItem
-                            val source =
-                                item.sources.firstOrNull { it.id == uiState.currentMediaSourceId }
-                                    ?: item.sources.firstOrNull()
-                            val audioLanguages =
-                                source
-                                    ?.mediaStreams
-                                    ?.filter { it.type == MediaStreamType.AUDIO }
-                                    ?.map { it.language }
-                                    .orEmpty()
-                            subtitleSearchViewModel.open(
-                                item = item,
-                                audioLanguages = audioLanguages,
-                                playingDownload = source?.type == AfinitySourceType.LOCAL,
-                            )
-                            showTrackPanel = false
-                            showSubtitleSearchPanel = true
+                itemId = chapterItemId,
+                imageBase = uiState.imageBase,
+                onChapterClick = { startPosition ->
+                    onPlayerEvent(PlayerEvent.Seek(startPosition))
+                    panels.chapters = false
+                },
+                onDismiss = { panels.chapters = false },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+
+    if (panels.sleepTimer) {
+        SleepTimerPanel(
+            uiState = uiState,
+            endOfItemRemainingMs = sleepTimerEndOfItemRemainingMs,
+            onSelectMode = { mode -> onPlayerEvent(PlayerEvent.SetSleepTimer(mode)) },
+            onCancel = { onPlayerEvent(PlayerEvent.CancelSleepTimer) },
+            onDismiss = { panels.sleepTimer = false },
+        )
+    }
+
+    if (panels.tracks) {
+        TrackPanel(
+            uiState = uiState,
+            audioOptions = audioStreamOptions,
+            subtitleOptions = subtitleStreamOptions,
+            currentAudioIndex = uiState.audioStreamIndex ?: -1,
+            currentSubtitleIndex = uiState.subtitleStreamIndex ?: -1,
+            onSelectTrack = { trackType, index ->
+                val subtitleOption = subtitleStreamOptions.firstOrNull { it.index == index }
+                val needsServer =
+                    isServerTranscoding &&
+                        when {
+                            trackType == C.TRACK_TYPE_AUDIO -> true
+                            trackType != C.TRACK_TYPE_TEXT -> false
+                            TrackMapping.isDeviceSubtitleIndex(index) ->
+                                uiState.burnedInSubtitleIndex != null
+                            subtitleOption?.stream?.index?.let {
+                                it in uiState.clientRenderedSubtitles
+                            } == true -> false
+                            subtitleOption?.stream?.isExternal == true -> false
+                            subtitleOption?.isNone == true -> uiState.burnedInSubtitleIndex != null
+                            else -> true
                         }
-                    } else {
-                        null
-                    },
-            )
-        }
-
-        if (showSubtitleSearchPanel) {
-            SubtitleSearchPanel(
-                state = subtitleSearchState,
-                onBack = {
-                    showSubtitleSearchPanel = false
-                    showTrackPanel = true
+                if (needsServer) {
+                    onPlayerEvent(
+                        if (trackType == C.TRACK_TYPE_AUDIO) {
+                            PlayerEvent.RenegotiateTracks(audioStreamIndex = index)
+                        } else {
+                            PlayerEvent.RenegotiateTracks(subtitleStreamIndex = index)
+                        },
+                    )
+                } else {
+                    onPlayerEvent(PlayerEvent.SwitchToTrack(trackType, index))
+                }
+            },
+            onDismiss = { panels.tracks = false },
+            onSearchOnline =
+                if (canSearchSubtitles) {
+                    {
+                        val item = uiState.currentItem
+                        val source =
+                            item.sources.firstOrNull { it.id == uiState.currentMediaSourceId }
+                                ?: item.sources.firstOrNull()
+                        val audioLanguages =
+                            source
+                                ?.mediaStreams
+                                ?.filter { it.type == MediaStreamType.AUDIO }
+                                ?.map { it.language }
+                                .orEmpty()
+                        subtitleSearchViewModel.open(
+                            item = item,
+                            audioLanguages = audioLanguages,
+                            playingDownload = source?.type == AfinitySourceType.LOCAL,
+                        )
+                        panels.tracks = false
+                        panels.subtitleSearch = true
+                    }
+                } else {
+                    null
                 },
-                onDismiss = { showSubtitleSearchPanel = false },
-                onEnableSubtitleDb = subtitleSearchViewModel::enableSubtitleDb,
-                onSelectLanguage = subtitleSearchViewModel::selectLanguage,
-                onLoadAllLanguages = subtitleSearchViewModel::loadAllLanguages,
-                onAdd = subtitleSearchViewModel::add,
-                onRemove = subtitleSearchViewModel::remove,
-                onRetry = subtitleSearchViewModel::retry,
+        )
+    }
+
+    if (panels.subtitleSearch) {
+        SubtitleSearchPanel(
+            state = subtitleSearchState,
+            onBack = {
+                panels.subtitleSearch = false
+                panels.tracks = true
+            },
+            onDismiss = { panels.subtitleSearch = false },
+            onEnableSubtitleDb = subtitleSearchViewModel::enableSubtitleDb,
+            onSelectLanguage = subtitleSearchViewModel::selectLanguage,
+            onLoadAllLanguages = subtitleSearchViewModel::loadAllLanguages,
+            onAdd = subtitleSearchViewModel::add,
+            onRemove = subtitleSearchViewModel::remove,
+            onRetry = subtitleSearchViewModel::retry,
+        )
+    }
+
+    if (panels.quality) {
+        val qualitySource =
+            uiState.currentItem?.sources?.firstOrNull { it.id == uiState.currentMediaSourceId }
+        val qualitySourceVideo =
+            qualitySource?.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
+        QualityPanel(
+            options = uiState.availableQualities,
+            selected = uiState.videoQuality,
+            playMethod = uiState.playMethod,
+            transcodeReasons = uiState.transcodeReasons,
+            outputWidth = uiState.outputVideoWidth,
+            outputHeight = uiState.outputVideoHeight,
+            sourceWidth = qualitySourceVideo?.width,
+            sourceHeight = qualitySourceVideo?.height,
+            sourceBitrate = qualitySource?.bitrate?.toInt(),
+            onSelectQuality = { quality ->
+                onPlayerEvent(PlayerEvent.SelectVideoQuality(quality))
+            },
+            onDismiss = { panels.quality = false },
+        )
+    }
+
+    if (panels.speed) {
+        Box(
+            modifier = Modifier.fillMaxSize().panelBackdrop { panels.speed = false },
+            contentAlignment = Alignment.Center,
+        ) {
+            PlaybackSpeedPanel(
+                currentSpeed = uiState.playbackSpeed,
+                onSpeedChange = { speed -> onPlayerEvent(PlayerEvent.SetPlaybackSpeed(speed)) },
+                onDismiss = { panels.speed = false },
+                modifier =
+                    Modifier.playerOverlayInsets()
+                        .padding(horizontal = 24.dp)
+                        .widthIn(max = 560.dp),
             )
         }
+    }
 
-        if (showQualityPanel) {
-            val qualitySource =
-                uiState.currentItem?.sources?.firstOrNull { it.id == uiState.currentMediaSourceId }
-            val qualitySourceVideo =
-                qualitySource?.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
-            QualityPanel(
-                options = uiState.availableQualities,
-                selected = uiState.videoQuality,
-                playMethod = uiState.playMethod,
-                transcodeReasons = uiState.transcodeReasons,
-                outputWidth = uiState.outputVideoWidth,
-                outputHeight = uiState.outputVideoHeight,
-                sourceWidth = qualitySourceVideo?.width,
-                sourceHeight = qualitySourceVideo?.height,
-                sourceBitrate = qualitySource?.bitrate?.toInt(),
-                onSelectQuality = { quality ->
-                    onPlayerEvent(PlayerEvent.SelectVideoQuality(quality))
-                },
-                onDismiss = { showQualityPanel = false },
-            )
-        }
+    if (panels.episodes && playlistQueue.isNotEmpty()) {
+        val switcherQueue = playlistQueue.drop(playlistContentStartIndex)
+        val switcherIndex = (currentPlaylistIndex - playlistContentStartIndex).coerceAtLeast(0)
+        EpisodeSwitcher(
+            episodes = switcherQueue,
+            currentIndex = switcherIndex,
+            isPlaying = uiState.isPlaying,
+            collectionName = playlistCollectionName,
+            currentPositionMs = { playbackProgress.value.currentPosition },
+            currentDurationMs = uiState.duration,
+            onEpisodeClick = { episodeId ->
+                onJumpToEpisode(episodeId)
+                panels.episodes = false
+            },
+            onDismiss = { panels.episodes = false },
+        )
+    }
 
-        if (showSpeedDialog) {
+    if (panels.members && isSyncPlay) {
+        Box(modifier = Modifier.fillMaxSize().panelBackdrop { panels.members = false }) {
             Box(
                 modifier =
-                    Modifier.fillMaxSize().clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {
-                        showSpeedDialog = false
-                    },
-                contentAlignment = Alignment.Center,
+                    Modifier.align(Alignment.TopEnd)
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
+                            ),
+                        )
+                        .padding(top = 60.dp, end = 16.dp)
+                        .panelSurface(),
             ) {
-                PlaybackSpeedPanel(
-                    currentSpeed = uiState.playbackSpeed,
-                    onSpeedChange = { speed -> onPlayerEvent(PlayerEvent.SetPlaybackSpeed(speed)) },
-                    onDismiss = { showSpeedDialog = false },
+                Column(
                     modifier =
-                        Modifier.playerOverlayInsets()
-                            .padding(horizontal = 24.dp)
-                            .widthIn(max = 560.dp),
-                )
-            }
-        }
-
-        if (showEpisodeSwitcher && playlistQueue.isNotEmpty()) {
-            val switcherQueue = playlistQueue.drop(playlistContentStartIndex)
-            val switcherIndex = (currentPlaylistIndex - playlistContentStartIndex).coerceAtLeast(0)
-            EpisodeSwitcher(
-                episodes = switcherQueue,
-                currentIndex = switcherIndex,
-                isPlaying = uiState.isPlaying,
-                collectionName = playlistCollectionName,
-                currentPositionMs = { playbackProgress.value.currentPosition },
-                currentDurationMs = uiState.duration,
-                onEpisodeClick = { episodeId ->
-                    onJumpToEpisode(episodeId)
-                    showEpisodeSwitcher = false
-                },
-                onDismiss = { showEpisodeSwitcher = false },
-            )
-        }
-
-        if (showMembersPopup && isSyncPlay) {
-            Box(
-                modifier =
-                    Modifier.fillMaxSize().clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {
-                        showMembersPopup = false
-                    },
-            ) {
-                Box(
-                    modifier =
-                        Modifier.align(Alignment.TopEnd)
-                            .windowInsetsPadding(
-                                WindowInsets.safeDrawing.only(
-                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
-                                ),
+                        Modifier.background(
+                                color = Color(0xEB000000),
+                                shape = RoundedCornerShape(16.dp),
                             )
-                            .padding(top = 60.dp, end = 16.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                /* consume clicks */
-                            },
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = 0.08f),
+                                shape = RoundedCornerShape(16.dp),
+                            )
+                            .padding(16.dp)
+                            .widthIn(min = 220.dp, max = 280.dp)
+                            .heightIn(max = 340.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(
-                        modifier =
-                            Modifier.background(
-                                    color = Color(0xEB000000),
-                                    shape = RoundedCornerShape(16.dp),
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.08f),
-                                    shape = RoundedCornerShape(16.dp),
-                                )
-                                .padding(16.dp)
-                                .widthIn(min = 220.dp, max = 280.dp)
-                                .heightIn(max = 340.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_users_group),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text =
-                                        syncPlayGroupName.ifBlank {
-                                            stringResource(R.string.syncplay_title)
-                                        },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-
-                            AfinityBadge(
-                                text = stringResource(R.string.syncplay_synced_badge),
-                                containerColor =
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                contentColor = MaterialTheme.colorScheme.primary,
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_users_group),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text =
+                                    syncPlayGroupName.ifBlank {
+                                        stringResource(R.string.syncplay_title)
+                                    },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
 
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                        AfinityBadge(
+                            text = stringResource(R.string.syncplay_synced_badge),
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        )
+                    }
 
-                        Column(
-                            modifier = Modifier.verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            syncPlayMembers.forEach { member ->
-                                val memberInfo = syncPlayMemberInfo[member]
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Box(modifier = Modifier.size(32.dp)) {
-                                        if (memberInfo?.profileImageUrl != null) {
-                                            AsyncImage(
-                                                imageUrl = memberInfo.profileImageUrl,
-                                                contentDescription = null,
-                                                modifier =
-                                                    Modifier.fillMaxSize()
-                                                        .clip(CircleShape)
-                                                        .background(Color.White.copy(alpha = 0.1f)),
-                                                contentScale = ContentScale.Crop,
-                                                blurHash = null,
-                                                targetWidth = 32.dp,
-                                                targetHeight = 32.dp,
-                                            )
-                                        } else {
-                                            Box(
-                                                modifier =
-                                                    Modifier.fillMaxSize()
-                                                        .clip(CircleShape)
-                                                        .background(
-                                                            MaterialTheme.colorScheme.primary.copy(
-                                                                alpha = 0.2f,
-                                                            ),
-                                                        ),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(
-                                                    text = member.take(1).uppercase(),
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                )
-                                            }
-                                        }
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        syncPlayMembers.forEach { member ->
+                            val memberInfo = syncPlayMemberInfo[member]
 
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Box(modifier = Modifier.size(32.dp)) {
+                                    if (memberInfo?.profileImageUrl != null) {
+                                        AsyncImage(
+                                            imageUrl = memberInfo.profileImageUrl,
+                                            contentDescription = null,
+                                            modifier =
+                                                Modifier.fillMaxSize()
+                                                    .clip(CircleShape)
+                                                    .background(Color.White.copy(alpha = 0.1f)),
+                                            contentScale = ContentScale.Crop,
+                                            blurHash = null,
+                                            targetWidth = 32.dp,
+                                            targetHeight = 32.dp,
+                                        )
+                                    } else {
                                         Box(
                                             modifier =
-                                                Modifier.size(10.dp)
-                                                    .align(Alignment.BottomEnd)
-                                                    .offset(x = 2.dp, y = 2.dp)
-                                                    .background(Color(0xFF4CAF50), CircleShape)
-                                                    .border(2.dp, Color(0xEB000000), CircleShape),
-                                        )
+                                                Modifier.fillMaxSize()
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        MaterialTheme.colorScheme.primary.copy(
+                                                            alpha = 0.2f,
+                                                        ),
+                                                    ),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = member.take(1).uppercase(),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
                                     }
 
-                                    Column {
-                                        Text(
-                                            text = member,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            color = Color.White.copy(alpha = 0.95f),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
+                                    Box(
+                                        modifier =
+                                            Modifier.size(10.dp)
+                                                .align(Alignment.BottomEnd)
+                                                .offset(x = 2.dp, y = 2.dp)
+                                                .background(Color(0xFF4CAF50), CircleShape)
+                                                .border(2.dp, Color(0xEB000000), CircleShape),
+                                    )
+                                }
 
-                                        if (memberInfo != null) {
-                                            val deviceDetails =
-                                                listOfNotNull(
-                                                        memberInfo.deviceName?.takeIf {
-                                                            it.isNotBlank()
-                                                        },
-                                                        memberInfo.clientName?.takeIf {
-                                                            it.isNotBlank()
-                                                        },
-                                                    )
-                                                    .joinToString(" • ")
+                                Column {
+                                    Text(
+                                        text = member,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color.White.copy(alpha = 0.95f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
 
-                                            if (deviceDetails.isNotEmpty()) {
-                                                Text(
-                                                    text = deviceDetails,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = Color.White.copy(alpha = 0.5f),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
+                                    if (memberInfo != null) {
+                                        val deviceDetails =
+                                            listOfNotNull(
+                                                    memberInfo.deviceName?.takeIf {
+                                                        it.isNotBlank()
+                                                    },
+                                                    memberInfo.clientName?.takeIf {
+                                                        it.isNotBlank()
+                                                    },
                                                 )
-                                            }
+                                                .joinToString(" • ")
+
+                                        if (deviceDetails.isNotEmpty()) {
+                                            Text(
+                                                text = deviceDetails,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White.copy(alpha = 0.5f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
+                    }
 
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
-                        TextButton(
-                            onClick = {
-                                showMembersPopup = false
-                                onSyncPlayClick()
-                            },
-                            modifier = Modifier.align(Alignment.End).height(32.dp),
-                            contentPadding =
-                                androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.syncplay_manage_group),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                    TextButton(
+                        onClick = {
+                            panels.members = false
+                            onSyncPlayClick()
+                        },
+                        modifier = Modifier.align(Alignment.End).height(32.dp),
+                        contentPadding =
+                            androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.syncplay_manage_group),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
             }
         }
+    }
 
-        if (uiState.sleepTimerExpired && !uiState.isInPictureInPictureMode) {
-            SleepTimerEndedOverlay(
-                uiState = uiState,
-                currentPositionMs = { playbackProgress.value.currentPosition },
-                onResume = { onPlayerEvent(PlayerEvent.ResumeFromSleepTimer) },
-            )
-        }
+    if (uiState.sleepTimerExpired && !uiState.isInPictureInPictureMode) {
+        SleepTimerEndedOverlay(
+            uiState = uiState,
+            currentPositionMs = { playbackProgress.value.currentPosition },
+            onResume = { onPlayerEvent(PlayerEvent.ResumeFromSleepTimer) },
+        )
     }
 }
 
@@ -1713,7 +1763,7 @@ private fun BottomControls(
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun PlaybackBadges(uiState: PlayerViewModel.PlayerUiState, onClick: (() -> Unit)?) {
+internal fun PlaybackBadges(uiState: PlayerViewModel.PlayerUiState, onClick: (() -> Unit)?) {
     val resolution = resolutionLabelFor(uiState.outputVideoWidth, uiState.outputVideoHeight)
     val playMethod = uiState.playMethod
     if (resolution == null && playMethod == null) return
@@ -1760,7 +1810,7 @@ private fun PlaybackBadges(uiState: PlayerViewModel.PlayerUiState, onClick: (() 
 }
 
 @Composable
-private fun LabeledControl(
+internal fun LabeledControl(
     painter: Painter,
     label: String,
     modifier: Modifier = Modifier,
@@ -1963,7 +2013,7 @@ private fun SyncSliderValue(state: SliderState, value: () -> Float) {
 }
 
 @Composable
-private fun SeekTimeLabel(
+internal fun SeekTimeLabel(
     position: () -> Long,
     duration: Long,
     showRemainingTime: Boolean,
@@ -2001,13 +2051,7 @@ private fun TrackPanel(
             null
         }
     Box(
-        modifier =
-            Modifier.fillMaxSize().clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                onDismiss()
-            },
+        modifier = Modifier.fillMaxSize().panelBackdrop(onDismiss),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -2016,10 +2060,7 @@ private fun TrackPanel(
             tonalElevation = 6.dp,
             shadowElevation = 8.dp,
             modifier =
-                Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {}
+                Modifier.panelSurface()
                     .playerOverlayInsets()
                     .padding(horizontal = 24.dp)
                     .widthIn(max = 560.dp)
@@ -2169,13 +2210,7 @@ private fun QualityPanel(
         }
 
     Box(
-        modifier =
-            Modifier.fillMaxSize().clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                onDismiss()
-            },
+        modifier = Modifier.fillMaxSize().panelBackdrop(onDismiss),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -2184,10 +2219,7 @@ private fun QualityPanel(
             tonalElevation = 6.dp,
             shadowElevation = 8.dp,
             modifier =
-                Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {}
+                Modifier.panelSurface()
                     .playerOverlayInsets()
                     .padding(horizontal = 24.dp)
                     .widthIn(max = 420.dp)
@@ -2415,10 +2447,11 @@ private fun TrackActionRow(
 
 @OptIn(UnstableApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun PauseDetailsOverlay(
+internal fun PauseDetailsOverlay(
     uiState: PlayerViewModel.PlayerUiState,
     playbackProgress: State<PlayerViewModel.PlaybackProgress>,
     onPlayerEvent: (PlayerEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val item = uiState.currentItem ?: return
     val context = LocalContext.current
@@ -2534,7 +2567,7 @@ private fun PauseDetailsOverlay(
 
     BoxWithConstraints(
         modifier =
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).pointerInput(Unit) {
+            modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).pointerInput(Unit) {
                 detectTapGestures {}
             },
     ) {

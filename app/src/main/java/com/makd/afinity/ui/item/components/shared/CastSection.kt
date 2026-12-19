@@ -40,6 +40,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.utils.tvFocusRing
 import java.util.UUID
 import org.jellyfin.sdk.model.api.PersonKind
 
@@ -167,7 +168,10 @@ private fun CastMemberCard(
             blurHash = person.image.blurHash,
             targetWidth = cardWidth,
             targetHeight = cardWidth,
-            modifier = Modifier.size(cardWidth).clip(CircleShape),
+            modifier =
+                Modifier.size(cardWidth)
+                    .tvFocusRing(interactionSource, CircleShape)
+                    .clip(CircleShape),
             contentScale = ContentScale.Crop,
             placeholder = painterResource(id = R.drawable.ic_person_placeholder),
             error = painterResource(id = R.drawable.ic_person_placeholder),

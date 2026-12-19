@@ -116,6 +116,7 @@ fun RequestsScreen(
                         name = mainUiState.userName,
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
+                isTopLevel = true,
             )
         },
         modifier = modifier.fillMaxSize(),

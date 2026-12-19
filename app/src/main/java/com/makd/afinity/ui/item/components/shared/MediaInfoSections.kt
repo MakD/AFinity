@@ -36,6 +36,7 @@ import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.ui.utils.htmlToAnnotatedString
+import com.makd.afinity.ui.utils.tvFocusUnderline
 import org.jellyfin.sdk.model.api.PersonKind
 
 @Composable
@@ -107,17 +108,19 @@ fun OverviewSection(overview: String, modifier: Modifier = Modifier) {
             if (isEllipsized || isExpanded) {
                 Spacer(modifier = Modifier.height(4.dp))
 
+                val interactionSource = remember { MutableInteractionSource() }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier =
                         Modifier.clickable(
                                 indication = null,
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = interactionSource,
                                 role = Role.Button,
                             ) {
                                 isExpanded = !isExpanded
                             }
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = 4.dp)
+                            .tvFocusUnderline(interactionSource),
                 ) {
                     Text(
                         text =

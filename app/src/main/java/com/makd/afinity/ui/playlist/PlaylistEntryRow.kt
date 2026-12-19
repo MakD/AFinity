@@ -45,6 +45,7 @@ import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.utils.episodeDesignator
+import com.makd.afinity.ui.utils.tvFocusIndication
 
 @Composable
 fun PlaylistVideoRow(
@@ -60,7 +61,7 @@ fun PlaylistVideoRow(
             modifier
                 .fillMaxWidth()
                 .clickable(
-                    indication = null,
+                    indication = tvFocusIndication(),
                     interactionSource = remember { MutableInteractionSource() },
                     role = Role.Button,
                     onClick = onClick,

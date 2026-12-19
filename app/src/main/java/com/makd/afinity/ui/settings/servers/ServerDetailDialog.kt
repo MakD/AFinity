@@ -83,7 +83,7 @@ internal fun ServerDetailContent(
     serverStorage: ServerStorage?,
     isAdmin: Boolean?,
     onDismiss: () -> Unit,
-    onControlPanelClick: () -> Unit,
+    onControlPanelClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     framed: Boolean = false,
     accountsSection: (@Composable () -> Unit)? = null,
@@ -240,7 +240,7 @@ internal fun ServerDetailDialog(
     serverStorage: ServerStorage?,
     isAdmin: Boolean?,
     onDismiss: () -> Unit,
-    onControlPanelClick: () -> Unit,
+    onControlPanelClick: (() -> Unit)?,
     accountsSection: (@Composable () -> Unit)? = null,
     snackbarHostState: SnackbarHostState? = null,
 ) {

@@ -84,6 +84,7 @@ fun LiveTvScreen(
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
                 backgroundOpacity = backgroundOpacity,
+                isTopLevel = true,
             )
         },
         modifier = modifier,

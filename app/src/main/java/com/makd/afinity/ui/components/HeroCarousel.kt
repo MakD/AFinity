@@ -104,6 +104,7 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.navigation.LocalHeroStyle
 import com.makd.afinity.navigation.LocalShowRatings
+import com.makd.afinity.ui.theme.AfinityMaterialTheme
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.bottomOverlap
 import java.util.Locale
@@ -118,7 +119,7 @@ private const val HeroDimAlpha = 0.25f
 private const val HeroPortraitFraction = 0.65f
 private const val HeroLandscapeFraction = 0.95f
 private const val HeroSplitFraction = 0.85f
-private val HeroSplitOverlap = 100.dp
+internal val HeroSplitOverlap = 100.dp
 private const val HeroSplitArtworkFraction = 0.8f
 private const val HeroSplitDimAlpha = 0.1f
 private const val HeroSplitFadeCenterY = 0.2f
@@ -131,7 +132,7 @@ private val HeroLogoHeight = 140.dp
 private const val HeroLogoPortraitWidthFraction = 0.8f
 private const val HeroLogoLandscapeWidthFraction = 0.4f
 private const val HeroLandscapeLogoHeightFraction = 0.25f
-private const val LIGHT_BACKGROUND_LUMINANCE = 0.5f
+internal const val LIGHT_BACKGROUND_LUMINANCE = 0.5f
 
 private const val HeroToneSampleWidth = 160
 private const val HeroCenteredToneWidthFraction = 0.7f
@@ -239,9 +240,9 @@ private data class HeroPeekMetrics(val top: Dp, val cardHeight: Dp, val indicato
         get() = top + cardHeight + indicatorHeight
 }
 
-private fun heroLogoUrl(item: AfinityItem): String? = item.images.logoImageUrlWithTransparency()
+internal fun heroLogoUrl(item: AfinityItem): String? = item.images.logoImageUrlWithTransparency()
 
-private fun heroGenres(item: AfinityItem): List<String> =
+internal fun heroGenres(item: AfinityItem): List<String> =
     when (item) {
         is AfinityMovie -> item.genres
         is AfinityShow -> item.genres
@@ -327,7 +328,7 @@ private fun heroCardSidePadding(isLandscape: Boolean, peek: Boolean): Dp =
         else -> HeroPeekPortraitPadding
     }
 
-private fun heroFullBleedHeight(screenHeightDp: Dp, isLandscape: Boolean): Dp =
+internal fun heroFullBleedHeight(screenHeightDp: Dp, isLandscape: Boolean): Dp =
     (screenHeightDp * (if (isLandscape) HeroSplitFraction else HeroPortraitFraction)).coerceAtMost(
         HeroMaxHeight,
     )
@@ -549,7 +550,7 @@ private fun HeroFullBleed(
 }
 
 @Composable
-private fun HeroTextColors(
+internal fun HeroTextColors(
     tone: HeroTextTone = HeroTextTone.LIGHT,
     shadow: Boolean = false,
     content: @Composable () -> Unit,
@@ -585,13 +586,13 @@ private fun HeroTextColors(
         LocalHeroPageColorScheme provides base,
         LocalHeroTextShadow provides textShadow,
     ) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        AfinityMaterialTheme(colorScheme = scheme, content = content)
     }
 }
 
 @Composable
 @ReadOnlyComposable
-private fun heroButtonColors(): Pair<Color, Color> {
+internal fun heroButtonColors(): Pair<Color, Color> {
     val scheme = LocalHeroPageColorScheme.current ?: MaterialTheme.colorScheme
     return if (scheme.background.luminance() > LIGHT_BACKGROUND_LUMINANCE) {
         Color.Black to Color.White
@@ -601,7 +602,7 @@ private fun heroButtonColors(): Pair<Color, Color> {
 }
 
 @Composable
-private fun HeroCarouselAutoScrollAndPrefetch(
+internal fun HeroCarouselAutoScrollAndPrefetch(
     pagerState: PagerState,
     items: List<AfinityItem>,
     isScrolling: Boolean,
@@ -664,7 +665,7 @@ private fun HeroCarouselAutoScrollAndPrefetch(
 }
 
 @Composable
-private fun HeroBackdrop(
+internal fun HeroBackdrop(
     pagerState: PagerState,
     items: List<AfinityItem>,
     screenWidthDp: Dp,
@@ -1145,14 +1146,19 @@ private fun HeroRoundButton(
 
 @Composable
 @ReadOnlyComposable
-private fun heroButtonScale(baseSize: Dp): Float =
+internal fun heroButtonScale(baseSize: Dp): Float =
     CardDimensions.fontScaled(baseSize)
         .coerceIn(minOf(baseSize, HeroButtonMinSize), HeroButtonMaxSize) / baseSize
 
 @Composable
-private fun HeroPagerIndicator(pagerState: PagerState, size: Int, modifier: Modifier = Modifier) {
+internal fun HeroPagerIndicator(
+    pagerState: PagerState,
+    size: Int,
+    modifier: Modifier = Modifier,
+    indicator: HeroIndicator = LocalHeroIndicator.current,
+) {
     val colorScheme = LocalHeroPageColorScheme.current ?: MaterialTheme.colorScheme
-    when (LocalHeroIndicator.current) {
+    when (indicator) {
         HeroIndicator.DOTS ->
             WormPagerIndicator(
                 pageCount = size,
@@ -1495,7 +1501,7 @@ private fun HeroContentRich(
 }
 
 @Composable
-private fun HeroMetadata(
+internal fun HeroMetadata(
     item: AfinityItem,
     modifier: Modifier = Modifier,
 ) {

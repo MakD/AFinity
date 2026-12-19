@@ -37,6 +37,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
@@ -47,6 +48,7 @@ import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.player.theme.ThemeMusicPlayer
 import com.makd.afinity.ui.components.LocalOriginalImages
 import com.makd.afinity.ui.theme.AFinityTheme
+import com.makd.afinity.ui.utils.isTelevision
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.UUID
 import javax.inject.Inject
@@ -74,6 +76,10 @@ class PlayerActivity : AppCompatActivity() {
     private var volumeStepBeforeMute = 1
 
     private var playerUiHasFocus = false
+
+    private val onTelevision by lazy { isTelevision() }
+
+    private val tvRemote by lazy { PlayerTvRemote(viewModel, lifecycleScope) }
 
     private val consumedDownKeyCodes = mutableSetOf<Int>()
 
@@ -334,6 +340,9 @@ class PlayerActivity : AppCompatActivity() {
         // State can change between a key's DOWN and UP (e.g. Enter hides the skip button), so the
         // UP of a consumed DOWN is consumed too rather than reaching Compose unpaired.
         if (event.action == KeyEvent.ACTION_UP && consumedDownKeyCodes.remove(event.keyCode)) {
+            return true
+        }
+        if (onTelevision && event.deviceId !in typingDeviceIds && tvRemote.onKeyEvent(event)) {
             return true
         }
         val state = viewModel.uiState.value

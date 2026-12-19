@@ -1532,6 +1532,12 @@
     <string name="playback_section_cast_summary">Quality and codecs when casting</string>
     <string name="playback_section_advanced">Advanced</string>
     <string name="playback_section_advanced_summary">Playback engine, buffering and MPV config</string>
+    <string name="tv_settings_storage_title">Storage</string>
+    <string name="tv_settings_storage_summary">Image and video cache</string>
+    <string name="tv_settings_music_quality_summary">Bitrate limit for music</string>
+    <string name="tv_settings_controls_summary">Skip buttons, pause screen, seek steps and zoom</string>
+    <string name="tv_settings_advanced_summary">Playback engine and buffering</string>
+    <string name="tv_settings_seek_step_hint">Used by the remote and the on-screen buttons</string>
 
     <string name="pref_group_engine">Engine &amp; behavior</string>
     <string name="pref_use_exoplayer_title">Use ExoPlayer</string>

@@ -93,6 +93,7 @@ import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
+import com.makd.afinity.ui.utils.tvFocusIndication
 import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -392,7 +393,11 @@ fun MusicAlbumScreen(
                         .then(
                             if (artistId != null)
                                 Modifier.clickable(
-                                    indication = null,
+                                    indication =
+                                        tvFocusIndication(
+                                            horizontalOutset = 8.dp,
+                                            verticalOutset = 6.dp,
+                                        ),
                                     interactionSource = remember { MutableInteractionSource() },
                                 ) {
                                     onMusicArtistClick(artistId.toString())

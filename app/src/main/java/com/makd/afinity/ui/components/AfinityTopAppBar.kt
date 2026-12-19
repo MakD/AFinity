@@ -125,14 +125,16 @@ fun AfinityTopAppBar(
     actions: @Composable (RowScope.() -> Unit) = {},
     viewModel: AfinityTopAppBarViewModel = hiltViewModel(),
     isFetchingRandom: Boolean = false,
+    isTopLevel: Boolean = false,
 ) {
     val connectionType by viewModel.connectionType.collectAsStateWithLifecycle()
     val connectivity by viewModel.connectivity.collectAsStateWithLifecycle()
     val isForcedOffline = connectivity == Connectivity.ForcedOffline
     val isRetrying by viewModel.isRetrying.collectAsStateWithLifecycle()
+    val tvTopTabs = if (isTopLevel) LocalTvTopTabs.current else null
 
     AfinityTopBar(
-        title = title,
+        title = { if (tvTopTabs != null) TvTopTabsRow(tvTopTabs) else title() },
         navigationIcon =
             when {
                 onMenuClick != null -> {

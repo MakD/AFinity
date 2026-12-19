@@ -236,6 +236,8 @@ constructor(
     // Set by PlayerScreen while an in-window panel is open; keyboard shortcuts step aside then.
     var isOverlayPanelOpen = false
 
+    var isSeekBarFocused = false
+
     private var hasStoppedPlayback = false
     private var startedItemId: UUID? = null
     private var lastLoadAttempt: LoadAttempt? = null
@@ -4594,6 +4596,10 @@ constructor(
     fun hideControls() {
         updateUiState { it.copy(showControls = false, showPlayButton = false) }
         controlsHideJob?.cancel()
+    }
+
+    fun keepControlsVisible() {
+        if (uiState.value.showControls) startControlsAutoHide()
     }
 
     private fun startControlsAutoHide() {

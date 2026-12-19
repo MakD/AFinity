@@ -57,6 +57,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.utils.tvFocusIndication
 import java.util.concurrent.atomic.AtomicInteger
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -278,7 +279,7 @@ private fun QueueTrackRow(
             modifier
                 .fillMaxWidth()
                 .clickable(
-                    indication = null,
+                    indication = tvFocusIndication(),
                     interactionSource = remember { MutableInteractionSource() },
                     role = Role.Button,
                     onClick = onClick,

@@ -88,6 +88,7 @@ import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.utils.tvFocusRing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,6 +149,7 @@ fun FavoritesScreen(
                         name = mainUiState.userName,
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
+                isTopLevel = true,
             )
         },
         modifier = modifier,
@@ -478,12 +480,13 @@ private fun FavoritePeopleSection(
 
 @Composable
 internal fun FavoritePersonCard(person: AfinityPersonDetail, onClick: () -> Unit, cardWidth: Dp) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             Modifier.width(cardWidth)
                 .clickable(
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     onClick = onClick,
                 ),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -496,7 +499,11 @@ internal fun FavoritePersonCard(person: AfinityPersonDetail, onClick: () -> Unit
             targetWidth = cardWidth,
             targetHeight = cardWidth,
             modifier =
-                Modifier.widthIn(max = cardWidth).fillMaxWidth().aspectRatio(1f).clip(CircleShape),
+                Modifier.widthIn(max = cardWidth)
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .tvFocusRing(interactionSource, CircleShape)
+                    .clip(CircleShape),
             contentScale = ContentScale.Crop,
             placeholder = painterResource(id = R.drawable.ic_person_heart),
             error = painterResource(id = R.drawable.ic_person_heart),
@@ -646,20 +653,23 @@ internal fun FavoriteTrackCard(
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val cardWidth = CardDimensions.posterCardWidth
+    val interactionSource = remember { MutableInteractionSource() }
+    val coverShape = RoundedCornerShape(8.dp)
 
     Column(
         modifier =
             Modifier.width(cardWidth)
                 .clickable(
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     onClick = onClick,
                 ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = RoundedCornerShape(8.dp),
+            modifier =
+                Modifier.fillMaxWidth().aspectRatio(1f).tvFocusRing(interactionSource, coverShape),
+            shape = coverShape,
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {
             AsyncImage(

@@ -37,6 +37,7 @@ import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.media.AfinityCollection
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.tvFocusRing
 
 @Composable
 fun LibraryCard(
@@ -47,10 +48,12 @@ fun LibraryCard(
     targetHeight: Dp? = null,
     titleMaxLines: Int = 2,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val cardShape = RoundedCornerShape(12.dp)
     Column(
         modifier =
             modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
@@ -59,8 +62,8 @@ fun LibraryCard(
     ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE)) {
             Card(
-                modifier = Modifier.fillMaxSize(),
-                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxSize().tvFocusRing(interactionSource, cardShape),
+                shape = cardShape,
                 elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
             ) {
                 AsyncImage(

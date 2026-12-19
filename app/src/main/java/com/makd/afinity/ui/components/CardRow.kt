@@ -1,13 +1,29 @@
 package com.makd.afinity.ui.components
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.LocalTvRowFocus
+import com.makd.afinity.ui.utils.TvRowFocusMemory
+import java.util.UUID
 
 @Composable
 fun CardRow(
@@ -15,10 +31,108 @@ fun CardRow(
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
+    val rowFocus = LocalTvRowFocus.current
+    if (rowFocus != null) {
+        TvCardRow(rowFocus = rowFocus, modifier = modifier, state = state, content = content)
+        return
+    }
     LazyRow(
         modifier = modifier,
         state = state,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         content = content,
     )
+}
+
+@Composable
+private fun TvCardRow(
+    rowFocus: TvRowFocusMemory,
+    modifier: Modifier,
+    state: LazyListState,
+    content: LazyListScope.() -> Unit,
+) {
+    val rowId = rememberSaveable { UUID.randomUUID().toString() }
+    val lastIndex = rememberSaveable { mutableIntStateOf(0) }
+    val rowRequester = remember { FocusRequester() }
+    val cardRequesters = remember { mutableMapOf<Int, FocusRequester>() }
+
+    DisposableEffect(rowFocus, rowId) {
+        rowFocus.register(rowId, rowRequester)
+        onDispose { rowFocus.unregister(rowId, rowRequester) }
+    }
+
+    LazyRow(
+        modifier =
+            modifier
+                .onFocusChanged { if (it.hasFocus) rowFocus.onRowFocused(rowId) }
+                .focusRequester(rowRequester)
+                .focusProperties {
+                    onEnter = {
+                        if (requestedFocusDirection in RowEntryDirections) {
+                            cardRequesters[lastIndex.intValue]?.requestFocus()
+                        }
+                    }
+                }
+                .focusGroup(),
+        state = state,
+        horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
+        content = { TvCardRowScope(this, lastIndex, cardRequesters).content() },
+    )
+}
+
+private val RowEntryDirections = setOf(FocusDirection.Up, FocusDirection.Down, FocusDirection.Enter)
+
+private class TvCardRowScope(
+    private val delegate: LazyListScope,
+    private val lastIndex: MutableIntState,
+    private val cardRequesters: MutableMap<Int, FocusRequester>,
+) : LazyListScope by delegate {
+    private var nextIndex = 0
+
+    override fun item(
+        key: Any?,
+        contentType: Any?,
+        content: @Composable LazyItemScope.() -> Unit,
+    ) {
+        val index = nextIndex++
+        val rowIndex = lastIndex
+        val requesters = cardRequesters
+        delegate.item(key, contentType) { TvCard(index, rowIndex, requesters) { content() } }
+    }
+
+    override fun items(
+        count: Int,
+        key: ((index: Int) -> Any)?,
+        contentType: (index: Int) -> Any?,
+        itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
+    ) {
+        val firstIndex = nextIndex
+        nextIndex += count
+        val rowIndex = lastIndex
+        val requesters = cardRequesters
+        delegate.items(count, key, contentType) { index ->
+            TvCard(firstIndex + index, rowIndex, requesters) { itemContent(index) }
+        }
+    }
+}
+
+@Composable
+private fun TvCard(
+    index: Int,
+    lastIndex: MutableIntState,
+    cardRequesters: MutableMap<Int, FocusRequester>,
+    content: @Composable () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    DisposableEffect(index, cardRequesters) {
+        cardRequesters[index] = focusRequester
+        onDispose { if (cardRequesters[index] === focusRequester) cardRequesters.remove(index) }
+    }
+    Box(
+        modifier =
+            Modifier.onFocusChanged { if (it.hasFocus) lastIndex.intValue = index }
+                .focusRequester(focusRequester),
+    ) {
+        content()
+    }
 }

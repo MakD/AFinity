@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,12 +87,10 @@ fun ChapterSwitcher(
 
     Box(
         modifier =
-            modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                onDismiss()
-            },
+            modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.45f))
+                .panelBackdrop(onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
@@ -113,10 +110,7 @@ fun ChapterSwitcher(
                             WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
                         )
                         .padding(horizontal = 16.dp, vertical = 16.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {},
+                        .panelSurface(),
                 shape = RoundedCornerShape(32.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f),
                 tonalElevation = 4.dp,

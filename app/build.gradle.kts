@@ -89,7 +89,7 @@ configure<ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.makd.afinity"
-        minSdk = 35
+        minSdk = 34
         targetSdk = 37
         versionCode = appVersionCode.toInt()
         versionName = appVersionName
@@ -175,6 +175,8 @@ configure<ApplicationExtension> {
         localeFilters += "en"
         localeFilters += appResourceLocales
     }
+
+    lint { fatal += "NewApi" }
 
     dependenciesInfo {
         includeInApk = false

@@ -61,6 +61,7 @@ import com.makd.afinity.ui.components.DiscoveredServicesSection
 import com.makd.afinity.ui.components.LoadingButton
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.jellyseerr.JellyseerrLoginViewModel
+import com.makd.afinity.ui.utils.tvFocusIndication
 import com.makd.afinity.util.isInsecurePublicUrl
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -337,7 +338,7 @@ internal fun JellyseerrLoginContent(
                         Modifier.align(Alignment.CenterHorizontally)
                             .clickable(
                                 enabled = !busy,
-                                indication = null,
+                                indication = tvFocusIndication(horizontalOutset = 12.dp),
                                 interactionSource = remember { MutableInteractionSource() },
                                 role = Role.Button,
                             ) {

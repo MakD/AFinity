@@ -55,6 +55,7 @@ import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.ui.utils.shimmerEffect
+import com.makd.afinity.ui.utils.tvFocusRing
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
 import java.time.LocalDateTime
@@ -96,6 +97,7 @@ fun EpisodeListCard(
                 modifier =
                     Modifier.width(thumbnailWidth)
                         .aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE)
+                        .tvFocusRing(interactionSource, MaterialTheme.shapes.medium)
                         .clip(MaterialTheme.shapes.medium)
                         .alpha(if (isMissingAndAired) 0.5f else 1f),
             ) {

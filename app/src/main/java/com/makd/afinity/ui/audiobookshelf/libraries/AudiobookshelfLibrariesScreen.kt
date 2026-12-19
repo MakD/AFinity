@@ -110,6 +110,7 @@ fun AudiobookshelfLibrariesScreen(
                             name = mainUiState.userName,
                             imageUrl = mainUiState.userProfileImageUrl,
                         ),
+                    isTopLevel = true,
                 )
             },
         ) { paddingValues ->
@@ -145,6 +146,7 @@ fun AudiobookshelfLibrariesScreen(
                         name = mainUiState.userName,
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
+                isTopLevel = true,
             )
         },
     ) { paddingValues ->

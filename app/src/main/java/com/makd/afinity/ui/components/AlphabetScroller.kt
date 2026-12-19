@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.makd.afinity.ui.utils.tvFocusIndication
 
 @Composable
 fun AlphabetScroller(
@@ -46,7 +47,7 @@ fun AlphabetScroller(
                 textAlign = TextAlign.Center,
                 modifier =
                     Modifier.clickable(
-                            indication = null,
+                            indication = tvFocusIndication(verticalOutset = 2.dp),
                             interactionSource = remember { MutableInteractionSource() },
                             role = Role.Button,
                         ) {

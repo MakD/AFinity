@@ -76,13 +76,7 @@ fun SleepTimerPanel(
     val endOfItemSelected = uiState.sleepTimerMode is SleepTimerMode.EndOfItem
 
     Box(
-        modifier =
-            Modifier.fillMaxSize().clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                onDismiss()
-            },
+        modifier = Modifier.fillMaxSize().panelBackdrop(onDismiss),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -91,10 +85,7 @@ fun SleepTimerPanel(
             tonalElevation = 6.dp,
             shadowElevation = 8.dp,
             modifier =
-                Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {}
+                Modifier.panelSurface()
                     .playerOverlayInsets()
                     .padding(horizontal = 24.dp)
                     .widthIn(max = 560.dp),

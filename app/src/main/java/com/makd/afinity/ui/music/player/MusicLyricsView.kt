@@ -52,6 +52,7 @@ import com.makd.afinity.data.models.music.MusicPlaybackState
 import com.makd.afinity.data.models.music.isSynced
 import com.makd.afinity.ui.player.utils.KeepScreenOn
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.utils.tvFocusIndication
 import kotlinx.coroutines.flow.first
 
 @Composable
@@ -202,7 +203,7 @@ private fun LyricLineRow(
     val rowModifier =
         Modifier.fillMaxWidth()
             .clickable(
-                indication = null,
+                indication = tvFocusIndication(),
                 interactionSource = remember { MutableInteractionSource() },
             ) {
                 line.startSeconds?.let { seekState.value((it * 1000).toLong()) }

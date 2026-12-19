@@ -59,7 +59,7 @@ fun ServerManagementScreen(
     onBackClick: () -> Unit,
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
-    onOpenControlPanel: () -> Unit,
+    onOpenControlPanel: (() -> Unit)?,
     isDualPane: Boolean = false,
     onLoginToServer: (serverAddress: String) -> Unit = {},
     viewModel: ServerManagementViewModel = hiltViewModel(),
@@ -179,7 +179,7 @@ private fun ServerListPane(
     onBackClick: () -> Unit,
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
-    onOpenControlPanel: () -> Unit,
+    onOpenControlPanel: (() -> Unit)?,
     viewModel: ServerManagementViewModel,
     accountsSection: @Composable (ServerWithUserCount) -> Unit,
     modifier: Modifier = Modifier,
@@ -315,10 +315,13 @@ private fun ServerListPane(
                     serverStorage = state.detailStorage,
                     isAdmin = isAdmin,
                     onDismiss = { viewModel.hideServerDetail() },
-                    onControlPanelClick = {
-                        viewModel.hideServerDetail()
-                        onOpenControlPanel()
-                    },
+                    onControlPanelClick =
+                        onOpenControlPanel?.let { openControlPanel ->
+                            {
+                                viewModel.hideServerDetail()
+                                openControlPanel()
+                            }
+                        },
                     accountsSection = { accountsSection(detailServer) },
                     snackbarHostState = detailSnackbarHostState,
                 )

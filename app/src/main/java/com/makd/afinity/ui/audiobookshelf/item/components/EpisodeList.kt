@@ -51,6 +51,7 @@ import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.components.matches
 import com.makd.afinity.ui.components.singleDownloadConfirm
 import com.makd.afinity.ui.utils.htmlToAnnotatedString
+import com.makd.afinity.ui.utils.tvFocusIndication
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormat
 import java.util.Date
@@ -377,7 +378,7 @@ fun HtmlText(
         overflow = TextOverflow.Ellipsis,
         modifier =
             modifier.clickable(
-                indication = null,
+                indication = tvFocusIndication(horizontalOutset = 6.dp, verticalOutset = 4.dp),
                 interactionSource = remember { MutableInteractionSource() },
                 role = Role.Button,
                 onClick = onClick,

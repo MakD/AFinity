@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.os.Build
 import android.view.Gravity
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -149,6 +150,8 @@ class MpvVideoLayout(context: Context, private val player: MPVPlayer) :
     }
 
     private fun applyHdrHeadroom() {
-        videoView.setDesiredHdrHeadroom(if (hdrOutput) 0f else 1f)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            videoView.setDesiredHdrHeadroom(if (hdrOutput) 0f else 1f)
+        }
     }
 }

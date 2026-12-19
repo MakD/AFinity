@@ -77,6 +77,7 @@ import com.makd.afinity.ui.components.ModalSideSheet
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.item.components.shared.MediaStreamBadges
 import com.makd.afinity.ui.item.components.shared.VideoMetadataChip
+import com.makd.afinity.ui.utils.tvFocusIndication
 import kotlinx.coroutines.delay
 
 @Composable
@@ -545,7 +546,7 @@ private fun EntryRow(
                 .heightIn(min = 56.dp)
                 .clickable(
                     interactionSource = null,
-                    indication = null,
+                    indication = tvFocusIndication(),
                     role = Role.Button,
                     onClick = onClick,
                 )

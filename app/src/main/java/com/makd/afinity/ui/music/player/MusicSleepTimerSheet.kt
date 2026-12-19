@@ -41,6 +41,7 @@ import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.player.components.rememberSleepTimerRemainingMs
+import com.makd.afinity.ui.utils.tvFocusIndication
 
 private val TIMER_OPTIONS = listOf(5, 10, 15, 30, 45, 60, 90, 120)
 
@@ -150,7 +151,7 @@ fun MusicSleepTimerSheet(
                                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                                 )
                                 .clickable(
-                                    indication = null,
+                                    indication = tvFocusIndication(RoundedCornerShape(16.dp)),
                                     interactionSource = remember { MutableInteractionSource() },
                                     role = Role.Button,
                                     onClick = {
@@ -190,7 +191,7 @@ private fun SleepTimerTile(minutes: Int, onClick: () -> Unit) {
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                 .clickable(
-                    indication = null,
+                    indication = tvFocusIndication(RoundedCornerShape(16.dp)),
                     interactionSource = remember { MutableInteractionSource() },
                     role = Role.Button,
                     onClick = onClick,

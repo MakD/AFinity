@@ -96,6 +96,7 @@ fun LogViewerScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
+    allowExport: Boolean = true,
     viewModel: LogViewerViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -216,10 +217,13 @@ fun LogViewerScreen(
                                         showMenu = false
                                         viewModel.copyVisible()
                                     },
-                                    onSave = {
-                                        showMenu = false
-                                        showExport = true
-                                    },
+                                    onSave =
+                                        if (allowExport) {
+                                            {
+                                                showMenu = false
+                                                showExport = true
+                                            }
+                                        } else null,
                                     onTags = {
                                         showMenu = false
                                         showTags = true
@@ -274,7 +278,10 @@ fun LogViewerScreen(
                 report = openCrash,
                 isExporting = uiState.isExporting,
                 onCopyForIssue = { viewModel.copyCrashForIssue(openCrash) },
-                onShare = { viewModel.shareCrash(openCrash) },
+                onShare =
+                    if (allowExport) {
+                        { viewModel.shareCrash(openCrash) }
+                    } else null,
                 contentPadding =
                     PaddingValues(
                         top = padding.calculateTopPadding(),
@@ -678,7 +685,7 @@ private fun OverflowMenu(
     paused: Boolean,
     onDismiss: () -> Unit,
     onCopyVisible: () -> Unit,
-    onSave: () -> Unit,
+    onSave: (() -> Unit)?,
     onTags: () -> Unit,
     onToggleGrouping: () -> Unit,
     onTogglePause: () -> Unit,
@@ -687,18 +694,20 @@ private fun OverflowMenu(
 ) {
     val actions =
         if (tab == LogTab.LOGS) {
-            listOf(
+            listOfNotNull(
                 DetailMenuAction(
                     label = stringResource(R.string.logs_copy_visible),
                     iconRes = R.drawable.ic_clipboard,
                     onClick = onCopyVisible,
                     trailingText = matchCount.toString(),
                 ),
-                DetailMenuAction(
-                    label = stringResource(R.string.logs_save_title),
-                    iconRes = R.drawable.ic_download,
-                    onClick = onSave,
-                ),
+                onSave?.let {
+                    DetailMenuAction(
+                        label = stringResource(R.string.logs_save_title),
+                        iconRes = R.drawable.ic_download,
+                        onClick = it,
+                    )
+                },
                 DetailMenuAction(
                     label = stringResource(R.string.logs_tags_action),
                     iconRes = R.drawable.ic_filter,

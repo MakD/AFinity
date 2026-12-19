@@ -18,20 +18,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalWideNavigationRail
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.WideNavigationRailDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -50,15 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -140,8 +129,10 @@ import com.makd.afinity.ui.favorites.FavoritesCategoryScreen
 import com.makd.afinity.ui.favorites.FavoritesScreen
 import com.makd.afinity.ui.franchise.FranchiseScreen
 import com.makd.afinity.ui.franchise.FranchiseViewModel
+import com.makd.afinity.ui.home.HomeActions
 import com.makd.afinity.ui.home.HomeScreen
 import com.makd.afinity.ui.home.HomeViewModel
+import com.makd.afinity.ui.item.ItemDetailActions
 import com.makd.afinity.ui.item.ItemDetailScreen
 import com.makd.afinity.ui.item.ItemDetailViewModel
 import com.makd.afinity.ui.libraries.LibrariesScreen
@@ -197,6 +188,12 @@ import com.makd.afinity.ui.settings.servers.AddEditServerScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerViewModel
 import com.makd.afinity.ui.settings.update.GlobalUpdateDialog
 import com.makd.afinity.ui.theme.LocalCardSize
+import com.makd.afinity.ui.tv.home.TvHomeScreen
+import com.makd.afinity.ui.tv.item.TvItemDetailScreen
+import com.makd.afinity.ui.tv.navigation.TvNavigationFrame
+import com.makd.afinity.ui.tv.settings.TvSettingsScreen
+import com.makd.afinity.ui.tv.settings.TvSettingsSectionScreen
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.watchlist.WatchlistCategory
 import com.makd.afinity.ui.watchlist.WatchlistCategoryScreen
 import com.makd.afinity.ui.watchlist.WatchlistScreen
@@ -254,13 +251,15 @@ fun MainNavigation(
     val cardSize by viewModel.cardSize.collectAsStateWithLifecycle()
     val heroStyle by viewModel.heroStyle.collectAsStateWithLifecycle()
     val sideSheetEnabled by viewModel.sideSheetEnabled.collectAsStateWithLifecycle()
-    val navigationDrawerEnabled by viewModel.navigationDrawerEnabled.collectAsStateWithLifecycle()
+    val isTelevision = LocalIsTelevision.current
+    val navigationDrawerPreference by
+        viewModel.navigationDrawerEnabled.collectAsStateWithLifecycle()
+    val navigationDrawerEnabled = navigationDrawerPreference && !isTelevision
     val drawerLibrariesMode by viewModel.drawerLibrariesMode.collectAsStateWithLifecycle()
     val libraries by viewModel.libraries.collectAsStateWithLifecycle()
     val serverName by viewModel.serverName.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val railState = rememberWideNavigationRailState()
-    val navItemResources = LocalResources.current
     val context = LocalContext.current
     val navigationState = rememberNavigationState()
     val navigator = remember(navigationState) { Navigator(navigationState) }
@@ -363,91 +362,21 @@ fun MainNavigation(
         }
     }
 
+    val navigationDestinations =
+        Destination.entries.filter { destination ->
+            when (destination) {
+                Destination.HOME -> true
+                Destination.LIBRARIES -> false
+                Destination.LIVE_TV -> !isOffline && hasLiveTvAccess
+                Destination.FAVORITES -> !isOffline && favoritesCount != 0
+                Destination.WATCHLIST -> !isOffline && watchlistCount != 0
+                Destination.REQUESTS -> !isOffline && isJellyseerrAuthenticated
+                Destination.AUDIOBOOKS -> !isOffline && isAudiobookshelfAuthenticated
+            }
+        }
+
     Box(modifier = modifier.fillMaxSize()) {
-        NavigationSuiteScaffold(
-            layoutType =
-                when {
-                    authState !is AuthenticationState.Authenticated -> NavigationSuiteType.None
-                    isPreAuth -> NavigationSuiteType.None
-                    appLoadingState.isLoading -> NavigationSuiteType.None
-                    !shouldShowNavigation -> NavigationSuiteType.None
-                    navigationDrawerEnabled -> NavigationSuiteType.None
-                    useNavRail -> NavigationSuiteType.NavigationRail
-                    else -> NavigationSuiteType.NavigationBar
-                },
-            navigationSuiteItems = {
-                Destination.entries.forEach { destination ->
-                    if (isOffline && destination != Destination.HOME) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.LIBRARIES) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.FAVORITES && favoritesCount == 0) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.WATCHLIST && watchlistCount == 0) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.REQUESTS && !isJellyseerrAuthenticated) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.AUDIOBOOKS && !isAudiobookshelfAuthenticated) {
-                        return@forEach
-                    }
-
-                    if (destination == Destination.LIVE_TV && !hasLiveTvAccess) {
-                        return@forEach
-                    }
-
-                    val selected = navigationState.topLevelRoute == destination.key
-                    val title = navItemResources.getString(destination.titleRes)
-
-                    item(
-                        selected = selected,
-                        modifier =
-                            if (selected) Modifier
-                            else Modifier.semantics { contentDescription = title },
-                        onClick = { navigator.navigate(destination.key) },
-                        icon = {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        id =
-                                            if (selected) {
-                                                destination.selectedIconRes
-                                            } else {
-                                                destination.unselectedIconRes
-                                            },
-                                    ),
-                                contentDescription = stringResource(destination.titleRes),
-                            )
-                        },
-                        label = {
-                            if (selected) {
-                                Text(
-                                    text = stringResource(destination.titleRes),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        },
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            navigationSuiteColors =
-                androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults.colors(
-                    navigationBarContainerColor = MaterialTheme.colorScheme.surface,
-                    navigationRailContainerColor = MaterialTheme.colorScheme.surface,
-                ),
-        ) {
+        val screens: @Composable () -> Unit = {
             val isOnAudiobookshelfPlayer = currentKey is AudiobookshelfPlayerKey
             val isOnMusicPlayer = currentKey == MusicPlayerKey
             val isOnBookReader = currentKey is BookReaderKey
@@ -529,1055 +458,1112 @@ fun MainNavigation(
                     targetValue = targetOffset,
                     label = "globalPlayerOffset",
                 )
-            val drawerBody: @Composable () -> Unit = {
-                CompositionLocalProvider(
-                    LocalPlayerOffset provides globalPlayerOffset,
-                    LocalSideSheetEnabled provides sideSheetEnabled,
-                    LocalShowRatings provides showRatings,
-                    LocalBlurUnwatchedEpisodes provides blurUnwatchedEpisodes,
-                    LocalShowAwards provides showAwards,
-                    LocalOriginalImages provides originalImages,
-                    LocalCardSize provides cardSize,
-                    LocalHeroStyle provides heroStyle,
-                ) {
-                    SharedTransitionLayout {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            val entryProvider = entryProvider {
-                                entry<SplashKey> {
-                                    LaunchedEffect(authState) {
-                                        if (authState is AuthenticationState.Authenticated) {
-                                            Timber.d("Splash: authenticated → home")
-                                            navigator.resetToMain(HomeKey)
-                                        }
+            CompositionLocalProvider(
+                LocalPlayerOffset provides globalPlayerOffset,
+                LocalSideSheetEnabled provides (sideSheetEnabled || isTelevision),
+                LocalShowRatings provides showRatings,
+                LocalBlurUnwatchedEpisodes provides blurUnwatchedEpisodes,
+                LocalShowAwards provides showAwards,
+                LocalOriginalImages provides originalImages,
+                LocalCardSize provides cardSize,
+                LocalHeroStyle provides heroStyle,
+            ) {
+                SharedTransitionLayout {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        val entryProvider = entryProvider {
+                            entry<SplashKey> {
+                                LaunchedEffect(authState) {
+                                    if (authState is AuthenticationState.Authenticated) {
+                                        Timber.d("Splash: authenticated → home")
+                                        navigator.resetToMain(HomeKey)
                                     }
-
-                                    Box(modifier = Modifier.fillMaxSize())
                                 }
 
-                                entry<HomeKey> {
-                                    val homeOwner = LocalViewModelStoreOwner.current
-                                    SideEffect { homeViewModelStoreOwner.owner = homeOwner }
-                                    HomeScreen(
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onPlayClick = { item ->
-                                            coroutineScope.launch {
-                                                try {
-                                                    val playableItem =
-                                                        viewModel.resolvePlayableItem(item)
+                                Box(modifier = Modifier.fillMaxSize())
+                            }
 
-                                                    if (playableItem == null) {
-                                                        Timber.w(
-                                                            "Could not playbackCompletionResolved playable item for: ${item.name}",
-                                                        )
-                                                        return@launch
-                                                    }
+                            entry<HomeKey> {
+                                val homeOwner = LocalViewModelStoreOwner.current
+                                SideEffect { homeViewModelStoreOwner.owner = homeOwner }
+                                val homeActions =
+                                    remember(navigator, viewModel, coroutineScope, context) {
+                                        HomeActions(
+                                            onItemClick = { item ->
+                                                navigator.navigateToItem(item)
+                                            },
+                                            onPlayClick = { item ->
+                                                coroutineScope.launch {
+                                                    try {
+                                                        val playableItem =
+                                                            viewModel.resolvePlayableItem(item)
 
-                                                    if (
-                                                        playableItem !is AfinityMovie &&
-                                                            playableItem !is AfinityEpisode &&
-                                                            playableItem !is AfinityVideo &&
-                                                            playableItem !is AfinityMusicVideo
-                                                    ) {
-                                                        navigator.navigateToItem(item)
-                                                        return@launch
-                                                    }
-
-                                                    val position =
-                                                        playableItem.playbackPositionTicks
-                                                    val resumeMs =
-                                                        if (
-                                                            !playableItem.played &&
-                                                                position > 0 &&
-                                                                (playableItem.runtimeTicks !in
-                                                                    1..position)
-                                                        ) {
-                                                            position / 10_000L
-                                                        } else {
-                                                            0L
+                                                        if (playableItem == null) {
+                                                            Timber.w(
+                                                                "Could not playbackCompletionResolved playable item for: ${item.name}",
+                                                            )
+                                                            return@launch
                                                         }
-                                                    PlayerLauncher.launch(
-                                                        context = context,
-                                                        itemId = playableItem.id,
-                                                        mediaSourceId =
-                                                            playableItem.sources.firstOrNull()?.id
-                                                                ?: "",
-                                                        audioStreamIndex = null,
-                                                        subtitleStreamIndex = null,
-                                                        startPositionMs = resumeMs,
-                                                        explicitStart = false,
-                                                    )
-                                                } catch (e: CancellationException) {
-                                                    throw e
-                                                } catch (e: Exception) {
-                                                    Timber.e(
-                                                        e,
-                                                        "Failed to handle play click for: ${item.name}",
-                                                    )
+
+                                                        if (
+                                                            playableItem !is AfinityMovie &&
+                                                                playableItem !is AfinityEpisode &&
+                                                                playableItem !is AfinityVideo &&
+                                                                playableItem !is AfinityMusicVideo
+                                                        ) {
+                                                            navigator.navigateToItem(item)
+                                                            return@launch
+                                                        }
+
+                                                        val position =
+                                                            playableItem.playbackPositionTicks
+                                                        val resumeMs =
+                                                            if (
+                                                                !playableItem.played &&
+                                                                    position > 0 &&
+                                                                    (playableItem.runtimeTicks !in
+                                                                        1..position)
+                                                            ) {
+                                                                position / 10_000L
+                                                            } else {
+                                                                0L
+                                                            }
+                                                        PlayerLauncher.launch(
+                                                            context = context,
+                                                            itemId = playableItem.id,
+                                                            mediaSourceId =
+                                                                playableItem.sources
+                                                                    .firstOrNull()
+                                                                    ?.id ?: "",
+                                                            audioStreamIndex = null,
+                                                            subtitleStreamIndex = null,
+                                                            startPositionMs = resumeMs,
+                                                            explicitStart = false,
+                                                        )
+                                                    } catch (e: CancellationException) {
+                                                        throw e
+                                                    } catch (e: Exception) {
+                                                        Timber.e(
+                                                            e,
+                                                            "Failed to handle play click for: ${item.name}",
+                                                        )
+                                                    }
                                                 }
-                                            }
-                                        },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onServerManagementClick = {
-                                            navigator.openSettings(
-                                                SettingsPaneDestination.ServerManagement,
-                                            )
-                                        },
-                                        onLibraryClick = { library ->
-                                            navigator.navigate(Destination.libraryKey(library))
-                                        },
-                                        onDownloadedCategoryClick = { category ->
-                                            navigator.navigate(DownloadedCategoryKey(category.name))
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onOpenMusicPlayer = {
-                                            navigator.navigateToMusicPlayer()
-                                        },
-                                        onStudioClick = { studioName ->
-                                            navigator.navigate(StudioContentKey(studioName))
-                                        },
-                                        onFranchiseClick = { franchiseId ->
-                                            navigator.navigate(FranchiseKey(franchiseId))
-                                        },
-                                        onWatchPathClick = { packId ->
-                                            navigator.navigate(WatchPathKey(packId))
-                                        },
-                                        onCustomSectionClick = { sectionId ->
-                                            navigator.navigate(CustomSectionContentKey(sectionId))
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        onAbsItemClick = { itemId ->
-                                            navigator.navigate(AudiobookshelfItemKey(itemId))
-                                        },
-                                        snackbarHostState = snackbarHostState,
+                                            },
+                                            onProfileClick = { navigator.navigateToSettings() },
+                                            onSearchClick = { navigator.navigateToSearch() },
+                                            onServerManagementClick = {
+                                                navigator.openSettings(
+                                                    SettingsPaneDestination.ServerManagement,
+                                                )
+                                            },
+                                            onLibraryClick = { library ->
+                                                navigator.navigate(Destination.libraryKey(library))
+                                            },
+                                            onDownloadedCategoryClick = { category ->
+                                                navigator.navigate(
+                                                    DownloadedCategoryKey(category.name),
+                                                )
+                                            },
+                                            onMusicAlbumClick = { albumId ->
+                                                navigator.navigateToMusicAlbum(albumId)
+                                            },
+                                            onOpenMusicPlayer = {
+                                                navigator.navigateToMusicPlayer()
+                                            },
+                                            onStudioClick = { studioName ->
+                                                navigator.navigate(StudioContentKey(studioName))
+                                            },
+                                            onFranchiseClick = { franchiseId ->
+                                                navigator.navigate(FranchiseKey(franchiseId))
+                                            },
+                                            onWatchPathClick = { packId ->
+                                                navigator.navigate(WatchPathKey(packId))
+                                            },
+                                            onCustomSectionClick = { sectionId ->
+                                                navigator.navigate(
+                                                    CustomSectionContentKey(sectionId),
+                                                )
+                                            },
+                                            onSeriesClick = { seriesId ->
+                                                navigator.navigateToSeries(seriesId)
+                                            },
+                                            onPersonClick = { personId ->
+                                                navigator.navigateToPerson(personId)
+                                            },
+                                            onAbsItemClick = { itemId ->
+                                                navigator.navigate(AudiobookshelfItemKey(itemId))
+                                            },
+                                            onOpenYourYear = { year ->
+                                                navigator.navigate(YourYearKey(year))
+                                            },
+                                        )
+                                    }
+                                if (isTelevision) {
+                                    TvHomeScreen(
                                         mainUiState = mainUiState,
+                                        actions = homeActions,
+                                        snackbarHostState = snackbarHostState,
+                                        widthSizeClass = widthSizeClass,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    HomeScreen(
+                                        mainUiState = mainUiState,
+                                        actions = homeActions,
+                                        snackbarHostState = snackbarHostState,
                                         modifier = Modifier.fillMaxSize(),
                                         widthSizeClass = widthSizeClass,
                                         onMenuClick = onMenuClick,
                                         hideLibrariesSection =
                                             navigationDrawerEnabled &&
                                                 drawerLibrariesMode != DrawerLibrariesMode.OFF,
-                                        onOpenYourYear = { year ->
-                                            navigator.navigate(YourYearKey(year))
-                                        },
                                     )
                                 }
+                            }
 
-                                entry<LibrariesKey> {
-                                    LibrariesScreen(
-                                        onMenuClick = onMenuClick,
-                                        onLibraryClick = { library ->
-                                            navigator.navigate(Destination.libraryKey(library))
-                                        },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        mainUiState = mainUiState,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
+                            entry<LibrariesKey> {
+                                LibrariesScreen(
+                                    onMenuClick = onMenuClick,
+                                    onLibraryClick = { library ->
+                                        navigator.navigate(Destination.libraryKey(library))
+                                    },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    mainUiState = mainUiState,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
 
-                                entry<LibraryContentKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val libraryContentViewModel =
-                                        hiltViewModel<
-                                            LibraryContentViewModel,
-                                            LibraryContentViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    LibraryContentScreen(
-                                        viewModel = libraryContentViewModel,
-                                        onBackClick = up.onBack,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onFolderClick = { folder, gallery ->
-                                            navigator.navigate(
-                                                FolderContentKey(
-                                                    folder.id.toString(),
-                                                    folder.name,
-                                                    gallery,
-                                                ),
-                                            )
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        onMenuClick = libraryMenuClick,
-                                        onPhotoClick = { photo, sortBy, descending ->
-                                            navigator.navigateToPhoto(photo, sortBy, descending)
-                                        },
-                                    )
-                                }
+                            entry<LibraryContentKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val libraryContentViewModel =
+                                    hiltViewModel<
+                                        LibraryContentViewModel,
+                                        LibraryContentViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                LibraryContentScreen(
+                                    viewModel = libraryContentViewModel,
+                                    onBackClick = up.onBack,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onFolderClick = { folder, gallery ->
+                                        navigator.navigate(
+                                            FolderContentKey(
+                                                folder.id.toString(),
+                                                folder.name,
+                                                gallery,
+                                            ),
+                                        )
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    onMenuClick = libraryMenuClick,
+                                    onPhotoClick = { photo, sortBy, descending ->
+                                        navigator.navigateToPhoto(photo, sortBy, descending)
+                                    },
+                                )
+                            }
 
-                                entry<CustomSectionContentKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val libraryContentViewModel =
-                                        hiltViewModel<
-                                            LibraryContentViewModel,
-                                            LibraryContentViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    LibraryContentScreen(
-                                        viewModel = libraryContentViewModel,
-                                        onBackClick = up.onBack,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onFolderClick = { folder, gallery ->
-                                            navigator.navigate(
-                                                FolderContentKey(
-                                                    folder.id.toString(),
-                                                    folder.name,
-                                                    gallery,
-                                                ),
-                                            )
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
+                            entry<CustomSectionContentKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val libraryContentViewModel =
+                                    hiltViewModel<
+                                        LibraryContentViewModel,
+                                        LibraryContentViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                LibraryContentScreen(
+                                    viewModel = libraryContentViewModel,
+                                    onBackClick = up.onBack,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onFolderClick = { folder, gallery ->
+                                        navigator.navigate(
+                                            FolderContentKey(
+                                                folder.id.toString(),
+                                                folder.name,
+                                                gallery,
+                                            ),
+                                        )
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
 
-                                entry<StudioContentKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val libraryContentViewModel =
-                                        hiltViewModel<
-                                            LibraryContentViewModel,
-                                            LibraryContentViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    LibraryContentScreen(
-                                        viewModel = libraryContentViewModel,
-                                        onBackClick = up.onBack,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onFolderClick = { folder, gallery ->
-                                            navigator.navigate(
-                                                FolderContentKey(
-                                                    folder.id.toString(),
-                                                    folder.name,
-                                                    gallery,
-                                                ),
-                                            )
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
+                            entry<StudioContentKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val libraryContentViewModel =
+                                    hiltViewModel<
+                                        LibraryContentViewModel,
+                                        LibraryContentViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                LibraryContentScreen(
+                                    viewModel = libraryContentViewModel,
+                                    onBackClick = up.onBack,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onFolderClick = { folder, gallery ->
+                                        navigator.navigate(
+                                            FolderContentKey(
+                                                folder.id.toString(),
+                                                folder.name,
+                                                gallery,
+                                            ),
+                                        )
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
 
-                                entry<FolderContentKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val libraryContentViewModel =
-                                        hiltViewModel<
-                                            LibraryContentViewModel,
-                                            LibraryContentViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    LibraryContentScreen(
-                                        viewModel = libraryContentViewModel,
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onFolderClick = { folder, gallery ->
-                                            navigator.navigate(
-                                                FolderContentKey(
-                                                    folder.id.toString(),
-                                                    folder.name,
-                                                    gallery,
-                                                ),
-                                            )
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        onPhotoClick = { photo, sortBy, descending ->
-                                            navigator.navigateToPhoto(photo, sortBy, descending)
-                                        },
-                                    )
-                                }
+                            entry<FolderContentKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val libraryContentViewModel =
+                                    hiltViewModel<
+                                        LibraryContentViewModel,
+                                        LibraryContentViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                LibraryContentScreen(
+                                    viewModel = libraryContentViewModel,
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onFolderClick = { folder, gallery ->
+                                        navigator.navigate(
+                                            FolderContentKey(
+                                                folder.id.toString(),
+                                                folder.name,
+                                                gallery,
+                                            ),
+                                        )
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    onPhotoClick = { photo, sortBy, descending ->
+                                        navigator.navigateToPhoto(photo, sortBy, descending)
+                                    },
+                                )
+                            }
 
-                                entry<PhotoViewerKey> { key ->
-                                    val photoViewerViewModel =
-                                        hiltViewModel<
-                                            PhotoViewerViewModel,
-                                            PhotoViewerViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    PhotoViewerScreen(
-                                        viewModel = photoViewerViewModel,
-                                        onBack = { navigator.popIfTop(key) },
-                                    )
-                                }
+                            entry<PhotoViewerKey> { key ->
+                                val photoViewerViewModel =
+                                    hiltViewModel<
+                                        PhotoViewerViewModel,
+                                        PhotoViewerViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                PhotoViewerScreen(
+                                    viewModel = photoViewerViewModel,
+                                    onBack = { navigator.popIfTop(key) },
+                                )
+                            }
 
-                                entry<ItemDetailKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val itemDetailViewModel =
-                                        hiltViewModel<
-                                            ItemDetailViewModel,
-                                            ItemDetailViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    ItemDetailScreen(
-                                        viewModel = itemDetailViewModel,
-                                        onMusicArtistClick = { artistId ->
-                                            navigator.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onSeasonClick = { season ->
-                                            navigator.navigateToSeason(season)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        onNavigateToSeerrMedia = { seerrItem ->
-                                            navigator.navigateToSeerrMedia(seerrItem)
-                                        },
-                                        onEditMetadataClick = { itemId ->
-                                            navigator.navigate(EditMetadataKey(itemId))
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navigator.navigate(EditImagesKey(itemId))
-                                        },
-                                        onIdentifyClick = { itemId, itemType ->
-                                            navigator.navigate(
-                                                IdentifyItemKey(
-                                                    itemId,
-                                                    itemType,
-                                                ),
-                                            )
-                                        },
-                                        onItemDeleted = {
-                                            navigator.popIfTop(key)
-                                        },
-                                        onShowSnackbar = { message ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.showSnackbar(message)
-                                            }
-                                        },
-                                        onCollectionCreated = { collectionId, message ->
-                                            coroutineScope.launch {
-                                                val result =
-                                                    snackbarHostState.showSnackbar(
-                                                        message = message,
-                                                        actionLabel = openCollectionLabel,
-                                                        duration = SnackbarDuration.Long,
-                                                    )
-                                                if (result == SnackbarResult.ActionPerformed) {
-                                                    navigator.navigate(ItemDetailKey(collectionId))
+                            entry<ItemDetailKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val itemDetailViewModel =
+                                    hiltViewModel<
+                                        ItemDetailViewModel,
+                                        ItemDetailViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                val itemDetailActions =
+                                    remember(
+                                        navigator,
+                                        key,
+                                        coroutineScope,
+                                        snackbarHostState,
+                                        openCollectionLabel,
+                                        context,
+                                    ) {
+                                        ItemDetailActions(
+                                            onMusicArtistClick = { artistId ->
+                                                navigator.navigateToMusicArtist(artistId)
+                                            },
+                                            onMusicAlbumClick = { albumId ->
+                                                navigator.navigateToMusicAlbum(albumId)
+                                            },
+                                            onItemClick = { item ->
+                                                navigator.navigateToItem(item)
+                                            },
+                                            onSeriesClick = { seriesId ->
+                                                navigator.navigateToSeries(seriesId)
+                                            },
+                                            onSeasonClick = { season ->
+                                                navigator.navigateToSeason(season)
+                                            },
+                                            onPersonClick = { personId ->
+                                                navigator.navigateToPerson(personId)
+                                            },
+                                            onNavigateToSeerrMedia = { seerrItem ->
+                                                navigator.navigateToSeerrMedia(seerrItem)
+                                            },
+                                            onEditMetadataClick = { itemId ->
+                                                navigator.navigate(EditMetadataKey(itemId))
+                                            },
+                                            onEditImagesClick = { itemId ->
+                                                navigator.navigate(EditImagesKey(itemId))
+                                            },
+                                            onIdentifyClick = { itemId, itemType ->
+                                                navigator.navigate(
+                                                    IdentifyItemKey(
+                                                        itemId,
+                                                        itemType,
+                                                    ),
+                                                )
+                                            },
+                                            onItemDeleted = {
+                                                navigator.popIfTop(key)
+                                            },
+                                            onShowSnackbar = { message ->
+                                                coroutineScope.launch {
+                                                    snackbarHostState.showSnackbar(message)
                                                 }
-                                            }
-                                        },
+                                            },
+                                            onCollectionCreated = { collectionId, message ->
+                                                coroutineScope.launch {
+                                                    val result =
+                                                        snackbarHostState.showSnackbar(
+                                                            message = message,
+                                                            actionLabel = openCollectionLabel,
+                                                            duration = SnackbarDuration.Long,
+                                                        )
+                                                    if (result == SnackbarResult.ActionPerformed) {
+                                                        navigator.navigate(
+                                                            ItemDetailKey(collectionId),
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            onPlayClick = { item, selection ->
+                                                PlayerLauncher.launch(
+                                                    context = context,
+                                                    itemId = item.id,
+                                                    mediaSourceId =
+                                                        selection?.mediaSourceId
+                                                            ?: item.sources.firstOrNull()?.id
+                                                            ?: "",
+                                                    audioStreamIndex = selection?.audioStreamIndex,
+                                                    subtitleStreamIndex =
+                                                        selection?.subtitleStreamIndex,
+                                                    startPositionMs =
+                                                        selection?.startPositionMs ?: 0L,
+                                                    explicitStart =
+                                                        selection?.explicitStart == true,
+                                                )
+                                            },
+                                        )
+                                    }
+                                if (isTelevision) {
+                                    TvItemDetailScreen(
+                                        actions = itemDetailActions,
                                         onBackClick = up.onBack,
                                         onHomeClick = up.onHome,
-                                        onPlayClick = { item, selection ->
-                                            PlayerLauncher.launch(
-                                                context = context,
-                                                itemId = item.id,
-                                                mediaSourceId =
-                                                    selection?.mediaSourceId
-                                                        ?: item.sources.firstOrNull()?.id
-                                                        ?: "",
-                                                audioStreamIndex = selection?.audioStreamIndex,
-                                                subtitleStreamIndex =
-                                                    selection?.subtitleStreamIndex,
-                                                startPositionMs = selection?.startPositionMs ?: 0L,
-                                                explicitStart = selection?.explicitStart == true,
+                                        viewModel = itemDetailViewModel,
+                                        widthSizeClass = widthSizeClass,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    ItemDetailScreen(
+                                        actions = itemDetailActions,
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
+                                        modifier = Modifier.fillMaxSize(),
+                                        viewModel = itemDetailViewModel,
+                                        widthSizeClass = widthSizeClass,
+                                    )
+                                }
+                            }
+
+                            entry<PersonKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val personViewModel =
+                                    hiltViewModel<PersonViewModel, PersonViewModel.Factory> {
+                                        it.create(key)
+                                    }
+                                PersonScreen(
+                                    viewModel = personViewModel,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onNavigateToSeerrMedia = { seerrItem ->
+                                        navigator.navigateToSeerrMedia(seerrItem)
+                                    },
+                                    onNavigateToFilteredMedia = { filterParams ->
+                                        navigator.navigateToFilteredMedia(filterParams)
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onShowSnackbar = { message ->
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar(message)
+                                        }
+                                    },
+                                    onEditMetadataClick = { personId ->
+                                        navigator.navigateToEditMetadata(personId)
+                                    },
+                                    onEditImagesClick = { personId ->
+                                        navigator.navigateToEditImages(personId)
+                                    },
+                                    onIdentifyClick = { personId ->
+                                        navigator.navigate(
+                                            IdentifyItemKey(
+                                                personId,
+                                                "Person",
+                                            ),
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<EditMetadataKey> { key ->
+                                val editMetadataViewModel =
+                                    hiltViewModel<
+                                        EditMetadataViewModel,
+                                        EditMetadataViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                EditMetadataScreen(
+                                    viewModel = editMetadataViewModel,
+                                    onNavigateUp = { navigator.goBack() },
+                                    onSaveSuccess = { navigator.goBack() },
+                                )
+                            }
+
+                            entry<IdentifyItemKey> { key ->
+                                val identifyViewModel =
+                                    hiltViewModel<
+                                        IdentifyViewModel,
+                                        IdentifyViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                IdentifyScreen(
+                                    viewModel = identifyViewModel,
+                                    onNavigateUp = { navigator.goBack() },
+                                    onApplySuccess = { navigator.goBack() },
+                                )
+                            }
+
+                            entry<EditImagesKey> { key ->
+                                val editImagesViewModel =
+                                    hiltViewModel<
+                                        EditImagesViewModel,
+                                        EditImagesViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                EditImagesScreen(
+                                    onNavigateUp = { navigator.goBack() },
+                                    viewModel = editImagesViewModel,
+                                )
+                            }
+
+                            entry<EditLyricsKey> { key ->
+                                val editLyricsViewModel =
+                                    hiltViewModel<
+                                        EditLyricsViewModel,
+                                        EditLyricsViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                EditLyricsScreen(
+                                    onNavigateUp = { navigator.goBack() },
+                                    viewModel = editLyricsViewModel,
+                                )
+                            }
+
+                            entry<FavoritesKey> {
+                                FavoritesScreen(
+                                    onMenuClick = onMenuClick,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    onViewAllClick = { category ->
+                                        navigator.navigate(FavoritesCategoryKey(category.name))
+                                    },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onBrowseMediaClick = { navigator.browseHome() },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onMusicAlbumClick = { albumId ->
+                                        navigator.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navigator.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicPlaylistClick = { playlistId ->
+                                        navigator.navigateToMusicPlaylist(playlistId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    mainUiState = mainUiState,
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<WatchlistKey> {
+                                WatchlistScreen(
+                                    onMenuClick = onMenuClick,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onViewAllClick = { category ->
+                                        navigator.navigate(WatchlistCategoryKey(category.name))
+                                    },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onBrowseMediaClick = { navigator.browseHome() },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    onNavigateToSeerrMedia = { seerrItem ->
+                                        navigator.navigateToSeerrMedia(seerrItem)
+                                    },
+                                    onNavigateToFilteredMedia = { filterParams ->
+                                        navigator.navigateToFilteredMedia(filterParams)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    mainUiState = mainUiState,
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<RequestsKey> {
+                                SeerrImages {
+                                    RequestsScreen(
+                                        onMenuClick = onMenuClick,
+                                        onSearchClick = { navigator.navigateToSearch() },
+                                        onProfileClick = { navigator.navigateToSettings() },
+                                        mainUiState = mainUiState,
+                                        onNavigateToFilteredMedia = { filterParams ->
+                                            navigator.navigateToFilteredMedia(filterParams)
+                                        },
+                                        onItemClick = { jellyfinItemId, itemType ->
+                                            navigator.navigate(
+                                                ItemDetailKey(
+                                                    itemId = jellyfinItemId,
+                                                    itemType = itemType,
+                                                ),
                                             )
+                                        },
+                                        onNavigateToSeerrMedia = { seerrItem ->
+                                            navigator.navigateToSeerrMedia(seerrItem)
                                         },
                                         modifier = Modifier.fillMaxSize(),
                                         widthSizeClass = widthSizeClass,
                                     )
                                 }
+                            }
 
-                                entry<PersonKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val personViewModel =
-                                        hiltViewModel<PersonViewModel, PersonViewModel.Factory> {
-                                            it.create(key)
-                                        }
-                                    PersonScreen(
-                                        viewModel = personViewModel,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
+                            entry<LiveTvKey> {
+                                com.makd.afinity.ui.livetv.LiveTvScreen(
+                                    onMenuClick = onMenuClick,
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onGuideClick = {
+                                        navigator.navigate(LiveTvGuideKey)
+                                    },
+                                    onChannelsClick = {
+                                        navigator.navigate(LiveTvChannelsKey)
+                                    },
+                                    onRecordingsClick = {
+                                        navigator.navigate(LiveTvRecordingsKey)
+                                    },
+                                    onProgramClick = { programId ->
+                                        navigator.navigateToLiveTvProgram(programId)
+                                    },
+                                    mainUiState = mainUiState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<LiveTvGuideKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                com.makd.afinity.ui.livetv.guide.LiveTvGuideScreen(
+                                    onBackClick = up.onBack,
+                                    mainUiState = mainUiState,
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onChannelClick = { channelId ->
+                                        navigator.navigateToLiveTvChannel(channelId)
+                                    },
+                                    onProgramClick = { programId ->
+                                        navigator.navigateToLiveTvProgram(programId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<LiveTvChannelsKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                com.makd.afinity.ui.livetv.channels.LiveTvChannelsScreen(
+                                    onBackClick = up.onBack,
+                                    mainUiState = mainUiState,
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onChannelClick = { channelId ->
+                                        navigator.navigateToLiveTvChannel(channelId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<LiveTvRecordingsKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                com.makd.afinity.ui.livetv.recordings.LiveTvRecordingsScreen(
+                                    onBackClick = up.onBack,
+                                    mainUiState = mainUiState,
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onProgramClick = { programId ->
+                                        navigator.navigateToLiveTvProgram(programId)
+                                    },
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<LiveTvProgramKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val liveTvProgramViewModel =
+                                    hiltViewModel<
+                                        LiveTvProgramViewModel,
+                                        LiveTvProgramViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                com.makd.afinity.ui.livetv.program.LiveTvProgramScreen(
+                                    viewModel = liveTvProgramViewModel,
+                                    onChannelClick = { channelId ->
+                                        navigator.navigateToLiveTvChannel(channelId)
+                                    },
+                                    onProgramClick = { programId ->
+                                        navigator.navigateToLiveTvProgram(programId)
+                                    },
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<LiveTvChannelKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val liveTvChannelViewModel =
+                                    hiltViewModel<
+                                        LiveTvChannelViewModel,
+                                        LiveTvChannelViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                com.makd.afinity.ui.livetv.channel.LiveTvChannelScreen(
+                                    viewModel = liveTvChannelViewModel,
+                                    onProgramClick = { programId ->
+                                        navigator.navigateToLiveTvProgram(programId)
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<FilteredMediaKey> { key ->
+                                val filterParams =
+                                    FilterParams(
+                                        FilterType.valueOf(key.filterType),
+                                        key.filterId,
+                                        key.filterName,
+                                        key.filterData,
+                                    )
+
+                                val up = rememberUpNavigation(navigator, key)
+                                SeerrImages {
+                                    FilteredMediaScreen(
+                                        onBackClick = up.onBack,
+                                        filterParams = filterParams,
+                                        onSearchClick = { navigator.navigateToSearch() },
+                                        onProfileClick = { navigator.navigateToSettings() },
+                                        mainUiState = mainUiState,
+                                        onItemClick = { jellyfinItemId, itemType ->
+                                            navigator.navigate(
+                                                ItemDetailKey(
+                                                    itemId = jellyfinItemId,
+                                                    itemType = itemType,
+                                                ),
+                                            )
                                         },
                                         onNavigateToSeerrMedia = { seerrItem ->
                                             navigator.navigateToSeerrMedia(seerrItem)
+                                        },
+                                        modifier = Modifier.fillMaxSize(),
+                                        widthSizeClass = widthSizeClass,
+                                    )
+                                }
+                            }
+
+                            entry<FavoritesCategoryKey> { key ->
+                                val category = FavoritesCategory.valueOf(key.category)
+
+                                val up = rememberUpNavigation(navigator, key)
+                                FavoritesCategoryScreen(
+                                    onBackClick = up.onBack,
+                                    category = category,
+                                    mainUiState = mainUiState,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onMusicAlbumClick = { albumId ->
+                                        navigator.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navigator.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicPlaylistClick = { playlistId ->
+                                        navigator.navigateToMusicPlaylist(playlistId)
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<DownloadedCategoryKey> { key ->
+                                val category = DownloadedCategory.valueOf(key.category)
+                                val homeOwner = homeViewModelStoreOwner.owner
+                                val homeViewModel: HomeViewModel =
+                                    if (homeOwner != null) {
+                                        hiltViewModel(homeOwner)
+                                    } else {
+                                        hiltViewModel()
+                                    }
+
+                                val up = rememberUpNavigation(navigator, key)
+                                DownloadedCategoryScreen(
+                                    onBackClick = up.onBack,
+                                    category = category,
+                                    mainUiState = mainUiState,
+                                    homeViewModel = homeViewModel,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onAbsItemClick = { itemId ->
+                                        navigator.navigate(AudiobookshelfItemKey(itemId))
+                                    },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onMusicAlbumClick = { albumId ->
+                                        navigator.navigateToMusicAlbum(albumId)
+                                    },
+                                    onOpenMusicPlayer = {
+                                        navigator.navigateToMusicPlayer()
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<FranchiseKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val franchiseViewModel =
+                                    hiltViewModel<
+                                        FranchiseViewModel,
+                                        FranchiseViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                FranchiseScreen(
+                                    viewModel = franchiseViewModel,
+                                    onBackClick = up.onBack,
+                                    mainUiState = mainUiState,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    widthSizeClass = widthSizeClass,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<WatchPathKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val watchPathViewModel =
+                                    hiltViewModel<
+                                        WatchPathViewModel,
+                                        WatchPathViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                WatchPathScreen(
+                                    viewModel = watchPathViewModel,
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onRequestClick = { node ->
+                                        navigator.navigate(
+                                            SeerrMediaDetailKey(
+                                                mediaType =
+                                                    if (node.type == WatchPathNodeType.TV) "tv"
+                                                    else "movie",
+                                                tmdbId = node.tmdb,
+                                                title = node.title,
+                                            ),
+                                        )
+                                    },
+                                    onCharactersClick = { packId, routeId ->
+                                        navigator.navigate(
+                                            WatchPathCharactersKey(
+                                                packId,
+                                                routeId,
+                                            ),
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<WatchPathCharactersKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val watchPathCharactersViewModel =
+                                    hiltViewModel<
+                                        WatchPathCharactersViewModel,
+                                        WatchPathCharactersViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                WatchPathCharactersScreen(
+                                    viewModel = watchPathCharactersViewModel,
+                                    onBackClick = up.onBack,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onRequestClick = { node ->
+                                        navigator.navigate(
+                                            SeerrMediaDetailKey(
+                                                mediaType =
+                                                    if (node.type == WatchPathNodeType.TV) "tv"
+                                                    else "movie",
+                                                tmdbId = node.tmdb,
+                                                title = node.title,
+                                            ),
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<WatchlistCategoryKey> { key ->
+                                val category = WatchlistCategory.valueOf(key.category)
+
+                                val up = rememberUpNavigation(navigator, key)
+                                WatchlistCategoryScreen(
+                                    onBackClick = up.onBack,
+                                    category = category,
+                                    mainUiState = mainUiState,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<SeerrMediaDetailKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val seerrMediaDetailViewModel =
+                                    hiltViewModel<
+                                        SeerrMediaDetailViewModel,
+                                        SeerrMediaDetailViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                SeerrImages {
+                                    com.makd.afinity.ui.requests.SeerrMediaDetailScreen(
+                                        viewModel = seerrMediaDetailViewModel,
+                                        onItemClick = { jellyfinItemId, itemType ->
+                                            navigator.navigate(
+                                                ItemDetailKey(
+                                                    itemId = jellyfinItemId,
+                                                    itemType = itemType,
+                                                ),
+                                            )
                                         },
                                         onNavigateToFilteredMedia = { filterParams ->
                                             navigator.navigateToFilteredMedia(filterParams)
                                         },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onShowSnackbar = { message ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.showSnackbar(message)
-                                            }
-                                        },
-                                        onEditMetadataClick = { personId ->
-                                            navigator.navigateToEditMetadata(personId)
-                                        },
-                                        onEditImagesClick = { personId ->
-                                            navigator.navigateToEditImages(personId)
-                                        },
-                                        onIdentifyClick = { personId ->
-                                            navigator.navigate(
-                                                IdentifyItemKey(
-                                                    personId,
-                                                    "Person",
-                                                ),
-                                            )
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<EditMetadataKey> { key ->
-                                    val editMetadataViewModel =
-                                        hiltViewModel<
-                                            EditMetadataViewModel,
-                                            EditMetadataViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    EditMetadataScreen(
-                                        viewModel = editMetadataViewModel,
-                                        onNavigateUp = { navigator.goBack() },
-                                        onSaveSuccess = { navigator.goBack() },
-                                    )
-                                }
-
-                                entry<IdentifyItemKey> { key ->
-                                    val identifyViewModel =
-                                        hiltViewModel<
-                                            IdentifyViewModel,
-                                            IdentifyViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    IdentifyScreen(
-                                        viewModel = identifyViewModel,
-                                        onNavigateUp = { navigator.goBack() },
-                                        onApplySuccess = { navigator.goBack() },
-                                    )
-                                }
-
-                                entry<EditImagesKey> { key ->
-                                    val editImagesViewModel =
-                                        hiltViewModel<
-                                            EditImagesViewModel,
-                                            EditImagesViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    EditImagesScreen(
-                                        onNavigateUp = { navigator.goBack() },
-                                        viewModel = editImagesViewModel,
-                                    )
-                                }
-
-                                entry<EditLyricsKey> { key ->
-                                    val editLyricsViewModel =
-                                        hiltViewModel<
-                                            EditLyricsViewModel,
-                                            EditLyricsViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    EditLyricsScreen(
-                                        onNavigateUp = { navigator.goBack() },
-                                        viewModel = editLyricsViewModel,
-                                    )
-                                }
-
-                                entry<FavoritesKey> {
-                                    FavoritesScreen(
-                                        onMenuClick = onMenuClick,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        onViewAllClick = { category ->
-                                            navigator.navigate(FavoritesCategoryKey(category.name))
-                                        },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onBrowseMediaClick = { navigator.browseHome() },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navigator.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicPlaylistClick = { playlistId ->
-                                            navigator.navigateToMusicPlaylist(playlistId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        mainUiState = mainUiState,
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<WatchlistKey> {
-                                    WatchlistScreen(
-                                        onMenuClick = onMenuClick,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onViewAllClick = { category ->
-                                            navigator.navigate(WatchlistCategoryKey(category.name))
-                                        },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onBrowseMediaClick = { navigator.browseHome() },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
                                         onNavigateToSeerrMedia = { seerrItem ->
                                             navigator.navigateToSeerrMedia(seerrItem)
                                         },
-                                        onNavigateToFilteredMedia = { filterParams ->
-                                            navigator.navigateToFilteredMedia(filterParams)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        mainUiState = mainUiState,
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<RequestsKey> {
-                                    SeerrImages {
-                                        RequestsScreen(
-                                            onMenuClick = onMenuClick,
-                                            onSearchClick = { navigator.navigateToSearch() },
-                                            onProfileClick = { navigator.navigateToSettings() },
-                                            mainUiState = mainUiState,
-                                            onNavigateToFilteredMedia = { filterParams ->
-                                                navigator.navigateToFilteredMedia(filterParams)
-                                            },
-                                            onItemClick = { jellyfinItemId, itemType ->
-                                                navigator.navigate(
-                                                    ItemDetailKey(
-                                                        itemId = jellyfinItemId,
-                                                        itemType = itemType,
-                                                    ),
-                                                )
-                                            },
-                                            onNavigateToSeerrMedia = { seerrItem ->
-                                                navigator.navigateToSeerrMedia(seerrItem)
-                                            },
-                                            modifier = Modifier.fillMaxSize(),
-                                            widthSizeClass = widthSizeClass,
-                                        )
-                                    }
-                                }
-
-                                entry<LiveTvKey> {
-                                    com.makd.afinity.ui.livetv.LiveTvScreen(
-                                        onMenuClick = onMenuClick,
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onGuideClick = {
-                                            navigator.navigate(LiveTvGuideKey)
-                                        },
-                                        onChannelsClick = {
-                                            navigator.navigate(LiveTvChannelsKey)
-                                        },
-                                        onRecordingsClick = {
-                                            navigator.navigate(LiveTvRecordingsKey)
-                                        },
-                                        onProgramClick = { programId ->
-                                            navigator.navigateToLiveTvProgram(programId)
-                                        },
-                                        mainUiState = mainUiState,
+                                        onBackClick = up.onBack,
+                                        onNavigateHome = up.onHome,
                                         modifier = Modifier.fillMaxSize(),
                                         widthSizeClass = widthSizeClass,
                                     )
                                 }
+                            }
 
-                                entry<LiveTvGuideKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    com.makd.afinity.ui.livetv.guide.LiveTvGuideScreen(
-                                        onBackClick = up.onBack,
-                                        mainUiState = mainUiState,
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onChannelClick = { channelId ->
-                                            navigator.navigateToLiveTvChannel(channelId)
+                            entry<SearchKey> {
+                                SearchScreen(
+                                    onBackClick = dropUnlessResumed { navigator.goBack() },
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    onGenreClick = { genre ->
+                                        val route = GenreResultsKey(genre)
+                                        navigator.navigate(route)
+                                    },
+                                    onAudiobookshelfItemClick = { itemId ->
+                                        navigator.navigate(AudiobookshelfItemKey(itemId))
+                                    },
+                                    onAudiobookshelfGenreClick = { genre ->
+                                        navigator.navigate(AudiobookshelfGenreResultsKey(genre))
+                                    },
+                                    onNavigateToSeerrMedia = { seerrItem ->
+                                        navigator.navigateToSeerrMedia(seerrItem)
+                                    },
+                                    onMusicAlbumClick = { albumId ->
+                                        navigator.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navigator.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicPlaylistClick = { playlistId ->
+                                        navigator.navigate(PlaylistKey(playlistId))
+                                    },
+                                    onEditMetadataClick = { itemId ->
+                                        navigator.navigateToEditMetadata(itemId)
+                                    },
+                                    onEditImagesClick = { itemId ->
+                                        navigator.navigateToEditImages(itemId)
+                                    },
+                                    onEditLyricsClick = { itemId ->
+                                        navigator.navigateToEditLyrics(itemId)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<GenreResultsKey> { key ->
+                                GenreResultsScreen(
+                                    genre = key.genre,
+                                    onBackClick = dropUnlessResumed { navigator.goBack() },
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<AudiobookshelfGenreResultsKey> { key ->
+                                AudiobookshelfGenreResultsScreen(
+                                    genre = key.genre,
+                                    onBackClick = dropUnlessResumed { navigator.goBack() },
+                                    onItemClick = { itemId ->
+                                        navigator.navigate(AudiobookshelfItemKey(itemId))
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<SettingsKey>(metadata = settingsListPane()) {
+                                if (isTelevision) {
+                                    TvSettingsScreen(
+                                        onBackClick =
+                                            dropUnlessResumed { navigator.closeSettings() },
+                                        onSectionClick = { section ->
+                                            navigator.openSettings(section)
                                         },
-                                        onProgramClick = { programId ->
-                                            navigator.navigateToLiveTvProgram(programId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
                                     )
-                                }
-
-                                entry<LiveTvChannelsKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    com.makd.afinity.ui.livetv.channels.LiveTvChannelsScreen(
-                                        onBackClick = up.onBack,
-                                        mainUiState = mainUiState,
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onChannelClick = { channelId ->
-                                            navigator.navigateToLiveTvChannel(channelId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<LiveTvRecordingsKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    com.makd.afinity.ui.livetv.recordings.LiveTvRecordingsScreen(
-                                        onBackClick = up.onBack,
-                                        mainUiState = mainUiState,
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onProgramClick = { programId ->
-                                            navigator.navigateToLiveTvProgram(programId)
-                                        },
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<LiveTvProgramKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val liveTvProgramViewModel =
-                                        hiltViewModel<
-                                            LiveTvProgramViewModel,
-                                            LiveTvProgramViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    com.makd.afinity.ui.livetv.program.LiveTvProgramScreen(
-                                        viewModel = liveTvProgramViewModel,
-                                        onChannelClick = { channelId ->
-                                            navigator.navigateToLiveTvChannel(channelId)
-                                        },
-                                        onProgramClick = { programId ->
-                                            navigator.navigateToLiveTvProgram(programId)
-                                        },
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<LiveTvChannelKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val liveTvChannelViewModel =
-                                        hiltViewModel<
-                                            LiveTvChannelViewModel,
-                                            LiveTvChannelViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    com.makd.afinity.ui.livetv.channel.LiveTvChannelScreen(
-                                        viewModel = liveTvChannelViewModel,
-                                        onProgramClick = { programId ->
-                                            navigator.navigateToLiveTvProgram(programId)
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<FilteredMediaKey> { key ->
-                                    val filterParams =
-                                        FilterParams(
-                                            FilterType.valueOf(key.filterType),
-                                            key.filterId,
-                                            key.filterName,
-                                            key.filterData,
-                                        )
-
-                                    val up = rememberUpNavigation(navigator, key)
-                                    SeerrImages {
-                                        FilteredMediaScreen(
-                                            onBackClick = up.onBack,
-                                            filterParams = filterParams,
-                                            onSearchClick = { navigator.navigateToSearch() },
-                                            onProfileClick = { navigator.navigateToSettings() },
-                                            mainUiState = mainUiState,
-                                            onItemClick = { jellyfinItemId, itemType ->
-                                                navigator.navigate(
-                                                    ItemDetailKey(
-                                                        itemId = jellyfinItemId,
-                                                        itemType = itemType,
-                                                    ),
-                                                )
-                                            },
-                                            onNavigateToSeerrMedia = { seerrItem ->
-                                                navigator.navigateToSeerrMedia(seerrItem)
-                                            },
-                                            modifier = Modifier.fillMaxSize(),
-                                            widthSizeClass = widthSizeClass,
-                                        )
-                                    }
-                                }
-
-                                entry<FavoritesCategoryKey> { key ->
-                                    val category = FavoritesCategory.valueOf(key.category)
-
-                                    val up = rememberUpNavigation(navigator, key)
-                                    FavoritesCategoryScreen(
-                                        onBackClick = up.onBack,
-                                        category = category,
-                                        mainUiState = mainUiState,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navigator.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicPlaylistClick = { playlistId ->
-                                            navigator.navigateToMusicPlaylist(playlistId)
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<DownloadedCategoryKey> { key ->
-                                    val category = DownloadedCategory.valueOf(key.category)
-                                    val homeOwner = homeViewModelStoreOwner.owner
-                                    val homeViewModel: HomeViewModel =
-                                        if (homeOwner != null) {
-                                            hiltViewModel(homeOwner)
-                                        } else {
-                                            hiltViewModel()
-                                        }
-
-                                    val up = rememberUpNavigation(navigator, key)
-                                    DownloadedCategoryScreen(
-                                        onBackClick = up.onBack,
-                                        category = category,
-                                        mainUiState = mainUiState,
-                                        homeViewModel = homeViewModel,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onAbsItemClick = { itemId ->
-                                            navigator.navigate(AudiobookshelfItemKey(itemId))
-                                        },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onOpenMusicPlayer = {
-                                            navigator.navigateToMusicPlayer()
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<FranchiseKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val franchiseViewModel =
-                                        hiltViewModel<
-                                            FranchiseViewModel,
-                                            FranchiseViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    FranchiseScreen(
-                                        viewModel = franchiseViewModel,
-                                        onBackClick = up.onBack,
-                                        mainUiState = mainUiState,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        widthSizeClass = widthSizeClass,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<WatchPathKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val watchPathViewModel =
-                                        hiltViewModel<
-                                            WatchPathViewModel,
-                                            WatchPathViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    WatchPathScreen(
-                                        viewModel = watchPathViewModel,
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onRequestClick = { node ->
-                                            navigator.navigate(
-                                                SeerrMediaDetailKey(
-                                                    mediaType =
-                                                        if (node.type == WatchPathNodeType.TV) "tv"
-                                                        else "movie",
-                                                    tmdbId = node.tmdb,
-                                                    title = node.title,
-                                                ),
-                                            )
-                                        },
-                                        onCharactersClick = { packId, routeId ->
-                                            navigator.navigate(
-                                                WatchPathCharactersKey(
-                                                    packId,
-                                                    routeId,
-                                                ),
-                                            )
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<WatchPathCharactersKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val watchPathCharactersViewModel =
-                                        hiltViewModel<
-                                            WatchPathCharactersViewModel,
-                                            WatchPathCharactersViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    WatchPathCharactersScreen(
-                                        viewModel = watchPathCharactersViewModel,
-                                        onBackClick = up.onBack,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onRequestClick = { node ->
-                                            navigator.navigate(
-                                                SeerrMediaDetailKey(
-                                                    mediaType =
-                                                        if (node.type == WatchPathNodeType.TV) "tv"
-                                                        else "movie",
-                                                    tmdbId = node.tmdb,
-                                                    title = node.title,
-                                                ),
-                                            )
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<WatchlistCategoryKey> { key ->
-                                    val category = WatchlistCategory.valueOf(key.category)
-
-                                    val up = rememberUpNavigation(navigator, key)
-                                    WatchlistCategoryScreen(
-                                        onBackClick = up.onBack,
-                                        category = category,
-                                        mainUiState = mainUiState,
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<SeerrMediaDetailKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val seerrMediaDetailViewModel =
-                                        hiltViewModel<
-                                            SeerrMediaDetailViewModel,
-                                            SeerrMediaDetailViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    SeerrImages {
-                                        com.makd.afinity.ui.requests.SeerrMediaDetailScreen(
-                                            viewModel = seerrMediaDetailViewModel,
-                                            onItemClick = { jellyfinItemId, itemType ->
-                                                navigator.navigate(
-                                                    ItemDetailKey(
-                                                        itemId = jellyfinItemId,
-                                                        itemType = itemType,
-                                                    ),
-                                                )
-                                            },
-                                            onNavigateToFilteredMedia = { filterParams ->
-                                                navigator.navigateToFilteredMedia(filterParams)
-                                            },
-                                            onNavigateToSeerrMedia = { seerrItem ->
-                                                navigator.navigateToSeerrMedia(seerrItem)
-                                            },
-                                            onBackClick = up.onBack,
-                                            onNavigateHome = up.onHome,
-                                            modifier = Modifier.fillMaxSize(),
-                                            widthSizeClass = widthSizeClass,
-                                        )
-                                    }
-                                }
-
-                                entry<SearchKey> {
-                                    SearchScreen(
-                                        onBackClick = dropUnlessResumed { navigator.goBack() },
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        onSeriesClick = { seriesId ->
-                                            navigator.navigateToSeries(seriesId)
-                                        },
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId)
-                                        },
-                                        onGenreClick = { genre ->
-                                            val route = GenreResultsKey(genre)
-                                            navigator.navigate(route)
-                                        },
-                                        onAudiobookshelfItemClick = { itemId ->
-                                            navigator.navigate(AudiobookshelfItemKey(itemId))
-                                        },
-                                        onAudiobookshelfGenreClick = { genre ->
-                                            navigator.navigate(AudiobookshelfGenreResultsKey(genre))
-                                        },
-                                        onNavigateToSeerrMedia = { seerrItem ->
-                                            navigator.navigateToSeerrMedia(seerrItem)
-                                        },
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navigator.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicPlaylistClick = { playlistId ->
-                                            navigator.navigate(PlaylistKey(playlistId))
-                                        },
-                                        onEditMetadataClick = { itemId ->
-                                            navigator.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navigator.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navigator.navigateToEditLyrics(itemId)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<GenreResultsKey> { key ->
-                                    GenreResultsScreen(
-                                        genre = key.genre,
-                                        onBackClick = dropUnlessResumed { navigator.goBack() },
-                                        onItemClick = { item ->
-                                            navigator.navigateToItem(item)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<AudiobookshelfGenreResultsKey> { key ->
-                                    AudiobookshelfGenreResultsScreen(
-                                        genre = key.genre,
-                                        onBackClick = dropUnlessResumed { navigator.goBack() },
-                                        onItemClick = { itemId ->
-                                            navigator.navigate(AudiobookshelfItemKey(itemId))
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<SettingsKey>(metadata = settingsListPane()) {
+                                } else {
                                     SettingsScreen(
                                         onBackClick =
                                             dropUnlessResumed { navigator.closeSettings() },
@@ -1592,8 +1578,27 @@ fun MainNavigation(
                                         },
                                     )
                                 }
+                            }
 
-                                entry<SettingsSectionKey>(metadata = settingsDetailPane()) { key ->
+                            entry<SettingsSectionKey>(metadata = settingsDetailPane()) { key ->
+                                if (isTelevision) {
+                                    TvSettingsSectionScreen(
+                                        section = key.section,
+                                        onBackClick = { navigator.popIfTop(key) },
+                                        onOpenSection = { section ->
+                                            navigator.openSettings(section)
+                                        },
+                                        onAddServerClick = {
+                                            navigator.navigate(AddEditServerKey())
+                                        },
+                                        onEditServerClick = { serverId ->
+                                            navigator.navigate(AddEditServerKey(serverId))
+                                        },
+                                        onAddAccountClick = { serverUrl ->
+                                            navigator.navigate(LoginKey(serverUrl = serverUrl))
+                                        },
+                                    )
+                                } else {
                                     SettingsSectionScreen(
                                         section = key.section,
                                         onBackClick = { navigator.popIfTop(key) },
@@ -1620,851 +1625,852 @@ fun MainNavigation(
                                         },
                                     )
                                 }
+                            }
 
-                                entry<CustomSectionsKey>(metadata = settingsDetailPane()) { key ->
-                                    Box(modifier = Modifier.fillMaxSize().settingsDetailInsets()) {
-                                        CustomSectionsScreen(
-                                            onBackClick = { navigator.popIfTop(key) },
-                                        )
-                                    }
-                                }
-
-                                entry<AddEditServerKey>(metadata = settingsDetailPane()) { key ->
-                                    Box(modifier = Modifier.fillMaxSize().settingsDetailInsets()) {
-                                        AddEditServerScreen(
-                                            onBackClick = { navigator.popIfTop(key) },
-                                            viewModel =
-                                                hiltViewModel<
-                                                    AddEditServerViewModel,
-                                                    AddEditServerViewModel.Factory,
-                                                > {
-                                                    it.create(key)
-                                                },
-                                        )
-                                    }
-                                }
-
-                                entry<AdminServerKey> {
-                                    ControlPanelRoute(
-                                        onBackClick = dropUnlessResumed { navigator.goBack() },
-                                    )
-                                }
-
-                                entry<LoginKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val loginViewModel =
-                                        hiltViewModel<LoginViewModel, LoginViewModel.Factory> {
-                                            it.create(key)
-                                        }
-                                    LoginScreen(
-                                        viewModel = loginViewModel,
-                                        onBackClick = if (up.hasPrevious) up.onBack else null,
-                                        onLoginSuccess = {
-                                            coroutineScope.launch {
-                                                val target =
-                                                    if (viewModel.isOnboardingFirstRunDone()) {
-                                                        HomeKey
-                                                    } else {
-                                                        ServicesHubKey("firstRun")
-                                                    }
-                                                Timber.d("Login success → $target")
-                                                if (target is ServicesHubKey) {
-                                                    navigator.resetToAuth(target)
-                                                } else {
-                                                    navigator.resetToMain(target)
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<ServicesHubKey> { key ->
-                                    val entry = key.entry
-                                    ServicesHubScreen(
-                                        onFinish = {
-                                            if (navigator.visibleKeys.size > 1) {
-                                                navigator.goBack()
-                                            } else {
-                                                navigator.resetToMain(HomeKey)
-                                            }
-                                        },
-                                        onNavigateToServerManagement = {
-                                            navigator.openSettings(
-                                                SettingsPaneDestination.ServerManagement,
-                                            )
-                                        },
-                                        finishLabel =
-                                            if (entry == "manual") R.string.services_hub_finish_done
-                                            else R.string.services_hub_finish_go_to_app,
-                                        showRatings = entry == "manual",
-                                        showAppBar = entry == "manual",
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-
-                                entry<MusicLibraryKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val musicLibraryViewModel =
-                                        hiltViewModel<
-                                            MusicLibraryViewModel,
-                                            MusicLibraryViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    MusicLibraryScreen(
-                                        viewModel = musicLibraryViewModel,
-                                        onBackClick = up.onBack,
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navigator.navigateToMusicArtist(artistId)
-                                        },
-                                        onBrowseClick = { libraryId, libraryName, tab ->
-                                            navigator.navigate(
-                                                MusicBrowseKey(
-                                                    libraryId = libraryId,
-                                                    libraryName = libraryName,
-                                                    tab = tab,
-                                                ),
-                                            )
-                                        },
-                                        onOpenMusicPlayer = {
-                                            navigator.navigateToMusicPlayer()
-                                        },
-                                        onMenuClick = libraryMenuClick,
-                                    )
-                                }
-
-                                entry<MusicBrowseKey> { key ->
-                                    val tab =
-                                        LibraryFilter.entries.firstOrNull { it.name == key.tab }
-                                            ?: LibraryFilter.Albums
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val musicLibraryViewModel =
-                                        hiltViewModel<
-                                            MusicLibraryViewModel,
-                                            MusicLibraryViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    MusicBrowseScreen(
-                                        viewModel = musicLibraryViewModel,
-                                        onBackClick = up.onBack,
-                                        tab = tab,
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navigator.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicPlaylistClick = { playlistId ->
-                                            navigator.navigateToMusicPlaylist(playlistId)
-                                        },
-                                        onMusicGenreClick = { genre, libraryId ->
-                                            navigator.navigate(
-                                                MusicGenreKey(
-                                                    genreName = genre.name,
-                                                    imageUrl = genre.imageUrl,
-                                                    genreId = genre.id.toString(),
-                                                    libraryId = libraryId.toString(),
-                                                ),
-                                            )
-                                        },
-                                        onOpenMusicPlayer = {
-                                            navigator.navigateToMusicPlayer()
-                                        },
-                                        onEditMetadataClick = { itemId ->
-                                            navigator.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navigator.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navigator.navigateToEditLyrics(itemId)
-                                        },
-                                    )
-                                }
-
-                                entry<AudiobookDetailKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val audiobookDetailViewModel =
-                                        hiltViewModel<
-                                            AudiobookDetailViewModel,
-                                            AudiobookDetailViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    AudiobookDetailScreen(
-                                        viewModel = audiobookDetailViewModel,
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId.toString())
-                                        },
-                                        onPlayClick = { book, startSeconds ->
-                                            navigator.navigate(
-                                                AudiobookshelfPlayerKey(
-                                                    itemId =
-                                                        book.playableParts.first().id.toString(),
-                                                    startPosition = startSeconds,
-                                                    source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
-                                                ),
-                                            )
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<BookDetailKey> { key ->
-                                    val bookContext = LocalContext.current
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val bookDetailViewModel =
-                                        hiltViewModel<
-                                            BookDetailViewModel,
-                                            BookDetailViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    BookDetailScreen(
-                                        viewModel = bookDetailViewModel,
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onPersonClick = { personId ->
-                                            navigator.navigateToPerson(personId.toString())
-                                        },
-                                        onBookClick = { book ->
-                                            navigator.navigateToItem(book)
-                                        },
-                                        onReadClick = { book ->
-                                            if (book.format == BookFormat.EPUB) {
-                                                bookContext.startActivity(
-                                                    EpubReaderActivity.intent(bookContext, book.id),
-                                                )
-                                            } else {
-                                                navigator.navigate(
-                                                    BookReaderKey(
-                                                        book.id.toString(),
-                                                    ),
-                                                )
-                                            }
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<BookReaderKey> { key ->
-                                    val readerContext = LocalContext.current
-                                    val pageReaderViewModel =
-                                        hiltViewModel<
-                                            PageReaderViewModel,
-                                            PageReaderViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    PageReaderScreen(
-                                        viewModel = pageReaderViewModel,
-                                        onBack = { navigator.popIfTop(key) },
-                                        onOpenBook = { next ->
-                                            if (next.format == BookFormat.EPUB) {
-                                                navigator.popIfTop(key)
-                                                readerContext.startActivity(
-                                                    EpubReaderActivity.intent(
-                                                        readerContext,
-                                                        next.id,
-                                                    ),
-                                                )
-                                            } else {
-                                                navigator.replaceTop(
-                                                    BookReaderKey(next.id.toString()),
-                                                )
-                                            }
-                                        },
-                                    )
-                                }
-
-                                entry<MusicAlbumKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val musicAlbumViewModel =
-                                        hiltViewModel<
-                                            MusicAlbumViewModel,
-                                            MusicAlbumViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    MusicAlbumScreen(
-                                        viewModel = musicAlbumViewModel,
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navigator.navigateToMusicArtist(artistId)
-                                        },
-                                        onMusicVideoClick = { videoId ->
-                                            navigator.navigate(ItemDetailKey(videoId))
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onEditMetadataClick = { itemId ->
-                                            navigator.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navigator.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navigator.navigateToEditLyrics(itemId)
-                                        },
-                                        onIdentifyClick = { itemId ->
-                                            navigator.navigate(
-                                                IdentifyItemKey(
-                                                    itemId,
-                                                    "MusicAlbum",
-                                                ),
-                                            )
-                                        },
-                                        onNavigateUp = {
-                                            navigator.popIfTop(key)
-                                        },
-                                    )
-                                }
-
-                                entry<MusicArtistKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val musicArtistViewModel =
-                                        hiltViewModel<
-                                            MusicArtistViewModel,
-                                            MusicArtistViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    MusicArtistScreen(
-                                        viewModel = musicArtistViewModel,
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicVideoClick = { videoId ->
-                                            navigator.navigate(ItemDetailKey(videoId))
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onEditMetadataClick = { itemId ->
-                                            navigator.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navigator.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navigator.navigateToEditLyrics(itemId)
-                                        },
-                                        onNavigateUp = {
-                                            navigator.popIfTop(key)
-                                        },
-                                    )
-                                }
-
-                                entry<PlaylistKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val playlistViewModel =
-                                        hiltViewModel<
-                                            PlaylistViewModel,
-                                            PlaylistViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    PlaylistScreen(
-                                        viewModel = playlistViewModel,
-                                        onPlaylistDeleted = { navigator.goBack() },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onEditMetadataClick = { itemId ->
-                                            navigator.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navigator.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navigator.navigateToEditLyrics(itemId)
-                                        },
-                                    )
-                                }
-
-                                entry<MusicGenreKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val musicGenreViewModel =
-                                        hiltViewModel<
-                                            MusicGenreViewModel,
-                                            MusicGenreViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    MusicGenreScreen(
-                                        viewModel = musicGenreViewModel,
-                                        onMusicAlbumClick = { albumId ->
-                                            navigator.navigateToMusicAlbum(albumId)
-                                        },
-                                        onMusicArtistClick = { artistId ->
-                                            navigator.navigateToMusicArtist(artistId)
-                                        },
-                                        onBackClick = up.onBack,
-                                        onHomeClick = up.onHome,
-                                        onEditMetadataClick = { itemId ->
-                                            navigator.navigateToEditMetadata(itemId)
-                                        },
-                                        onEditImagesClick = { itemId ->
-                                            navigator.navigateToEditImages(itemId)
-                                        },
-                                        onEditLyricsClick = { itemId ->
-                                            navigator.navigateToEditLyrics(itemId)
-                                        },
-                                    )
-                                }
-
-                                entry<AudiobookshelfLibrariesKey> {
-                                    AudiobookshelfLibrariesScreen(
-                                        onMenuClick = onMenuClick,
-                                        onNavigateToItem = { itemId ->
-                                            navigator.navigate(AudiobookshelfItemKey(itemId))
-                                        },
-                                        onNavigateToPlayer = { itemId, episodeId ->
-                                            navigator.navigate(
-                                                AudiobookshelfPlayerKey(
-                                                    itemId = itemId,
-                                                    episodeId = episodeId,
-                                                ),
-                                            )
-                                        },
-                                        onNavigateToSeries = { seriesId, libraryId, seriesName ->
-                                            navigator.navigate(
-                                                AudiobookshelfSeriesKey(
-                                                    seriesId,
-                                                    libraryId,
-                                                    seriesName,
-                                                ),
-                                            )
-                                        },
-                                        onNavigateToSeriesList = {
-                                            navigator.navigate(AudiobookshelfSeriesListKey)
-                                        },
-                                        onNavigateToLibrary = { libraryId, libraryName ->
-                                            navigator.navigate(
-                                                AudiobookshelfLibraryKey(
-                                                    libraryId,
-                                                    libraryName,
-                                                ),
-                                            )
-                                        },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        mainUiState = mainUiState,
-                                        widthSizeClass = widthSizeClass,
-                                        onShowSnackbar = { message, actionLabel, onAction ->
-                                            transientSnackbar.show(message, actionLabel, onAction)
-                                        },
-                                        onNavigateToRewind = { year ->
-                                            navigator.navigate(AudiobookshelfRewindKey(year))
-                                        },
-                                    )
-                                }
-
-                                entry<AudiobookshelfRewindKey> { key ->
-                                    val absRewindViewModel =
-                                        hiltViewModel<
-                                            AbsRewindViewModel,
-                                            AbsRewindViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    AbsRewindScreen(
-                                        viewModel = absRewindViewModel,
-                                        onClose = dropUnlessResumed { navigator.goBack() },
-                                        onShowMessage = { message ->
-                                            transientSnackbar.show(message)
-                                        },
-                                        onOpenYourYear = { year ->
-                                            navigator.replaceTop(YourYearKey(year))
-                                        },
-                                    )
-                                }
-
-                                entry<YourYearKey> { key ->
-                                    val yourYearViewModel =
-                                        hiltViewModel<
-                                            YourYearViewModel,
-                                            YourYearViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    YourYearScreen(
-                                        viewModel = yourYearViewModel,
-                                        onClose = dropUnlessResumed { navigator.goBack() },
-                                        onShowMessage = { message ->
-                                            transientSnackbar.show(message)
-                                        },
-                                        onOpenAudiobooks = { year ->
-                                            navigator.replaceTop(AudiobookshelfRewindKey(year))
-                                        },
-                                    )
-                                }
-
-                                entry<AudiobookshelfSeriesListKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    AudiobookshelfSeriesListScreen(
-                                        onBackClick = up.onBack,
-                                        onNavigateToItem = { itemId ->
-                                            navigator.navigate(AudiobookshelfItemKey(itemId))
-                                        },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        mainUiState = mainUiState,
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<AudiobookshelfLibraryKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val audiobookshelfLibraryViewModel =
-                                        hiltViewModel<
-                                            AudiobookshelfLibraryViewModel,
-                                            AudiobookshelfLibraryViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    AudiobookshelfLibraryScreen(
-                                        viewModel = audiobookshelfLibraryViewModel,
-                                        onBackClick = up.onBack,
-                                        onNavigateToItem = { itemId ->
-                                            navigator.navigate(AudiobookshelfItemKey(itemId))
-                                        },
-                                        onSearchClick = { navigator.navigateToSearch() },
-                                        onProfileClick = { navigator.navigateToSettings() },
-                                        mainUiState = mainUiState,
-                                    )
-                                }
-
-                                entry<AudiobookshelfItemKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val audiobookshelfItemViewModel =
-                                        hiltViewModel<
-                                            AudiobookshelfItemViewModel,
-                                            AudiobookshelfItemViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    AudiobookshelfItemScreen(
-                                        viewModel = audiobookshelfItemViewModel,
-                                        onBackClick = up.onBack,
-                                        onNavigateHome = up.onHome,
-                                        onNavigateToPlayer = {
-                                            itemId,
-                                            episodeId,
-                                            startPosition,
-                                            episodeSort,
-                                            includePlayed ->
-                                            navigator.navigate(
-                                                AudiobookshelfPlayerKey(
-                                                    itemId,
-                                                    episodeId,
-                                                    startPosition,
-                                                    episodeSort,
-                                                    includePlayed,
-                                                ),
-                                            )
-                                        },
-                                        onNavigateToSeries = { seriesId, libraryId, seriesName ->
-                                            navigator.navigate(
-                                                AudiobookshelfSeriesKey(
-                                                    seriesId,
-                                                    libraryId,
-                                                    seriesName,
-                                                ),
-                                            )
-                                        },
-                                        onNavigateToItem = { itemId ->
-                                            navigator.navigate(AudiobookshelfItemKey(itemId))
-                                        },
-                                        widthSizeClass = widthSizeClass,
-                                    )
-                                }
-
-                                entry<AudiobookshelfSeriesKey> { key ->
-                                    val up = rememberUpNavigation(navigator, key)
-                                    val audiobookshelfSeriesViewModel =
-                                        hiltViewModel<
-                                            AudiobookshelfSeriesViewModel,
-                                            AudiobookshelfSeriesViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    AudiobookshelfSeriesScreen(
-                                        viewModel = audiobookshelfSeriesViewModel,
-                                        onBackClick = up.onBack,
-                                        onNavigateHome = up.onHome,
-                                        onNavigateToPlayer = { itemId, episodeId, startPosition ->
-                                            navigator.navigate(
-                                                AudiobookshelfPlayerKey(
-                                                    itemId = itemId,
-                                                    episodeId = episodeId,
-                                                    startPosition = startPosition,
-                                                ),
-                                            )
-                                        },
-                                    )
-                                }
-
-                                entry<AudiobookshelfPlayerKey> { key ->
-                                    val audiobookshelfPlayerViewModel =
-                                        hiltViewModel<
-                                            AudiobookshelfPlayerViewModel,
-                                            AudiobookshelfPlayerViewModel.Factory,
-                                        > {
-                                            it.create(key)
-                                        }
-                                    AudiobookshelfPlayerScreen(
-                                        viewModel = audiobookshelfPlayerViewModel,
-                                        onNavigateBack = dropUnlessResumed { navigator.goBack() },
-                                        animatedVisibilityScope =
-                                            LocalNavAnimatedContentScope.current,
-                                    )
-                                }
-
-                                entry<MusicPlayerKey> {
-                                    val playerLifecycleOwner = LocalLifecycleOwner.current
-                                    MusicPlayerScreen(
-                                        onNavigateBack = dropUnlessResumed { navigator.goBack() },
-                                        onNavigateToAlbum = { albumId ->
-                                            if (playerLifecycleOwner.isResumed()) {
-                                                navigator.leaveMusicPlayerForAlbum(albumId)
-                                            }
-                                        },
-                                        onNavigateToArtist = { artistId ->
-                                            if (playerLifecycleOwner.isResumed()) {
-                                                navigator.leaveMusicPlayerForArtist(artistId)
-                                            }
-                                        },
-                                        animatedVisibilityScope =
-                                            LocalNavAnimatedContentScope.current,
+                            entry<CustomSectionsKey>(metadata = settingsDetailPane()) { key ->
+                                Box(modifier = Modifier.fillMaxSize().settingsDetailInsets()) {
+                                    CustomSectionsScreen(
+                                        onBackClick = { navigator.popIfTop(key) },
                                     )
                                 }
                             }
 
-                            val settingsSceneStrategy = rememberSettingsSceneStrategy()
-                            NavDisplay(
-                                entries = navigationState.toDecoratedEntries(entryProvider),
-                                modifier = Modifier.fillMaxSize(),
-                                sceneStrategies = listOf(settingsSceneStrategy),
-                                sharedTransitionScope = this@SharedTransitionLayout,
-                                transitionSpec = { navigationFade() },
-                                popTransitionSpec = { navigationFade() },
-                                predictivePopTransitionSpec = { navigationFade() },
-                                onBack = {
-                                    if (
-                                        settingsSceneStrategy.twoPane &&
-                                            navigator.currentKey is SettingsSectionKey
-                                    ) {
-                                        navigator.closeSettings()
-                                    } else {
-                                        navigator.goBack()
-                                    }
-                                },
-                            )
-
-                            SnackbarHost(
-                                hostState = snackbarHostState,
-                                snackbar = { data -> AFinitySnackbar(data) },
-                                modifier =
-                                    Modifier.align(Alignment.BottomCenter)
-                                        .padding(
-                                            bottom = max(globalPlayerOffset, navBarBottom) + 8.dp,
-                                        ),
-                            )
-
-                            AnimatedVisibility(
-                                visible = miniPlayerState != null && !isPreAuth,
-                                enter = slideInVertically { it },
-                                exit = slideOutVertically { it },
-                                modifier = Modifier.align(Alignment.BottomCenter),
-                            ) {
-                                if (miniPlayerState != null) {
-                                    AudioMiniPlayer(
-                                        state = miniPlayerState,
-                                        progress = miniPlayerProgress,
-                                        modifier =
-                                            Modifier.navigationBarsPadding().onSizeChanged { size ->
-                                                if (size.height > 0) {
-                                                    miniPlayerCardHeight =
-                                                        with(density) { size.height.toDp() }
-                                                }
+                            entry<AddEditServerKey>(metadata = settingsDetailPane()) { key ->
+                                Box(modifier = Modifier.fillMaxSize().settingsDetailInsets()) {
+                                    AddEditServerScreen(
+                                        onBackClick = { navigator.popIfTop(key) },
+                                        viewModel =
+                                            hiltViewModel<
+                                                AddEditServerViewModel,
+                                                AddEditServerViewModel.Factory,
+                                            > {
+                                                it.create(key)
                                             },
-                                        animatedVisibilityScope = this@AnimatedVisibility,
-                                        onPlayPauseClick = {
-                                            when (miniPlayerState) {
-                                                is AudioMiniPlayerState.Abs ->
-                                                    if (viewModel.audiobookshelfPlayer.isPlaying())
-                                                        viewModel.audiobookshelfPlayer.pause()
-                                                    else viewModel.audiobookshelfPlayer.play()
-                                                is AudioMiniPlayerState.Music ->
-                                                    if (musicPlaybackState.isPlaying)
-                                                        viewModel.musicPlaybackManager.pause()
-                                                    else viewModel.musicPlaybackManager.play()
-                                            }
-                                        },
-                                        onBackward = {
-                                            when (miniPlayerState) {
-                                                is AudioMiniPlayerState.Abs ->
-                                                    viewModel.audiobookshelfPlayer.skipBackward()
+                                    )
+                                }
+                            }
 
-                                                is AudioMiniPlayerState.Music ->
-                                                    viewModel.musicPlaybackManager.skipToPrevious()
-                                            }
-                                        },
-                                        onForward = {
-                                            when (miniPlayerState) {
-                                                is AudioMiniPlayerState.Abs ->
-                                                    viewModel.audiobookshelfPlayer.skipForward()
+                            entry<AdminServerKey> {
+                                ControlPanelRoute(
+                                    onBackClick = dropUnlessResumed { navigator.goBack() },
+                                )
+                            }
 
-                                                is AudioMiniPlayerState.Music ->
-                                                    viewModel.musicPlaybackManager.skipToNext()
-                                            }
-                                        },
-                                        onCloseClick = {
-                                            when (miniPlayerState) {
-                                                is AudioMiniPlayerState.Abs -> {
-                                                    Timber.tag("ABS-MiniPlayer")
-                                                        .d(
-                                                            "MainNavigation: ABS onCloseClick — calling pause()+closeSession()",
-                                                        )
-                                                    viewModel.audiobookshelfPlayer.pause()
-                                                    viewModel.audiobookshelfPlayer.closeSession()
+                            entry<LoginKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val loginViewModel =
+                                    hiltViewModel<LoginViewModel, LoginViewModel.Factory> {
+                                        it.create(key)
+                                    }
+                                LoginScreen(
+                                    viewModel = loginViewModel,
+                                    onBackClick = if (up.hasPrevious) up.onBack else null,
+                                    onLoginSuccess = {
+                                        coroutineScope.launch {
+                                            val target =
+                                                if (viewModel.isOnboardingFirstRunDone()) {
+                                                    HomeKey
+                                                } else {
+                                                    ServicesHubKey("firstRun")
                                                 }
-                                                is AudioMiniPlayerState.Music -> {
-                                                    Timber.tag("ABS-MiniPlayer")
-                                                        .d(
-                                                            "MainNavigation: Music onCloseClick — calling stop()+ACTION_STOP",
+                                            Timber.d("Login success → $target")
+                                            if (target is ServicesHubKey) {
+                                                navigator.resetToAuth(target)
+                                            } else {
+                                                navigator.resetToMain(target)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<ServicesHubKey> { key ->
+                                val entry = key.entry
+                                ServicesHubScreen(
+                                    onFinish = {
+                                        if (navigator.visibleKeys.size > 1) {
+                                            navigator.goBack()
+                                        } else {
+                                            navigator.resetToMain(HomeKey)
+                                        }
+                                    },
+                                    onNavigateToServerManagement = {
+                                        navigator.openSettings(
+                                            SettingsPaneDestination.ServerManagement,
+                                        )
+                                    },
+                                    finishLabel =
+                                        if (entry == "manual") R.string.services_hub_finish_done
+                                        else R.string.services_hub_finish_go_to_app,
+                                    showRatings = entry == "manual",
+                                    showAppBar = entry == "manual",
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<MusicLibraryKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val musicLibraryViewModel =
+                                    hiltViewModel<
+                                        MusicLibraryViewModel,
+                                        MusicLibraryViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                MusicLibraryScreen(
+                                    viewModel = musicLibraryViewModel,
+                                    onBackClick = up.onBack,
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onMusicAlbumClick = { albumId ->
+                                        navigator.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navigator.navigateToMusicArtist(artistId)
+                                    },
+                                    onBrowseClick = { libraryId, libraryName, tab ->
+                                        navigator.navigate(
+                                            MusicBrowseKey(
+                                                libraryId = libraryId,
+                                                libraryName = libraryName,
+                                                tab = tab,
+                                            ),
+                                        )
+                                    },
+                                    onOpenMusicPlayer = {
+                                        navigator.navigateToMusicPlayer()
+                                    },
+                                    onMenuClick = libraryMenuClick,
+                                )
+                            }
+
+                            entry<MusicBrowseKey> { key ->
+                                val tab =
+                                    LibraryFilter.entries.firstOrNull { it.name == key.tab }
+                                        ?: LibraryFilter.Albums
+                                val up = rememberUpNavigation(navigator, key)
+                                val musicLibraryViewModel =
+                                    hiltViewModel<
+                                        MusicLibraryViewModel,
+                                        MusicLibraryViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                MusicBrowseScreen(
+                                    viewModel = musicLibraryViewModel,
+                                    onBackClick = up.onBack,
+                                    tab = tab,
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onMusicAlbumClick = { albumId ->
+                                        navigator.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navigator.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicPlaylistClick = { playlistId ->
+                                        navigator.navigateToMusicPlaylist(playlistId)
+                                    },
+                                    onMusicGenreClick = { genre, libraryId ->
+                                        navigator.navigate(
+                                            MusicGenreKey(
+                                                genreName = genre.name,
+                                                imageUrl = genre.imageUrl,
+                                                genreId = genre.id.toString(),
+                                                libraryId = libraryId.toString(),
+                                            ),
+                                        )
+                                    },
+                                    onOpenMusicPlayer = {
+                                        navigator.navigateToMusicPlayer()
+                                    },
+                                    onEditMetadataClick = { itemId ->
+                                        navigator.navigateToEditMetadata(itemId)
+                                    },
+                                    onEditImagesClick = { itemId ->
+                                        navigator.navigateToEditImages(itemId)
+                                    },
+                                    onEditLyricsClick = { itemId ->
+                                        navigator.navigateToEditLyrics(itemId)
+                                    },
+                                )
+                            }
+
+                            entry<AudiobookDetailKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val audiobookDetailViewModel =
+                                    hiltViewModel<
+                                        AudiobookDetailViewModel,
+                                        AudiobookDetailViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AudiobookDetailScreen(
+                                    viewModel = audiobookDetailViewModel,
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId.toString())
+                                    },
+                                    onPlayClick = { book, startSeconds ->
+                                        navigator.navigate(
+                                            AudiobookshelfPlayerKey(
+                                                itemId = book.playableParts.first().id.toString(),
+                                                startPosition = startSeconds,
+                                                source = Destination.AUDIOBOOK_SOURCE_JELLYFIN,
+                                            ),
+                                        )
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<BookDetailKey> { key ->
+                                val bookContext = LocalContext.current
+                                val up = rememberUpNavigation(navigator, key)
+                                val bookDetailViewModel =
+                                    hiltViewModel<
+                                        BookDetailViewModel,
+                                        BookDetailViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                BookDetailScreen(
+                                    viewModel = bookDetailViewModel,
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId.toString())
+                                    },
+                                    onBookClick = { book ->
+                                        navigator.navigateToItem(book)
+                                    },
+                                    onReadClick = { book ->
+                                        if (book.format == BookFormat.EPUB) {
+                                            bookContext.startActivity(
+                                                EpubReaderActivity.intent(bookContext, book.id),
+                                            )
+                                        } else {
+                                            navigator.navigate(
+                                                BookReaderKey(
+                                                    book.id.toString(),
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<BookReaderKey> { key ->
+                                val readerContext = LocalContext.current
+                                val pageReaderViewModel =
+                                    hiltViewModel<
+                                        PageReaderViewModel,
+                                        PageReaderViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                PageReaderScreen(
+                                    viewModel = pageReaderViewModel,
+                                    onBack = { navigator.popIfTop(key) },
+                                    onOpenBook = { next ->
+                                        if (next.format == BookFormat.EPUB) {
+                                            navigator.popIfTop(key)
+                                            readerContext.startActivity(
+                                                EpubReaderActivity.intent(
+                                                    readerContext,
+                                                    next.id,
+                                                ),
+                                            )
+                                        } else {
+                                            navigator.replaceTop(
+                                                BookReaderKey(next.id.toString()),
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+
+                            entry<MusicAlbumKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val musicAlbumViewModel =
+                                    hiltViewModel<
+                                        MusicAlbumViewModel,
+                                        MusicAlbumViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                MusicAlbumScreen(
+                                    viewModel = musicAlbumViewModel,
+                                    onMusicAlbumClick = { albumId ->
+                                        navigator.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navigator.navigateToMusicArtist(artistId)
+                                    },
+                                    onMusicVideoClick = { videoId ->
+                                        navigator.navigate(ItemDetailKey(videoId))
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onEditMetadataClick = { itemId ->
+                                        navigator.navigateToEditMetadata(itemId)
+                                    },
+                                    onEditImagesClick = { itemId ->
+                                        navigator.navigateToEditImages(itemId)
+                                    },
+                                    onEditLyricsClick = { itemId ->
+                                        navigator.navigateToEditLyrics(itemId)
+                                    },
+                                    onIdentifyClick = { itemId ->
+                                        navigator.navigate(
+                                            IdentifyItemKey(
+                                                itemId,
+                                                "MusicAlbum",
+                                            ),
+                                        )
+                                    },
+                                    onNavigateUp = {
+                                        navigator.popIfTop(key)
+                                    },
+                                )
+                            }
+
+                            entry<MusicArtistKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val musicArtistViewModel =
+                                    hiltViewModel<
+                                        MusicArtistViewModel,
+                                        MusicArtistViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                MusicArtistScreen(
+                                    viewModel = musicArtistViewModel,
+                                    onMusicAlbumClick = { albumId ->
+                                        navigator.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicVideoClick = { videoId ->
+                                        navigator.navigate(ItemDetailKey(videoId))
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onEditMetadataClick = { itemId ->
+                                        navigator.navigateToEditMetadata(itemId)
+                                    },
+                                    onEditImagesClick = { itemId ->
+                                        navigator.navigateToEditImages(itemId)
+                                    },
+                                    onEditLyricsClick = { itemId ->
+                                        navigator.navigateToEditLyrics(itemId)
+                                    },
+                                    onNavigateUp = {
+                                        navigator.popIfTop(key)
+                                    },
+                                )
+                            }
+
+                            entry<PlaylistKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val playlistViewModel =
+                                    hiltViewModel<
+                                        PlaylistViewModel,
+                                        PlaylistViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                PlaylistScreen(
+                                    viewModel = playlistViewModel,
+                                    onPlaylistDeleted = { navigator.goBack() },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onEditMetadataClick = { itemId ->
+                                        navigator.navigateToEditMetadata(itemId)
+                                    },
+                                    onEditImagesClick = { itemId ->
+                                        navigator.navigateToEditImages(itemId)
+                                    },
+                                    onEditLyricsClick = { itemId ->
+                                        navigator.navigateToEditLyrics(itemId)
+                                    },
+                                )
+                            }
+
+                            entry<MusicGenreKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val musicGenreViewModel =
+                                    hiltViewModel<
+                                        MusicGenreViewModel,
+                                        MusicGenreViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                MusicGenreScreen(
+                                    viewModel = musicGenreViewModel,
+                                    onMusicAlbumClick = { albumId ->
+                                        navigator.navigateToMusicAlbum(albumId)
+                                    },
+                                    onMusicArtistClick = { artistId ->
+                                        navigator.navigateToMusicArtist(artistId)
+                                    },
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onEditMetadataClick = { itemId ->
+                                        navigator.navigateToEditMetadata(itemId)
+                                    },
+                                    onEditImagesClick = { itemId ->
+                                        navigator.navigateToEditImages(itemId)
+                                    },
+                                    onEditLyricsClick = { itemId ->
+                                        navigator.navigateToEditLyrics(itemId)
+                                    },
+                                )
+                            }
+
+                            entry<AudiobookshelfLibrariesKey> {
+                                AudiobookshelfLibrariesScreen(
+                                    onMenuClick = onMenuClick,
+                                    onNavigateToItem = { itemId ->
+                                        navigator.navigate(AudiobookshelfItemKey(itemId))
+                                    },
+                                    onNavigateToPlayer = { itemId, episodeId ->
+                                        navigator.navigate(
+                                            AudiobookshelfPlayerKey(
+                                                itemId = itemId,
+                                                episodeId = episodeId,
+                                            ),
+                                        )
+                                    },
+                                    onNavigateToSeries = { seriesId, libraryId, seriesName ->
+                                        navigator.navigate(
+                                            AudiobookshelfSeriesKey(
+                                                seriesId,
+                                                libraryId,
+                                                seriesName,
+                                            ),
+                                        )
+                                    },
+                                    onNavigateToSeriesList = {
+                                        navigator.navigate(AudiobookshelfSeriesListKey)
+                                    },
+                                    onNavigateToLibrary = { libraryId, libraryName ->
+                                        navigator.navigate(
+                                            AudiobookshelfLibraryKey(
+                                                libraryId,
+                                                libraryName,
+                                            ),
+                                        )
+                                    },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    mainUiState = mainUiState,
+                                    widthSizeClass = widthSizeClass,
+                                    onShowSnackbar = { message, actionLabel, onAction ->
+                                        transientSnackbar.show(message, actionLabel, onAction)
+                                    },
+                                    onNavigateToRewind = { year ->
+                                        navigator.navigate(AudiobookshelfRewindKey(year))
+                                    },
+                                )
+                            }
+
+                            entry<AudiobookshelfRewindKey> { key ->
+                                val absRewindViewModel =
+                                    hiltViewModel<
+                                        AbsRewindViewModel,
+                                        AbsRewindViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsRewindScreen(
+                                    viewModel = absRewindViewModel,
+                                    onClose = dropUnlessResumed { navigator.goBack() },
+                                    onShowMessage = { message ->
+                                        transientSnackbar.show(message)
+                                    },
+                                    onOpenYourYear = { year ->
+                                        navigator.replaceTop(YourYearKey(year))
+                                    },
+                                )
+                            }
+
+                            entry<YourYearKey> { key ->
+                                val yourYearViewModel =
+                                    hiltViewModel<
+                                        YourYearViewModel,
+                                        YourYearViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                YourYearScreen(
+                                    viewModel = yourYearViewModel,
+                                    onClose = dropUnlessResumed { navigator.goBack() },
+                                    onShowMessage = { message ->
+                                        transientSnackbar.show(message)
+                                    },
+                                    onOpenAudiobooks = { year ->
+                                        navigator.replaceTop(AudiobookshelfRewindKey(year))
+                                    },
+                                )
+                            }
+
+                            entry<AudiobookshelfSeriesListKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                AudiobookshelfSeriesListScreen(
+                                    onBackClick = up.onBack,
+                                    onNavigateToItem = { itemId ->
+                                        navigator.navigate(AudiobookshelfItemKey(itemId))
+                                    },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    mainUiState = mainUiState,
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<AudiobookshelfLibraryKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val audiobookshelfLibraryViewModel =
+                                    hiltViewModel<
+                                        AudiobookshelfLibraryViewModel,
+                                        AudiobookshelfLibraryViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AudiobookshelfLibraryScreen(
+                                    viewModel = audiobookshelfLibraryViewModel,
+                                    onBackClick = up.onBack,
+                                    onNavigateToItem = { itemId ->
+                                        navigator.navigate(AudiobookshelfItemKey(itemId))
+                                    },
+                                    onSearchClick = { navigator.navigateToSearch() },
+                                    onProfileClick = { navigator.navigateToSettings() },
+                                    mainUiState = mainUiState,
+                                )
+                            }
+
+                            entry<AudiobookshelfItemKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val audiobookshelfItemViewModel =
+                                    hiltViewModel<
+                                        AudiobookshelfItemViewModel,
+                                        AudiobookshelfItemViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AudiobookshelfItemScreen(
+                                    viewModel = audiobookshelfItemViewModel,
+                                    onBackClick = up.onBack,
+                                    onNavigateHome = up.onHome,
+                                    onNavigateToPlayer = {
+                                        itemId,
+                                        episodeId,
+                                        startPosition,
+                                        episodeSort,
+                                        includePlayed ->
+                                        navigator.navigate(
+                                            AudiobookshelfPlayerKey(
+                                                itemId,
+                                                episodeId,
+                                                startPosition,
+                                                episodeSort,
+                                                includePlayed,
+                                            ),
+                                        )
+                                    },
+                                    onNavigateToSeries = { seriesId, libraryId, seriesName ->
+                                        navigator.navigate(
+                                            AudiobookshelfSeriesKey(
+                                                seriesId,
+                                                libraryId,
+                                                seriesName,
+                                            ),
+                                        )
+                                    },
+                                    onNavigateToItem = { itemId ->
+                                        navigator.navigate(AudiobookshelfItemKey(itemId))
+                                    },
+                                    widthSizeClass = widthSizeClass,
+                                )
+                            }
+
+                            entry<AudiobookshelfSeriesKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val audiobookshelfSeriesViewModel =
+                                    hiltViewModel<
+                                        AudiobookshelfSeriesViewModel,
+                                        AudiobookshelfSeriesViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AudiobookshelfSeriesScreen(
+                                    viewModel = audiobookshelfSeriesViewModel,
+                                    onBackClick = up.onBack,
+                                    onNavigateHome = up.onHome,
+                                    onNavigateToPlayer = { itemId, episodeId, startPosition ->
+                                        navigator.navigate(
+                                            AudiobookshelfPlayerKey(
+                                                itemId = itemId,
+                                                episodeId = episodeId,
+                                                startPosition = startPosition,
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
+
+                            entry<AudiobookshelfPlayerKey> { key ->
+                                val audiobookshelfPlayerViewModel =
+                                    hiltViewModel<
+                                        AudiobookshelfPlayerViewModel,
+                                        AudiobookshelfPlayerViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AudiobookshelfPlayerScreen(
+                                    viewModel = audiobookshelfPlayerViewModel,
+                                    onNavigateBack = dropUnlessResumed { navigator.goBack() },
+                                    animatedVisibilityScope = LocalNavAnimatedContentScope.current,
+                                )
+                            }
+
+                            entry<MusicPlayerKey> {
+                                val playerLifecycleOwner = LocalLifecycleOwner.current
+                                MusicPlayerScreen(
+                                    onNavigateBack = dropUnlessResumed { navigator.goBack() },
+                                    onNavigateToAlbum = { albumId ->
+                                        if (playerLifecycleOwner.isResumed()) {
+                                            navigator.leaveMusicPlayerForAlbum(albumId)
+                                        }
+                                    },
+                                    onNavigateToArtist = { artistId ->
+                                        if (playerLifecycleOwner.isResumed()) {
+                                            navigator.leaveMusicPlayerForArtist(artistId)
+                                        }
+                                    },
+                                    animatedVisibilityScope = LocalNavAnimatedContentScope.current,
+                                )
+                            }
+                        }
+
+                        val settingsSceneStrategy = rememberSettingsSceneStrategy()
+                        NavDisplay(
+                            entries = navigationState.toDecoratedEntries(entryProvider),
+                            modifier = Modifier.fillMaxSize(),
+                            sceneStrategies = listOf(settingsSceneStrategy),
+                            sharedTransitionScope = this@SharedTransitionLayout,
+                            transitionSpec = { navigationFade() },
+                            popTransitionSpec = { navigationFade() },
+                            predictivePopTransitionSpec = { navigationFade() },
+                            onBack = {
+                                if (
+                                    settingsSceneStrategy.twoPane &&
+                                        navigator.currentKey is SettingsSectionKey
+                                ) {
+                                    navigator.closeSettings()
+                                } else {
+                                    navigator.goBack()
+                                }
+                            },
+                        )
+
+                        SnackbarHost(
+                            hostState = snackbarHostState,
+                            snackbar = { data -> AFinitySnackbar(data) },
+                            modifier =
+                                Modifier.align(Alignment.BottomCenter)
+                                    .padding(
+                                        bottom = max(globalPlayerOffset, navBarBottom) + 8.dp,
+                                    ),
+                        )
+
+                        AnimatedVisibility(
+                            visible = miniPlayerState != null && !isPreAuth,
+                            enter = slideInVertically { it },
+                            exit = slideOutVertically { it },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        ) {
+                            if (miniPlayerState != null) {
+                                AudioMiniPlayer(
+                                    state = miniPlayerState,
+                                    progress = miniPlayerProgress,
+                                    modifier =
+                                        Modifier.navigationBarsPadding().onSizeChanged { size ->
+                                            if (size.height > 0) {
+                                                miniPlayerCardHeight =
+                                                    with(density) { size.height.toDp() }
+                                            }
+                                        },
+                                    animatedVisibilityScope = this@AnimatedVisibility,
+                                    onPlayPauseClick = {
+                                        when (miniPlayerState) {
+                                            is AudioMiniPlayerState.Abs ->
+                                                if (viewModel.audiobookshelfPlayer.isPlaying())
+                                                    viewModel.audiobookshelfPlayer.pause()
+                                                else viewModel.audiobookshelfPlayer.play()
+                                            is AudioMiniPlayerState.Music ->
+                                                if (musicPlaybackState.isPlaying)
+                                                    viewModel.musicPlaybackManager.pause()
+                                                else viewModel.musicPlaybackManager.play()
+                                        }
+                                    },
+                                    onBackward = {
+                                        when (miniPlayerState) {
+                                            is AudioMiniPlayerState.Abs ->
+                                                viewModel.audiobookshelfPlayer.skipBackward()
+
+                                            is AudioMiniPlayerState.Music ->
+                                                viewModel.musicPlaybackManager.skipToPrevious()
+                                        }
+                                    },
+                                    onForward = {
+                                        when (miniPlayerState) {
+                                            is AudioMiniPlayerState.Abs ->
+                                                viewModel.audiobookshelfPlayer.skipForward()
+
+                                            is AudioMiniPlayerState.Music ->
+                                                viewModel.musicPlaybackManager.skipToNext()
+                                        }
+                                    },
+                                    onCloseClick = {
+                                        when (miniPlayerState) {
+                                            is AudioMiniPlayerState.Abs -> {
+                                                Timber.tag("ABS-MiniPlayer")
+                                                    .d(
+                                                        "MainNavigation: ABS onCloseClick — calling pause()+closeSession()",
+                                                    )
+                                                viewModel.audiobookshelfPlayer.pause()
+                                                viewModel.audiobookshelfPlayer.closeSession()
+                                            }
+                                            is AudioMiniPlayerState.Music -> {
+                                                Timber.tag("ABS-MiniPlayer")
+                                                    .d(
+                                                        "MainNavigation: Music onCloseClick — calling stop()+ACTION_STOP",
+                                                    )
+                                                if (
+                                                    viewModel.castManager.castState.value
+                                                        .isMusicCasting
+                                                ) {
+                                                    viewModel.castManager.stop()
+                                                }
+                                                viewModel.musicPlaybackManager.stop()
+                                                context.startService(
+                                                    android.content
+                                                        .Intent(
+                                                            context,
+                                                            com.makd.afinity.player
+                                                                    .AudioService::class
+                                                                .java,
                                                         )
-                                                    if (
-                                                        viewModel.castManager.castState.value
-                                                            .isMusicCasting
-                                                    ) {
-                                                        viewModel.castManager.stop()
+                                                        .setAction(
+                                                            com.makd.afinity.player.AudioService
+                                                                .ACTION_STOP,
+                                                        ),
+                                                )
+                                            }
+                                        }
+                                    },
+                                    onClick = {
+                                        when (miniPlayerState) {
+                                            is AudioMiniPlayerState.Abs -> {
+                                                val itemId = audiobookshelfPlaybackState.itemId
+                                                val episodeId =
+                                                    audiobookshelfPlaybackState.episodeId
+                                                val source =
+                                                    Destination.AUDIOBOOK_SOURCE_JELLYFIN.takeIf {
+                                                        audiobookshelfPlaybackState.source ==
+                                                            AudiobookSource.JELLYFIN
                                                     }
-                                                    viewModel.musicPlaybackManager.stop()
-                                                    context.startService(
-                                                        android.content
-                                                            .Intent(
-                                                                context,
-                                                                com.makd.afinity.player
-                                                                        .AudioService::class
-                                                                    .java,
-                                                            )
-                                                            .setAction(
-                                                                com.makd.afinity.player.AudioService
-                                                                    .ACTION_STOP,
-                                                            ),
+                                                if (itemId != null) {
+                                                    navigator.navigate(
+                                                        AudiobookshelfPlayerKey(
+                                                            itemId = itemId,
+                                                            episodeId = episodeId,
+                                                            source = source,
+                                                        ),
                                                     )
                                                 }
                                             }
-                                        },
-                                        onClick = {
-                                            when (miniPlayerState) {
-                                                is AudioMiniPlayerState.Abs -> {
-                                                    val itemId = audiobookshelfPlaybackState.itemId
-                                                    val episodeId =
-                                                        audiobookshelfPlaybackState.episodeId
-                                                    val source =
-                                                        Destination.AUDIOBOOK_SOURCE_JELLYFIN
-                                                            .takeIf {
-                                                                audiobookshelfPlaybackState
-                                                                    .source ==
-                                                                    AudiobookSource.JELLYFIN
-                                                            }
-                                                    if (itemId != null) {
-                                                        navigator.navigate(
-                                                            AudiobookshelfPlayerKey(
-                                                                itemId = itemId,
-                                                                episodeId = episodeId,
-                                                                source = source,
-                                                            ),
-                                                        )
-                                                    }
-                                                }
-                                                is AudioMiniPlayerState.Music ->
-                                                    navigator.navigate(MusicPlayerKey)
-                                            }
-                                        },
-                                    )
-                                }
+                                            is AudioMiniPlayerState.Music ->
+                                                navigator.navigate(MusicPlayerKey)
+                                        }
+                                    },
+                                )
                             }
                         }
                     }
                 }
             }
+        }
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                drawerBody()
-
-                if (navigationDrawerEnabled) {
-                    ModalWideNavigationRail(
-                        state = railState,
-                        hideOnCollapse = true,
-                        expandedShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
-                        colors =
-                            WideNavigationRailDefaults.colors()
-                                .copy(
-                                    modalContainerColor =
-                                        MaterialTheme.colorScheme.primary
-                                            .copy(alpha = 0.15f)
-                                            .compositeOver(
-                                                MaterialTheme.colorScheme.surfaceContainerLow,
-                                            ),
-                                ),
-                        windowInsets = WindowInsets(0.dp),
-                    ) {
-                        AppNavigationDrawerContent(
-                            currentKey = currentKey,
-                            userName = mainUiState.userName,
-                            userProfileImageUrl = mainUiState.userProfileImageUrl,
-                            serverName = serverName,
-                            connectionType = connectionType,
-                            isAdmin = isAdmin,
-                            isOffline = isOffline,
-                            favoritesCount = favoritesCount,
-                            watchlistCount = watchlistCount,
-                            isJellyseerrAuthenticated = isJellyseerrAuthenticated,
-                            isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
-                            hasLiveTvAccess = hasLiveTvAccess,
-                            librariesInDrawer = drawerLibrariesMode == DrawerLibrariesMode.SCREEN,
-                            libraries = if (showIndividualLibraries) libraries else emptyList(),
-                            selectedLibraryId = selectedLibraryId,
-                            onDestinationClick = { destination ->
-                                coroutineScope.launch { railState.collapse() }
-                                if (isOnLibraryEntry) navigator.truncateCurrent()
-                                navigator.navigate(destination.key)
-                            },
-                            onLibraryClick = { library ->
-                                coroutineScope.launch { railState.collapse() }
-                                if (library.id.toString() != selectedLibraryId) {
-                                    navigator.navigateFromHome(Destination.libraryKey(library))
-                                }
-                            },
-                            onSettingsClick = {
-                                coroutineScope.launch { railState.collapse() }
-                                navigator.openSettings()
-                            },
-                            onAddAccountClick = { server ->
-                                coroutineScope.launch { railState.collapse() }
-                                navigator.navigate(LoginKey(serverUrl = server.address))
-                            },
-                            onCloseDrawer = { coroutineScope.launch { railState.collapse() } },
-                        )
-                    }
-                }
-            }
+        if (isTelevision) {
+            TvNavigationFrame(
+                destinations = navigationDestinations,
+                selectedKey = navigationState.topLevelRoute,
+                navigator = navigator,
+                content = screens,
+            )
+        } else {
+            AppNavigationFrame(
+                destinations = navigationDestinations,
+                selectedKey = navigationState.topLevelRoute,
+                layoutType =
+                    when {
+                        authState !is AuthenticationState.Authenticated -> NavigationSuiteType.None
+                        isPreAuth -> NavigationSuiteType.None
+                        appLoadingState.isLoading -> NavigationSuiteType.None
+                        !shouldShowNavigation -> NavigationSuiteType.None
+                        navigationDrawerEnabled -> NavigationSuiteType.None
+                        useNavRail -> NavigationSuiteType.NavigationRail
+                        else -> NavigationSuiteType.NavigationBar
+                    },
+                onDestinationClick = { destination -> navigator.navigate(destination.key) },
+                drawerEnabled = navigationDrawerEnabled,
+                drawerState = railState,
+                drawerContent = {
+                    AppNavigationDrawerContent(
+                        currentKey = currentKey,
+                        userName = mainUiState.userName,
+                        userProfileImageUrl = mainUiState.userProfileImageUrl,
+                        serverName = serverName,
+                        connectionType = connectionType,
+                        isAdmin = isAdmin,
+                        isOffline = isOffline,
+                        favoritesCount = favoritesCount,
+                        watchlistCount = watchlistCount,
+                        isJellyseerrAuthenticated = isJellyseerrAuthenticated,
+                        isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
+                        hasLiveTvAccess = hasLiveTvAccess,
+                        librariesInDrawer = drawerLibrariesMode == DrawerLibrariesMode.SCREEN,
+                        libraries = if (showIndividualLibraries) libraries else emptyList(),
+                        selectedLibraryId = selectedLibraryId,
+                        onDestinationClick = { destination ->
+                            coroutineScope.launch { railState.collapse() }
+                            if (isOnLibraryEntry) navigator.truncateCurrent()
+                            navigator.navigate(destination.key)
+                        },
+                        onLibraryClick = { library ->
+                            coroutineScope.launch { railState.collapse() }
+                            if (library.id.toString() != selectedLibraryId) {
+                                navigator.navigateFromHome(Destination.libraryKey(library))
+                            }
+                        },
+                        onSettingsClick = {
+                            coroutineScope.launch { railState.collapse() }
+                            navigator.openSettings()
+                        },
+                        onAddAccountClick = { server ->
+                            coroutineScope.launch { railState.collapse() }
+                            navigator.navigate(LoginKey(serverUrl = server.address))
+                        },
+                        onCloseDrawer = { coroutineScope.launch { railState.collapse() } },
+                    )
+                },
+                content = screens,
+            )
         }
 
         val isAuthenticating = authState !is AuthenticationState.Authenticated

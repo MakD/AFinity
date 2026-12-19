@@ -753,7 +753,7 @@ private fun WatchProviderTile(
                             Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape)
                         } else Modifier,
                     )
-                    .noRippleClickable(onClick),
+                    .noRippleClickable(focusShape = shape, onClick = onClick),
         ) {
             provider.logoUrl()?.let { url ->
                 AsyncImage(
@@ -802,7 +802,7 @@ private fun DateFieldButton(
     Column(
         modifier =
             modifier
-                .noRippleClickable(onClick)
+                .noRippleClickable(focusShape = MaterialTheme.shapes.medium, onClick = onClick)
                 .background(
                     MaterialTheme.colorScheme.surfaceContainerHighest,
                     MaterialTheme.shapes.medium,

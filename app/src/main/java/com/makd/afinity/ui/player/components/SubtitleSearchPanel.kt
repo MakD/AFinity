@@ -3,7 +3,6 @@ package com.makd.afinity.ui.player.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +33,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -88,13 +86,7 @@ fun SubtitleSearchPanel(
     BackHandler { if (menuOpen) closeMenu() else onBack() }
 
     Box(
-        modifier =
-            Modifier.fillMaxSize().clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                onDismiss()
-            },
+        modifier = Modifier.fillMaxSize().panelBackdrop(onDismiss),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -103,10 +95,7 @@ fun SubtitleSearchPanel(
             tonalElevation = 6.dp,
             shadowElevation = 8.dp,
             modifier =
-                Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {}
+                Modifier.panelSurface(menuOpen)
                     .playerOverlayInsets()
                     .padding(horizontal = 24.dp)
                     .widthIn(max = 560.dp)
@@ -510,13 +499,7 @@ private fun LanguageMenu(
     onDismiss: () -> Unit,
 ) {
     Box(
-        modifier =
-            Modifier.fillMaxSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss,
-                ),
+        modifier = Modifier.fillMaxSize().panelBackdrop(onDismiss),
     ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
@@ -527,10 +510,7 @@ private fun LanguageMenu(
                     .padding(top = 72.dp, end = 16.dp)
                     .widthIn(min = 220.dp, max = 280.dp)
                     .heightIn(max = 300.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {},
+                    .panelSurface(showAllLanguages),
         ) {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),

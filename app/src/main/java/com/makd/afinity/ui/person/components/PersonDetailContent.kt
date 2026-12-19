@@ -86,6 +86,8 @@ import com.makd.afinity.ui.item.components.shared.WikidataAwardsSection
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 import com.makd.afinity.ui.utils.IntentUtils
+import com.makd.afinity.ui.utils.tvFocusIndication
+import com.makd.afinity.ui.utils.tvFocusUnderline
 
 private const val MISSING_CREDITS_LIMIT = 20
 
@@ -537,19 +539,21 @@ private fun PersonMetadataSection(
 
         person.productionLocations.firstOrNull()?.let { birthplace ->
             val context = LocalContext.current
+            val interactionSource = remember { MutableInteractionSource() }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier =
                     Modifier.clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        role = Role.Button,
-                    ) {
-                        IntentUtils.openMapLocation(context, birthplace) {
-                            onShowSnackbar(context.getString(it))
+                            indication = null,
+                            interactionSource = interactionSource,
+                            role = Role.Button,
+                        ) {
+                            IntentUtils.openMapLocation(context, birthplace) {
+                                onShowSnackbar(context.getString(it))
+                            }
                         }
-                    },
+                        .tvFocusUnderline(interactionSource),
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_map_pin),
@@ -615,7 +619,7 @@ private fun PersonActionsRow(
                     Modifier.clip(CircleShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
+                            indication = tvFocusIndication(CircleShape),
                             role = Role.Button,
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW, url.toUri())

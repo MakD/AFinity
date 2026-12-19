@@ -80,6 +80,7 @@ import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.tvFocusUnderline
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormat
 import java.util.Date
@@ -324,17 +325,19 @@ fun ListeningSection(summary: ListeningSummary, modifier: Modifier = Modifier) {
         }
         if (summary.recent.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
+            val interactionSource = remember { MutableInteractionSource() }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier.clickable(
                             indication = null,
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = interactionSource,
                             role = Role.Button,
                         ) {
                             showSessions = !showSessions
                         }
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 4.dp)
+                        .tvFocusUnderline(interactionSource),
             ) {
                 Text(
                     text =
