@@ -906,6 +906,19 @@ constructor(
                 updateProgress(1f, context.getString(R.string.loading_phase_ready))
                 _isInitialDataLoaded.value = true
 
+                backgroundRefreshJob?.cancel()
+                backgroundRefreshJob = scope.launch {
+                    try {
+                        performBackgroundNetworkRefresh(cacheKey)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.e(e, "Background refresh failed after cache-hit render")
+                    }
+                    _homeEssentialsReady.value = true
+                    launchNavCountsRefresh()
+                }
+
                 scope.launch {
                     try {
                         val fresh = loadHeroCarousel()
@@ -929,19 +942,6 @@ constructor(
                     } finally {
                         _heroLoaded.value = true
                     }
-                }
-
-                backgroundRefreshJob?.cancel()
-                backgroundRefreshJob = scope.launch {
-                    try {
-                        performBackgroundNetworkRefresh(cacheKey)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.e(e, "Background refresh failed after cache-hit render")
-                    }
-                    _homeEssentialsReady.value = true
-                    launchNavCountsRefresh()
                 }
                 return
             }
@@ -1018,6 +1018,14 @@ constructor(
         try {
             Timber.d("Background network refresh starting")
             coroutineScope {
+                val continueWatchingDeferred = async {
+                    refreshPlaybackRow(HomeRow.CONTINUE_WATCHING) {
+                        mediaRepository.invalidateContinueWatchingCache()
+                    }
+                }
+                val nextUpDeferred = async {
+                    refreshPlaybackRow(HomeRow.NEXT_UP) { mediaRepository.invalidateNextUpCache() }
+                }
                 val earlyTargets =
                     try {
                         _libraries.value.takeIf { it.isNotEmpty() }?.let { latestTargets(it) }
@@ -1030,14 +1038,6 @@ constructor(
                     async { prefetchLatestOrNull(targets) }
                 }
                 val librariesDeferred = async { mediaRepository.getLibrariesResult() }
-                val continueWatchingDeferred = async {
-                    refreshPlaybackRow(HomeRow.CONTINUE_WATCHING) {
-                        mediaRepository.invalidateContinueWatchingCache()
-                    }
-                }
-                val nextUpDeferred = async {
-                    refreshPlaybackRow(HomeRow.NEXT_UP) { mediaRepository.invalidateNextUpCache() }
-                }
                 val continueBookRowsDeferred = async { refreshContinueBookRows() }
 
                 val libraries =

@@ -50,6 +50,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 
+private const val DEFAULT_NEXT_UP_MAX_DAYS = 365
+
 @Singleton
 class PreferencesRepositoryImpl
 @Inject
@@ -523,12 +525,13 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
     }
 
     override suspend fun getNextUpMaxDays(): Int {
-        return (dataStore.data.first()[Keys.NEXT_UP_MAX_DAYS] ?: 0).coerceIn(0, 9999)
+        val days = dataStore.data.first()[Keys.NEXT_UP_MAX_DAYS] ?: DEFAULT_NEXT_UP_MAX_DAYS
+        return days.coerceIn(0, 9999)
     }
 
     override fun getNextUpMaxDaysFlow(): Flow<Int> {
         return dataStore.data.map { preferences ->
-            (preferences[Keys.NEXT_UP_MAX_DAYS] ?: 0).coerceIn(0, 9999)
+            (preferences[Keys.NEXT_UP_MAX_DAYS] ?: DEFAULT_NEXT_UP_MAX_DAYS).coerceIn(0, 9999)
         }
     }
 
