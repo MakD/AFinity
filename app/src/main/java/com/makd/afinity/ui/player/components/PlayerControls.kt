@@ -483,7 +483,14 @@ fun PlayerControls(
                     ),
                 )
             }
-            assertSubtitleOptions(options, trackFmt)
+            val ordered = options.sortedBy { option ->
+                when {
+                    option.isNone -> Int.MIN_VALUE
+                    option.stream != null -> option.stream.index
+                    else -> Int.MAX_VALUE
+                }
+            }
+            assertSubtitleOptions(ordered, trackFmt)
         }
 
     val shouldShowControls = uiState.showControls && !uiState.isInPictureInPictureMode

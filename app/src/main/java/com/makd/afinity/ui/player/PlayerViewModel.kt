@@ -2011,10 +2011,13 @@ constructor(
                 val bitrateBps = mpv.videoBitrate ?: 0
                 val bitrateMbps = bitrateBps / 1_000_000f
                 val fps = mpv.fps?.takeIf { it > 0.0 }
+                val mpvRefresh =
+                    mpv.displayFps?.let { String.format(Locale.US, "%.0f Hz", it) }
+                        ?: displayRefresh
                 val frameRate =
                     when {
-                        fps != null && displayRefresh.isNotBlank() ->
-                            String.format(Locale.US, "%.3f fps @ %s", fps, displayRefresh)
+                        fps != null && mpvRefresh.isNotBlank() ->
+                            String.format(Locale.US, "%.3f fps @ %s", fps, mpvRefresh)
                         fps != null -> String.format(Locale.US, "%.3f fps", fps)
                         else -> ""
                     }
@@ -2660,6 +2663,7 @@ constructor(
         val subtitleMargins = if (mode == VideoZoomMode.ZOOM) "yes" else "no"
         mpvPlayer.setOption("sub-use-margins", subtitleMargins)
         mpvPlayer.setOption("sub-ass-force-margins", subtitleMargins)
+        mpvPlayer.setOption("sub-scale-with-window", subtitleMargins)
 
         when (mode) {
             VideoZoomMode.FIT -> {

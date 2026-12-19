@@ -275,7 +275,7 @@ class MPVPlayer(
         val cacheDir = File(context.cacheDir, "mpv")
 
         setupDirectories(context, configDir, cacheDir)
-        val userConf = readMpvConf(configDir)
+        val userConf = readConfigLines(configDir, "mpv.conf")
         val placeholderSurface = MpvPlaceholderSurface.create()
         val session =
             try {
@@ -341,7 +341,12 @@ class MPVPlayer(
         setOption("keep-open", "always")
         setOption("save-position-on-quit", "no")
         setOption("ytdl", "no")
-        for (name in UNUSED_BUILTIN_SCRIPT_OPTIONS) setOption(name, "no")
+        val usedScripts =
+            builtinScriptsUsedByConfig(userConf + readConfigLines(configDir, "input.conf"))
+        if (usedScripts.isNotEmpty()) Timber.i("mpv config uses built-in scripts: $usedScripts")
+        for (name in UNUSED_BUILTIN_SCRIPT_OPTIONS) {
+            setOption(name, if (name in usedScripts) "yes" else "no")
+        }
         if (userConf.any { it.substringBefore('=').trim() == "profile-cond" }) {
             setOption("load-auto-profiles", "yes")
         }
@@ -368,6 +373,7 @@ class MPVPlayer(
                 Property("track-list", PropertyFormat.String),
                 Property("paused", PropertyFormat.Flag),
                 Property("paused-for-cache", PropertyFormat.Flag),
+                Property("seeking", PropertyFormat.Flag),
                 Property("eof-reached", PropertyFormat.Flag),
                 Property("seekable", PropertyFormat.Flag),
                 Property("time-pos", PropertyFormat.Int64),
@@ -393,6 +399,19 @@ class MPVPlayer(
             .forEach { (name, format) -> session.observeProperty(name, format) }
     }
 
+    private fun builtinScriptsUsedByConfig(lines: List<String>): Set<String> = buildSet {
+        for (line in lines) {
+            for ((script, option) in BUILTIN_SCRIPT_BINDINGS) {
+                if (
+                    line.contains("script-binding $script/") ||
+                        line.contains("script-message-to $script ")
+                ) {
+                    add(option)
+                }
+            }
+        }
+    }
+
     private fun readBoundInputKeys(configDir: File): Set<String> {
         val inputConf = File(configDir, "input.conf")
         if (!inputConf.exists()) return emptySet()
@@ -412,15 +431,15 @@ class MPVPlayer(
         }
     }
 
-    private fun readMpvConf(configDir: File): List<String> {
-        val mpvConf = File(configDir, "mpv.conf")
-        if (!mpvConf.exists()) return emptyList()
+    private fun readConfigLines(configDir: File, name: String): List<String> {
+        val file = File(configDir, name)
+        if (!file.exists()) return emptyList()
         return try {
-            mpvConf.readLines().mapNotNull { line ->
+            file.readLines().mapNotNull { line ->
                 line.trim().removePrefix("--").takeUnless { it.isEmpty() || it.startsWith("#") }
             }
         } catch (e: IOException) {
-            Timber.w("Could not read mpv.conf: ${e.message}")
+            Timber.w("Could not read $name: ${e.message}")
             emptyList()
         }
     }
@@ -440,8 +459,15 @@ class MPVPlayer(
         val mpvConf = File(configDir, "mpv.conf")
         if (!mpvConf.exists()) return false
         return try {
-            mpvConf.readLines().any { line ->
-                line.trim().removePrefix("--").substringBefore('=').trim() == option
+            var inMainSection = true
+            mpvConf.readLines().any { raw ->
+                val line = raw.trim()
+                if (line.startsWith("[")) {
+                    inMainSection = line.removePrefix("[").substringBefore("]").trim() == "default"
+                    return@any false
+                }
+                if (!inMainSection || line.isEmpty() || line.startsWith("#")) return@any false
+                line.removePrefix("--").substringBefore('=').substringBefore(' ').trim() == option
             }
         } catch (e: IOException) {
             Timber.w("Could not read mpv.conf: ${e.message}")
@@ -555,6 +581,7 @@ class MPVPlayer(
     private var isPlayerReady: Boolean = false
     private var playerError: PlaybackException? = null
     private var isSeekable: Boolean = false
+    private var pausedForCache: Boolean = false
     private var currentMediaItemIndex: Int = 0
     private var currentPositionMs: Long? = null
     private var serverAuthOrigin: String? = null
@@ -730,7 +757,19 @@ class MPVPlayer(
                     }
                 }
 
+                "seeking" -> {
+                    if (!isPlayerReady) return@post
+                    if (value) {
+                        if (playbackState == STATE_READY) {
+                            setPlayerStateAndNotifyIfChanged(playbackState = STATE_BUFFERING)
+                        }
+                    } else if (playbackState == STATE_BUFFERING && !pausedForCache) {
+                        setPlayerStateAndNotifyIfChanged(playbackState = STATE_READY)
+                    }
+                }
+
                 "paused-for-cache" -> {
+                    pausedForCache = value
                     if (isPlayerReady) {
                         if (value) {
                             setPlayerStateAndNotifyIfChanged(playbackState = STATE_BUFFERING)
@@ -1623,6 +1662,7 @@ class MPVPlayer(
         isPlayerReady = false
         playerError = null
         isSeekable = false
+        pausedForCache = false
         playbackState = STATE_IDLE
         currentPlayWhenReady = false
         currentPositionMs = null
@@ -1726,7 +1766,7 @@ class MPVPlayer(
     private var displayHeight = 0
     @Volatile private var hostVideoWidth = 0
     @Volatile private var hostVideoHeight = 0
-    private val frameRateVote = SurfaceFrameRateVote()
+    private val frameRateVote = SurfaceFrameRateVote(displayRefreshRates = ::displayRefreshRates)
     private var operatingRatePinned = false
     private var decoderFps = 0.0
     private var decoderMaxFps: Int? = null
@@ -1834,7 +1874,7 @@ class MPVPlayer(
                     "osd=${if (osd != null) "#$osdGen" else "none"}",
             )
         }
-        frameRateVote.onSurfaceChanged(real)
+        frameRateVote.onSurfaceChanged(real, osd)
         if (real == null) {
             if (wasReal) {
                 handler.removeCallbacks(parkBackgroundVideo)
@@ -1970,6 +2010,7 @@ class MPVPlayer(
             return
         }
         attachedOsd = osd
+        frameRateVote.onSurfaceChanged(video.takeIf { onReal }, osd)
         appliedGpuVo = target
         appliedSurfaceSize = null
         appliedVideoRect = null
@@ -2057,9 +2098,8 @@ class MPVPlayer(
             )
         if (doviProfile != null) {
             Timber.i(
-                "%snull",
                 "mpv DV routing: profile=$doviProfile displayDv=$displayDv " +
-                    "dolby_vision=${if (dvOptions.dolbyVision) 1 else 0} dv_p7_mode=${dvOptions.p7Mode} ",
+                    "dolby_vision=${if (dvOptions.dolbyVision) 1 else 0} dv_p7_mode=${dvOptions.p7Mode}",
             )
         }
         holdHwdec(p, GpuVoPolicy.REASON_DV_RESHAPE, reshape)
@@ -2133,6 +2173,22 @@ class MPVPlayer(
         }
     }
 
+    private fun displayRefreshRates(): FloatArray {
+        val display =
+            appContext
+                .getSystemService(DisplayManager::class.java)
+                ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return FloatArray(0)
+        if (Build.VERSION.SDK_INT >= 36 && display.hasArrSupport()) return FloatArray(0)
+        val current = display.mode
+        return display.supportedModes
+            .filter {
+                it.physicalWidth == current.physicalWidth &&
+                    it.physicalHeight == current.physicalHeight
+            }
+            .map { it.refreshRate }
+            .toFloatArray()
+    }
+
     private fun displayHdrTypes(): IntArray {
         val display =
             appContext
@@ -2191,6 +2247,7 @@ class MPVPlayer(
         val droppedFrames: Int?,
         val videoOutput: String?,
         val routeReasons: List<String>,
+        val displayFps: Double?,
     )
 
     fun readStats(): Stats? =
@@ -2217,6 +2274,7 @@ class MPVPlayer(
                 droppedFrames = native.getInt("frame-drop-count"),
                 videoOutput = native.getString("current-vo"),
                 routeReasons = routeReasons,
+                displayFps = native.getDouble("display-fps")?.takeIf { it > 0.0 },
             )
         }
 
@@ -2312,6 +2370,16 @@ class MPVPlayer(
                 "load-positioning",
                 "load-commands",
                 "load-context-menu",
+            )
+
+        private val BUILTIN_SCRIPT_BINDINGS =
+            mapOf(
+                "stats" to "load-stats-overlay",
+                "console" to "load-console",
+                "select" to "load-select",
+                "positioning" to "load-positioning",
+                "commands" to "load-commands",
+                "context_menu" to "load-context-menu",
             )
 
         private val DECODER_QUEUE_OPTIONS =

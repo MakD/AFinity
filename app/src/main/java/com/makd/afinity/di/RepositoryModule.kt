@@ -1,10 +1,8 @@
 package com.makd.afinity.di
 
 import android.content.Context
-import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.work.WorkManager
 import com.makd.afinity.data.repository.DatabaseRepository
@@ -44,25 +42,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by
-    preferencesDataStore(
-        name = "afinity_preferences",
-        produceMigrations = { listOf(RetiredMpvKeysMigration) },
-    )
-
-private object RetiredMpvKeysMigration : DataMigration<Preferences> {
-    private val keys =
-        listOf("mpv_hw_dec", "mpv_video_output", "mpv_gpu_api", "mpv_device_check_signature")
-            .map(::stringPreferencesKey)
-
-    override suspend fun shouldMigrate(currentData: Preferences): Boolean = keys.any {
-        it in currentData
-    }
-
-    override suspend fun migrate(currentData: Preferences): Preferences =
-        currentData.toMutablePreferences().apply { keys.forEach { remove(it) } }.toPreferences()
-
-    override suspend fun cleanUp() {}
-}
+    preferencesDataStore(name = "afinity_preferences")
 
 @Module
 @InstallIn(SingletonComponent::class)
