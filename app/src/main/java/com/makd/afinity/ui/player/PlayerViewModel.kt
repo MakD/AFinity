@@ -2657,6 +2657,10 @@ constructor(
     private fun applyMPVZoomMode(mode: VideoZoomMode) {
         val mpvPlayer = player as? MPVPlayer ?: return
 
+        val subtitleMargins = if (mode == VideoZoomMode.ZOOM) "yes" else "no"
+        mpvPlayer.setOption("sub-use-margins", subtitleMargins)
+        mpvPlayer.setOption("sub-ass-force-margins", subtitleMargins)
+
         when (mode) {
             VideoZoomMode.FIT -> {
                 mpvPlayer.setOption("video-aspect-override", "no")

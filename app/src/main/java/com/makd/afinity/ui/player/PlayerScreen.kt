@@ -1,6 +1,9 @@
 package com.makd.afinity.ui.player
 
 import android.graphics.Typeface
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -31,6 +34,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
@@ -349,10 +353,14 @@ fun PlayerScreen(
                                             }
                                         }
                                         this.player = player
+                                        addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                                            (v as PlayerView).fitSubtitlesToScreen()
+                                        }
                                     }
                                 },
                                 update = { view ->
                                     view.resizeMode = resizeMode
+                                    view.fitSubtitlesToScreen()
                                     view.subtitleView?.applySubtitleStyle(subtitlePrefs)
                                 },
                                 modifier = Modifier.fillMaxSize(),
@@ -484,6 +492,25 @@ fun PlayerScreen(
     ScreenBrightnessController(brightness = uiState.brightnessLevel)
     KeepScreenOn(keepOn = uiState.isPlaying)
     PlayerSystemBarsController()
+}
+
+@OptIn(UnstableApi::class)
+private fun PlayerView.fitSubtitlesToScreen() {
+    val subtitles = subtitleView ?: return
+    val params = subtitles.layoutParams as? FrameLayout.LayoutParams ?: return
+    val zoomed = resizeMode == AspectRatioFrameLayout.RESIZE_MODE_ZOOM && width > 0 && height > 0
+    val targetWidth = if (zoomed) width else ViewGroup.LayoutParams.MATCH_PARENT
+    val targetHeight = if (zoomed) height else ViewGroup.LayoutParams.MATCH_PARENT
+    if (
+        params.width == targetWidth &&
+            params.height == targetHeight &&
+            params.gravity == Gravity.CENTER
+    )
+        return
+    params.width = targetWidth
+    params.height = targetHeight
+    params.gravity = Gravity.CENTER
+    subtitles.post { subtitles.layoutParams = params }
 }
 
 @OptIn(UnstableApi::class)
