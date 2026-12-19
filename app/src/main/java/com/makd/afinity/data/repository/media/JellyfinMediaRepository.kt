@@ -454,6 +454,7 @@ constructor(
                         userId = userId,
                         limit = 12,
                         fields = FieldSets.CACHE_CONTINUE_WATCHING,
+                        mediaTypes = listOf(MediaType.VIDEO),
                         includeItemTypes = RESUMABLE_ITEM_TYPES,
                         enableImages = true,
                         enableUserData = true,
@@ -1234,6 +1235,7 @@ constructor(
                         userId = userId,
                         limit = limit,
                         fields = fields ?: FieldSets.CONTINUE_WATCHING,
+                        mediaTypes = listOf(MediaType.VIDEO),
                         includeItemTypes = RESUMABLE_ITEM_TYPES,
                         enableImages = true,
                         enableUserData = true,
@@ -1267,6 +1269,7 @@ constructor(
         criteria: ItemFilterCriteria,
         enableTotalRecordCount: Boolean,
         enableImageTypes: List<String>,
+        mediaTypes: List<MediaType>,
     ): BaseItemDtoQueryResult =
         getItemsResult(
                 parentId = parentId,
@@ -1284,6 +1287,7 @@ constructor(
                 criteria = criteria,
                 enableTotalRecordCount = enableTotalRecordCount,
                 enableImageTypes = enableImageTypes,
+                mediaTypes = mediaTypes,
             )
             .getOrElse { e ->
                 if (e !is NoActiveSessionException) Timber.e(e, "Failed to get items")
@@ -1340,6 +1344,7 @@ constructor(
         enableImages: Boolean,
         enableUserData: Boolean,
         nameLessThan: String?,
+        mediaTypes: List<MediaType>,
     ): Result<BaseItemDtoQueryResult> = apiInvoker.apiResult { apiClient, userId ->
         val filters = buildList {
             if (criteria.isLiked == true) add(ItemFilter.LIKES)
@@ -1370,6 +1375,7 @@ constructor(
                             }
                         }
                         .ifEmpty { null },
+                mediaTypes = mediaTypes.ifEmpty { null },
                 recursive =
                     recursive
                         ?: if (parentId == null) true
@@ -1761,29 +1767,44 @@ constructor(
             "Failed to get related items for $excludeItemId",
         ) { apiClient, userId ->
             val dropCopies = !excludeProviderIds.isNullOrEmpty()
-            LibraryApi(apiClient)
-                .getItems(
-                    userId = userId,
-                    excludeItemIds = listOf(excludeItemId),
-                    personIds = personId?.let { listOf(it) },
-                    genres = genre?.let { listOf(it) },
-                    includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
-                    recursive = true,
-                    limit = if (dropCopies) limit + 1 else limit,
-                    sortBy =
-                        if (personId != null) listOf(ItemSortBy.PREMIERE_DATE)
-                        else listOf(ItemSortBy.RANDOM),
-                    sortOrder = if (personId != null) listOf(SortOrder.DESCENDING) else null,
-                    fields =
-                        if (dropCopies) FieldSets.SIMILAR_ITEMS + ItemFields.PROVIDER_IDS
-                        else FieldSets.SIMILAR_ITEMS,
-                    enableImages = true,
-                    imageTypeLimit = 1,
-                    enableUserData = true,
-                    enableTotalRecordCount = false,
-                )
-                .content
-                .items
+            val fetchLimit = if (dropCopies) limit + 1 else limit
+            suspend fun fetch(types: List<BaseItemKind>): List<BaseItemDto> =
+                LibraryApi(apiClient)
+                    .getItems(
+                        userId = userId,
+                        excludeItemIds = listOf(excludeItemId),
+                        personIds = personId?.let { listOf(it) },
+                        genres = genre?.let { listOf(it) },
+                        includeItemTypes = types,
+                        recursive = true,
+                        limit = fetchLimit,
+                        sortBy =
+                            if (personId != null) listOf(ItemSortBy.PREMIERE_DATE)
+                            else listOf(ItemSortBy.RANDOM),
+                        sortOrder = if (personId != null) listOf(SortOrder.DESCENDING) else null,
+                        fields =
+                            if (dropCopies) FieldSets.SIMILAR_ITEMS + ItemFields.PROVIDER_IDS
+                            else FieldSets.SIMILAR_ITEMS,
+                        enableImages = true,
+                        imageTypeLimit = 1,
+                        enableUserData = true,
+                        enableTotalRecordCount = false,
+                    )
+                    .content
+                    .items
+            val types = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
+            val items =
+                if (personId != null) {
+                    coroutineScope {
+                            types.map { type -> async { fetch(listOf(type)) } }.awaitAll()
+                        }
+                        .flatten()
+                        .sortedByDescending { it.premiereDate }
+                        .take(fetchLimit)
+                } else {
+                    fetch(types)
+                }
+            items
                 .filterNot { dropCopies && sharesTitleId(it.providerIds, excludeProviderIds) }
                 .take(limit)
                 .mapNotNull { baseItem -> baseItem.toAfinityItem(getBaseUrl()) }

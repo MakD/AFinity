@@ -2446,20 +2446,28 @@ constructor(
         val scores =
             backgroundWorkQueue
                 .run("decade history") {
-                    mediaRepository.getItemsResult(
-                        sortBy = SortBy.DATE_PLAYED,
-                        sortDescending = true,
-                        limit = DECADE_PLAYED_SAMPLE,
-                        includeItemTypes = DISCOVERY_ITEM_TYPES,
-                        fields = emptyList(),
-                        criteria = ItemFilterCriteria(isPlayed = true),
-                        enableImages = false,
-                        enableUserData = false,
-                    )
+                    coroutineScope {
+                        DISCOVERY_ITEM_TYPES.map { type ->
+                                async {
+                                    mediaRepository.getItemsResult(
+                                        sortBy = SortBy.DATE_PLAYED,
+                                        sortDescending = true,
+                                        limit = DECADE_PLAYED_SAMPLE,
+                                        includeItemTypes = listOf(type),
+                                        fields = emptyList(),
+                                        criteria = ItemFilterCriteria(isPlayed = true),
+                                        enableImages = false,
+                                    )
+                                }
+                            }
+                            .awaitAll()
+                    }
                 }
-                .getOrNull()
-                ?.items
+                .takeIf { results -> results.all { it.isSuccess } }
+                ?.flatMap { it.getOrThrow().items }
                 .orEmpty()
+                .sortedByDescending { it.userData?.lastPlayedDate }
+                .take(DECADE_PLAYED_SAMPLE)
                 .mapNotNull { it.productionYear?.let { year -> year / 10 * 10 } }
                 .groupingBy { it }
                 .eachCount()

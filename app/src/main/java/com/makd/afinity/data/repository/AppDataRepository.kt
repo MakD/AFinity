@@ -104,6 +104,7 @@ import kotlinx.serialization.json.Json
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
+import org.jellyfin.sdk.model.api.MediaType
 import timber.log.Timber
 
 @OptIn(FlowPreview::class)
@@ -1442,7 +1443,7 @@ constructor(
                         mediaRepository
                             .getItems(
                                 parentId = parentId,
-                                includeItemTypes = listOf("MOVIE", "SERIES"),
+                                includeItemTypes = heroItemTypes(parentId),
                                 sortBy = sortBy,
                                 sortDescending = sortBy == SortBy.DATE_ADDED,
                                 limit = limit,
@@ -1466,6 +1467,13 @@ constructor(
             }.take(limit)
         }
     }
+
+    private fun heroItemTypes(parentId: UUID?): List<String> =
+        when (_libraries.value.firstOrNull { it.id == parentId }?.type) {
+            CollectionType.Movies -> listOf("MOVIE")
+            CollectionType.TvShows -> listOf("SERIES")
+            else -> listOf("MOVIE", "SERIES")
+        }
 
     private suspend fun loadRecommendedHeroItems(source: HeroContentSource): List<AfinityItem> =
         coroutineScope {
@@ -1496,6 +1504,7 @@ constructor(
                                     limit = HERO_RECOMMENDATION_SEEDS,
                                     recursive = if (parentId == null) null else true,
                                     criteria = ItemFilterCriteria(isPlayed = true),
+                                    mediaTypes = listOf(MediaType.VIDEO),
                                 )
                                 .items
                         }
