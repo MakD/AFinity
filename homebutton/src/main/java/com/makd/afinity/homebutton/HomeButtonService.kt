@@ -131,8 +131,7 @@ class HomeButtonService : AccessibilityService() {
             packageName in HomeButtonProtocol.AfinityPackages -> manager.onAfinityOpened()
             window != FrontWindow.PANEL ->
                 manager.onAfinityLeft(
-                    hasOpened =
-                        window != FrontWindow.TV_HOME || now - lastHomePress <= HOME_PRESS_MILLIS,
+                    mayHaveCrashed = manager.windows.isCrashOfAfinity(window, now, lastHomePress),
                 )
         }
         when (manager.windows.onWindow(window, now)) {
@@ -175,6 +174,7 @@ class HomeButtonService : AccessibilityService() {
 
     private fun onHomePressed() {
         lastHomePress = SystemClock.elapsedRealtime()
+        manager.onHomePressed()
         openJob?.cancel()
         if (!manager.windows.mayOpenOnPress(lastHomePress)) return
         openJob = scope.launch {
@@ -226,7 +226,6 @@ class HomeButtonService : AccessibilityService() {
     private companion object {
         const val NO_EVENTS = 0
         const val SECOND_LOOKS = 2
-        const val HOME_PRESS_MILLIS = 1_500L
         const val VOICE_SEARCH_PACKAGE = "com.google.android.katniss"
         const val EXTRA_REASON = "reason"
         const val REASON_HOME_KEY = "homekey"

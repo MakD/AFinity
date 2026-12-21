@@ -81,9 +81,6 @@ constructor(
         }
 
     fun prepareOnTv() {
-        if (isWatching.compareAndSet(false, true)) {
-            context.contentResolver.registerContentObserver(helperUri, false, helperChanges)
-        }
         checkHomeScreen()
         refresh()
     }
@@ -109,6 +106,7 @@ constructor(
 
     private fun callHelper(method: String): HelperAnswer {
         if (!isHelperInstalled()) return HelperAnswer.NotInstalled
+        watchHelper()
         return try {
             context.contentResolver
                 .call(HomeButtonProtocol.AUTHORITY, method, null, null)
@@ -120,6 +118,16 @@ constructor(
         } catch (e: IllegalArgumentException) {
             Timber.w(e, "AFinity Home Button didn't answer $method")
             HelperAnswer.Unreachable
+        }
+    }
+
+    private fun watchHelper() {
+        if (!isWatching.compareAndSet(false, true)) return
+        try {
+            context.contentResolver.registerContentObserver(helperUri, false, helperChanges)
+        } catch (e: SecurityException) {
+            isWatching.set(false)
+            Timber.w(e, "Can't watch AFinity Home Button yet")
         }
     }
 
@@ -173,9 +181,7 @@ constructor(
 
     fun openTvHome(): Boolean {
         val home = findTvHomeApp(context) ?: return false
-        if (state.value.helper == HomeButtonHelper.READY) {
-            callHelper(HomeButtonProtocol.METHOD_STAY_ON_TV_HOME)
-        }
+        if (state.value.isRedirecting) callHelper(HomeButtonProtocol.METHOD_STAY_ON_TV_HOME)
         return context.tryToStart(home.launchIntent())
     }
 

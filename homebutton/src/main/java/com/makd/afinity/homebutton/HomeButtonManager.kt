@@ -5,12 +5,14 @@ import android.os.SystemClock
 import android.util.Log
 import com.makd.afinity.homebutton.shared.HelperState
 import com.makd.afinity.homebutton.shared.HomeButtonControls
+import com.makd.afinity.homebutton.shared.HomeButtonCrashes
 import com.makd.afinity.homebutton.shared.HomeButtonProtocol
 import com.makd.afinity.homebutton.shared.HomeButtonStart
 import com.makd.afinity.homebutton.shared.HomeButtonWindows
 import com.makd.afinity.homebutton.shared.currentHomePackage
 import com.makd.afinity.homebutton.shared.helperUri
 import java.util.UUID
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +32,7 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     private val processId = UUID.randomUUID().toString()
     private var trialJob: Job? = null
     private var openedJob: Job? = null
+    private var crashJob: Job? = null
 
     private val _state =
         MutableStateFlow(HelperState(isKept = store.isKept, stoppedItself = store.stoppedItself))
@@ -39,6 +42,7 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     val afinityIsHome: StateFlow<Boolean> = _afinityIsHome.asStateFlow()
 
     val windows = HomeButtonWindows()
+    private val crashes = HomeButtonCrashes()
 
     val afinityPackage: String
         get() = store.afinityPackage
@@ -58,6 +62,7 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     }
 
     fun onServiceDisconnected() {
+        crashJob?.cancel()
         endTrial()
         _state.update { it.copy(isAllowed = false) }
     }
@@ -76,6 +81,7 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
         if (!state.value.isAllowed) return
         store.stoppedItself = false
         store.unfinishedStart = HomeButtonStart()
+        crashes.forget()
         trialJob?.cancel()
         _state.update {
             it.copy(
@@ -97,6 +103,7 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     }
 
     override fun turnOff() {
+        crashJob?.cancel()
         store.isKept = false
         endTrial()
         _state.update { it.copy(isKept = false) }
@@ -112,7 +119,10 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
         _state.update { it.copy(stoppedItself = false) }
     }
 
-    override fun stayOnTvHome() = windows.stayOnTvHome()
+    override fun stayOnTvHome() {
+        windows.stayOnTvHome()
+        confirmStart()
+    }
 
     private fun rememberAfinity(caller: String?) {
         if (caller == null || caller !in HomeButtonProtocol.AfinityPackages) return
@@ -123,15 +133,20 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
         val previous = store.unfinishedStart
         val start = previous.next(processId, SystemClock.elapsedRealtime())
         if (start.hasFailedTooOften) {
-            Log.w(TAG, "AFinity didn't open twice in a row, leaving the TV's home alone")
-            store.unfinishedStart = HomeButtonStart()
-            store.stoppedItself = true
-            turnOff()
-            _state.update { it.copy(stoppedItself = true) }
+            stopItself()
             return false
         }
         if (start != previous) store.unfinishedStart = start
         return true
+    }
+
+    private fun stopItself() {
+        Log.w(TAG, "AFinity didn't open or crashed twice, leaving the TV's home alone")
+        store.unfinishedStart = HomeButtonStart()
+        crashes.forget()
+        store.stoppedItself = true
+        turnOff()
+        _state.update { it.copy(stoppedItself = true) }
     }
 
     fun onAfinityOpened() {
@@ -144,11 +159,36 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
         }
     }
 
-    fun onAfinityLeft(hasOpened: Boolean) {
+    fun onAfinityLeft(mayHaveCrashed: Boolean) {
         if (!isAfinityInFront) return
         isAfinityInFront = false
         openedJob?.cancel()
-        if (hasOpened) confirmStart()
+        crashJob?.cancel()
+        if (!mayHaveCrashed) {
+            confirmStart()
+            return
+        }
+        crashJob = scope.launch {
+            delay(LATE_HOME_PRESS_TIME)
+            onAfinityCrashed()
+        }
+    }
+
+    fun onHomePressed() {
+        if (crashJob?.isActive != true) return
+        crashJob?.cancel()
+        confirmStart()
+    }
+
+    private fun onAfinityCrashed() {
+        val previous = store.unfinishedStart
+        val start = previous.afterCrash()
+        val isSecondInAMinute = crashes.isSecondInAMinute(SystemClock.elapsedRealtime())
+        if (start.hasFailedTooOften || isSecondInAMinute) {
+            stopItself()
+        } else if (start != previous) {
+            store.unfinishedStart = start
+        }
     }
 
     private fun confirmStart() {
@@ -158,5 +198,6 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     private companion object {
         val TRIAL_TIME = 60.seconds
         val STABLE_TIME = 5.seconds
+        val LATE_HOME_PRESS_TIME = 1_500.milliseconds
     }
 }

@@ -131,4 +131,70 @@ class HomeButtonRulesTest {
 
         assertTrue(start.hasFailedTooOften)
     }
+
+    @Test
+    fun twoCrashesWhileTheHelperKeepsRunningCountAsTooOften() {
+        val afterCrash = HomeButtonStart().next(currentProcess = "a", now = 1_000).afterCrash()
+        val secondStart = afterCrash.next(currentProcess = "a", now = 100_000)
+
+        assertFalse(secondStart.hasFailedTooOften)
+        assertTrue(secondStart.afterCrash().hasFailedTooOften)
+    }
+
+    @Test
+    fun crashAfterAConfirmedStartIsNoFailedStart() {
+        assertEquals(HomeButtonStart(), HomeButtonStart().afterCrash())
+    }
+
+    @Test
+    fun secondCrashWithinAMinuteCounts() {
+        val crashes = HomeButtonCrashes()
+
+        assertFalse(crashes.isSecondInAMinute(now = 10_000))
+        assertTrue(crashes.isSecondInAMinute(now = 70_000))
+    }
+
+    @Test
+    fun crashesFarApartDoNotCount() {
+        val crashes = HomeButtonCrashes()
+
+        assertFalse(crashes.isSecondInAMinute(now = 10_000))
+        assertFalse(crashes.isSecondInAMinute(now = 70_001))
+    }
+
+    @Test
+    fun forgottenCrashDoesNotCount() {
+        val crashes = HomeButtonCrashes()
+        crashes.isSecondInAMinute(now = 10_000)
+        crashes.forget()
+
+        assertFalse(crashes.isSecondInAMinute(now = 11_000))
+    }
+
+    @Test
+    fun tvHomeWithoutAHomePressIsACrash() {
+        val windows = HomeButtonWindows()
+
+        assertTrue(
+            windows.isCrashOfAfinity(FrontWindow.TV_HOME, now = 100_000, lastHomePress = 90_000),
+        )
+    }
+
+    @Test
+    fun leavingOnPurposeIsNoCrash() {
+        val windows = HomeButtonWindows()
+
+        assertFalse(
+            windows.isCrashOfAfinity(FrontWindow.TV_HOME, now = 100_000, lastHomePress = 99_000),
+        )
+        assertFalse(
+            windows.isCrashOfAfinity(FrontWindow.OTHER_APP, now = 100_000, lastHomePress = 0),
+        )
+
+        windows.stayOnTvHome()
+
+        assertFalse(
+            windows.isCrashOfAfinity(FrontWindow.TV_HOME, now = 100_000, lastHomePress = 0),
+        )
+    }
 }

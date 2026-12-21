@@ -56,6 +56,11 @@ class HomeButtonWindows {
         hasLeftTvHome = true
     }
 
+    fun isCrashOfAfinity(nextWindow: FrontWindow, now: Long, lastHomePress: Long): Boolean =
+        nextWindow == FrontWindow.TV_HOME &&
+            !staysOnTvHome &&
+            now - lastHomePress > HOME_PRESS_MILLIS
+
     fun mayOpen(now: Long): Boolean = isSamePress(now) || countOpen(now)
 
     fun mayOpenOnPress(now: Long): Boolean {
@@ -91,6 +96,7 @@ class HomeButtonWindows {
         const val QUICK_PRESSES_MILLIS = 5_000L
         const val ON_PURPOSE_MILLIS = 5_000L
         const val REPEATED_WINDOW_MILLIS = 1_500L
+        const val HOME_PRESS_MILLIS = 1_500L
     }
 }
 
@@ -106,13 +112,34 @@ data class HomeButtonStart(
         get() = failures >= MAX_FAILURES
 
     fun next(currentProcess: String, now: Long): HomeButtonStart {
-        if (!isUnfinished) return HomeButtonStart(currentProcess, now)
+        if (!isUnfinished) return HomeButtonStart(currentProcess, now, failures)
         val hasFailed = process != currentProcess || now - startedAt > MAX_START_MILLIS
         return if (hasFailed) HomeButtonStart(currentProcess, now, failures + 1) else this
     }
 
+    fun afterCrash(): HomeButtonStart =
+        if (isUnfinished) HomeButtonStart(failures = failures + 1) else this
+
     companion object {
         const val MAX_FAILURES = 2
         const val MAX_START_MILLIS = 15_000L
+    }
+}
+
+class HomeButtonCrashes {
+    private var lastCrash: Long? = null
+
+    fun isSecondInAMinute(now: Long): Boolean {
+        val previous = lastCrash
+        lastCrash = now
+        return previous != null && now - previous <= MINUTE_MILLIS
+    }
+
+    fun forget() {
+        lastCrash = null
+    }
+
+    companion object {
+        const val MINUTE_MILLIS = 60_000L
     }
 }
