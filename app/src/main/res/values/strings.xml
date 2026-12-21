@@ -1795,6 +1795,7 @@
     <string name="buffer_desc_slow_networks">Good for slow networks</string>
     <string name="buffer_desc_high">High</string>
     <string name="buffer_desc_extreme">Extreme (May cause crashes)</string>
+    <string name="buffer_desc_requires_mpv">Requires mpv</string>
 
     <string name="pref_image_caching_title">Image Caching</string>
     <string name="pref_image_caching_summary">Save media images to disk for faster loading and reduced network usage</string>

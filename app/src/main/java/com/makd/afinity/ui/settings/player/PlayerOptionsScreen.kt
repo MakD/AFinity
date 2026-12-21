@@ -436,6 +436,7 @@ internal fun EngineSettings(
             SettingsDivider()
             BufferSizeSelectorItem(
                 selectedSizeMb = uiState.bufferSizeMb,
+                useExoPlayer = uiState.useExoPlayer,
                 onSizeSelected = viewModel::setBufferSizeMb,
             )
         }
@@ -1314,7 +1315,11 @@ private fun getSkipModeDisplayName(mode: SkipMode): String =
     }
 
 @Composable
-private fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) -> Unit) {
+private fun BufferSizeSelectorItem(
+    selectedSizeMb: Int,
+    useExoPlayer: Boolean,
+    onSizeSelected: (Int) -> Unit,
+) {
     val options =
         listOf(
             Triple(
@@ -1344,7 +1349,9 @@ private fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) ->
             ),
         )
 
-    val selectedIndex = options.indexOfFirst { it.first == selectedSizeMb }.coerceAtLeast(0)
+    val shownSizeMb =
+        if (useExoPlayer) selectedSizeMb.coerceAtMost(EXO_MAX_BUFFER_MB) else selectedSizeMb
+    val selectedIndex = options.indexOfFirst { it.first == shownSizeMb }.coerceAtLeast(0)
     val selectedOption = options[selectedIndex]
     var expanded by remember { mutableStateOf(false) }
 
@@ -1378,22 +1385,33 @@ private fun BufferSizeSelectorItem(selectedSizeMb: Int, onSizeSelected: (Int) ->
             modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             options.forEachIndexed { index, option ->
+                val needsMpv = useExoPlayer && option.first > EXO_MAX_BUFFER_MB
+                val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 DropdownMenuItem(
+                    enabled = !needsMpv,
                     text = {
                         Column {
                             Text(
                                 text = option.second,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color =
-                                    if (index == selectedIndex) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface,
+                                    when {
+                                        needsMpv -> disabledColor
+                                        index == selectedIndex -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    },
                             )
                             Text(
-                                text = option.third,
+                                text =
+                                    if (needsMpv) stringResource(R.string.buffer_desc_requires_mpv)
+                                    else option.third,
                                 style = MaterialTheme.typography.bodySmall,
                                 color =
-                                    if (index >= 3) MaterialTheme.colorScheme.error
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    when {
+                                        needsMpv -> disabledColor
+                                        index >= 3 -> MaterialTheme.colorScheme.error
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                             )
                         }
                     },
@@ -2837,3 +2855,5 @@ private fun getSubtitleHorizontalAlignmentDisplayName(
         SubtitleHorizontalAlignment.RIGHT -> stringResource(R.string.align_right)
     }
 }
+
+private const val EXO_MAX_BUFFER_MB = 128
