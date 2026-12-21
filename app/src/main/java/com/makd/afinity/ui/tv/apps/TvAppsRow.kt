@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -38,8 +39,6 @@ import com.makd.afinity.ui.home.components.HomeSectionHeader
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.OkKeys
 
-private val TileWidth = 176.dp
-
 @Composable
 fun TvAppsRow(
     onAllAppsClick: () -> Unit,
@@ -47,6 +46,8 @@ fun TvAppsRow(
     viewModel: TvAppsViewModel = hiltViewModel(),
 ) {
     val apps by viewModel.homeApps.collectAsStateWithLifecycle()
+    val tileWidth = CardDimensions.landscapeCardWidth
+    val rowHeight = CardDimensions.rowHeight(tileWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
     val listState = rememberLazyListState()
     val move = remember(apps) { TvAppMove(apps) }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -88,13 +89,13 @@ fun TvAppsRow(
                 )
             }
         }
-        CardRow(state = listState) {
+        CardRow(state = listState, modifier = Modifier.height(rowHeight)) {
             items(items = move.order, key = { it.packageName }) { app ->
                 TvAppTile(
                     app = app,
                     isOnHome = true,
                     viewModel = viewModel,
-                    modifier = Modifier.width(TileWidth),
+                    modifier = Modifier.width(tileWidth),
                     isLifted = move.isMoving(app),
                     onMove = if (move.order.size > 1) ({ move.start(app) }) else null,
                 )
@@ -104,7 +105,7 @@ fun TvAppsRow(
                     text = stringResource(R.string.tv_apps_all),
                     iconRes = R.drawable.ic_layout_grid,
                     onClick = onAllAppsClick,
-                    modifier = Modifier.width(TileWidth),
+                    modifier = Modifier.width(tileWidth),
                 )
             }
         }
