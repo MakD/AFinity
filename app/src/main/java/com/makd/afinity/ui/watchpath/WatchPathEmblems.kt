@@ -42,6 +42,9 @@ fun watchPathEmblemRes(name: String?): Int? =
         "sitting-dog" -> R.drawable.ic_emblem_sitting_dog
         "time-bomb" -> R.drawable.ic_emblem_time_bomb
         "boxing-glove" -> R.drawable.ic_emblem_boxing_glove
+        "outback-hat" -> R.drawable.ic_emblem_outback_hat
+        "jerrycan" -> R.drawable.ic_emblem_jerrycan
+        "pill" -> R.drawable.ic_emblem_pill
         else -> null
     }
 

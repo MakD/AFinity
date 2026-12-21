@@ -1,0 +1,408 @@
+{
+  "$schema": "./schema.json",
+  "id": "indiana-jones",
+  "name": "Indiana Jones",
+  "shortName": "Indy",
+  "version": 1,
+  "category": "other",
+  "popularity": 78,
+  "theme": {
+    "accent": "#9c6b3c",
+    "emblem": "outback-hat"
+  },
+  "nodes": [
+    {
+      "key": "raiders",
+      "tmdb": 85,
+      "imdb": "tt0082971",
+      "type": "movie",
+      "title": "Raiders of the Lost Ark",
+      "year": 1981,
+      "group": "Original trilogy",
+      "introduces": [
+        {
+          "name": "Indiana Jones",
+          "actor": "Harrison Ford"
+        },
+        {
+          "name": "Marion Ravenwood",
+          "actor": "Karen Allen"
+        },
+        {
+          "name": "Dr. René Belloq",
+          "actor": "Paul Freeman"
+        },
+        {
+          "name": "Sallah",
+          "actor": "John Rhys-Davies"
+        },
+        {
+          "name": "Major Arnold Toht",
+          "actor": "Ronald Lacey"
+        },
+        {
+          "name": "Colonel Dietrich",
+          "actor": "Wolf Kahler"
+        },
+        {
+          "name": "Gobler",
+          "actor": "Anthony Higgins"
+        },
+        {
+          "name": "Dr. Marcus Brody",
+          "actor": "Denholm Elliott"
+        },
+        {
+          "name": "Satipo",
+          "actor": "Alfred Molina"
+        },
+        {
+          "name": "Barranca",
+          "actor": "Vic Tablian"
+        },
+        {
+          "name": "Col. Musgrove",
+          "actor": "Don Fellows"
+        },
+        {
+          "name": "Major Eaton",
+          "actor": "William Hootkins"
+        },
+        {
+          "name": "Katanga",
+          "actor": "George Harris"
+        },
+        {
+          "name": "Jock",
+          "actor": "Fred Sorenson"
+        },
+        {
+          "name": "Imam",
+          "actor": "Tutte Lemkow"
+        },
+        {
+          "name": "Omar",
+          "actor": "Ishaq Bux"
+        },
+        {
+          "name": "Abu",
+          "actor": "Kiran Shah"
+        },
+        {
+          "name": "Fayah",
+          "actor": "Souad Messaoudi"
+        }
+      ]
+    },
+    {
+      "key": "temple-of-doom",
+      "tmdb": 87,
+      "imdb": "tt0087469",
+      "type": "movie",
+      "title": "Indiana Jones and the Temple of Doom",
+      "year": 1984,
+      "group": "Original trilogy",
+      "introduces": [
+        {
+          "name": "Willie Scott",
+          "actor": "Kate Capshaw"
+        },
+        {
+          "name": "Short Round",
+          "actor": "Ke Huy Quan"
+        },
+        {
+          "name": "Mola Ram",
+          "actor": "Amrish Puri"
+        },
+        {
+          "name": "Chattar Lal",
+          "actor": "Roshan Seth"
+        },
+        {
+          "name": "Phillip Blumburtt",
+          "actor": "Philip Stone"
+        },
+        {
+          "name": "Lao Che",
+          "actor": "Roy Chiao"
+        },
+        {
+          "name": "Wu Han",
+          "actor": "David Yip"
+        },
+        {
+          "name": "Kao Kan",
+          "actor": "Ric Young"
+        },
+        {
+          "name": "Chen",
+          "actor": "Chua Kah Joo"
+        },
+        {
+          "name": "Art Weber",
+          "actor": "Dan Aykroyd"
+        },
+        {
+          "name": "Sajnu",
+          "actor": "Stany De Silva"
+        },
+        {
+          "name": "Little Maharaja",
+          "actor": "Raj Singh"
+        }
+      ]
+    },
+    {
+      "key": "last-crusade",
+      "tmdb": 89,
+      "imdb": "tt0097576",
+      "type": "movie",
+      "title": "Indiana Jones and the Last Crusade",
+      "year": 1989,
+      "group": "Original trilogy",
+      "introduces": [
+        {
+          "name": "Professor Henry Jones",
+          "actor": "Sean Connery"
+        },
+        {
+          "name": "Elsa",
+          "actor": "Alison Doody"
+        },
+        {
+          "name": "Walter Donovan",
+          "actor": "Julian Glover"
+        },
+        {
+          "name": "Vogel",
+          "actor": "Michael Byrne"
+        },
+        {
+          "name": "Kazım",
+          "actor": "Kevork Malikyan"
+        },
+        {
+          "name": "Grail Knight",
+          "actor": "Robert Eddison"
+        },
+        {
+          "name": "Fedora",
+          "actor": "Richard Young"
+        },
+        {
+          "name": "Sultan",
+          "actor": "Alexei Sayle"
+        },
+        {
+          "name": "Panama Hat",
+          "actor": "Paul Maxwell"
+        },
+        {
+          "name": "Mrs. Donovan",
+          "actor": "Isla Blair"
+        },
+        {
+          "name": "Herman",
+          "actor": "J.J. Hardy"
+        }
+      ]
+    },
+    {
+      "key": "young-indy-1",
+      "tmdb": 661,
+      "imdb": "tt0103586",
+      "tvdb": 72452,
+      "type": "tv",
+      "seasons": [
+        1
+      ],
+      "title": "The Young Indiana Jones Chronicles (Season 1)",
+      "year": 1992,
+      "group": "Young Indiana Jones",
+      "introduces": [
+        {
+          "name": "Anna Jones",
+          "actor": "Ruth de Sosa"
+        },
+        {
+          "name": "Miss Helen Seymour",
+          "actor": "Margaret Tyzack"
+        },
+        {
+          "name": "Remy Baudouin",
+          "actor": "Ronny Coutteure"
+        }
+      ]
+    },
+    {
+      "key": "young-indy-2",
+      "tmdb": 661,
+      "imdb": "tt0103586",
+      "tvdb": 72452,
+      "type": "tv",
+      "seasons": [
+        2
+      ],
+      "title": "The Young Indiana Jones Chronicles (Season 2)",
+      "year": 1992,
+      "group": "Young Indiana Jones",
+      "introduces": [
+        {
+          "name": "Emile",
+          "actor": "Jason Flemyng"
+        },
+        {
+          "name": "Sidney Bechet",
+          "actor": "Jeffrey Wright"
+        },
+        {
+          "name": "Ernest Hemingway",
+          "actor": "Jay Underwood"
+        }
+      ]
+    },
+    {
+      "key": "crystal-skull",
+      "tmdb": 217,
+      "imdb": "tt0367882",
+      "type": "movie",
+      "title": "Indiana Jones and the Kingdom of the Crystal Skull",
+      "year": 2008,
+      "group": "Later adventures",
+      "introduces": [
+        {
+          "name": "Irina Spalko",
+          "actor": "Cate Blanchett"
+        },
+        {
+          "name": "Mutt Williams",
+          "actor": "Shia LaBeouf"
+        },
+        {
+          "name": "George 'Mac' McHale",
+          "actor": "Ray Winstone"
+        },
+        {
+          "name": "Professor Harold Oxley",
+          "actor": "John Hurt"
+        },
+        {
+          "name": "Dean Charles Stanforth",
+          "actor": "Jim Broadbent"
+        },
+        {
+          "name": "Antonin Dovchenko",
+          "actor": "Igor Jijikine"
+        },
+        {
+          "name": "General Bob Ross",
+          "actor": "Alan Dale"
+        },
+        {
+          "name": "Taylor",
+          "actor": "Joel Stoffer"
+        },
+        {
+          "name": "Smith",
+          "actor": "Neil Flynn"
+        }
+      ]
+    },
+    {
+      "key": "dial-of-destiny",
+      "tmdb": 335977,
+      "imdb": "tt1462764",
+      "type": "movie",
+      "title": "Indiana Jones and the Dial of Destiny",
+      "year": 2023,
+      "group": "Later adventures",
+      "introduces": [
+        {
+          "name": "Helena",
+          "actor": "Phoebe Waller-Bridge"
+        },
+        {
+          "name": "Dr. Voller",
+          "actor": "Mads Mikkelsen"
+        },
+        {
+          "name": "Klaber",
+          "actor": "Boyd Holbrook"
+        },
+        {
+          "name": "Hauke",
+          "actor": "Olivier Richters"
+        },
+        {
+          "name": "Teddy",
+          "actor": "Ethann Isidore"
+        },
+        {
+          "name": "Basil Shaw",
+          "actor": "Toby Jones"
+        },
+        {
+          "name": "Renaldo",
+          "actor": "Antonio Banderas"
+        },
+        {
+          "name": "Mason",
+          "actor": "Shaunette Renée Wilson"
+        },
+        {
+          "name": "Colonel Weber",
+          "actor": "Thomas Kretschmann"
+        },
+        {
+          "name": "Rahim",
+          "actor": "Alaa Safi"
+        },
+        {
+          "name": "Archimedes",
+          "actor": "Nasser Memarzia"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every Indiana Jones film and both seasons of The Young Indiana Jones Chronicles in the order they came out, from Raiders to Dial of Destiny.",
+      "keys": [
+        "raiders",
+        "temple-of-doom",
+        "last-crusade",
+        "young-indy-1",
+        "young-indy-2",
+        "crystal-skull",
+        "dial-of-destiny"
+      ]
+    },
+    "chronological": {
+      "name": "Chronological",
+      "description": "Story order: Young Indy's childhood and World War I come first, then Temple of Doom (1935) before Raiders (1936), and on to 1969 with Dial of Destiny.",
+      "keys": [
+        "young-indy-1",
+        "young-indy-2",
+        "temple-of-doom",
+        "raiders",
+        "last-crusade",
+        "crystal-skull",
+        "dial-of-destiny"
+      ]
+    },
+    "films": {
+      "name": "The five films",
+      "tagline": "Harrison Ford's Indy",
+      "description": "Harrison Ford's five films back to back, from the idol in Peru to the dial in Syracuse. Skips the series.",
+      "keys": [
+        "raiders",
+        "temple-of-doom",
+        "last-crusade",
+        "crystal-skull",
+        "dial-of-destiny"
+      ]
+    }
+  }
+}

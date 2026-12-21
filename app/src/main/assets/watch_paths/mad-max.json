@@ -1,0 +1,511 @@
+{
+  "$schema": "./schema.json",
+  "id": "mad-max",
+  "name": "Mad Max",
+  "shortName": "Mad Max",
+  "version": 1,
+  "category": "sci-fi",
+  "popularity": 70,
+  "theme": {
+    "accent": "#c8642a",
+    "emblem": "jerrycan"
+  },
+  "nodes": [
+    {
+      "key": "mad-max",
+      "tmdb": 9659,
+      "imdb": "tt0079501",
+      "type": "movie",
+      "title": "Mad Max",
+      "year": 1979,
+      "group": "Mel Gibson trilogy",
+      "introduces": [
+        {
+          "name": "Max Rockatansky",
+          "actor": "Mel Gibson"
+        },
+        {
+          "name": "Jessie Rockatansky",
+          "actor": "Joanne Samuel"
+        },
+        {
+          "name": "Toecutter",
+          "actor": "Hugh Keays-Byrne"
+        },
+        {
+          "name": "Jim Goose",
+          "actor": "Steve Bisley"
+        },
+        {
+          "name": "Johnny the Boy",
+          "actor": "Tim Burns"
+        },
+        {
+          "name": "Fifi",
+          "actor": "Roger Ward"
+        },
+        {
+          "name": "Nightrider",
+          "actor": "Vincent Gil"
+        },
+        {
+          "name": "Mudguts",
+          "actor": "David Bracks"
+        },
+        {
+          "name": "Clunk",
+          "actor": "Bertrand Cadart"
+        },
+        {
+          "name": "Sarse",
+          "actor": "Stephen Clark"
+        },
+        {
+          "name": "Ziggy",
+          "actor": "Jerry Day"
+        },
+        {
+          "name": "Diabando",
+          "actor": "Howard Eynon"
+        },
+        {
+          "name": "Benno",
+          "actor": "Max Fairchild"
+        },
+        {
+          "name": "Grinner",
+          "actor": "John Farndale"
+        },
+        {
+          "name": "May Swaisey",
+          "actor": "Sheila Florance"
+        },
+        {
+          "name": "Starbuck",
+          "actor": "Nic Gazzana"
+        },
+        {
+          "name": "Lair",
+          "actor": "Hunter Gibb"
+        },
+        {
+          "name": "Silvertongue",
+          "actor": "Andrew Gilmore"
+        },
+        {
+          "name": "Labatouche",
+          "actor": "Jonathan Hardy"
+        },
+        {
+          "name": "Sprog",
+          "actor": "Brendan Heath"
+        },
+        {
+          "name": "Cundalini",
+          "actor": "Paul Johnstone"
+        },
+        {
+          "name": "Grease Rat",
+          "actor": "Nico Lathouris"
+        },
+        {
+          "name": "Charlie",
+          "actor": "John Ley"
+        },
+        {
+          "name": "Roop",
+          "actor": "Steve Millichamp"
+        },
+        {
+          "name": "Scuttle",
+          "actor": "George Novak"
+        },
+        {
+          "name": "Bubba Zanetti",
+          "actor": "Geoff Parry"
+        },
+        {
+          "name": "Midge",
+          "actor": "Billy Tisdall"
+        }
+      ]
+    },
+    {
+      "key": "road-warrior",
+      "tmdb": 8810,
+      "imdb": "tt0082694",
+      "type": "movie",
+      "title": "Mad Max 2",
+      "year": 1981,
+      "group": "Mel Gibson trilogy",
+      "introduces": [
+        {
+          "name": "The Gyro Captain",
+          "actor": "Bruce Spence"
+        },
+        {
+          "name": "Pappagallo",
+          "actor": "Michael Preston"
+        },
+        {
+          "name": "The Toadie",
+          "actor": "Max Phipps"
+        },
+        {
+          "name": "Wez",
+          "actor": "Vernon Wells"
+        },
+        {
+          "name": "The Humungus",
+          "actor": "Kjell Nilsson"
+        },
+        {
+          "name": "The Feral Kid",
+          "actor": "Emil Minty"
+        },
+        {
+          "name": "Warrior Woman",
+          "actor": "Virginia Hey"
+        },
+        {
+          "name": "Zetta",
+          "actor": "William Zappa"
+        },
+        {
+          "name": "The Captain's Girl",
+          "actor": "Arkie Whiteley"
+        },
+        {
+          "name": "Curmudgeon",
+          "actor": "Syd Heylen"
+        },
+        {
+          "name": "Big Rebecca",
+          "actor": "Moira Claux"
+        },
+        {
+          "name": "Nathan",
+          "actor": "David Downer"
+        },
+        {
+          "name": "Golden Youth",
+          "actor": "Jerry O'Sullivan"
+        }
+      ]
+    },
+    {
+      "key": "beyond-thunderdome",
+      "tmdb": 9355,
+      "imdb": "tt0089530",
+      "type": "movie",
+      "title": "Mad Max Beyond Thunderdome",
+      "year": 1985,
+      "group": "Mel Gibson trilogy",
+      "introduces": [
+        {
+          "name": "Aunty Entity",
+          "actor": "Tina Turner"
+        },
+        {
+          "name": "Savannah Nix",
+          "actor": "Helen Buday"
+        },
+        {
+          "name": "Jedediah the Pilot",
+          "actor": "Bruce Spence"
+        },
+        {
+          "name": "Master",
+          "actor": "Angelo Rossitto"
+        },
+        {
+          "name": "Jedediah Jr.",
+          "actor": "Adam Cockburn"
+        },
+        {
+          "name": "The Collector",
+          "actor": "Frank Thring"
+        },
+        {
+          "name": "Blaster",
+          "actor": "Paul Larsson"
+        },
+        {
+          "name": "Ironbar",
+          "actor": "Angry Anderson"
+        },
+        {
+          "name": "Pig Killer",
+          "actor": "Robert Grubb"
+        },
+        {
+          "name": "Blackfinger",
+          "actor": "George Spartels"
+        },
+        {
+          "name": "Dr. Dealgood",
+          "actor": "Edwin Hodgeman"
+        },
+        {
+          "name": "Waterseller",
+          "actor": "Bob Hornery"
+        },
+        {
+          "name": "Ton Ton Tattoo",
+          "actor": "Andrew Oh"
+        },
+        {
+          "name": "Slake",
+          "actor": "Tom Jennings"
+        },
+        {
+          "name": "Mr. Skyfish",
+          "actor": "Mark Spain"
+        },
+        {
+          "name": "Gekko",
+          "actor": "Mark Kounnas"
+        },
+        {
+          "name": "Anna Goanna",
+          "actor": "Justine Clarke"
+        },
+        {
+          "name": "Scrooloose",
+          "actor": "Rod Zuanic"
+        },
+        {
+          "name": "Eddie",
+          "actor": "Shane Tickner"
+        },
+        {
+          "name": "Hunter",
+          "actor": "Miguel López"
+        }
+      ]
+    },
+    {
+      "key": "fury-road",
+      "tmdb": 76341,
+      "imdb": "tt1392190",
+      "type": "movie",
+      "title": "Mad Max: Fury Road",
+      "year": 2015,
+      "group": "The Citadel saga",
+      "introduces": [
+        {
+          "name": "Imperator Furiosa",
+          "actor": "Charlize Theron"
+        },
+        {
+          "name": "Nux",
+          "actor": "Nicholas Hoult"
+        },
+        {
+          "name": "Immortan Joe",
+          "actor": "Hugh Keays-Byrne"
+        },
+        {
+          "name": "Slit",
+          "actor": "Josh Helman"
+        },
+        {
+          "name": "Rictus Erectus",
+          "actor": "Nathan Jones"
+        },
+        {
+          "name": "Toast the Knowing",
+          "actor": "Zoë Kravitz"
+        },
+        {
+          "name": "The Splendid Angharad",
+          "actor": "Rosie Huntington-Whiteley"
+        },
+        {
+          "name": "Capable",
+          "actor": "Riley Keough"
+        },
+        {
+          "name": "The Dag",
+          "actor": "Abbey Lee"
+        },
+        {
+          "name": "Cheedo the Fragile",
+          "actor": "Courtney Eaton"
+        },
+        {
+          "name": "The People Eater",
+          "actor": "John Howard"
+        },
+        {
+          "name": "The Bullet Farmer",
+          "actor": "Richard Carter"
+        },
+        {
+          "name": "The Doof Warrior",
+          "actor": "Iota"
+        },
+        {
+          "name": "The Organic Mechanic",
+          "actor": "Angus Sampson"
+        },
+        {
+          "name": "Miss Giddy",
+          "actor": "Jennifer Hagan"
+        },
+        {
+          "name": "The Valkyrie",
+          "actor": "Megan Gale"
+        },
+        {
+          "name": "Keeper of the Seeds",
+          "actor": "Melissa Jaffer"
+        },
+        {
+          "name": "The Ace",
+          "actor": "Jon Iles"
+        },
+        {
+          "name": "Corpus Colossus",
+          "actor": "Quentin Kenihan"
+        },
+        {
+          "name": "Glory the Child",
+          "actor": "Coco Jack Gillies"
+        },
+        {
+          "name": "Morsov",
+          "actor": "Chris Patton"
+        },
+        {
+          "name": "The Prime Imperator",
+          "actor": "Richard Norton"
+        }
+      ]
+    },
+    {
+      "key": "furiosa",
+      "tmdb": 786892,
+      "imdb": "tt12037194",
+      "type": "movie",
+      "title": "Furiosa: A Mad Max Saga",
+      "year": 2024,
+      "group": "The Citadel saga",
+      "introduces": [
+        {
+          "name": "Dementus",
+          "actor": "Chris Hemsworth"
+        },
+        {
+          "name": "Praetorian Jack",
+          "actor": "Tom Burke"
+        },
+        {
+          "name": "The History Man",
+          "actor": "George Shevtsov"
+        },
+        {
+          "name": "Mary Jabassa",
+          "actor": "Charlee Fraser"
+        },
+        {
+          "name": "Vuvalini General",
+          "actor": "Elsa Pataky"
+        },
+        {
+          "name": "Scrotus",
+          "actor": "Josh Helman"
+        },
+        {
+          "name": "Toe Jam",
+          "actor": "David Field"
+        },
+        {
+          "name": "Vulture",
+          "actor": "Rahel Romahn"
+        },
+        {
+          "name": "Smeg",
+          "actor": "David Collins"
+        },
+        {
+          "name": "The Octoboss",
+          "actor": "Goran D. Kleut"
+        },
+        {
+          "name": "Big Jilly",
+          "actor": "CJ. Bloomfield"
+        },
+        {
+          "name": "Fang",
+          "actor": "Matuse"
+        },
+        {
+          "name": "Mr Harley",
+          "actor": "Ian Roberts"
+        },
+        {
+          "name": "Mr Davidson",
+          "actor": "Guy Spence"
+        },
+        {
+          "name": "Squint",
+          "actor": "Robert Jones"
+        },
+        {
+          "name": "Black Thumb",
+          "actor": "Clarence John Ryan"
+        },
+        {
+          "name": "Hungry Eyes",
+          "actor": "Tim Burns"
+        },
+        {
+          "name": "Snapper",
+          "actor": "Tim Rogers"
+        },
+        {
+          "name": "Sad Eyes",
+          "actor": "Florence Mezzara"
+        },
+        {
+          "name": "Chumbucket",
+          "actor": "Bryan Probets"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every Mad Max film in the order it came out, from the 1979 original to Furiosa.",
+      "keys": [
+        "mad-max",
+        "road-warrior",
+        "beyond-thunderdome",
+        "fury-road",
+        "furiosa"
+      ]
+    },
+    "chronological": {
+      "name": "Chronological",
+      "description": "Story order: Furiosa moves ahead of Fury Road, since it ends where Fury Road begins.",
+      "keys": [
+        "mad-max",
+        "road-warrior",
+        "beyond-thunderdome",
+        "furiosa",
+        "fury-road"
+      ]
+    },
+    "furiosa": {
+      "name": "Furiosa saga",
+      "tagline": "Furiosa, then Fury Road",
+      "description": "Furiosa's story back to back: fifteen years of her life in Furiosa, then the run in the War Rig.",
+      "keys": [
+        "furiosa",
+        "fury-road"
+      ]
+    }
+  }
+}

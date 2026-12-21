@@ -1,0 +1,409 @@
+{
+  "$schema": "./schema.json",
+  "id": "matrix",
+  "name": "The Matrix",
+  "shortName": "Matrix",
+  "version": 1,
+  "category": "sci-fi",
+  "popularity": 75,
+  "theme": {
+    "accent": "#00ff41",
+    "emblem": "pill"
+  },
+  "nodes": [
+    {
+      "key": "the-matrix",
+      "tmdb": 603,
+      "imdb": "tt0133093",
+      "type": "movie",
+      "title": "The Matrix",
+      "year": 1999,
+      "group": "The original trilogy",
+      "introduces": [
+        {
+          "name": "Neo",
+          "actor": "Keanu Reeves"
+        },
+        {
+          "name": "Morpheus",
+          "actor": "Laurence Fishburne"
+        },
+        {
+          "name": "Trinity",
+          "actor": "Carrie-Anne Moss"
+        },
+        {
+          "name": "Agent Smith",
+          "actor": "Hugo Weaving"
+        },
+        {
+          "name": "Oracle",
+          "actor": "Gloria Foster"
+        },
+        {
+          "name": "Cypher",
+          "actor": "Joe Pantoliano"
+        },
+        {
+          "name": "Tank",
+          "actor": "Marcus Chong"
+        },
+        {
+          "name": "Apoc",
+          "actor": "Julian Arahanga"
+        },
+        {
+          "name": "Mouse",
+          "actor": "Matt Doran"
+        },
+        {
+          "name": "Switch",
+          "actor": "Belinda McClory"
+        },
+        {
+          "name": "Dozer",
+          "actor": "Anthony Ray Parker"
+        },
+        {
+          "name": "Agent Brown",
+          "actor": "Paul Goddard"
+        },
+        {
+          "name": "Agent Jones",
+          "actor": "Robert Taylor"
+        },
+        {
+          "name": "Rhineheart",
+          "actor": "David Aston"
+        },
+        {
+          "name": "Choi",
+          "actor": "Marc Aden Gray"
+        },
+        {
+          "name": "Dujour",
+          "actor": "Ada Nicodemou"
+        },
+        {
+          "name": "Priestess",
+          "actor": "Deni Gordon"
+        },
+        {
+          "name": "Spoon Boy",
+          "actor": "Rowan Witt"
+        },
+        {
+          "name": "Woman in Red",
+          "actor": "Fiona Johnson"
+        }
+      ]
+    },
+    {
+      "key": "reloaded",
+      "tmdb": 604,
+      "imdb": "tt0234215",
+      "type": "movie",
+      "title": "The Matrix Reloaded",
+      "year": 2003,
+      "group": "The original trilogy",
+      "introduces": [
+        {
+          "name": "Niobe",
+          "actor": "Jada Pinkett Smith"
+        },
+        {
+          "name": "Link",
+          "actor": "Harold Perrineau"
+        },
+        {
+          "name": "Persephone",
+          "actor": "Monica Bellucci"
+        },
+        {
+          "name": "Commander Lock",
+          "actor": "Harry Lennix"
+        },
+        {
+          "name": "The Merovingian",
+          "actor": "Lambert Wilson"
+        },
+        {
+          "name": "Keymaker",
+          "actor": "Randall Duk Kim"
+        },
+        {
+          "name": "Zee",
+          "actor": "Nona Gaye"
+        },
+        {
+          "name": "Councillor Hamann",
+          "actor": "Anthony Zerbe"
+        },
+        {
+          "name": "Agent Johnson",
+          "actor": "Daniel Bernhardt"
+        },
+        {
+          "name": "The Architect",
+          "actor": "Helmut Bakaitis"
+        },
+        {
+          "name": "Agent Jackson",
+          "actor": "David Kilde"
+        },
+        {
+          "name": "Agent Thompson",
+          "actor": "Matt McColm"
+        },
+        {
+          "name": "Seraph",
+          "actor": "Collin Chou"
+        },
+        {
+          "name": "Twin #1",
+          "actor": "Neil Rayment"
+        },
+        {
+          "name": "Twin #2",
+          "actor": "Adrian Rayment"
+        },
+        {
+          "name": "Vector",
+          "actor": "Don Battee"
+        },
+        {
+          "name": "Soren",
+          "actor": "Steve Bastoni"
+        },
+        {
+          "name": "Bane",
+          "actor": "Ian Bliss"
+        },
+        {
+          "name": "Maggie",
+          "actor": "Essie Davis"
+        },
+        {
+          "name": "Ballard",
+          "actor": "Roy Jones Jr."
+        },
+        {
+          "name": "Mauser",
+          "actor": "Christopher Kirby"
+        },
+        {
+          "name": "Colt",
+          "actor": "Peter Lamb"
+        },
+        {
+          "name": "Mifune",
+          "actor": "Nathaniel Lees"
+        },
+        {
+          "name": "AK",
+          "actor": "Robert Mammone"
+        },
+        {
+          "name": "Councillor Dillard",
+          "actor": "Robyn Nevin"
+        },
+        {
+          "name": "Officer Wirtz",
+          "actor": "Genevieve O'Reilly"
+        },
+        {
+          "name": "Councillor West",
+          "actor": "Cornel West"
+        },
+        {
+          "name": "Roland",
+          "actor": "David Roberts"
+        },
+        {
+          "name": "Cas",
+          "actor": "Gina Torres"
+        },
+        {
+          "name": "Kid",
+          "actor": "Clayton Watson"
+        },
+        {
+          "name": "Rama-Kandra",
+          "actor": "Bernard White"
+        },
+        {
+          "name": "Ghost",
+          "actor": "Anthony Brandon Wong"
+        },
+        {
+          "name": "Kali",
+          "actor": "Christine Anu"
+        },
+        {
+          "name": "Sparks",
+          "actor": "Lachy Hulme"
+        }
+      ]
+    },
+    {
+      "key": "animatrix",
+      "tmdb": 55931,
+      "imdb": "tt0328832",
+      "type": "movie",
+      "title": "The Animatrix",
+      "year": 2003,
+      "group": "The original trilogy",
+      "introduces": [
+        {
+          "name": "Jue",
+          "actor": "Pamela Adlon"
+        },
+        {
+          "name": "Thadeus",
+          "actor": "Kevin Michael Richardson"
+        },
+        {
+          "name": "Alexa",
+          "actor": "Melinda Clarke"
+        },
+        {
+          "name": "Cis",
+          "actor": "Hedy Burress"
+        },
+        {
+          "name": "Duo",
+          "actor": "Phil LaMarr"
+        },
+        {
+          "name": "Dan",
+          "actor": "Victor Williams"
+        }
+      ]
+    },
+    {
+      "key": "revolutions",
+      "tmdb": 605,
+      "imdb": "tt0242653",
+      "type": "movie",
+      "title": "The Matrix Revolutions",
+      "year": 2003,
+      "group": "The original trilogy",
+      "introduces": [
+        {
+          "name": "Trainman",
+          "actor": "Bruce Spence"
+        },
+        {
+          "name": "Sati",
+          "actor": "Tanveer K. Atwal"
+        },
+        {
+          "name": "Councillor Grace",
+          "actor": "Francine Bell"
+        },
+        {
+          "name": "Charra",
+          "actor": "Rachel Blackman"
+        },
+        {
+          "name": "Deus Ex Machina",
+          "actor": "Henry Blasingame"
+        },
+        {
+          "name": "Kamala",
+          "actor": "Tharini Mudaliar"
+        }
+      ]
+    },
+    {
+      "key": "resurrections",
+      "tmdb": 624860,
+      "imdb": "tt10838180",
+      "type": "movie",
+      "title": "The Matrix Resurrections",
+      "year": 2021,
+      "group": "Resurrections",
+      "introduces": [
+        {
+          "name": "Bugs",
+          "actor": "Jessica Henwick"
+        },
+        {
+          "name": "The Analyst",
+          "actor": "Neil Patrick Harris"
+        },
+        {
+          "name": "Gwyn de Vere",
+          "actor": "Christina Ricci"
+        },
+        {
+          "name": "Jude",
+          "actor": "Andrew Lewis Caldwell"
+        },
+        {
+          "name": "Sequoia",
+          "actor": "Toby Onwumere"
+        },
+        {
+          "name": "Sheperd",
+          "actor": "Max Riemelt"
+        },
+        {
+          "name": "FunktIøn",
+          "actor": "Joshua Grothe"
+        },
+        {
+          "name": "Berg",
+          "actor": "Brian J. Smith"
+        },
+        {
+          "name": "Lexy",
+          "actor": "Eréndira Ibarra"
+        },
+        {
+          "name": "Ellster",
+          "actor": "Mumbi Maina"
+        },
+        {
+          "name": "Freya",
+          "actor": "Telma Hopkins"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every Matrix movie in the order it came out, from the 1999 original to Resurrections. The Animatrix sits at its June 2003 home release, after Reloaded.",
+      "keys": [
+        "the-matrix",
+        "reloaded",
+        "animatrix",
+        "revolutions",
+        "resurrections"
+      ]
+    },
+    "chronological": {
+      "name": "Chronological",
+      "description": "Story order: The Animatrix moves ahead of Reloaded, since Final Flight of the Osiris and Kid's Story lead straight into it.",
+      "keys": [
+        "the-matrix",
+        "animatrix",
+        "reloaded",
+        "revolutions",
+        "resurrections"
+      ]
+    },
+    "neo": {
+      "name": "Neo's story",
+      "tagline": "Four films, one One",
+      "description": "Keanu Reeves's four films back to back, from the red pill to Resurrections. Skips The Animatrix.",
+      "keys": [
+        "the-matrix",
+        "reloaded",
+        "revolutions",
+        "resurrections"
+      ]
+    }
+  }
+}
