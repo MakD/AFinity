@@ -56,6 +56,7 @@ import com.makd.afinity.ui.item.components.shared.awardsHeadlineFor
 import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.item.components.shared.hasDetailFacts
 import com.makd.afinity.ui.item.playSpecialFeature
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.scrollStopOnTv
 import java.util.UUID
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -160,11 +161,21 @@ internal fun LazyListScope.tvDetailSections(
     }
 
     detailItem("cast", NoPadding) {
-        CastSection(item = item, onPersonClick = openPerson, widthSizeClass = widthSizeClass)
+        CastSection(
+            item = item,
+            onPersonClick = openPerson,
+            widthSizeClass = widthSizeClass,
+            cardWidth = CardDimensions.tvPeopleCardWidth,
+        )
     }
 
     detailItem("guest_stars", NoPadding) {
-        GuestStarSection(item = item, onPersonClick = openPerson, widthSizeClass = widthSizeClass)
+        GuestStarSection(
+            item = item,
+            onPersonClick = openPerson,
+            widthSizeClass = widthSizeClass,
+            cardWidth = CardDimensions.tvPeopleCardWidth,
+        )
     }
 
     if (item.chapters.isNotEmpty()) {

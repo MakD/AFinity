@@ -113,6 +113,7 @@ object CardDimensions {
     private val PosterGrowthEnd = 1200.dp
     private const val POSTER_MAX_HEIGHT_FRACTION = 0.5f
     private val TvGridPosterWidth = 140.dp
+    private val TvPeopleWidth = 112.dp
 
     private val EpgChannelWidthMin = 100.dp
     private val EpgChannelWidthMax = 140.dp
@@ -168,6 +169,9 @@ object CardDimensions {
 
     val posterCardWidth: Dp
         @Composable @ReadOnlyComposable get() = defaultPosterWidth().cardScaled()
+
+    val tvPeopleCardWidth: Dp
+        @Composable @ReadOnlyComposable get() = TvPeopleWidth.cardScaled()
 
     val landscapeCardWidth: Dp
         @Composable @ReadOnlyComposable get() = landscapeWidthFor(posterCardWidth)

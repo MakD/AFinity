@@ -14,17 +14,24 @@ private const val LOWER_LIMIT = 0.85f
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TvListScrolling(state: LazyListState, content: @Composable () -> Unit) {
+fun TvListScrolling(
+    state: LazyListState,
+    keepsTopInView: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     if (!LocalIsTelevision.current) {
         content()
         return
     }
-    val spec = remember(state) { TvListBringIntoViewSpec(state) }
+    val spec = remember(state, keepsTopInView) { TvListBringIntoViewSpec(state, keepsTopInView) }
     CompositionLocalProvider(LocalBringIntoViewSpec provides spec, content = content)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-private class TvListBringIntoViewSpec(private val state: LazyListState) : BringIntoViewSpec {
+private class TvListBringIntoViewSpec(
+    private val state: LazyListState,
+    private val keepsTopInView: Boolean,
+) : BringIntoViewSpec {
     override fun calculateScrollDistance(
         offset: Float,
         size: Float,
@@ -34,6 +41,14 @@ private class TvListBringIntoViewSpec(private val state: LazyListState) : BringI
         val scrolledFromTop = scrolledFromTop()
         if (scrolledFromTop != null && offset + scrolledFromTop + size <= lowerLimit) {
             return -scrolledFromTop
+        }
+        if (
+            keepsTopInView &&
+                scrolledFromTop == 0f &&
+                offset >= 0f &&
+                offset + size <= containerSize
+        ) {
+            return 0f
         }
         val upperLimit = minOf(containerSize * UPPER_LIMIT, maxOf(0f, lowerLimit - size))
         return when {

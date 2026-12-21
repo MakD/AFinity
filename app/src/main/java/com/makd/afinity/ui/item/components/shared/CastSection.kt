@@ -65,12 +65,14 @@ fun CastSection(
     item: AfinityItem,
     onPersonClick: ((UUID) -> Unit)? = {},
     widthSizeClass: WindowWidthSizeClass,
+    cardWidth: Dp? = null,
 ) {
     PeopleRow(
         title = stringResource(R.string.cast_section_title),
         people = item.peopleOfKind(PersonKind.ACTOR),
         onPersonClick = onPersonClick,
         widthSizeClass = widthSizeClass,
+        cardWidth = cardWidth,
     )
 }
 
@@ -79,12 +81,14 @@ fun GuestStarSection(
     item: AfinityItem,
     onPersonClick: ((UUID) -> Unit)? = {},
     widthSizeClass: WindowWidthSizeClass,
+    cardWidth: Dp? = null,
 ) {
     PeopleRow(
         title = stringResource(R.string.guest_stars_section_title),
         people = item.peopleOfKind(PersonKind.GUEST_STAR),
         onPersonClick = onPersonClick,
         widthSizeClass = widthSizeClass,
+        cardWidth = cardWidth,
     )
 }
 
@@ -114,10 +118,11 @@ private fun PeopleRow(
     roleText: @Composable (AfinityPerson) -> String = { person ->
         if (person.role.isNotEmpty()) stringResource(R.string.cast_role_format, person.role) else ""
     },
+    cardWidth: Dp? = null,
 ) {
     if (people.isEmpty()) return
 
-    val cardWidth = widthSizeClass.portraitWidth
+    val shownWidth = cardWidth ?: widthSizeClass.portraitWidth
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DetailSectionTitle(text = title)
@@ -127,7 +132,7 @@ private fun PeopleRow(
                 CastMemberCard(
                     person = person,
                     onPersonClick = onPersonClick,
-                    cardWidth = cardWidth,
+                    cardWidth = shownWidth,
                     roleText = roleText(person),
                 )
             }

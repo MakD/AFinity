@@ -120,7 +120,7 @@ fun LicensesScreen(
                 end = innerPadding.calculateEndPadding(layoutDirection),
                 bottom = max(innerPadding.calculateBottomPadding(), playerOffset),
             )
-        TvListScrolling(listState) {
+        TvListScrolling(listState, keepsTopInView = true) {
             LibrariesContainer(
                 libraries = libraries,
                 modifier = Modifier.fillMaxSize(),

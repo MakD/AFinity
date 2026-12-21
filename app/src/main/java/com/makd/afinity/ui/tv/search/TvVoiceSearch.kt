@@ -214,7 +214,7 @@ internal fun TvVoiceSearchButton(state: TvVoiceSearchState) {
                     ),
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_microphone),
+                painter = painterResource(id = R.drawable.ic_mic),
                 contentDescription = stringResource(R.string.cd_voice_search),
                 tint = if (state.isListening) colors.onPrimary else colors.onSurface,
                 modifier = Modifier.size(24.dp),

@@ -52,6 +52,7 @@ import com.makd.afinity.ui.requests.buildSeerrDetailRows
 import com.makd.afinity.ui.requests.seerrDownloadHeadline
 import com.makd.afinity.ui.requests.seerrRatings
 import com.makd.afinity.ui.requests.seerrTitleActions
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.tv.components.TvActionButton
 import com.makd.afinity.ui.tv.components.TvActionButtonSize
 import com.makd.afinity.ui.tv.components.TvActionRow
@@ -205,6 +206,7 @@ private fun TvSeerrTitle(
                         downloadUi = downloadUi,
                         showRatings = false,
                         afterCast = { TvSeerrFacts(details = details, mediaType = mediaType) },
+                        castCardWidth = CardDimensions.tvPeopleCardWidth,
                     )
                 }
             }

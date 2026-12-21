@@ -174,6 +174,7 @@ fun TvHomeScreen(
         mode = AfinityScreenMode.Immersive,
         scrollOpacity = { topBarOpacity },
         hideTopBarOnTv = { isScrolledDown && !showsTopBarForBack },
+        intendsTopBarFocusOnTv = { showsTopBarForBack },
         preferredFocus = {
             if ((showHero || heroPending) && !isScrolledDown) playFocusRequester else null
         },

@@ -63,6 +63,7 @@ fun AfinityScreen(
     mode: AfinityScreenMode = AfinityScreenMode.Standard,
     scrollOpacity: () -> Float = NoFill,
     hideTopBarOnTv: () -> Boolean = NeverHidden,
+    intendsTopBarFocusOnTv: () -> Boolean = NoTopBarIntent,
     preferredFocus: () -> FocusRequester? = NoPreferredFocus,
     contentFocusRequester: FocusRequester = remember { FocusRequester() },
     tvFocusKey: Any? = Unit,
@@ -99,6 +100,7 @@ fun AfinityScreen(
     val tvTopBarActions = if (isTelevision) remember { TvTopBarActions() } else null
     val tvFocus = if (isTelevision) rememberTvScreenFocus() else null
     if (tvFocus != null) {
+        tvFocus.intendsTopBarFocus = intendsTopBarFocusOnTv
         TvInitialFocusEffect(
             focus = tvFocus,
             preferredFocus = { currentPreferredFocus() },
@@ -182,6 +184,7 @@ private class TvScreenFocus(val rows: TvRowFocusMemory) {
     private var topBarMayStart by mutableStateOf(false)
     private var lastMoveAt = 0L
     private var startedFor: Any? = NotStarted
+    var intendsTopBarFocus: () -> Boolean = { false }
 
     val needsContent: Boolean
         get() = !contentHasFocus && (!hasStarted || (topBarHasFocus && !leftWithRemote))
@@ -204,7 +207,7 @@ private class TvScreenFocus(val rows: TvRowFocusMemory) {
     }
 
     private fun isMovingNow(): Boolean =
-        SystemClock.uptimeMillis() - lastMoveAt < RECENT_MOVE_MILLIS
+        SystemClock.uptimeMillis() - lastMoveAt < RECENT_MOVE_MILLIS || intendsTopBarFocus()
 
     val screenModifier =
         Modifier.onFocusChanged { screenHasFocus = it.hasFocus }
@@ -302,4 +305,5 @@ private val TopBarWait = 3.seconds
 
 private val NoFill: () -> Float = { 0f }
 private val NeverHidden: () -> Boolean = { false }
+private val NoTopBarIntent: () -> Boolean = { false }
 private val NoPreferredFocus: () -> FocusRequester? = { null }

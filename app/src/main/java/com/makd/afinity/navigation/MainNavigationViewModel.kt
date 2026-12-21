@@ -197,7 +197,12 @@ constructor(
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
-                initialValue = AppLoadingState(isLoading = true),
+                initialValue =
+                    AppLoadingState(
+                        isLoading = !appDataRepository.isInitialDataLoaded.value,
+                        loadingProgress = appDataRepository.loadingProgress.value,
+                        loadingPhase = appDataRepository.loadingPhase.value,
+                    ),
             )
 
     val favoritesCount =

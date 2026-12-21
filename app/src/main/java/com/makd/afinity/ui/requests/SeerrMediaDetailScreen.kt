@@ -462,6 +462,7 @@ internal fun SeerrDetailSections(
     downloadUi: SeerrDownloadUi,
     showRatings: Boolean = true,
     afterCast: (@Composable () -> Unit)? = null,
+    castCardWidth: Dp? = null,
 ) {
     val details = uiState.details ?: return
     val cast = details.credits?.cast.orEmpty()
@@ -517,6 +518,7 @@ internal fun SeerrDetailSections(
                 )
             },
             widthSizeClass = widthSizeClass,
+            fixedCardWidth = castCardWidth,
         )
     }
 
@@ -562,8 +564,9 @@ private fun SeerrCastSection(
     cast: List<CastMember>,
     onPersonClick: (CastMember) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
+    fixedCardWidth: Dp?,
 ) {
-    val cardWidth = widthSizeClass.portraitWidth
+    val cardWidth = fixedCardWidth ?: widthSizeClass.portraitWidth
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -611,7 +614,11 @@ private fun SeerrCastSection(
                     )
 
                     Text(
-                        text = member.character.orEmpty(),
+                        text =
+                            member.character
+                                ?.takeIf { it.isNotBlank() }
+                                ?.let { stringResource(R.string.cast_role_format, it) }
+                                .orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
