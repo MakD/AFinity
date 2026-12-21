@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -61,7 +62,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.jellyseerr.CastMember
-import com.makd.afinity.data.models.jellyseerr.LaneDownload
 import com.makd.afinity.data.models.jellyseerr.MediaDownloads
 import com.makd.afinity.data.models.jellyseerr.MediaStatus
 import com.makd.afinity.data.models.jellyseerr.MediaType
@@ -70,7 +70,6 @@ import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.jellyseerr.SeerrSeasonStatus
 import com.makd.afinity.data.models.jellyseerr.hasPermission
 import com.makd.afinity.data.models.jellyseerr.isAdmin
-import com.makd.afinity.data.models.jellyseerr.laneDownload
 import com.makd.afinity.data.models.jellyseerr.seerrSeasonEntries
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
@@ -116,6 +115,38 @@ fun SeerrMediaDetailScreen(
     viewModel: SeerrMediaDetailViewModel,
     requestDialogViewModel: SeerrRequestDialogViewModel = hiltViewModel(),
 ) {
+    SeerrMediaDetailHost(
+        viewModel = viewModel,
+        requestDialogViewModel = requestDialogViewModel,
+        requestDialog = { SeerrRequestDialogHost(requestDialogViewModel = requestDialogViewModel) },
+        modifier = modifier,
+    ) { uiState, downloadUi ->
+        SeerrDetailContent(
+            uiState = uiState,
+            mediaType = viewModel.mediaType,
+            tmdbId = viewModel.tmdbId,
+            onItemClick = onItemClick,
+            onNavigateToFilteredMedia = onNavigateToFilteredMedia,
+            onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+            onBackClick = onBackClick,
+            onNavigateHome = onNavigateHome,
+            onToggleWatchlist = viewModel::toggleWatchlist,
+            requestDialogViewModel = requestDialogViewModel,
+            widthSizeClass = widthSizeClass,
+            downloadUi = downloadUi,
+        )
+    }
+}
+
+@Composable
+internal fun SeerrMediaDetailHost(
+    viewModel: SeerrMediaDetailViewModel,
+    requestDialogViewModel: SeerrRequestDialogViewModel,
+    requestDialog: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
+    content: @Composable (SeerrMediaDetailUiState, SeerrDownloadUi) -> Unit,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val publicSettings by requestDialogViewModel.publicSettings.collectAsStateWithLifecycle()
@@ -143,14 +174,7 @@ fun SeerrMediaDetailScreen(
             mediaType = viewModel.mediaType,
             downloads = mediaDownloads,
             includeSpecials = publicSettings?.enableSpecialEpisodes == true,
-            canRequest =
-                currentUser?.let { user ->
-                    user.hasPermission(Permissions.REQUEST) ||
-                        user.hasPermission(
-                            if (viewModel.mediaType == MediaType.MOVIE) Permissions.REQUEST_MOVIE
-                            else Permissions.REQUEST_TV,
-                        )
-                } ?: true,
+            canRequest = currentUser.canRequest(viewModel.mediaType),
             onOpenDownloads = { season ->
                 sheetSeason = season
                 sheetOpen = true
@@ -182,26 +206,16 @@ fun SeerrMediaDetailScreen(
                 } else {
                     FullScreenLoading()
                 }
-            uiState.error != null -> FullScreenError(message = uiState.error!!)
-            uiState.details != null -> {
-                SeerrDetailContent(
-                    uiState = uiState,
-                    mediaType = viewModel.mediaType,
-                    tmdbId = viewModel.tmdbId,
-                    onItemClick = onItemClick,
-                    onNavigateToFilteredMedia = onNavigateToFilteredMedia,
-                    onNavigateToSeerrMedia = onNavigateToSeerrMedia,
-                    onBackClick = onBackClick,
-                    onNavigateHome = onNavigateHome,
-                    onToggleWatchlist = viewModel::toggleWatchlist,
-                    requestDialogViewModel = requestDialogViewModel,
-                    widthSizeClass = widthSizeClass,
-                    downloadUi = downloadUi,
+            uiState.error != null ->
+                FullScreenError(
+                    message = uiState.error!!,
+                    actionText = onRetry?.let { stringResource(R.string.action_retry) },
+                    onActionClick = onRetry,
                 )
-            }
+            uiState.details != null -> content(uiState, downloadUi)
         }
 
-        SeerrRequestDialogHost(requestDialogViewModel = requestDialogViewModel)
+        requestDialog()
 
         if (sheetOpen && details != null) {
             SeerrDownloadSheet(
@@ -218,7 +232,7 @@ fun SeerrMediaDetailScreen(
     }
 }
 
-private data class SeerrDownloadUi(
+internal data class SeerrDownloadUi(
     val mediaType: MediaType,
     val downloads: MediaDownloads?,
     val includeSpecials: Boolean,
@@ -302,84 +316,9 @@ private fun SeerrRequestActionButton(
     onToggleWatchlist: () -> Unit,
     downloadUi: SeerrDownloadUi,
 ) {
-    val publicSettings by requestDialogViewModel.publicSettings.collectAsStateWithLifecycle()
-    val currentUser by requestDialogViewModel.currentUser.collectAsStateWithLifecycle()
-    val mediaInfo = details.mediaInfo
-    val status = MediaStatus.fromValue(mediaInfo?.status ?: MediaStatus.UNKNOWN.value)
-    val status4k = MediaStatus.fromValue(mediaInfo?.status4k ?: MediaStatus.UNKNOWN.value)
-    val jellyfinId = mediaInfo?.getJellyfinItemId()
-    val jellyfinId4k =
-        mediaInfo?.getJellyfinItemId(is4k = true)?.takeIf { id ->
-            status4k == MediaStatus.AVAILABLE &&
-                !(status == MediaStatus.AVAILABLE && id == jellyfinId)
-        }
-    val mappedType = if (mediaType == MediaType.TV) "Series" else "Movie"
-
-    val mainOpensRequest =
-        !(status == MediaStatus.AVAILABLE && jellyfinId != null) &&
-            status != MediaStatus.BLOCKLISTED &&
-            !(mediaType == MediaType.MOVIE &&
-                (status == MediaStatus.PENDING ||
-                    status == MediaStatus.PROCESSING ||
-                    status == MediaStatus.AVAILABLE))
-    val canRequest =
-        currentUser?.let { user ->
-            user.hasPermission(Permissions.REQUEST) ||
-                user.hasPermission(
-                    if (mediaType == MediaType.MOVIE) Permissions.REQUEST_MOVIE
-                    else Permissions.REQUEST_TV,
-                )
-        } ?: true
-    val fourKEnabled =
-        publicSettings?.let {
-            if (mediaType == MediaType.MOVIE) it.movie4kEnabled else it.series4kEnabled
-        } ?: false
-    val canRequest4kPermission =
-        currentUser?.let { user ->
-            user.hasPermission(Permissions.REQUEST_4K) ||
-                (mediaType == MediaType.MOVIE &&
-                    user.hasPermission(Permissions.REQUEST_4K_MOVIE)) ||
-                (mediaType == MediaType.TV && user.hasPermission(Permissions.REQUEST_4K_TV))
-        } ?: false
-    val fourKLaneOpen =
-        if (mediaType == MediaType.MOVIE) mediaInfo?.canRequestLane(is4k = true) ?: true
-        else status4k != MediaStatus.AVAILABLE && status4k != MediaStatus.BLOCKLISTED
-    val showRequest4k =
-        !mainOpensRequest &&
-            status != MediaStatus.BLOCKLISTED &&
-            fourKEnabled &&
-            canRequest4kPermission &&
-            fourKLaneOpen
-
-    val openRequestDialog: (Boolean) -> Unit = { is4k ->
-        requestDialogViewModel.showRequestDialog(
-            tmdbId = tmdbId,
-            mediaType = mediaType,
-            title = details.title ?: details.name ?: "",
-            posterUrl = details.getPosterUrl(),
-            availableSeasons = 0,
-            existingStatus = status,
-            existingStatus4k = status4k,
-            is4k = is4k,
-            knownDetails = details,
-        )
-    }
-
-    val showWatchlistToggle = status != MediaStatus.BLOCKLISTED && currentUser?.isPlexUser() != true
-
-    val isMovie = mediaType == MediaType.MOVIE
-    val now = System.currentTimeMillis()
-    val hdDownload = if (isMovie) downloadUi.downloads.laneDownload(false, null, now) else null
-    val uhdDownload = if (isMovie) downloadUi.downloads.laneDownload(true, null, now) else null
-    val movieStatusBranch =
-        isMovie &&
-            !(status == MediaStatus.AVAILABLE && jellyfinId != null) &&
-            status != MediaStatus.BLOCKLISTED &&
-            (status == MediaStatus.PENDING ||
-                status == MediaStatus.PROCESSING ||
-                status == MediaStatus.AVAILABLE)
-    val mainDownload = if (movieStatusBranch) hdDownload ?: uhdDownload else null
-    val extraDownload = uhdDownload?.takeIf { mainDownload?.is4k != true }
+    val actions = seerrTitleActions(details, mediaType, tmdbId, requestDialogViewModel, downloadUi)
+    val jellyfinId4k = actions.jellyfinId4k
+    val extraDownload = actions.extraDownload
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -388,24 +327,19 @@ private fun SeerrRequestActionButton(
         ) {
             Box(modifier = Modifier.weight(1f)) {
                 SeerrPrimaryActionButton(
-                    status = status,
-                    mediaType = mediaType,
-                    jellyfinId = jellyfinId,
-                    mappedType = mappedType,
+                    actions = actions,
                     onItemClick = onItemClick,
-                    onRequest = { openRequestDialog(false) },
-                    requestEnabled = canRequest && !isRefreshing,
-                    download = mainDownload,
+                    requestEnabled = actions.canRequest && !isRefreshing,
                     onDownloadClick = { downloadUi.onOpenDownloads(null) },
                 )
             }
-            if (showWatchlistToggle) {
+            if (actions.canUseWatchlist) {
                 WatchlistToggleButton(isInWatchlist = isOnWatchlist, onClick = onToggleWatchlist)
             }
         }
         if (jellyfinId4k != null) {
             OutlinedButton(
-                onClick = { onItemClick(jellyfinId4k, mappedType) },
+                onClick = { onItemClick(jellyfinId4k, actions.jellyfinType) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) {
                 Row(
@@ -427,9 +361,9 @@ private fun SeerrRequestActionButton(
                 onClick = { downloadUi.onOpenDownloads(null) },
             )
         }
-        if (showRequest4k) {
+        if (actions.canRequest4k && actions.main != SeerrMainAction.REQUEST) {
             OutlinedButton(
-                onClick = { openRequestDialog(true) },
+                onClick = { actions.openRequest(true) },
                 enabled = !isRefreshing,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) {
@@ -451,20 +385,17 @@ private fun SeerrRequestActionButton(
 
 @Composable
 private fun SeerrPrimaryActionButton(
-    status: MediaStatus,
-    mediaType: MediaType,
-    jellyfinId: String?,
-    mappedType: String,
+    actions: SeerrTitleActions,
     onItemClick: (String, String?) -> Unit,
-    onRequest: () -> Unit,
-    requestEnabled: Boolean = true,
-    download: LaneDownload? = null,
-    onDownloadClick: () -> Unit = {},
+    requestEnabled: Boolean,
+    onDownloadClick: () -> Unit,
 ) {
-    when {
-        status == MediaStatus.AVAILABLE && jellyfinId != null -> {
+    val status = actions.status
+    val download = actions.mainDownload
+    when (actions.main) {
+        SeerrMainAction.OPEN_IN_LIBRARY -> {
             Button(
-                onClick = { onItemClick(jellyfinId, mappedType) },
+                onClick = { actions.jellyfinId?.let { onItemClick(it, actions.jellyfinType) } },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) {
                 Text(
@@ -473,7 +404,7 @@ private fun SeerrPrimaryActionButton(
                 )
             }
         }
-        status == MediaStatus.BLOCKLISTED -> {
+        SeerrMainAction.BLOCKED -> {
             Button(
                 onClick = {},
                 enabled = false,
@@ -482,10 +413,7 @@ private fun SeerrPrimaryActionButton(
                 Text(text = MediaStatus.getDisplayName(status), textAlign = TextAlign.Center)
             }
         }
-        mediaType == MediaType.MOVIE &&
-            (status == MediaStatus.PENDING ||
-                status == MediaStatus.PROCESSING ||
-                status == MediaStatus.AVAILABLE) -> {
+        SeerrMainAction.WAITING -> {
             if (download != null) {
                 SeerrDownloadButton(download = download, onClick = onDownloadClick)
             } else {
@@ -498,9 +426,9 @@ private fun SeerrPrimaryActionButton(
                 }
             }
         }
-        else -> {
+        SeerrMainAction.REQUEST -> {
             Button(
-                onClick = onRequest,
+                onClick = { actions.openRequest(false) },
                 enabled = requestEnabled,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) {
@@ -525,13 +453,14 @@ private fun SeerrPrimaryActionButton(
 }
 
 @Composable
-private fun SeerrDetailSections(
+internal fun SeerrDetailSections(
     uiState: SeerrMediaDetailUiState,
     onItemClick: (String, String?) -> Unit,
     onNavigateToFilteredMedia: (FilterParams) -> Unit,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
     downloadUi: SeerrDownloadUi,
+    showRatings: Boolean = true,
 ) {
     val details = uiState.details ?: return
     val cast = details.credits?.cast.orEmpty()
@@ -590,10 +519,9 @@ private fun SeerrDetailSections(
         )
     }
 
-    SeerrRatingsSection(
-        ratingsCombined = uiState.ratings ?: details.ratingsCombined,
-        voteAverage = details.voteAverage,
-    )
+    if (showRatings) {
+        SeerrRatingsSection(ratings = seerrRatings(uiState))
+    }
 
     if (uiState.collectionParts.isNotEmpty()) {
         DiscoverSection(
@@ -737,18 +665,7 @@ private fun SeerrRequestDialogHost(requestDialogViewModel: SeerrRequestDialogVie
             director = pending.director,
             genres = pending.genres,
             ratingsCombined = pending.ratingsCombined,
-            can4k =
-                (publicSettings?.let {
-                    if (pending.mediaType == MediaType.MOVIE) it.movie4kEnabled
-                    else it.series4kEnabled
-                } ?: false) &&
-                    (currentUser?.let { user ->
-                        user.hasPermission(Permissions.REQUEST_4K) ||
-                            (pending.mediaType == MediaType.MOVIE &&
-                                user.hasPermission(Permissions.REQUEST_4K_MOVIE)) ||
-                            (pending.mediaType == MediaType.TV &&
-                                user.hasPermission(Permissions.REQUEST_4K_TV))
-                    } ?: false),
+            can4k = currentUser.canRequest4k(pending.mediaType, publicSettings),
             is4k = uiState.is4kRequested,
             onIs4kChange = { requestDialogViewModel.setIs4kRequested(it) },
             canAdvanced =
@@ -904,7 +821,12 @@ private fun SeerrLandscapeContent(
 }
 
 @Composable
-private fun ColumnScope.SeerrTitleHeader(title: String, logoUrl: String?, isLandscape: Boolean) {
+internal fun ColumnScope.SeerrTitleHeader(
+    title: String,
+    logoUrl: String?,
+    isLandscape: Boolean,
+    logoHeight: Dp = if (isLandscape) 150.dp else 120.dp,
+) {
     if (logoUrl != null) {
         val screenWidthDp = windowWidthDp()
         AsyncImage(
@@ -912,10 +834,10 @@ private fun ColumnScope.SeerrTitleHeader(title: String, logoUrl: String?, isLand
             contentDescription = title,
             blurHash = null,
             targetWidth = if (isLandscape) 300.dp else screenWidthDp * 0.8f,
-            targetHeight = if (isLandscape) 150.dp else 120.dp,
+            targetHeight = logoHeight,
             modifier =
                 Modifier.fillMaxWidth(0.8f)
-                    .height(if (isLandscape) 150.dp else 120.dp)
+                    .height(logoHeight)
                     .align(if (isLandscape) Alignment.Start else Alignment.CenterHorizontally),
             contentScale = ContentScale.Fit,
             alignment = if (isLandscape) Alignment.CenterStart else Alignment.Center,
@@ -984,7 +906,7 @@ private fun SeerrFactRow(label: String, value: String) {
 }
 
 @Composable
-private fun SeerrMetadataRow(
+internal fun SeerrMetadataRow(
     details: com.makd.afinity.data.models.jellyseerr.MediaDetails,
     mediaType: MediaType,
     centered: Boolean = true,
@@ -1025,14 +947,14 @@ private fun MetaText(text: String) {
     )
 }
 
-private data class SeerrDetailRowData(
+internal data class SeerrDetailRowData(
     val label: String,
     val value: String,
     val isStatus: Boolean = false,
     val flagLanguageCode: String? = null,
 )
 
-private fun buildSeerrDetailRows(
+internal fun buildSeerrDetailRows(
     context: android.content.Context,
     details: com.makd.afinity.data.models.jellyseerr.MediaDetails,
     mediaType: MediaType,
@@ -1199,17 +1121,76 @@ private fun formatSeerrDate(dateString: String): String? {
     }
 }
 
-@Composable
-private fun SeerrRatingsSection(
-    ratingsCombined: com.makd.afinity.data.models.jellyseerr.RatingsCombined?,
-    voteAverage: Double?,
-) {
-    val imdbScore = ratingsCombined?.imdb?.criticsScore
-    val rtCritic = ratingsCombined?.rt?.criticsScore
-    val rtAudience = ratingsCombined?.rt?.audienceScore
-    val tmdbScore = voteAverage?.takeIf { it > 0 }
+internal class SeerrRating(
+    val sourceName: String,
+    val iconRes: Int,
+    val score: String,
+    val subtext: String,
+)
 
-    if (imdbScore == null && rtCritic == null && rtAudience == null && tmdbScore == null) return
+@Composable
+internal fun seerrRatings(uiState: SeerrMediaDetailUiState): List<SeerrRating> {
+    val ratings = uiState.ratings ?: uiState.details?.ratingsCombined
+    return buildList {
+        ratings?.imdb?.criticsScore?.let {
+            add(
+                SeerrRating(
+                    sourceName = "IMDb",
+                    iconRes = R.drawable.ic_imdb_logo,
+                    score = String.format(Locale.US, "%.1f", it),
+                    subtext = "/ 10",
+                ),
+            )
+        }
+        ratings?.rt?.criticsScore?.let {
+            add(
+                SeerrRating(
+                    sourceName = stringResource(R.string.rating_tomatometer),
+                    iconRes =
+                        if (it > 60) R.drawable.ic_rotten_tomato_fresh
+                        else R.drawable.ic_rotten_tomato_rotten,
+                    score = "$it%",
+                    subtext =
+                        stringResource(
+                            if (it > 60) R.string.rating_fresh else R.string.rating_rotten,
+                        ),
+                ),
+            )
+        }
+        ratings?.rt?.audienceScore?.let {
+            add(
+                SeerrRating(
+                    sourceName = stringResource(R.string.rating_popcornmeter),
+                    iconRes =
+                        if (it >= 60) R.drawable.ic_rt_fresh_popcorn
+                        else R.drawable.ic_rt_stale_popcorn,
+                    score = "$it%",
+                    subtext =
+                        stringResource(
+                            if (it >= 60) R.string.rating_hot else R.string.rating_stale,
+                        ),
+                ),
+            )
+        }
+        uiState.details
+            ?.voteAverage
+            ?.takeIf { it > 0 }
+            ?.let {
+                add(
+                    SeerrRating(
+                        sourceName = "TMDB",
+                        iconRes = R.drawable.ic_tmdb,
+                        score = "${(it * 10).toInt()}%",
+                        subtext = "Score",
+                    ),
+                )
+            }
+    }
+}
+
+@Composable
+private fun SeerrRatingsSection(ratings: List<SeerrRating>) {
+    if (ratings.isEmpty()) return
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
@@ -1219,63 +1200,13 @@ private fun SeerrRatingsSection(
         )
 
         CardRow(modifier = Modifier.fillMaxWidth()) {
-            imdbScore?.let {
-                item {
-                    SeerrScorecard(
-                        sourceName = "IMDb",
-                        iconRes = R.drawable.ic_imdb_logo,
-                        score = String.format(Locale.US, "%.1f", it),
-                        subtext = "/ 10",
-                    )
-                }
-            }
-
-            rtCritic?.let {
-                item {
-                    SeerrScorecard(
-                        sourceName = stringResource(R.string.rating_tomatometer),
-                        iconRes =
-                            if (it > 60) R.drawable.ic_rotten_tomato_fresh
-                            else R.drawable.ic_rotten_tomato_rotten,
-                        score = "$it%",
-                        subtext =
-                            if (it > 60) stringResource(R.string.rating_fresh)
-                            else stringResource(R.string.rating_rotten),
-                    )
-                }
-            }
-
-            rtAudience?.let {
-                item {
-                    SeerrScorecard(
-                        sourceName = stringResource(R.string.rating_popcornmeter),
-                        iconRes =
-                            if (it >= 60) R.drawable.ic_rt_fresh_popcorn
-                            else R.drawable.ic_rt_stale_popcorn,
-                        score = "$it%",
-                        subtext =
-                            if (it >= 60) stringResource(R.string.rating_hot)
-                            else stringResource(R.string.rating_stale),
-                    )
-                }
-            }
-
-            tmdbScore?.let {
-                item {
-                    SeerrScorecard(
-                        sourceName = "TMDB",
-                        iconRes = R.drawable.ic_tmdb,
-                        score = "${(it * 10).toInt()}%",
-                        subtext = "Score",
-                    )
-                }
-            }
+            items(ratings) { rating -> SeerrScorecard(rating) }
         }
     }
 }
 
 @Composable
-private fun SeerrScorecard(sourceName: String, iconRes: Int?, score: String, subtext: String) {
+private fun SeerrScorecard(rating: SeerrRating) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -1292,16 +1223,14 @@ private fun SeerrScorecard(sourceName: String, iconRes: Int?, score: String, sub
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if (iconRes != null) {
-                    Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = sourceName,
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+                Icon(
+                    painter = painterResource(id = rating.iconRes),
+                    contentDescription = rating.sourceName,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(16.dp),
+                )
                 Text(
-                    text = sourceName,
+                    text = rating.sourceName,
                     style =
                         MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1315,7 +1244,7 @@ private fun SeerrScorecard(sourceName: String, iconRes: Int?, score: String, sub
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = score,
+                    text = rating.score,
                     style =
                         MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onBackground,
@@ -1323,7 +1252,7 @@ private fun SeerrScorecard(sourceName: String, iconRes: Int?, score: String, sub
                     softWrap = false,
                 )
                 Text(
-                    text = subtext,
+                    text = rating.subtext,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 4.dp),

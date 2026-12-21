@@ -2,6 +2,7 @@ package com.makd.afinity.ui.player
 
 import android.graphics.Typeface
 import android.view.Gravity
+import android.view.SurfaceView
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
@@ -62,6 +63,7 @@ import com.makd.afinity.ui.player.components.rememberDoubleTapSeekFeedbackState
 import com.makd.afinity.ui.player.utils.KeepScreenOn
 import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
 import com.makd.afinity.ui.player.utils.ScreenBrightnessController
+import com.makd.afinity.ui.tv.player.TvPlaybackStats
 import com.makd.afinity.ui.tv.player.TvPlayerControls
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import io.github.peerless2012.ass.media.kt.withAssSupport
@@ -242,7 +244,7 @@ fun PlayerScreen(
     val launchCastChooser = rememberCastChooserLauncher(viewModel.castManager)
     LaunchedEffect(uiState.showCastChooser) {
         if (uiState.showCastChooser) {
-            launchCastChooser()
+            launchCastChooser?.invoke()
             viewModel.dismissCastChooser()
         }
     }
@@ -354,6 +356,9 @@ fun PlayerScreen(
                                             }
                                         }
                                         this.player = player
+                                        (videoSurfaceView as? SurfaceView)?.let(
+                                            viewModel::attachVideoSurface,
+                                        )
                                         addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                                             (v as PlayerView).fitSubtitlesToScreen()
                                         }
@@ -464,10 +469,12 @@ fun PlayerScreen(
             )
 
             if (uiState.showPlaybackStats) {
-                PlaybackStatsOverlay(
-                    stats = uiState.playbackStats,
-                    onClose = { viewModel.handlePlayerEvent(PlayerEvent.TogglePlaybackStats) },
-                )
+                val closeStats = { viewModel.handlePlayerEvent(PlayerEvent.TogglePlaybackStats) }
+                if (LocalIsTelevision.current) {
+                    TvPlaybackStats(stats = uiState.playbackStats, onClose = closeStats)
+                } else {
+                    PlaybackStatsOverlay(stats = uiState.playbackStats, onClose = closeStats)
+                }
             }
 
             if (isVersionPickerOpen) {

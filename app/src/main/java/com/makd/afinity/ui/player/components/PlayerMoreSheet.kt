@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,25 +19,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
-import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.R
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerMoreSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val sheetState = rememberAfinitySheetState()
-
-    AfinityModalBottomSheet(
+    PlayerSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        title = stringResource(R.string.cd_music_more_options),
         modifier = modifier,
     ) {
         Column(

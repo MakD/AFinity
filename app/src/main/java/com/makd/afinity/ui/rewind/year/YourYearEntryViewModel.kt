@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.database.dao.PlayHistoryDao
 import com.makd.afinity.data.history.YearEstimateRules
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.ui.audiobookshelf.rewind.RewindBannerState
@@ -35,6 +36,7 @@ constructor(
     playHistoryDao: PlayHistoryDao,
     private val mediaRepository: MediaRepository,
     private val imageUrlBuilder: JellyfinImageUrlBuilder,
+    private val deviceFeatures: DeviceFeatures,
 ) : ViewModel() {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -45,7 +47,7 @@ constructor(
         sessionManager.currentSession
             .flatMapLatest { session ->
                 val year = YearEstimateRules.seasonYear(LocalDate.now())
-                if (session == null || year == null) {
+                if (session == null || year == null || !deviceFeatures.yearInReview) {
                     flowOf(null)
                 } else {
                     val key = dismissKey(session.serverId, session.userId.toString(), year)

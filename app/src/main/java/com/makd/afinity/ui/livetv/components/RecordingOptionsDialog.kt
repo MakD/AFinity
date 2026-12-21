@@ -23,6 +23,7 @@ import com.makd.afinity.data.models.livetv.RecordingPadding
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.utils.takeFocusOnTv
 
 @Composable
 fun RecordingOptionsDialog(
@@ -66,6 +67,7 @@ fun RecordingOptionsDialog(
                         onSave(RecordingPadding(preMinutes, postMinutes))
                     }
                 },
+                modifier = Modifier.takeFocusOnTv(enabled = true),
                 enabled = preMinutes != null && postMinutes != null,
             ) {
                 Text(stringResource(R.string.action_save))

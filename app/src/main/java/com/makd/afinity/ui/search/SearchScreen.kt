@@ -24,7 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -116,6 +117,7 @@ import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MetadataOverflowRow
+import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.episodeBlur
@@ -123,7 +125,9 @@ import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
+import com.makd.afinity.ui.components.rememberTvGridFocus
 import com.makd.afinity.ui.components.shouldBlurEpisode
+import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
@@ -142,21 +146,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
+    actions: SearchActions,
     modifier: Modifier = Modifier,
-    onBackClick: () -> Unit,
-    onItemClick: (AfinityItem) -> Unit,
-    onGenreClick: (String) -> Unit,
-    onAudiobookshelfItemClick: (String) -> Unit,
-    onAudiobookshelfGenreClick: (String) -> Unit,
-    onSeriesClick: (String) -> Unit = {},
-    onPersonClick: (String) -> Unit = {},
-    onMusicAlbumClick: (String) -> Unit = {},
-    onMusicArtistClick: (String) -> Unit = {},
-    onMusicPlaylistClick: (String) -> Unit = {},
-    onNavigateToSeerrMedia: (item: SearchResultItem) -> Unit = {},
-    onEditMetadataClick: (String) -> Unit = {},
-    onEditImagesClick: (String) -> Unit = {},
-    onEditLyricsClick: (String) -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel(),
     musicPlayerViewModel: MusicPlayerViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
@@ -170,13 +161,13 @@ fun SearchScreen(
             adminViewModel = adminViewModel,
             onEditMetadata = { id ->
                 refreshOnResume.value = true
-                onEditMetadataClick(id)
+                actions.onEditMetadataClick(id)
             },
             onEditImages = { id ->
                 refreshOnResume.value = true
-                onEditImagesClick(id)
+                actions.onEditImagesClick(id)
             },
-            onEditLyrics = onEditLyricsClick,
+            onEditLyrics = actions.onEditLyricsClick,
             onRequest = { adminRequest = it },
         )
 
@@ -240,7 +231,7 @@ fun SearchScreen(
         SearchTopBar(
             searchQuery = uiState.searchQuery,
             onSearchQueryChange = viewModel::updateSearchQuery,
-            onBackClick = onBackClick,
+            onBackClick = actions.onBackClick,
             focusRequester = focusRequester,
             onSearch = {
                 keyboardController?.hide()
@@ -319,14 +310,14 @@ fun SearchScreen(
                         uiState.isAudiobookshelfSearchMode -> {
                             SearchHomeContent(
                                 genres = uiState.audiobookshelfGenres,
-                                onGenreClick = onAudiobookshelfGenreClick,
+                                onGenreClick = actions.onAudiobookshelfGenreClick,
                                 isAudiobookshelf = true,
                             )
                         }
                         else -> {
                             SearchHomeContent(
                                 genres = uiState.genres,
-                                onGenreClick = onGenreClick,
+                                onGenreClick = actions.onGenreClick,
                             )
                         }
                     }
@@ -339,7 +330,7 @@ fun SearchScreen(
                 uiState.isJellyseerrSearchMode && uiState.jellyseerrSearchResults.isNotEmpty() -> {
                     JellyseerrSearchResultsContent(
                         results = uiState.jellyseerrSearchResults,
-                        onRequestClick = { item -> onNavigateToSeerrMedia(item) },
+                        onRequestClick = actions.onSeerrMediaClick,
                     )
                 }
 
@@ -348,7 +339,7 @@ fun SearchScreen(
                     AudiobookshelfSearchResultsContent(
                         results = uiState.audiobookshelfSearchResults,
                         imageBase = uiState.audiobookshelfImageBase,
-                        onItemClick = onAudiobookshelfItemClick,
+                        onItemClick = actions.onAudiobookshelfItemClick,
                     )
                 }
 
@@ -372,9 +363,9 @@ fun SearchScreen(
                             startMusicService(context)
                             musicPlayerViewModel.playQueue(tracks, tracks.indexOf(track))
                         },
-                        onAlbumClick = onMusicAlbumClick,
-                        onArtistClick = onMusicArtistClick,
-                        onPlaylistClick = onMusicPlaylistClick,
+                        onAlbumClick = actions.onMusicAlbumClick,
+                        onArtistClick = actions.onMusicArtistClick,
+                        onPlaylistClick = actions.onMusicPlaylistClick,
                         onInstantMix = musicPlayerViewModel::playInstantMix,
                         onAddNext = { track -> musicPlayerViewModel.addNext(listOf(track)) },
                         onAddLast = { track -> musicPlayerViewModel.addLast(listOf(track)) },
@@ -395,20 +386,20 @@ fun SearchScreen(
                         isJellyseerrSearching = uiState.isJellyseerrSearching,
                         isMusicSearching = uiState.isMusicSearching,
                         imageBase = uiState.audiobookshelfImageBase,
-                        onItemClick = onItemClick,
+                        onItemClick = actions.onItemClick,
                         onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
-                        onAudiobookshelfItemClick = onAudiobookshelfItemClick,
+                        onAudiobookshelfItemClick = actions.onAudiobookshelfItemClick,
                         onMusicTrackClick = { track, tracks ->
                             startMusicService(context)
                             musicPlayerViewModel.playQueue(tracks, tracks.indexOf(track))
                         },
-                        onMusicAlbumClick = onMusicAlbumClick,
-                        onMusicArtistClick = onMusicArtistClick,
+                        onMusicAlbumClick = actions.onMusicAlbumClick,
+                        onMusicArtistClick = actions.onMusicArtistClick,
                         onMusicInstantMix = musicPlayerViewModel::playInstantMix,
                         onMusicTrackFavorite = { trackId ->
                             viewModel.toggleTrackFavorite(trackId)
                         },
-                        onRequestClick = { item -> onNavigateToSeerrMedia(item) },
+                        onRequestClick = actions.onSeerrMediaClick,
                         trackAdminActions = trackAdminActions,
                     )
                 }
@@ -420,7 +411,7 @@ fun SearchScreen(
                         }
                     SearchResultsContent(
                         results = scopedResults,
-                        onItemClick = onItemClick,
+                        onItemClick = actions.onItemClick,
                         onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
                     )
                 }
@@ -457,8 +448,8 @@ fun SearchScreen(
             onToggleFavorite = { episode -> viewModel.toggleEpisodeFavorite(episode) },
             onToggleWatchlist = { episode -> viewModel.toggleEpisodeWatchlist(episode) },
             onToggleWatched = { episode -> viewModel.toggleEpisodeWatched(episode) },
-            onNavigateToSeries = { seriesId -> onSeriesClick(seriesId) },
-            onNavigateToPerson = { personId -> onPersonClick(personId) },
+            onNavigateToSeries = actions.onSeriesClick,
+            onNavigateToPerson = actions.onPersonClick,
         )
     }
 }
@@ -559,7 +550,7 @@ private fun SearchTopBar(
 private data class ScopeOption(val id: String, val name: String)
 
 @Composable
-private fun SearchFilterRow(
+internal fun SearchFilterRow(
     libraries: List<AfinityCollection>,
     selectedLibrary: AfinityCollection?,
     selectedFilter: SearchFilter,
@@ -771,7 +762,7 @@ private fun ScopeChip(
 }
 
 @Composable
-private fun SearchHomeContent(
+internal fun SearchHomeContent(
     genres: List<String>,
     onGenreClick: (String) -> Unit,
     isAudiobookshelf: Boolean = false,
@@ -787,19 +778,24 @@ private fun SearchHomeContent(
             color = MaterialTheme.colorScheme.onBackground,
         )
 
+        val gridState = rememberLazyGridState()
+        val tvFocus = rememberTvGridFocus(gridState)
         LazyVerticalGrid(
             columns = CardDimensions.landscapeGridCells(),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
+            state = gridState,
             horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
             verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
             contentPadding = PaddingValues(bottom = 16.dp + playerClearance),
         ) {
-            items(genres, key = { it }) { genre ->
-                GenreCard(
-                    genre = genre,
-                    onClick = { onGenreClick(genre) },
-                    isAudiobookshelf = isAudiobookshelf,
-                )
+            itemsIndexed(genres, key = { _, genre -> genre }) { index, genre ->
+                TvGridCard(tvFocus, index) {
+                    GenreCard(
+                        genre = genre,
+                        onClick = { onGenreClick(genre) },
+                        isAudiobookshelf = isAudiobookshelf,
+                    )
+                }
             }
         }
     }

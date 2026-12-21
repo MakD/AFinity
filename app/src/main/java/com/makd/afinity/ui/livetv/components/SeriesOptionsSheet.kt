@@ -46,6 +46,7 @@ import com.makd.afinity.data.models.livetv.RecordingPadding
 import com.makd.afinity.data.models.livetv.SeriesRecordingOptions
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.MinimalSwitchTile
+import com.makd.afinity.ui.utils.takeFocusOnTv
 
 @Composable
 fun SeriesOptionsSheet(
@@ -71,6 +72,7 @@ fun SeriesOptionsSheet(
             modifier =
                 Modifier.fillMaxWidth()
                     .weight(1f, fill = false)
+                    .takeFocusOnTv(enabled = true)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
         ) {

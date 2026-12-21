@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.audiobookshelf.item.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -17,7 +18,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +42,9 @@ import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.data.models.audiobookshelf.PodcastEpisode
+import com.makd.afinity.ui.components.AfinityActionMenu
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
+import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadProgressRing
@@ -50,7 +53,11 @@ import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.components.matches
 import com.makd.afinity.ui.components.singleDownloadConfirm
+import com.makd.afinity.ui.tv.audio.TvEpisodeDescription
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.htmlToAnnotatedString
+import com.makd.afinity.ui.utils.rowClickWithTvMenu
+import com.makd.afinity.ui.utils.skipFocusOnTv
 import com.makd.afinity.ui.utils.tvFocusIndication
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormat
@@ -120,7 +127,18 @@ private fun ExpandableEpisodeItem(
 ) {
     val hasDescription = !episode.description.isNullOrBlank()
     val isFinished = progress?.isFinished == true
+    val isTelevision = LocalIsTelevision.current
+    var showMenu by remember { mutableStateOf(false) }
+    var showDescription by remember { mutableStateOf(false) }
     var pendingDeleteConfirm by remember { mutableStateOf<DownloadConfirm?>(null) }
+
+    if (showDescription && episode.description != null) {
+        TvEpisodeDescription(
+            title = episode.title,
+            html = episode.description,
+            onDismiss = { showDescription = false },
+        )
+    }
 
     pendingDeleteConfirm?.let { confirm ->
         DownloadConfirmDialog(
@@ -137,7 +155,11 @@ private fun ExpandableEpisodeItem(
         modifier =
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onPlay)
+                .rowClickWithTvMenu(
+                    onClick = onPlay,
+                    onOpenMenu = { showMenu = true },
+                    phoneIndication = LocalIndication.current,
+                )
                 .padding(12.dp)
                 .animateContentSize(),
     ) {
@@ -213,7 +235,33 @@ private fun ExpandableEpisodeItem(
             Spacer(modifier = Modifier.width(4.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onToggleFinished != null) {
+                if (isTelevision) {
+                    if (isFinished) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_circle_check),
+                            contentDescription = stringResource(R.string.cd_finished),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Box {
+                        AfinityActionMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                            actions =
+                                tvEpisodeActions(
+                                    isFinished = isFinished,
+                                    onShowDescription =
+                                        { showDescription = true }.takeIf { hasDescription },
+                                    onToggleFinished =
+                                        onToggleFinished.takeIf { toggleFinishedEnabled },
+                                    onMediaInfo = onMediaInfo,
+                                ),
+                        )
+                    }
+                }
+
+                if (onToggleFinished != null && !isTelevision) {
                     IconButton(
                         onClick = onToggleFinished,
                         enabled = toggleFinishedEnabled,
@@ -300,7 +348,7 @@ private fun ExpandableEpisodeItem(
                     }
                 }
 
-                if (onMediaInfo != null) {
+                if (onMediaInfo != null && !isTelevision) {
                     IconButton(onClick = onMediaInfo, modifier = Modifier.size(32.dp)) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_info),
@@ -323,10 +371,10 @@ private fun ExpandableEpisodeItem(
                     textColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     renderHtml = isExpanded,
                     onClick = onExpandToggle,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).skipFocusOnTv(),
                 )
 
-                if (hasDescription) {
+                if (hasDescription && !isTelevision) {
                     Spacer(modifier = Modifier.width(4.dp))
 
                     IconButton(onClick = onExpandToggle, modifier = Modifier.size(32.dp)) {
@@ -349,6 +397,43 @@ private fun ExpandableEpisodeItem(
         }
     }
 }
+
+@Composable
+private fun tvEpisodeActions(
+    isFinished: Boolean,
+    onShowDescription: (() -> Unit)?,
+    onToggleFinished: (() -> Unit)?,
+    onMediaInfo: (() -> Unit)?,
+): List<DetailMenuAction> =
+    listOfNotNull(
+        onShowDescription?.let {
+            DetailMenuAction(
+                label = stringResource(R.string.tv_podcast_show_description),
+                iconRes = R.drawable.ic_article,
+                onClick = it,
+            )
+        },
+        onToggleFinished?.let {
+            DetailMenuAction(
+                label =
+                    stringResource(
+                        if (isFinished) R.string.tv_podcast_mark_unfinished
+                        else R.string.tv_podcast_mark_finished,
+                    ),
+                iconRes =
+                    if (isFinished) R.drawable.ic_circle_check
+                    else R.drawable.ic_circle_check_outline,
+                onClick = it,
+            )
+        },
+        onMediaInfo?.let {
+            DetailMenuAction(
+                label = stringResource(R.string.media_info_title),
+                iconRes = R.drawable.ic_info,
+                onClick = it,
+            )
+        },
+    )
 
 @Composable
 fun HtmlText(

@@ -1,0 +1,264 @@
+package com.makd.afinity.ui.tv.audio
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityActionMenu
+import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.player.AudioMiniPlayerActions
+import com.makd.afinity.ui.player.AudioMiniPlayerState
+import com.makd.afinity.ui.utils.tvFocusFill
+
+private val ButtonHeight = 36.dp
+private val CoverSize = 28.dp
+private val TitleMaxWidth = 130.dp
+
+private val ProgressWidth = 2.dp
+private const val OPEN_MILLIS = 150
+
+@Immutable
+data class TvNowPlaying(
+    val state: AudioMiniPlayerState,
+    val actions: AudioMiniPlayerActions,
+    val progress: () -> Float,
+)
+
+val LocalTvNowPlaying = compositionLocalOf<TvNowPlaying?> { null }
+
+@Composable
+internal fun TvNowPlayingButton(nowPlaying: TvNowPlaying, isCompact: Boolean) {
+    val state = nowPlaying.state
+    val actions = nowPlaying.actions
+    var isMenuOpen by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val focusManager = LocalFocusManager.current
+    val title = state.shownTitle()
+
+    Box {
+        Row(
+            modifier =
+                Modifier.height(ButtonHeight)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+                    .tvFocusFill(interactionSource, CircleShape)
+                    .combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.cd_music_now_playing),
+                        onLongClickLabel = stringResource(R.string.cd_music_more_options),
+                        onLongClick = { isMenuOpen = true },
+                        onClick = actions.onOpen,
+                    )
+                    .semantics { contentDescription = title },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProgressRing(progress = nowPlaying.progress, isPlaying = state.isPlaying) {
+                NowPlayingCover(state)
+            }
+            AnimatedVisibility(
+                visible = !isCompact || isFocused || isMenuOpen,
+                enter = fadeIn(tween(OPEN_MILLIS)) + expandHorizontally(tween(OPEN_MILLIS)),
+                exit = fadeOut(tween(OPEN_MILLIS)) + shrinkHorizontally(tween(OPEN_MILLIS)),
+            ) {
+                NowPlayingTitle(title = title, isPlaying = state.isPlaying)
+            }
+        }
+        AfinityActionMenu(
+            expanded = isMenuOpen,
+            onDismissRequest = { isMenuOpen = false },
+            actions =
+                nowPlayingActions(
+                    state = state,
+                    actions = actions,
+                    onStop = {
+                        focusManager.moveFocus(FocusDirection.Next)
+                        actions.onStop()
+                    },
+                ),
+        )
+    }
+}
+
+@Composable
+private fun NowPlayingTitle(title: String, isPlaying: Boolean) {
+    Row(
+        modifier = Modifier.padding(start = 6.dp, end = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = TitleMaxWidth),
+        )
+        Icon(
+            painter =
+                painterResource(
+                    if (isPlaying) R.drawable.ic_volume_up else R.drawable.ic_player_pause_filled,
+                ),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun ProgressRing(
+    progress: () -> Float,
+    isPlaying: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val trackColor = colors.onSurface.copy(alpha = 0.2f)
+    val progressColor = if (isPlaying) colors.primary else colors.onSurfaceVariant
+    Box(
+        modifier =
+            Modifier.size(ButtonHeight).drawBehind {
+                val width = ProgressWidth.toPx()
+                val topLeft = Offset(width / 2, width / 2)
+                val ringSize = Size(size.width - width, size.height - width)
+                val stroke = Stroke(width = width, cap = StrokeCap.Round)
+                drawArc(trackColor, 0f, 360f, false, topLeft, ringSize, style = stroke)
+                drawArc(
+                    color = progressColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * progress().coerceIn(0f, 1f),
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = ringSize,
+                    style = stroke,
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun NowPlayingCover(state: AudioMiniPlayerState) {
+    AsyncImage(
+        imageUrl =
+            when (state) {
+                is AudioMiniPlayerState.Abs -> state.coverImageUrl
+                is AudioMiniPlayerState.Music -> state.coverUrl
+            },
+        contentDescription = null,
+        blurHash = (state as? AudioMiniPlayerState.Music)?.blurHash,
+        contentScale = ContentScale.Crop,
+        targetWidth = CoverSize,
+        targetHeight = CoverSize,
+        modifier =
+            Modifier.size(CoverSize)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+    )
+}
+
+@Composable
+private fun nowPlayingActions(
+    state: AudioMiniPlayerState,
+    actions: AudioMiniPlayerActions,
+    onStop: () -> Unit,
+): List<DetailMenuAction> =
+    listOf(
+        DetailMenuAction(
+            label = stringResource(if (state.isPlaying) R.string.cd_pause else R.string.cd_play),
+            iconRes =
+                if (state.isPlaying) R.drawable.ic_player_pause_filled
+                else R.drawable.ic_player_play_filled,
+            onClick = actions.onPlayPause,
+        ),
+        DetailMenuAction(
+            label =
+                when (state) {
+                    is AudioMiniPlayerState.Abs ->
+                        stringResource(
+                            R.string.cd_forward_seconds_fmt,
+                            state.seekForwardStep.seconds,
+                        )
+                    is AudioMiniPlayerState.Music -> stringResource(R.string.cd_next)
+                },
+            iconRes =
+                when (state) {
+                    is AudioMiniPlayerState.Abs -> state.seekForwardStep.forwardIcon
+                    is AudioMiniPlayerState.Music -> R.drawable.ic_player_skip_forward
+                },
+            onClick = actions.onForward,
+        ),
+        DetailMenuAction(
+            label =
+                when (state) {
+                    is AudioMiniPlayerState.Abs ->
+                        stringResource(R.string.cd_rewind_seconds_fmt, state.seekBackStep.seconds)
+                    is AudioMiniPlayerState.Music -> stringResource(R.string.cd_previous)
+                },
+            iconRes =
+                when (state) {
+                    is AudioMiniPlayerState.Abs -> state.seekBackStep.backIcon
+                    is AudioMiniPlayerState.Music -> R.drawable.ic_player_skip_back
+                },
+            onClick = actions.onBackward,
+        ),
+        DetailMenuAction(
+            label = stringResource(R.string.tv_now_playing_stop),
+            iconRes = R.drawable.ic_player_stop_filled,
+            onClick = onStop,
+        ),
+    )
+
+private fun AudioMiniPlayerState.shownTitle(): String =
+    when (this) {
+        is AudioMiniPlayerState.Abs -> title
+        is AudioMiniPlayerState.Music -> title
+    }

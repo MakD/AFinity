@@ -1,6 +1,10 @@
 package com.makd.afinity.ui.utils
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -16,6 +20,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 
 private const val FOCUS_ATTEMPTS = 30
 
@@ -25,6 +30,16 @@ suspend fun FocusRequester.requestFocusWhenReady(): Boolean {
         withFrameNanos {}
     }
     return false
+}
+
+@Composable
+fun rememberHideKeyboard(): () -> Unit {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val isTelevision = LocalIsTelevision.current
+    return remember<() -> Unit>(focusManager, keyboard, isTelevision) {
+        { if (isTelevision) keyboard?.hide() else focusManager.clearFocus() }
+    }
 }
 
 @Composable
@@ -47,6 +62,14 @@ fun Modifier.takeFocusOnTv(enabled: Boolean): Modifier {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusRequester) { focusRequester.requestFocusWhenReady() }
     return focusRequester(focusRequester).focusGroup()
+}
+
+@Composable
+fun Modifier.scrollStopOnTv(): Modifier {
+    if (!LocalIsTelevision.current) return this
+    val interactionSource = remember { MutableInteractionSource() }
+    return indication(interactionSource, LocalIndication.current)
+        .focusable(interactionSource = interactionSource)
 }
 
 @Composable

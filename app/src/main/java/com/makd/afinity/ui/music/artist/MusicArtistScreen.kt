@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.music.artist
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,10 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -40,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -69,6 +65,7 @@ import com.makd.afinity.ui.components.DetailActionRow
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DetailStateScreen
+import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
@@ -78,6 +75,7 @@ import com.makd.afinity.ui.components.LandscapeDetailLayout
 import com.makd.afinity.ui.components.MusicVideoCardRow
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
+import com.makd.afinity.ui.components.SeeMoreButton
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.detailListBottomPadding
@@ -140,6 +138,7 @@ fun MusicArtistScreen(
     val portraitListState = rememberLazyListState()
     val landscapeListState = rememberLazyListState()
     val lazyListState = if (isLandscape) landscapeListState else portraitListState
+    val playFocus = remember { FocusRequester() }
     val topBarOpacity by rememberTopBarOpacity(lazyListState)
     val isAdmin by adminViewModel.isAdmin.collectAsStateWithLifecycle()
     val deletableIds by adminViewModel.deletableIds.collectAsStateWithLifecycle()
@@ -199,6 +198,7 @@ fun MusicArtistScreen(
         DetailActionRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             playbackEnabled = uiState.topTracks.isNotEmpty(),
+            playFocusRequester = playFocus,
             onShuffle = {
                 startMusicService(context)
                 scope.launch { playerViewModel.playQueue(viewModel.allTracks(), 0, shuffle = true) }
@@ -257,22 +257,12 @@ fun MusicArtistScreen(
                 } ?: emptyList(),
         ) {
             if (!isOffline) {
-                IconButton(onClick = { viewModel.toggleFavorite() }) {
-                    Icon(
-                        painter =
-                            if (uiState.artist?.favorite == true)
-                                painterResource(R.drawable.ic_favorite_filled)
-                            else painterResource(R.drawable.ic_favorite),
-                        contentDescription =
-                            if (uiState.artist?.favorite == true)
-                                stringResource(R.string.cd_favorite_remove)
-                            else stringResource(R.string.cd_favorite_add),
-                        tint =
-                            if (uiState.artist?.favorite == true) Color.Red
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
+                FavoriteToggleButton(
+                    isFavorite = uiState.artist?.favorite == true,
+                    onClick = { viewModel.toggleFavorite() },
+                    favoriteColor = Color.Red,
+                    iconSize = 26.dp,
+                )
             }
         }
     }
@@ -506,26 +496,10 @@ fun MusicArtistScreen(
                 }
 
                 item(key = "see_more") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        OutlinedButton(
-                            onClick = { showAllTracks = !showAllTracks },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
-                        ) {
-                            Crossfade(targetState = showAllTracks, label = "see_more_label") {
-                                expanded ->
-                                Text(
-                                    text =
-                                        if (expanded) stringResource(R.string.action_see_less)
-                                        else stringResource(R.string.action_see_more),
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
-                        }
-                    }
+                    SeeMoreButton(
+                        expanded = showAllTracks,
+                        onToggle = { showAllTracks = !showAllTracks },
+                    )
                 }
             }
 
@@ -611,6 +585,7 @@ fun MusicArtistScreen(
         },
         mode = AfinityScreenMode.Hero,
         scrollOpacity = { topBarOpacity },
+        preferredFocus = { playFocus },
     ) {
         if (isLandscape) {
             LandscapeDetailLayout(

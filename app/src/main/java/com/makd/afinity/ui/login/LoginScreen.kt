@@ -419,7 +419,7 @@ fun LoginScreen(
 }
 
 @Composable
-private fun LoginErrorBanner(error: String?) {
+internal fun LoginErrorBanner(error: String?) {
     AnimatedVisibility(
         visible = error != null,
         enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
@@ -454,7 +454,7 @@ private fun LoginErrorBanner(error: String?) {
 }
 
 @Composable
-private fun InsecureConnectionBanner(serverUrl: String) {
+internal fun InsecureConnectionBanner(serverUrl: String) {
     val showWarning = remember(serverUrl) { isInsecurePublicUrl(serverUrl) }
 
     AnimatedVisibility(

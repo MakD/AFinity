@@ -26,6 +26,7 @@ import com.makd.afinity.data.history.YearEstimateCapturer
 import com.makd.afinity.data.history.sync.PlayHistorySync
 import com.makd.afinity.data.image.ImageRefFetcher
 import com.makd.afinity.data.image.ImageUrlResolver
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.manager.ShownSeriesRefresher
 import com.makd.afinity.data.repository.CacheMaintenance
@@ -36,6 +37,7 @@ import com.makd.afinity.data.sync.PendingJellyfinSync
 import com.makd.afinity.data.updater.UpdateScheduler
 import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.di.ImageClient
+import com.makd.afinity.homebutton.HomeButtonManager
 import com.makd.afinity.ui.components.IMAGE_CROSSFADE_MILLIS
 import com.makd.afinity.util.CancelledLoadInterceptor
 import com.makd.afinity.util.logging.CrashFileExporter
@@ -64,6 +66,8 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
 
     @Inject lateinit var preferencesRepository: PreferencesRepository
 
+    @Inject lateinit var deviceFeatures: DeviceFeatures
+
     @Inject lateinit var castManager: CastManager
 
     @Inject lateinit var castPlaybackBridge: CastPlaybackBridge
@@ -89,6 +93,8 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
     @Inject lateinit var shownSeriesRefresher: dagger.Lazy<ShownSeriesRefresher>
 
     @Inject lateinit var downloadShowKeyBackfill: dagger.Lazy<DownloadShowKeyBackfill>
+
+    @Inject lateinit var homeButtonManager: dagger.Lazy<HomeButtonManager>
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     var ringBufferTree: RingBufferTree? = null
@@ -127,8 +133,10 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
             Timber.e(e, "Failed to read ImageLoader prefs, using defaults")
         }
 
-        castManager.initialize(this)
-        castPlaybackBridge.start()
+        if (deviceFeatures.casting) {
+            castManager.initialize(this)
+            castPlaybackBridge.start()
+        }
 
         applicationScope.launch(Dispatchers.IO) {
             runCatching { pendingJellyfinSync.get().initMonitoring() }
@@ -138,8 +146,14 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
         applicationScope.launch(Dispatchers.IO) {
             runCatching { shownSeriesRefresher.get().start() }
                 .onFailure { Timber.w(it, "Failed to start shown series refresher") }
-            runCatching { downloadShowKeyBackfill.get().start() }
-                .onFailure { Timber.w(it, "Failed to start download show key backfill") }
+            if (deviceFeatures.downloads) {
+                runCatching { downloadShowKeyBackfill.get().start() }
+                    .onFailure { Timber.w(it, "Failed to start download show key backfill") }
+            }
+            if (deviceFeatures.homeButton) {
+                runCatching { homeButtonManager.get().prepareOnTv() }
+                    .onFailure { Timber.w(it, "Failed to prepare the Home button service") }
+            }
         }
 
         applicationScope.launch {

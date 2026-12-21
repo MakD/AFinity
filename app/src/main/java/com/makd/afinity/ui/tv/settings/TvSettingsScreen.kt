@@ -3,6 +3,9 @@ package com.makd.afinity.ui.tv.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -26,6 +29,10 @@ import com.makd.afinity.ui.settings.SettingsSectionScreen
 import com.makd.afinity.ui.settings.SettingsViewModel
 import com.makd.afinity.ui.settings.downloads.StorageSettingsLayout
 import com.makd.afinity.ui.settings.logs.LogViewerScreen
+import com.makd.afinity.ui.tv.homebutton.TvHomeButtonSettingsScreen
+import com.makd.afinity.ui.tv.homebutton.TvHomeButtonViewModel
+import com.makd.afinity.ui.tv.homebutton.homeButtonSummary
+import com.mikepenz.aboutlibraries.entity.Library
 
 @Composable
 fun TvSettingsScreen(
@@ -33,8 +40,10 @@ fun TvSettingsScreen(
     onSectionClick: (SettingsPaneDestination) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    homeButtonViewModel: TvHomeButtonViewModel = hiltViewModel(),
 ) {
     val isOffline by viewModel.effectiveOfflineMode.collectAsStateWithLifecycle()
+    val homeButtonState by homeButtonViewModel.state.collectAsStateWithLifecycle()
 
     SettingsListLayout(
         onBackClick = onBackClick,
@@ -56,6 +65,13 @@ fun TvSettingsScreen(
                     title = stringResource(R.string.tv_settings_storage_title),
                     subtitle = stringResource(R.string.tv_settings_storage_summary),
                     onClick = { onSectionClick(SettingsPaneDestination.StorageSettings) },
+                )
+                SettingsDivider()
+                SettingsItem(
+                    icon = painterResource(id = R.drawable.ic_home),
+                    title = stringResource(R.string.home_button_title),
+                    subtitle = homeButtonSummary(homeButtonState),
+                    onClick = { onSectionClick(SettingsPaneDestination.HomeButton) },
                 )
             }
         }
@@ -106,14 +122,29 @@ fun TvSettingsSectionScreen(
                     showBackButton = showBackButton,
                 )
             }
+        SettingsPaneDestination.HomeButton ->
+            SettingsSectionFrame(modifier = modifier) {
+                TvHomeButtonSettingsScreen(
+                    onBackClick = onBackClick,
+                    showBackButton = showBackButton,
+                )
+            }
         SettingsPaneDestination.Licenses ->
             SettingsSectionFrame(modifier = modifier) {
+                var openedLibrary by remember { mutableStateOf<Library?>(null) }
                 CompositionLocalProvider(LocalUriHandler provides NoLinks) {
                     LicensesScreen(
                         onBackClick = onBackClick,
                         showBackButton = showBackButton,
                         showLinks = false,
+                        onLibraryClick = { library ->
+                            openedLibrary = library
+                            true
+                        },
                     )
+                }
+                openedLibrary?.let { library ->
+                    TvLicenseWindow(library = library, onDismiss = { openedLibrary = null })
                 }
             }
         SettingsPaneDestination.Logs ->

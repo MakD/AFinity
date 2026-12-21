@@ -148,7 +148,7 @@ fun LazyListScope.movieDetailItems(
 }
 
 @Composable
-private fun PartsSection(
+internal fun PartsSection(
     parts: List<AfinityItem>,
     onPartClick: (AfinityItem) -> Unit,
     widthSizeClass: WindowWidthSizeClass,

@@ -34,7 +34,13 @@ fun TvAppearanceSettingsScreen(
                 HomeRowItems(settings = settings, viewModel = viewModel)
             }
         }
-        item { ContentLayoutGroup(settings = settings, viewModel = viewModel) }
+        item {
+            ContentLayoutGroup(
+                settings = settings,
+                viewModel = viewModel,
+                showsDetailLayouts = false,
+            )
+        }
         item { ThemeMusicGroup(settings = settings, viewModel = viewModel) }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -26,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,11 +42,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.jellyseerr.DiscoverSlider
 import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
-import com.makd.afinity.data.models.jellyseerr.MediaType
-import com.makd.afinity.data.models.jellyseerr.Permissions
 import com.makd.afinity.data.models.jellyseerr.RequestStatus
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
-import com.makd.afinity.data.models.jellyseerr.hasPermission
 import com.makd.afinity.data.models.jellyseerr.isAdmin
 import com.makd.afinity.data.models.jellyseerr.withArtwork
 import com.makd.afinity.ui.components.AfinityScreen
@@ -53,12 +53,14 @@ import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
-import com.makd.afinity.ui.components.RequestConfirmationDialog
 import com.makd.afinity.ui.components.ServiceUnreachableBanner
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.settings.JellyseerrBottomSheet
+
+private const val ACTIVE_REQUESTS_KEY = "active_requests"
+private const val AVAILABLE_REQUESTS_KEY = "available_requests"
 
 @Composable
 fun RequestsScreen(
@@ -70,6 +72,7 @@ fun RequestsScreen(
     onNavigateToFilteredMedia: (FilterParams) -> Unit = {},
     onItemClick: (jellyfinItemId: String, itemType: String?) -> Unit = { _, _ -> },
     onNavigateToSeerrMedia: (item: SearchResultItem) -> Unit = {},
+    onOpenRequestedTitle: ((JellyseerrRequest) -> Unit)? = null,
     widthSizeClass: WindowWidthSizeClass,
     onMenuClick: (() -> Unit)? = null,
 ) {
@@ -83,6 +86,8 @@ fun RequestsScreen(
     var showJellyseerrBottomSheet by remember { mutableStateOf(false) }
     val sheetState = rememberAfinitySheetState()
     val playerClearance = playerClearance()
+    val requestsFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
 
     LaunchedEffect(Unit) {
         viewModel.navigateToItem.collect { (jellyfinId, mediaType) ->
@@ -120,6 +125,11 @@ fun RequestsScreen(
             )
         },
         modifier = modifier.fillMaxSize(),
+        preferredFocus = {
+            val expectsRequests = uiState.isLoading || uiState.requests.isNotEmpty()
+            if (isAuthenticated && expectsRequests) requestsFocus else null
+        },
+        tvFocusKey = isAuthenticated,
     ) { innerPadding ->
         if (!isAuthenticated) {
             NotLoggedInView(
@@ -197,14 +207,31 @@ fun RequestsScreen(
                                         .sortedByDescending { displayReq -> displayReq.sortKey }
                                 }
 
+                            val firstRow =
+                                when {
+                                    activeRequests.isNotEmpty() -> ACTIVE_REQUESTS_KEY
+                                    availableRequests.isNotEmpty() -> AVAILABLE_REQUESTS_KEY
+                                    else -> uiState.discoverSections.firstOrNull()?.key
+                                }
+                            DisposableEffect(firstRow) {
+                                val isAtTop =
+                                    listState.firstVisibleItemIndex == 0 &&
+                                        listState.firstVisibleItemScrollOffset == 0
+                                if (isAtTop && !listState.isScrollInProgress) {
+                                    listState.requestScrollToItem(0)
+                                }
+                                onDispose {}
+                            }
+
                             LazyColumn(
+                                state = listState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding =
                                     PaddingValues(top = 16.dp, bottom = 16.dp + playerClearance),
                                 verticalArrangement = Arrangement.spacedBy(24.dp),
                             ) {
                                 if (activeRequests.isNotEmpty()) {
-                                    item {
+                                    item(key = ACTIVE_REQUESTS_KEY) {
                                         MyRequestsSection(
                                             requests = activeRequests,
                                             baseUrl = uiState.jellyseerrUrl,
@@ -212,24 +239,33 @@ fun RequestsScreen(
                                             onRequestClick = { request ->
                                                 if (currentUser?.isAdmin() == true) {
                                                     viewModel.selectRequest(request)
+                                                } else if (currentUser != null) {
+                                                    onOpenRequestedTitle?.invoke(request)
                                                 }
                                             },
                                             onApprove = { viewModel.approveRequest(it) },
                                             onDecline = { viewModel.declineRequest(it) },
                                             onRequestVisible = viewModel::onRequestVisible,
                                             widthSizeClass = widthSizeClass,
+                                            modifier = Modifier.focusRequester(requestsFocus),
                                             downloads = downloads,
                                         )
                                     }
                                 }
 
                                 if (availableRequests.isNotEmpty()) {
-                                    item {
+                                    item(key = AVAILABLE_REQUESTS_KEY) {
                                         AvailableRequestsSection(
                                             requests = availableRequests,
                                             onRequestClick = { viewModel.resolveAndNavigate(it) },
                                             onRequestVisible = viewModel::onRequestVisible,
                                             widthSizeClass = widthSizeClass,
+                                            modifier =
+                                                if (activeRequests.isEmpty()) {
+                                                    Modifier.focusRequester(requestsFocus)
+                                                } else {
+                                                    Modifier
+                                                },
                                         )
                                     }
                                 }
@@ -423,76 +459,7 @@ fun RequestsScreen(
             }
         }
 
-        if (uiState.selectedRequest != null) {
-            val req = uiState.selectedRequest!!
-            val details = uiState.selectedRequestDetails
-
-            val type = req.getMediaType()
-
-            val fourKEnabledOnServer =
-                uiState.publicSettings?.let {
-                    if (type == MediaType.MOVIE) it.movie4kEnabled else it.series4kEnabled
-                } ?: false
-            val canToggle4k =
-                fourKEnabledOnServer &&
-                    (currentUser?.let { user ->
-                        user.hasPermission(Permissions.REQUEST_4K) ||
-                            (type == MediaType.MOVIE &&
-                                user.hasPermission(Permissions.REQUEST_4K_MOVIE)) ||
-                            (type == MediaType.TV && user.hasPermission(Permissions.REQUEST_4K_TV))
-                    } ?: false)
-
-            RequestConfirmationDialog(
-                isManagementMode = true,
-                requestStatus = RequestStatus.fromValue(req.status),
-                mediaTitle = details?.title ?: details?.name ?: req.media.getDisplayTitle(),
-                mediaPosterUrl = details?.getPosterUrl() ?: req.media.getPosterUrl(),
-                mediaBackdropUrl = details?.getBackdropUrl() ?: req.media.getBackdropUrl(),
-                mediaOverview = details?.overview,
-                mediaTagline = details?.tagline,
-                mediaType = req.getMediaType() ?: MediaType.MOVIE,
-                releaseDate =
-                    details?.releaseDate ?: details?.firstAirDate ?: req.media.releaseDate,
-                runtime = details?.runtime,
-                voteAverage = details?.voteAverage,
-                certification = details?.getCertification(),
-                originalLanguage = details?.originalLanguage,
-                director = details?.getDirector(),
-                genres = details?.getGenreNames() ?: emptyList(),
-                ratingsCombined = details?.ratingsCombined,
-                selectedSeasons = req.seasons?.map { it.seasonNumber } ?: emptyList(),
-                onSeasonsChange = {},
-                is4k = uiState.is4kRequested,
-                onIs4kChange = { viewModel.setIs4kRequested(it) },
-                can4k = canToggle4k,
-                manageRootFolder = req.rootFolder,
-                manageServerName = uiState.selectedRequestServerName,
-                manageProfileName = uiState.selectedRequestProfileName,
-                isLoading =
-                    uiState.isLoadingDetails ||
-                        uiState.isProcessingRequest ||
-                        uiState.isDeletingRequest,
-                onUpdate = { viewModel.updateRequest(req.id) },
-                onApprove = { viewModel.approveRequest(req.id) },
-                onRetry = { viewModel.retryRequest(req.id) },
-                onDecline = { viewModel.declineRequest(req.id) },
-                onDelete = { viewModel.deleteRequest(req.id) },
-                onDismiss = { viewModel.dismissManagementDialog() },
-                onConfirm = {},
-                availableServers = uiState.availableServers,
-                selectedServer = uiState.selectedServer,
-                onServerSelected = { viewModel.selectServer(it) },
-                availableProfiles = uiState.availableProfiles,
-                selectedProfile = uiState.selectedProfile,
-                onProfileSelected = { viewModel.selectProfile(it) },
-                selectedRootFolder = uiState.selectedRootFolder,
-                isLoadingServers = uiState.isLoadingServers,
-                isLoadingProfiles = uiState.isLoadingProfiles,
-                availableRootFolders = uiState.availableRootFolders,
-                onRootFolderSelected = { viewModel.selectRootFolder(it) },
-                errorMessage = uiState.requestDialogError,
-            )
-        }
+        ManageRequestDialog(uiState = uiState, currentUser = currentUser, viewModel = viewModel)
 
         if (showJellyseerrBottomSheet) {
             JellyseerrBottomSheet(

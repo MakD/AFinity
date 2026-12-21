@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +25,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DetailMoreMenu
 import com.makd.afinity.ui.components.FavoriteToggleButton
@@ -37,6 +37,7 @@ import com.makd.afinity.ui.preview.FontScalePreviews
 import com.makd.afinity.ui.preview.PreviewData
 import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.WidthPreviews
+import com.makd.afinity.ui.utils.LocalFullEditingEnabled
 
 @Composable
 fun ActionButtonsRow(
@@ -133,10 +134,7 @@ fun ActionButtonsRow(
             )
         }
 
-        val canShuffle =
-            item is AfinityShow ||
-                item is AfinitySeason ||
-                (item is AfinityBoxSet && canPlayCollection)
+        val canShuffle = supportsShuffle(item, canPlayCollection)
         val hasManageItems = isAdmin || canDelete
         val hasCollectionActions =
             onAddToCollection != null ||
@@ -156,110 +154,21 @@ fun ActionButtonsRow(
         }
 
         if (showMenu) {
-            val userActions = buildList {
-                onManageCollectionItems?.let {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.collection_action_manage),
-                            iconRes = R.drawable.ic_list_details,
-                            onClick = it,
-                        ),
-                    )
-                }
-                if (canShuffle) {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.cd_shuffle_play),
-                            iconRes = R.drawable.ic_arrows_shuffle,
-                            onClick = onShufflePlay,
-                            enabled = hasPlayableItems,
-                        ),
-                    )
-                }
-                if (hasMediaInfo) {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.media_info_title),
-                            iconRes = R.drawable.ic_info,
-                            onClick = { showMediaInfo = true },
-                        ),
-                    )
-                }
-                onAddToPlaylist?.let {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.cd_music_add_to_playlist),
-                            iconRes = R.drawable.ic_playlist_add,
-                            onClick = it,
-                        ),
-                    )
-                }
-                onAddToCollection?.let {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.collection_action_add),
-                            iconRes = R.drawable.ic_collection,
-                            onClick = it,
-                        ),
-                    )
-                }
-                onRemoveFromCollection?.let {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.collection_action_remove),
-                            iconRes = R.drawable.ic_remove,
-                            onClick = it,
-                        ),
-                    )
-                }
-            }
-            val adminActions = buildList {
-                if (isAdmin) {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.admin_action_edit_metadata),
-                            iconRes = R.drawable.ic_edit_circle,
-                            onClick = { onAdminAction(AdminAction.EditMetadata) },
-                            dividerBefore = userActions.isNotEmpty(),
-                        ),
-                    )
-                    if (canIdentify) {
-                        add(
-                            DetailMenuAction(
-                                label = stringResource(R.string.admin_action_identify),
-                                iconRes = R.drawable.ic_search,
-                                onClick = { onAdminAction(AdminAction.Identify) },
-                            ),
-                        )
-                    }
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.admin_action_edit_images),
-                            iconRes = R.drawable.ic_photo_search,
-                            onClick = { onAdminAction(AdminAction.EditImages) },
-                        ),
-                    )
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.admin_action_refresh_metadata),
-                            iconRes = R.drawable.ic_refresh,
-                            onClick = { onAdminAction(AdminAction.Refresh) },
-                        ),
-                    )
-                }
-                if (canDelete) {
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.admin_action_delete),
-                            iconRes = R.drawable.ic_delete,
-                            onClick = { onAdminAction(AdminAction.Delete) },
-                            destructive = true,
-                        ),
-                    )
-                }
-            }
             DetailMoreMenu(
-                actions = userActions + adminActions,
+                actions =
+                    itemMenuActions(
+                        onShufflePlay = onShufflePlay.takeIf { canShuffle },
+                        onShowMediaInfo = if (hasMediaInfo) ({ showMediaInfo = true }) else null,
+                        hasPlayableItems = hasPlayableItems,
+                        isAdmin = isAdmin,
+                        canIdentify = canIdentify,
+                        canDelete = canDelete,
+                        onAdminAction = onAdminAction,
+                        onAddToPlaylist = onAddToPlaylist,
+                        onAddToCollection = onAddToCollection,
+                        onRemoveFromCollection = onRemoveFromCollection,
+                        onManageCollectionItems = onManageCollectionItems,
+                    ),
                 iconSize = 28.dp,
                 contentDescription =
                     stringResource(
@@ -269,6 +178,133 @@ fun ActionButtonsRow(
             )
         }
     }
+}
+
+internal fun supportsShuffle(item: AfinityItem, canPlayCollection: Boolean): Boolean =
+    item is AfinityShow || item is AfinitySeason || (item is AfinityBoxSet && canPlayCollection)
+
+@Composable
+internal fun itemMenuActions(
+    onShufflePlay: (() -> Unit)?,
+    onShowMediaInfo: (() -> Unit)?,
+    hasPlayableItems: Boolean,
+    isAdmin: Boolean,
+    canIdentify: Boolean,
+    canDelete: Boolean,
+    onAdminAction: (AdminAction) -> Unit,
+    onAddToPlaylist: (() -> Unit)?,
+    onAddToCollection: (() -> Unit)?,
+    onRemoveFromCollection: (() -> Unit)?,
+    onManageCollectionItems: (() -> Unit)?,
+): List<DetailMenuAction> {
+    val userActions = buildList {
+        onManageCollectionItems?.let {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.collection_action_manage),
+                    iconRes = R.drawable.ic_list_details,
+                    onClick = it,
+                ),
+            )
+        }
+        onShufflePlay?.let {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.cd_shuffle_play),
+                    iconRes = R.drawable.ic_arrows_shuffle,
+                    onClick = it,
+                    enabled = hasPlayableItems,
+                ),
+            )
+        }
+        onShowMediaInfo?.let {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.media_info_title),
+                    iconRes = R.drawable.ic_info,
+                    onClick = it,
+                ),
+            )
+        }
+        onAddToPlaylist?.let {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.cd_music_add_to_playlist),
+                    iconRes = R.drawable.ic_playlist_add,
+                    onClick = it,
+                ),
+            )
+        }
+        onAddToCollection?.let {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.collection_action_add),
+                    iconRes = R.drawable.ic_collection,
+                    onClick = it,
+                ),
+            )
+        }
+        onRemoveFromCollection?.let {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.collection_action_remove),
+                    iconRes = R.drawable.ic_remove,
+                    onClick = it,
+                ),
+            )
+        }
+    }
+    val fullEditing = LocalFullEditingEnabled.current
+    val adminActions = buildList {
+        if (isAdmin) {
+            if (fullEditing) {
+                add(
+                    DetailMenuAction(
+                        label = stringResource(R.string.admin_action_edit_metadata),
+                        iconRes = R.drawable.ic_edit_circle,
+                        onClick = { onAdminAction(AdminAction.EditMetadata) },
+                        dividerBefore = userActions.isNotEmpty(),
+                    ),
+                )
+            }
+            if (canIdentify) {
+                add(
+                    DetailMenuAction(
+                        label = stringResource(R.string.admin_action_identify),
+                        iconRes = R.drawable.ic_search,
+                        onClick = { onAdminAction(AdminAction.Identify) },
+                        dividerBefore = !fullEditing,
+                    ),
+                )
+            }
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.admin_action_edit_images),
+                    iconRes = R.drawable.ic_photo_search,
+                    onClick = { onAdminAction(AdminAction.EditImages) },
+                    dividerBefore = !fullEditing && !canIdentify,
+                ),
+            )
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.admin_action_refresh_metadata),
+                    iconRes = R.drawable.ic_refresh,
+                    onClick = { onAdminAction(AdminAction.Refresh) },
+                ),
+            )
+        }
+        if (canDelete) {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.admin_action_delete),
+                    iconRes = R.drawable.ic_delete,
+                    onClick = { onAdminAction(AdminAction.Delete) },
+                    destructive = true,
+                ),
+            )
+        }
+    }
+    return userActions + adminActions
 }
 
 @Composable

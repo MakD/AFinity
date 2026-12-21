@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -29,6 +30,7 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.person.components.PersonDetailContent
 import com.makd.afinity.ui.requests.FilterParams
 import com.makd.afinity.ui.requests.FilterType
+import com.makd.afinity.ui.utils.LocalFullEditingEnabled
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 
 @Composable
@@ -63,6 +65,7 @@ fun PersonScreen(
 
     val lazyListState = rememberLazyListState()
     val topBarOpacity by rememberTopBarOpacity(lazyListState)
+    val titlesFocus = remember { FocusRequester() }
 
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -76,6 +79,17 @@ fun PersonScreen(
         modifier = modifier,
         mode = AfinityScreenMode.Hero,
         scrollOpacity = { topBarOpacity },
+        preferredFocus = {
+            val person = uiState.person
+            val hasTitles =
+                uiState.movies.isNotEmpty() ||
+                    uiState.shows.isNotEmpty() ||
+                    uiState.books.isNotEmpty() ||
+                    uiState.audiobooks.isNotEmpty() ||
+                    uiState.musicVideos.isNotEmpty()
+            val expectsTitles = person == null && uiState.error == null || hasTitles
+            if (expectsTitles) titlesFocus else null
+        },
     ) {
         when {
             uiState.person != null -> {
@@ -83,12 +97,14 @@ fun PersonScreen(
                 val personId = person.id.toString()
                 val adminActions =
                     if (isAdmin) {
-                        listOf(
-                            DetailMenuAction(
-                                label = stringResource(R.string.admin_action_edit_metadata),
-                                iconRes = R.drawable.ic_edit_circle,
-                                onClick = { onEditMetadataClick(personId) },
-                            ),
+                        listOfNotNull(
+                            if (LocalFullEditingEnabled.current) {
+                                DetailMenuAction(
+                                    label = stringResource(R.string.admin_action_edit_metadata),
+                                    iconRes = R.drawable.ic_edit_circle,
+                                    onClick = { onEditMetadataClick(personId) },
+                                )
+                            } else null,
                             DetailMenuAction(
                                 label = stringResource(R.string.admin_action_identify),
                                 iconRes = R.drawable.ic_search,
@@ -147,6 +163,7 @@ fun PersonScreen(
                     onToggleFavorite = { viewModel.toggleFavorite() },
                     widthSizeClass = widthSizeClass,
                     lazyListState = lazyListState,
+                    titlesFocus = titlesFocus,
                 )
             }
 

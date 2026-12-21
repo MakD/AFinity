@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,12 +18,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -46,6 +48,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.models.syncplay.SyncPlayMemberInfo
+import com.makd.afinity.ui.components.AfinityIconButton
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.player.PlayerViewModel
 import com.makd.afinity.ui.player.components.LabeledControl
@@ -58,12 +61,15 @@ import com.makd.afinity.ui.player.components.PlayerTitle
 import com.makd.afinity.ui.player.components.SeekBarAnchor
 import com.makd.afinity.ui.player.components.rememberPauseDetailsVisible
 import com.makd.afinity.ui.utils.requestFocusWhenReady
+import com.makd.afinity.ui.utils.tvFocusFillIndication
 import com.makd.afinity.ui.utils.tvPanelFocus
 import java.util.UUID
 
 private val HorizontalInset = 32.dp
 private val VerticalInset = 20.dp
 private val SecondaryTint = Color.White.copy(alpha = 0.72f)
+private val FocusFill = Color.White.copy(alpha = 0.28f)
+private val SmallButtonSize = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -105,26 +111,27 @@ internal fun TvPlayerControls(
         onDispose { onPanelOpenChange(false) }
     }
 
+    val showControls = uiState.showControls && !uiState.showPlaybackStats
     val isCoveredByOverlay = isVersionPickerOpen || uiState.showPlaybackStats
-    BackHandler(enabled = uiState.showControls && !isCoveredByOverlay, onBack = onHideControls)
+    BackHandler(enabled = showControls && !isCoveredByOverlay, onBack = onHideControls)
     BackHandler(enabled = showPauseDetails && !isCoveredByOverlay) { showPauseDetails = false }
 
     val playFocusRequester = remember { FocusRequester() }
-    val playTakesFocus = uiState.showControls && !takesOverRemote && !isVersionPickerOpen
+    val playTakesFocus = showControls && !takesOverRemote && !isVersionPickerOpen
     LaunchedEffect(playTakesFocus) {
         if (playTakesFocus) playFocusRequester.requestFocusWhenReady()
     }
 
     val promptBottomPadding =
         animateDpAsState(
-            targetValue = if (uiState.showControls) 112.dp else 32.dp,
+            targetValue = if (showControls) 112.dp else 32.dp,
             animationSpec = tween(300),
             label = "promptBottomPadding",
         )
 
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(
-            visible = uiState.showControls,
+            visible = showControls,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(200)),
         ) {
@@ -143,7 +150,7 @@ internal fun TvPlayerControls(
             )
         }
         AnimatedVisibility(
-            visible = !showPauseDetails && (!uiState.logoAutoHide || uiState.showControls),
+            visible = !showPauseDetails && (!uiState.logoAutoHide || showControls),
             modifier = Modifier.align(Alignment.TopStart),
             enter = fadeIn(tween(300)),
             exit = fadeOut(tween(300)),
@@ -156,7 +163,7 @@ internal fun TvPlayerControls(
             )
         }
         AnimatedVisibility(
-            visible = uiState.showControls && !showPauseDetails,
+            visible = showControls && !showPauseDetails,
             enter = fadeIn(tween(300)),
             exit = fadeOut(tween(300)),
         ) {
@@ -197,20 +204,24 @@ internal fun TvPlayerControls(
                             seekBarAnchor = seekBarAnchor,
                             onFocusChange = onSeekBarFocusChange,
                         )
-                        BottomActions(
-                            uiState = uiState,
-                            onPlayerEvent = onPlayerEvent,
-                            panels = panels,
-                            hasEpisodes = playlistQueue.size - playlistContentStartIndex > 1,
-                            onVersionToggleRequest = onVersionToggleRequest,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
+                        CompositionLocalProvider(
+                            LocalIndication provides tvFocusFillIndication(FocusFill),
+                        ) {
+                            BottomActions(
+                                uiState = uiState,
+                                onPlayerEvent = onPlayerEvent,
+                                panels = panels,
+                                hasEpisodes = playlistQueue.size - playlistContentStartIndex > 1,
+                                onVersionToggleRequest = onVersionToggleRequest,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
                     }
                 }
             }
         }
         AnimatedVisibility(
-            visible = uiState.isSeeking && !uiState.showControls,
+            visible = uiState.isSeeking && !showControls,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn(),
             exit = fadeOut(),
@@ -313,11 +324,12 @@ private fun TransportRow(
                 },
             )
         }
-        IconButton(
+        AfinityIconButton(
             onClick = {
                 onPlayerEvent(if (uiState.isPlaying) PlayerEvent.Pause else PlayerEvent.Play)
             },
             modifier = Modifier.focusRequester(playFocusRequester).size(60.dp),
+            tvFill = FocusFill,
         ) {
             if (uiState.isBuffering && uiState.playWhenReady) {
                 CircularProgressIndicator(
@@ -386,6 +398,7 @@ private fun BottomActions(
         LabeledControl(
             painter = painterResource(id = R.drawable.ic_subtitles),
             label = stringResource(R.string.player_tracks_label),
+            modifier = SmallButtonSize,
             showLabel = false,
             onClick = { panels.tracks = true },
         )
@@ -393,6 +406,7 @@ private fun BottomActions(
             LabeledControl(
                 painter = painterResource(id = R.drawable.ic_speed),
                 label = stringResource(R.string.cd_speed),
+                modifier = SmallButtonSize,
                 showLabel = false,
                 onClick = { panels.speed = true },
             )
@@ -405,6 +419,7 @@ private fun BottomActions(
             label =
                 if (sleepTimerArmed) formatClock(uiState.sleepTimerRemainingMs)
                 else stringResource(R.string.player_sleep_timer_title),
+            modifier = SmallButtonSize,
             tint = if (sleepTimerArmed) MaterialTheme.colorScheme.primary else SecondaryTint,
             showLabel = sleepTimerArmed,
             onClick = { panels.sleepTimer = true },
@@ -423,6 +438,7 @@ private fun BottomActions(
             LabeledControl(
                 painter = painterResource(id = R.drawable.ic_versions),
                 label = stringResource(R.string.cd_version_selector),
+                modifier = SmallButtonSize,
                 showLabel = false,
                 onClick = onVersionToggleRequest,
             )
@@ -431,6 +447,7 @@ private fun BottomActions(
             LabeledControl(
                 painter = painterResource(id = R.drawable.ic_bookmarks),
                 label = stringResource(R.string.chapters_title),
+                modifier = SmallButtonSize,
                 showLabel = false,
                 onClick = { panels.chapters = true },
             )
@@ -439,6 +456,7 @@ private fun BottomActions(
             LabeledControl(
                 painter = painterResource(id = R.drawable.ic_episodes_list),
                 label = stringResource(R.string.cd_episodes),
+                modifier = SmallButtonSize,
                 showLabel = false,
                 onClick = { panels.episodes = true },
             )
@@ -446,6 +464,7 @@ private fun BottomActions(
         LabeledControl(
             painter = painterResource(id = R.drawable.ic_info),
             label = stringResource(R.string.cd_playback_info),
+            modifier = SmallButtonSize,
             showLabel = false,
             onClick = { onPlayerEvent(PlayerEvent.TogglePlaybackStats) },
         )
@@ -462,7 +481,7 @@ private fun PlayerButton(
     iconSize: Dp = 32.dp,
     tint: Color = Color.White,
 ) {
-    IconButton(onClick = onClick, modifier = modifier.size(size)) {
+    AfinityIconButton(onClick = onClick, modifier = modifier.size(size), tvFill = FocusFill) {
         Icon(
             painter = painter,
             contentDescription = label,

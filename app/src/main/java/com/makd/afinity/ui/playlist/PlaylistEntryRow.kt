@@ -1,8 +1,6 @@
 package com.makd.afinity.ui.playlist
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,13 +35,15 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.ui.components.AfinityActionMenu
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.components.shouldBlurEpisode
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.episodeDesignator
-import com.makd.afinity.ui.utils.tvFocusIndication
+import com.makd.afinity.ui.utils.rowClickWithTvMenu
 
 @Composable
 fun PlaylistVideoRow(
@@ -53,18 +51,19 @@ fun PlaylistVideoRow(
     item: AfinityItem,
     onClick: () -> Unit,
     onRemoveFromPlaylist: (() -> Unit)? = null,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val isTelevision = LocalIsTelevision.current
 
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clickable(
-                    indication = tvFocusIndication(),
-                    interactionSource = remember { MutableInteractionSource() },
-                    role = Role.Button,
+                .rowClickWithTvMenu(
                     onClick = onClick,
+                    onOpenMenu = if (onRemoveFromPlaylist != null) ({ showMenu = true }) else null,
                 )
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -131,19 +130,39 @@ fun PlaylistVideoRow(
 
         if (onRemoveFromPlaylist != null) {
             Box {
-                IconButton(onClick = { showMenu = true }, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_dots_vertical),
-                        contentDescription = stringResource(R.string.cd_music_more_options),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
+                if (!isTelevision) {
+                    IconButton(onClick = { showMenu = true }, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_dots_vertical),
+                            contentDescription = stringResource(R.string.cd_music_more_options),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
                 AfinityActionMenu(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false },
                     actions =
-                        listOf(
+                        listOfNotNull(
+                            onMoveUp
+                                ?.takeIf { isTelevision }
+                                ?.let {
+                                    DetailMenuAction(
+                                        label = stringResource(R.string.tv_playlist_move_up),
+                                        iconRes = R.drawable.ic_keyboard_arrow_up,
+                                        onClick = it,
+                                    )
+                                },
+                            onMoveDown
+                                ?.takeIf { isTelevision }
+                                ?.let {
+                                    DetailMenuAction(
+                                        label = stringResource(R.string.tv_playlist_move_down),
+                                        iconRes = R.drawable.ic_keyboard_arrow_down,
+                                        onClick = it,
+                                    )
+                                },
                             DetailMenuAction(
                                 label = stringResource(R.string.music_action_remove_from_playlist),
                                 iconRes = R.drawable.ic_delete,

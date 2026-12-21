@@ -18,9 +18,12 @@ import com.makd.afinity.data.models.CustomSectionCardStyle
 import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.roundToInt
 
 val LocalCardSize = compositionLocalOf { CardSize.DEFAULT }
+
+val LocalPosterWidth = compositionLocalOf<Dp?> { null }
 
 private fun Density.steppedCellSizes(
     availableSize: Int,
@@ -111,6 +114,8 @@ object CardDimensions {
     private val PosterGrowthStart = 411.dp
     private val PosterGrowthEnd = 1200.dp
     private const val POSTER_MAX_HEIGHT_FRACTION = 0.5f
+    private val TvGridPosterWidth = 140.dp
+    val TvDetailPosterWidth = 112.dp
 
     private val EpgChannelWidthMin = 100.dp
     private val EpgChannelWidthMax = 140.dp
@@ -148,7 +153,7 @@ object CardDimensions {
     private fun defaultPosterWidth(): Dp {
         val widthBased = lerp(PosterWidthMin, PosterWidthMax, widthGrowth(windowWidthDp()))
         val heightCap = windowHeightDp() * POSTER_MAX_HEIGHT_FRACTION * ASPECT_RATIO_PORTRAIT
-        return minOf(widthBased, heightCap)
+        return LocalPosterWidth.current ?: minOf(widthBased, heightCap)
     }
 
     @Composable
@@ -169,6 +174,12 @@ object CardDimensions {
 
     val landscapeCardWidth: Dp
         @Composable @ReadOnlyComposable get() = landscapeWidthFor(posterCardWidth)
+
+    val tvCompactPosterWidth: Dp
+        @Composable @ReadOnlyComposable get() = TvGridPosterWidth.cardScaled()
+
+    val tvCompactLandscapeWidth: Dp
+        @Composable @ReadOnlyComposable get() = landscapeWidthFor(tvCompactPosterWidth)
 
     val WindowWidthSizeClass.portraitWidth: Dp
         @Composable @ReadOnlyComposable get() = posterCardWidth
@@ -210,7 +221,7 @@ object CardDimensions {
     @ReadOnlyComposable
     fun gridCells(): GridCells =
         SteppedGridCells(
-            baseCardWidth = gridPosterWidth(),
+            baseCardWidth = if (LocalIsTelevision.current) TvGridPosterWidth else gridPosterWidth(),
             cardSize = LocalCardSize.current,
             minCount = 2,
             minCardWidth = 56.dp,

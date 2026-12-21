@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,7 +36,10 @@ import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.MasonryItemGrid
 import com.makd.afinity.ui.components.MediaCategoryGrid
+import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.components.rememberTvGridFocus
+import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicArtistCard
@@ -347,14 +351,19 @@ private fun <T> FavoritesGrid(
     modifier: Modifier = Modifier,
     itemContent: @Composable (T) -> Unit,
 ) {
+    val gridState = rememberLazyGridState()
+    val tvFocus = rememberTvGridFocus(gridState)
     LazyVerticalGrid(
         columns = columns,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().tvGridFocus(tvFocus),
+        state = gridState,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
     ) {
-        items(items = items, key = { key(it) }) { item -> itemContent(item) }
+        itemsIndexed(items = items, key = { _, item -> key(item) }) { index, item ->
+            TvGridCard(tvFocus, index) { itemContent(item) }
+        }
     }
 }
 

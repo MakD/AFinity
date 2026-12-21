@@ -52,6 +52,7 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
+import com.makd.afinity.data.repository.watchpath.WatchPathPhase
 import com.makd.afinity.data.repository.watchpath.WatchPathStop
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.formatRuntimeTicks
@@ -83,49 +84,10 @@ internal fun WatchPathHero(
     val phase =
         (entry as? WatchPathEntry.Divider)?.let { state.phases.getOrNull(it.phaseIndex) }
             ?: stopIndex?.let { state.phases.getOrNull(state.phaseOfStop(it)) }
-    val phaseStops = phase?.let { state.stops.subList(it.start, it.end + 1) }.orEmpty()
-    val phaseScene =
-        if (stop == null) {
-            phaseStops.lastOrNull { it.item?.images?.backdropImageUrl != null }?.item
-        } else {
-            null
-        }
-    val missingBackdrop =
-        if (stop != null) {
-            stop.takeIf { it.item == null }?.let { state.missingArt[it.node.key]?.backdropUrl }
-        } else if (phaseScene == null) {
-            phaseStops.lastOrNull()?.let { state.missingArt[it.node.key]?.backdropUrl }
-        } else {
-            null
-        }
-    val backdropItem =
-        if (missingBackdrop != null) null
-        else stop?.item ?: phaseScene ?: phaseStops.firstNotNullOfOrNull { it.item }
-    val imageUrl =
-        missingBackdrop
-            ?: backdropItem?.images?.backdropImageUrl
-            ?: backdropItem?.images?.primaryImageUrl
-    val blurHash =
-        when {
-            backdropItem == null -> null
-            backdropItem.images.backdropImageUrl != null -> backdropItem.images.backdropBlurHash
-            else -> backdropItem.images.primaryBlurHash
-        }
-    val dimmed = stop != null && !stop.inLibrary && !stop.markedElsewhere
     val background = MaterialTheme.colorScheme.background
 
     Box(modifier = modifier.fillMaxWidth()) {
-        if (imageUrl != null) {
-            AsyncImage(
-                imageUrl = imageUrl,
-                contentDescription = null,
-                blurHash = blurHash,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().alpha(if (dimmed) 0.4f else 1f),
-            )
-        } else {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
-        }
+        WatchPathBackdrop(state = state, modifier = Modifier.fillMaxSize())
         Box(
             modifier =
                 Modifier.fillMaxSize()
@@ -257,30 +219,7 @@ internal fun WatchPathHero(
                         }
                     }
                 } else if (phase != null) {
-                    Text(
-                        text = watchPathYears(phase.firstYear, phase.lastYear),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = phase.name.orEmpty(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    val phaseStops = state.stops.subList(phase.start, phase.end + 1)
-                    Text(
-                        text =
-                            pluralStringResource(
-                                R.plurals.watch_path_phase_titles,
-                                phaseStops.size,
-                                phaseStops.size,
-                                phaseStops.count { it.status == WatchPathStatus.WATCHED },
-                            ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    PhaseHeroText(state = state, phase = phase)
                     if (wide) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             extraButtons()
@@ -294,7 +233,89 @@ internal fun WatchPathHero(
 }
 
 @Composable
-private fun StopHeroText(state: WatchPathUiState, stop: WatchPathStop, stopIndex: Int) {
+internal fun WatchPathBackdrop(state: WatchPathUiState, modifier: Modifier = Modifier) {
+    val entry = state.selected
+    val stop = (entry as? WatchPathEntry.Stop)?.let { state.stops.getOrNull(it.index) }
+    val phase = (entry as? WatchPathEntry.Divider)?.let { state.phases.getOrNull(it.phaseIndex) }
+    val phaseStops = phase?.let { state.stops.subList(it.start, it.end + 1) }.orEmpty()
+    val phaseScene =
+        if (stop == null) {
+            phaseStops.lastOrNull { it.item?.images?.backdropImageUrl != null }?.item
+        } else {
+            null
+        }
+    val missingBackdrop =
+        if (stop != null) {
+            stop.takeIf { it.item == null }?.let { state.missingArt[it.node.key]?.backdropUrl }
+        } else if (phaseScene == null) {
+            phaseStops.lastOrNull()?.let { state.missingArt[it.node.key]?.backdropUrl }
+        } else {
+            null
+        }
+    val backdropItem =
+        if (missingBackdrop != null) null
+        else stop?.item ?: phaseScene ?: phaseStops.firstNotNullOfOrNull { it.item }
+    val imageUrl =
+        missingBackdrop
+            ?: backdropItem?.images?.backdropImageUrl
+            ?: backdropItem?.images?.primaryImageUrl
+    val blurHash =
+        when {
+            backdropItem == null -> null
+            backdropItem.images.backdropImageUrl != null -> backdropItem.images.backdropBlurHash
+            else -> backdropItem.images.primaryBlurHash
+        }
+    val dimmed = stop != null && !stop.inLibrary && !stop.markedElsewhere
+
+    if (imageUrl != null) {
+        AsyncImage(
+            imageUrl = imageUrl,
+            contentDescription = null,
+            blurHash = blurHash,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.alpha(if (dimmed) 0.4f else 1f),
+        )
+    } else {
+        Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+    }
+}
+
+@Composable
+internal fun PhaseHeroText(state: WatchPathUiState, phase: WatchPathPhase) {
+    Text(
+        text = watchPathYears(phase.firstYear, phase.lastYear),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(
+        text = phase.name.orEmpty(),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Black,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    val phaseStops = state.stops.subList(phase.start, phase.end + 1)
+    Text(
+        text =
+            pluralStringResource(
+                R.plurals.watch_path_phase_titles,
+                phaseStops.size,
+                phaseStops.size,
+                phaseStops.count { it.status == WatchPathStatus.WATCHED },
+            ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+internal fun StopHeroText(
+    state: WatchPathUiState,
+    stop: WatchPathStop,
+    stopIndex: Int,
+    titleLines: Int = 2,
+    overviewLines: Int = 3,
+) {
     val kicker = buildList {
         add(stringResource(R.string.watch_path_position, stopIndex + 1, state.stops.size))
         stop.node.group?.let { add(it) }
@@ -313,7 +334,7 @@ private fun StopHeroText(state: WatchPathUiState, stop: WatchPathStop, stopIndex
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Black,
         color = MaterialTheme.colorScheme.onBackground,
-        maxLines = 2,
+        maxLines = titleLines,
         overflow = TextOverflow.Ellipsis,
     )
     val item = stop.item
@@ -381,7 +402,7 @@ private fun StopHeroText(state: WatchPathUiState, stop: WatchPathStop, stopIndex
             text = it,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = if (note == null) 3 else 2,
+            maxLines = if (note == null) overviewLines else minOf(overviewLines, 2),
             overflow = TextOverflow.Ellipsis,
         )
     }

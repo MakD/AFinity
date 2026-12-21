@@ -37,6 +37,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -86,6 +87,7 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
+import com.makd.afinity.ui.utils.rememberTvTextEditing
 import com.makd.afinity.util.logging.LogLevel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -599,6 +601,7 @@ internal fun SearchField(
             modifier = Modifier.size(19.dp),
         )
         val queryState = rememberSyncedTextFieldState(query, onQueryChange)
+        val tvEditing = rememberTvTextEditing()
         BasicTextField(
             state = queryState,
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -607,7 +610,8 @@ internal fun SearchField(
                     color = MaterialTheme.colorScheme.onSurface,
                 ),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            modifier = Modifier.weight(1f).focusRequester(focusRequester),
+            keyboardOptions = tvEditing.keyboardOptions(KeyboardOptions.Default),
+            modifier = Modifier.weight(1f).focusRequester(focusRequester).then(tvEditing.modifier),
             decorator = { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {

@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -55,8 +55,11 @@ import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
+import com.makd.afinity.ui.components.rememberTvGridFocus
+import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.livetv.components.ChannelCard
 import com.makd.afinity.ui.livetv.components.LiveTvFilterDialog
 import com.makd.afinity.ui.main.MainUiState
@@ -211,9 +214,10 @@ private fun LiveTvChannelsContent(
                         )
                     }
                 } else {
+                    val tvFocus = rememberTvGridFocus(gridState)
                     LazyVerticalGrid(
                         columns = CardDimensions.landscapeGridCells(),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
                         state = gridState,
                         contentPadding =
                             PaddingValues(
@@ -251,15 +255,19 @@ private fun LiveTvChannelsContent(
                             }
                         }
 
-                        items(items = uiState.channels, key = { it.id }) { channel ->
-                            ChannelCard(
-                                channel = channel,
-                                onClick = { onChannelClick(channel) },
-                                onFavoriteClick = { onFavoriteClick(channel) },
-                                showProgramOverlays = false,
-                                programPending = channel.id !in uiState.programsLoaded,
-                                onLongClick = { onChannelLongClick(channel) },
-                            )
+                        itemsIndexed(uiState.channels, key = { _, channel -> channel.id }) {
+                            index,
+                            channel ->
+                            TvGridCard(tvFocus, index) {
+                                ChannelCard(
+                                    channel = channel,
+                                    onClick = { onChannelClick(channel) },
+                                    onFavoriteClick = { onFavoriteClick(channel) },
+                                    showProgramOverlays = false,
+                                    programPending = channel.id !in uiState.programsLoaded,
+                                    onLongClick = { onChannelLongClick(channel) },
+                                )
+                            }
                         }
                     }
                 }

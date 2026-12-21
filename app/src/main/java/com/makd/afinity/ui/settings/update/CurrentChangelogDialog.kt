@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.PaneSubPageFrame
+import com.makd.afinity.ui.utils.scrollTextOnTv
 
 @Composable
 fun CurrentChangelogPane(
@@ -45,10 +47,17 @@ fun CurrentChangelogPane(
         onBack = onBackClick,
         showBackButton = showBackButton,
     ) {
+        val scrollState = rememberScrollState()
         Column(
             modifier =
                 Modifier.fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .scrollTextOnTv(
+                        state = scrollState,
+                        shape = RoundedCornerShape(16.dp),
+                        inset = 8.dp,
+                        enabled = state != CurrentChangelogState.Failed,
+                    )
+                    .verticalScroll(scrollState)
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

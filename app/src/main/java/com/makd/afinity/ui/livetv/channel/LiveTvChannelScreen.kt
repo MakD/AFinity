@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -79,6 +80,7 @@ fun LiveTvChannelScreen(
     val channel = uiState.channel
     val snackbarHostState = remember { SnackbarHostState() }
     val bottomClearance = bottomClearance()
+    val buttonsFocus = remember { FocusRequester() }
 
     RecordingEventsSnackbar(viewModel.recorder.events, snackbarHostState)
 
@@ -94,6 +96,10 @@ fun LiveTvChannelScreen(
         modifier = modifier,
         mode = AfinityScreenMode.Hero,
         scrollOpacity = { topBarOpacity },
+        preferredFocus = {
+            val expectsButtons = uiState.isLoading || channel != null
+            if (expectsButtons && lazyListState.firstVisibleItemIndex == 0) buttonsFocus else null
+        },
     ) {
         when {
             uiState.isLoading -> FullScreenLoading()
@@ -110,6 +116,7 @@ fun LiveTvChannelScreen(
                     channel = channel,
                     uiState = uiState,
                     lazyListState = lazyListState,
+                    buttonsFocus = buttonsFocus,
                     onWatchLive = {
                         PlayerLauncher.launchLiveChannel(
                             context = context,
@@ -151,6 +158,7 @@ private fun ChannelDetailContent(
     channel: AfinityChannel,
     uiState: LiveTvChannelUiState,
     lazyListState: LazyListState,
+    buttonsFocus: FocusRequester,
     onWatchLive: () -> Unit,
     onFavoriteClick: () -> Unit,
     onProgramClick: (AfinityProgram) -> Unit,
@@ -189,6 +197,7 @@ private fun ChannelDetailContent(
             ChannelHeader(
                 channel = channel,
                 isLandscape = isLandscape,
+                buttonsFocus = buttonsFocus,
                 onWatchLive = onWatchLive,
                 onFavoriteClick = onFavoriteClick,
             )
@@ -243,6 +252,7 @@ private fun ChannelDetailContent(
 private fun ColumnScope.ChannelHeader(
     channel: AfinityChannel,
     isLandscape: Boolean,
+    buttonsFocus: FocusRequester,
     onWatchLive: () -> Unit,
     onFavoriteClick: () -> Unit,
 ) {
@@ -294,6 +304,7 @@ private fun ColumnScope.ChannelHeader(
                 ),
             ),
         modifier = if (isLandscape) Modifier.widthIn(max = 480.dp) else Modifier,
+        firstButtonFocus = buttonsFocus,
     )
 }
 

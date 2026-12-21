@@ -101,7 +101,7 @@ fun RatingChipsRow(
 }
 
 @Composable
-private fun RatingChip(
+internal fun RatingChip(
     @DrawableRes iconRes: Int?,
     contentDescription: String,
     value: String,
@@ -144,6 +144,13 @@ private fun RatingChip(
         }
     }
 }
+
+internal fun hasDetailFacts(item: AfinityItem, selectedSourceId: String?): Boolean =
+    FactKinds.any { item.peopleOfKind(it).isNotEmpty() } ||
+        hasLanguageChips(item, MediaStreamType.AUDIO, selectedSourceId) ||
+        hasLanguageChips(item, MediaStreamType.SUBTITLE, selectedSourceId)
+
+private val FactKinds = listOf(PersonKind.DIRECTOR, PersonKind.WRITER, PersonKind.PRODUCER)
 
 @Composable
 fun DetailFactsPanel(

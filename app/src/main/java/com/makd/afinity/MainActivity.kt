@@ -36,6 +36,7 @@ import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PendingNavigationManager
 import com.makd.afinity.data.manager.RemoteMessageManager
@@ -45,7 +46,9 @@ import com.makd.afinity.data.updater.UpdateScheduler
 import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.data.updater.notification.UpdateNotificationManager
 import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
+import com.makd.afinity.homebutton.HomeButtonManager
 import com.makd.afinity.navigation.AudiobookshelfPlayerKey
+import com.makd.afinity.navigation.HomeKey
 import com.makd.afinity.navigation.MainNavigation
 import com.makd.afinity.navigation.MusicPlayerKey
 import com.makd.afinity.navigation.SettingsSectionKey
@@ -57,6 +60,7 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.settings.SettingsPaneDestination
 import com.makd.afinity.ui.theme.AFinityTheme
 import com.makd.afinity.ui.theme.ThemeMode
+import com.makd.afinity.ui.utils.isTelevision
 import com.makd.afinity.widget.AudioWidgetIntents
 import com.makd.afinity.widget.AudioWidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
@@ -81,6 +85,10 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var audioWidgetUpdater: AudioWidgetUpdater
 
     @Inject lateinit var remoteMessageManager: RemoteMessageManager
+
+    @Inject lateinit var deviceFeatures: DeviceFeatures
+
+    @Inject lateinit var homeButtonManager: dagger.Lazy<HomeButtonManager>
 
     private val authViewModel: AuthViewModel by viewModels()
 
@@ -212,7 +220,7 @@ class MainActivity : AppCompatActivity() {
                     Manifest.permission.POST_NOTIFICATIONS,
                 ) == PackageManager.PERMISSION_GRANTED
             val declined = preferencesRepository.getNotificationPermissionDeclined()
-            if (!alreadyGranted && !declined) {
+            if (!alreadyGranted && !declined && !isTelevision()) {
                 showNotificationRationale.value = true
             }
         }
@@ -223,8 +231,21 @@ class MainActivity : AppCompatActivity() {
         handleNavigationExtras(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (deviceFeatures.homeButton) homeButtonManager.get().onAfinityOpened()
+    }
+
+    override fun onPause() {
+        if (deviceFeatures.homeButton) homeButtonManager.get().onAfinityLeft()
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(HomeButtonManager.EXTRA_HOME_PRESSED, false)) {
+            pendingNavigationManager.navigateTo(HomeKey)
+        }
         if (intent.getBooleanExtra(UpdateNotificationManager.EXTRA_AUTO_DOWNLOAD_UPDATE, false)) {
             lifecycleScope.launch { updateManager.triggerAutoDownload() }
         }

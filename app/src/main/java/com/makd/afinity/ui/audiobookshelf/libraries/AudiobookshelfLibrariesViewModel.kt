@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfSeries
 import com.makd.afinity.data.models.audiobookshelf.Library
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
@@ -61,6 +62,7 @@ constructor(
     private val socketManager: AudiobookshelfSocketManager,
     private val genreRowsStore: AbsGenreRowsStore,
     private val rewindStore: AbsRewindStore,
+    private val deviceFeatures: DeviceFeatures,
 ) : ViewModel() {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -485,6 +487,7 @@ constructor(
     }
 
     private fun ensureRewindBanner() {
+        if (!deviceFeatures.yearInReview) return
         val config = currentConfig.value ?: return
         val year = rewindStore.seasonYear()
         if (year == null) {

@@ -1,7 +1,25 @@
 package com.makd.afinity.player.mpv
 
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.Build
+import android.view.Display
 import android.view.Surface
 import timber.log.Timber
+
+internal fun displayRefreshRates(context: Context): FloatArray {
+    val display =
+        context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
+            ?: return FloatArray(0)
+    if (Build.VERSION.SDK_INT >= 36 && display.hasArrSupport()) return FloatArray(0)
+    val current = display.mode
+    return display.supportedModes
+        .filter {
+            it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+        }
+        .map { it.refreshRate }
+        .toFloatArray()
+}
 
 internal class SurfaceFrameRateVote(
     private val displayRefreshRates: () -> FloatArray = { FloatArray(0) },

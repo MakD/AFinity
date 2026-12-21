@@ -93,6 +93,7 @@ configure<ApplicationExtension> {
         targetSdk = 37
         versionCode = appVersionCode.toInt()
         versionName = appVersionName
+        manifestPlaceholders["appLabel"] = "AFinity"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "APP_NAME", "\"${appName}\"")
         buildConfigField("String", "VERSION_NAME", "\"${appVersionName}\"")
@@ -126,6 +127,7 @@ configure<ApplicationExtension> {
             initWith(getByName("release"))
             applicationIdSuffix = ".nightly"
             resValue("string", "app_name", "AFinity Nightly")
+            manifestPlaceholders["appLabel"] = "AFinity Nightly"
             buildConfigField("boolean", "IS_NIGHTLY", "true")
             buildConfigField("String", "BUILD_TIME", "\"${System.currentTimeMillis()}\"")
         }

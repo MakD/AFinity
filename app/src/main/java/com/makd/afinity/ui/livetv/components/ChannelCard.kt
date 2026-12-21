@@ -1,7 +1,9 @@
 package com.makd.afinity.ui.livetv.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,11 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,8 +37,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.livetv.AfinityChannel
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.windowWidthDp
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.tvFocusRing
 
 @Composable
 fun ChannelCard(
@@ -61,18 +66,26 @@ fun ChannelCard(
             channel.images.primary ?: channel.images.thumb
         }
 
+    val isTelevision = LocalIsTelevision.current
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = if (isTelevision) null else LocalIndication.current,
                     role = Role.Button,
                     onClick = onClick,
                     onLongClick = onLongClick,
                 ),
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .tvFocusRing(interactionSource, MaterialTheme.shapes.medium),
             colors =
                 CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
@@ -133,26 +146,35 @@ fun ChannelCard(
                     }
                 }
 
-                IconButton(
-                    onClick = onFavoriteClick,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(28.dp),
-                    colors =
-                        IconButtonDefaults.iconButtonColors(
-                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            contentColor =
-                                if (channel.favorite) androidx.compose.ui.graphics.Color.Red
-                                else MaterialTheme.colorScheme.onSurface,
-                        ),
-                ) {
-                    Icon(
-                        painter =
-                            painterResource(
-                                id =
-                                    if (channel.favorite) R.drawable.ic_favorite_filled
-                                    else R.drawable.ic_favorite,
+                if (!isTelevision) {
+                    IconButton(
+                        onClick = onFavoriteClick,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(28.dp),
+                        colors =
+                            IconButtonDefaults.iconButtonColors(
+                                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                contentColor =
+                                    if (channel.favorite) androidx.compose.ui.graphics.Color.Red
+                                    else MaterialTheme.colorScheme.onSurface,
                             ),
+                    ) {
+                        Icon(
+                            painter =
+                                painterResource(
+                                    id =
+                                        if (channel.favorite) R.drawable.ic_favorite_filled
+                                        else R.drawable.ic_favorite,
+                                ),
+                            contentDescription = stringResource(R.string.cd_favorite),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                } else if (channel.favorite) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_favorite_filled),
                         contentDescription = stringResource(R.string.cd_favorite),
-                        modifier = Modifier.size(16.dp),
+                        tint = androidx.compose.ui.graphics.Color.Red,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(18.dp),
                     )
                 }
 

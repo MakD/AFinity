@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -36,9 +37,12 @@ import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.bottomClearance
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
+import com.makd.afinity.ui.components.rememberTvGridFocus
+import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.scaledPortraitWidth
@@ -163,9 +167,12 @@ fun FilteredMediaScreen(
             }
 
             else -> {
+                val gridState = rememberLazyGridState()
+                val tvFocus = rememberTvGridFocus(gridState)
                 LazyVerticalGrid(
                     columns = CardDimensions.gridCells(),
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
+                    modifier = Modifier.fillMaxSize().padding(innerPadding).tvGridFocus(tvFocus),
+                    state = gridState,
                     contentPadding =
                         PaddingValues(
                             start = 16.dp,
@@ -201,26 +208,29 @@ fun FilteredMediaScreen(
                             LaunchedEffect(Unit) { viewModel.loadNextPage() }
                         }
 
-                        DiscoverMediaCard(
-                            item = item,
-                            onClick = {
-                                if (item.mediaInfo?.isFullyAvailable() == true) {
-                                    item.mediaInfo.getAvailableJellyfinItemId()?.let { jellyfinId ->
-                                        val mappedType =
-                                            when (item.mediaType.lowercase()) {
-                                                "tv" -> "Series"
-                                                "movie" -> "Movie"
-                                                else -> null
-                                            }
-                                        onItemClick(jellyfinId, mappedType)
-                                    } ?: onNavigateToSeerrMedia(item)
-                                } else {
-                                    onNavigateToSeerrMedia(item)
-                                }
-                            },
-                            cardWidth = cardWidth,
-                            fillWidth = true,
-                        )
+                        val openItem = {
+                            if (item.mediaInfo?.isFullyAvailable() == true) {
+                                item.mediaInfo.getAvailableJellyfinItemId()?.let { jellyfinId ->
+                                    val mappedType =
+                                        when (item.mediaType.lowercase()) {
+                                            "tv" -> "Series"
+                                            "movie" -> "Movie"
+                                            else -> null
+                                        }
+                                    onItemClick(jellyfinId, mappedType)
+                                } ?: onNavigateToSeerrMedia(item)
+                            } else {
+                                onNavigateToSeerrMedia(item)
+                            }
+                        }
+                        TvGridCard(tvFocus, index) {
+                            DiscoverMediaCard(
+                                item = item,
+                                onClick = openItem,
+                                cardWidth = cardWidth,
+                                fillWidth = true,
+                            )
+                        }
                     }
 
                     if (uiState.isLoading && uiState.items.isNotEmpty()) {

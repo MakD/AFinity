@@ -18,7 +18,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.tvFocusIndication
+
+private val TvScrollerWidth = 44.dp
+private val TvLetterHeight = 17.sp
 
 @Composable
 fun AlphabetScroller(
@@ -27,10 +32,18 @@ fun AlphabetScroller(
     modifier: Modifier = Modifier,
 ) {
     val letters = remember { listOf("#") + ('A'..'Z').map { it.toString() } }
+    val isTelevision = LocalIsTelevision.current
+    val letterStyle =
+        if (isTelevision) {
+            MaterialTheme.typography.labelMedium.copy(lineHeight = TvLetterHeight)
+        } else {
+            MaterialTheme.typography.labelSmall
+        }
 
     LazyColumn(
-        modifier = modifier.width(32.dp).padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier =
+            modifier.width(if (isTelevision) TvScrollerWidth else 32.dp).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 0.dp else 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         items(items = letters, key = { it }) { letter ->
@@ -38,7 +51,7 @@ fun AlphabetScroller(
             Text(
                 text = letter,
                 style =
-                    MaterialTheme.typography.labelSmall.copy(
+                    letterStyle.copy(
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     ),
                 color =
@@ -53,7 +66,7 @@ fun AlphabetScroller(
                         ) {
                             onLetterSelected(letter)
                         }
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .padding(horizontal = 4.dp, vertical = if (isTelevision) 0.dp else 2.dp)
                         .fillMaxWidth(),
             )
         }

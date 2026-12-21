@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.utils.LocalLinksEnabled
 import java.net.URLEncoder
 
 @Composable
@@ -26,7 +27,9 @@ fun LastFmAttribution(artistName: String?, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
             modifier
-                .clickable { runCatching { uriHandler.openUri(url) } }
+                .clickable(enabled = LocalLinksEnabled.current) {
+                    runCatching { uriHandler.openUri(url) }
+                }
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }

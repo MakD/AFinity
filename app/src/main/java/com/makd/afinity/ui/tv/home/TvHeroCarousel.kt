@@ -4,6 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +25,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,10 +36,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
@@ -50,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -61,6 +67,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.HeroBackdrop
 import com.makd.afinity.ui.components.HeroCarouselAutoScrollAndPrefetch
+import com.makd.afinity.ui.components.HeroFadeHeight
 import com.makd.afinity.ui.components.HeroMetadata
 import com.makd.afinity.ui.components.HeroPagerIndicator
 import com.makd.afinity.ui.components.HeroSplitOverlap
@@ -77,16 +84,24 @@ import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.bottomOverlap
+import com.makd.afinity.ui.utils.tvFocusColors
+import com.makd.afinity.ui.utils.tvFocusFill
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 private const val PAGE_MILLIS = 400
+private const val OPEN_MILLIS = 350
+private const val ZOOM_MILLIS = 900
+private const val OPEN_ZOOM = 1.1f
+private const val BUTTONS_APPEAR_AT = 0.4f
 private const val DETAILS_WIDTH_FRACTION = 0.4f
 private const val LOGO_HEIGHT_FRACTION = 0.25f
 private val MaxLogoHeight = 140.dp
 private val ButtonSize = 36.dp
 private val ButtonIconSize = 24.dp
 private val PageHintSize = 20.dp
+private val DetailsGap = 24.dp
+private val ZoomOrigin = TransformOrigin(0.75f, 0.35f)
 
 @Composable internal fun tvHeroLayoutHeight(): Dp = tvHeroHeight() - HeroSplitOverlap
 
@@ -100,6 +115,7 @@ internal fun TvHeroCarousel(
     onPlayTrailerClick: (AfinityItem) -> Unit,
     onMoreInformationClick: (AfinityItem) -> Unit,
     isScrolling: () -> Boolean,
+    isCalm: () -> Boolean,
     slideSeconds: Int,
     indicator: HeroIndicator,
     playFocusRequester: FocusRequester,
@@ -108,6 +124,21 @@ internal fun TvHeroCarousel(
     if (items.isEmpty()) return
 
     var hasFocus by remember { mutableStateOf(false) }
+    val isOpen = hasFocus || !isCalm()
+    val openness =
+        animateFloatAsState(
+            targetValue = if (isOpen) 1f else 0f,
+            animationSpec = tween(OPEN_MILLIS),
+            label = "heroOpenness",
+        )
+    val zoom =
+        animateFloatAsState(
+            targetValue = if (isOpen) OPEN_ZOOM else 1f,
+            animationSpec = tween(ZOOM_MILLIS),
+            label = "heroZoom",
+        )
+    val calmShrink = ButtonSize * heroButtonScale(ButtonSize) + DetailsGap
+    val background = MaterialTheme.colorScheme.background
     val screenWidth = windowWidthDp()
     val heroHeight = tvHeroHeight()
     val detailsWidth = screenWidth * DETAILS_WIDTH_FRACTION
@@ -137,16 +168,38 @@ internal fun TvHeroCarousel(
         modifier =
             modifier
                 .onFocusChanged { hasFocus = it.hasFocus }
-                .bottomOverlap(HeroSplitOverlap)
+                .bottomOverlap { HeroSplitOverlap + calmShrink * (1f - openness.value) }
                 .fillMaxWidth()
                 .height(heroHeight),
     ) {
-        HeroBackdrop(
-            pagerState = pagerState,
-            items = items,
-            screenWidthDp = screenWidth,
-            height = heroHeight,
-            isLandscape = true,
+        Box(
+            modifier =
+                Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = zoom.value
+                    scaleY = zoom.value
+                    transformOrigin = ZoomOrigin
+                },
+        ) {
+            HeroBackdrop(
+                pagerState = pagerState,
+                items = items,
+                screenWidthDp = screenWidth,
+                height = heroHeight,
+                isLandscape = true,
+            )
+        }
+        Spacer(
+            modifier =
+                Modifier.fillMaxSize().drawWithCache {
+                    val end = size.height - calmShrink.toPx()
+                    val fade =
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, background),
+                            startY = end - HeroFadeHeight.toPx(),
+                            endY = end,
+                        )
+                    onDrawBehind { drawRect(brush = fade, alpha = 1f - openness.value) }
+                },
         )
         HeroTextColors(tone = if (isLightTheme) HeroTextTone.DARK else HeroTextTone.LIGHT) {
             Box(
@@ -159,7 +212,7 @@ internal fun TvHeroCarousel(
                         ),
                 contentAlignment = Alignment.BottomStart,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DetailsGap)) {
                     HeroDetails(
                         item = currentItem,
                         logoWidth = detailsWidth,
@@ -180,6 +233,8 @@ internal fun TvHeroCarousel(
                         pageCount = items.size,
                         indicator = indicator,
                         hasFocus = hasFocus,
+                        openness = { openness.value },
+                        calmShrink = calmShrink,
                         playFocusRequester = playFocusRequester,
                         onPlayClick = onPlayClick,
                         onPlayTrailerClick = onPlayTrailerClick,
@@ -271,6 +326,8 @@ private fun HeroControls(
     pageCount: Int,
     indicator: HeroIndicator,
     hasFocus: Boolean,
+    openness: () -> Float,
+    calmShrink: Dp,
     playFocusRequester: FocusRequester,
     onPlayClick: (AfinityItem) -> Unit,
     onPlayTrailerClick: (AfinityItem) -> Unit,
@@ -297,13 +354,24 @@ private fun HeroControls(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Row(
+            modifier =
+                Modifier.graphicsLayer {
+                    alpha =
+                        ((openness() - BUTTONS_APPEAR_AT) / (1f - BUTTONS_APPEAR_AT)).coerceIn(
+                            0f,
+                            1f,
+                        )
+                },
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
             HeroButton(
                 iconRes = R.drawable.ic_player_play_filled,
                 label = stringResource(R.string.hero_btn_watch_now),
                 onClick = { onPlayClick(item) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 iconTint = MaterialTheme.colorScheme.onPrimary,
+                isMain = true,
                 modifier =
                     Modifier.onArrowKey(previousKey, enabled = canPage) { pageBy(-1) }
                         .focusRequester(playFocusRequester),
@@ -327,6 +395,10 @@ private fun HeroControls(
 
         if (canPage) {
             Row(
+                modifier =
+                    Modifier.graphicsLayer {
+                        translationY = -calmShrink.toPx() * (1f - openness())
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -358,16 +430,33 @@ private fun HeroButton(
     containerColor: Color,
     iconTint: Color,
     modifier: Modifier = Modifier,
+    isMain: Boolean = false,
 ) {
     val scale = heroButtonScale(ButtonSize)
-    IconButton(
-        onClick = onClick,
-        modifier = modifier.size(ButtonSize * scale).background(containerColor, CircleShape),
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val isInverted = isMain && isFocused
+    val focusColors = tvFocusColors()
+    Box(
+        modifier =
+            modifier
+                .size(ButtonSize * scale)
+                .background(if (isInverted) focusColors.ring else containerColor, CircleShape)
+                .then(
+                    if (isMain) Modifier else Modifier.tvFocusFill(interactionSource, CircleShape),
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(id = iconRes),
             contentDescription = label,
-            tint = iconTint,
+            tint = if (isInverted) focusColors.gap else iconTint,
             modifier = Modifier.size(ButtonIconSize * scale),
         )
     }

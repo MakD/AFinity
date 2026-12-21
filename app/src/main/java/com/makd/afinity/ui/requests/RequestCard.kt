@@ -45,6 +45,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.FourKBadge
 import com.makd.afinity.ui.components.UserAvatar
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 @Composable
 fun RequestCard(
@@ -143,7 +144,7 @@ fun RequestCard(
                     }
                 }
 
-                if (isPending && isAdmin) {
+                if (isPending && isAdmin && !LocalIsTelevision.current) {
                     Row(
                         modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),

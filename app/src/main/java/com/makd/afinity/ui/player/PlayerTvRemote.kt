@@ -51,7 +51,7 @@ class PlayerTvRemote(
             if (keyCode !in CONFIRM_KEYS) return null
             return { viewModel.handlePlayerEvent(PlayerEvent.ResumeFromSleepTimer) }
         }
-        if (viewModel.isOverlayPanelOpen || state.showError) return null
+        if (viewModel.isOverlayPanelOpen || state.showPlaybackStats || state.showError) return null
         return when {
             !state.showControls -> hiddenControlsAction(keyCode, state, canSeek)
             viewModel.isSeekBarFocused && canSeek -> seekBarAction(keyCode, state)

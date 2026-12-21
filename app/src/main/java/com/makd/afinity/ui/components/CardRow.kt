@@ -11,9 +11,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -117,21 +120,27 @@ private class TvCardRowScope(
 }
 
 @Composable
-private fun TvCard(
+internal fun TvCard(
     index: Int,
     lastIndex: MutableIntState,
     cardRequesters: MutableMap<Int, FocusRequester>,
     content: @Composable () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
+    var hasFocus by remember { mutableStateOf(false) }
     DisposableEffect(index, cardRequesters) {
         cardRequesters[index] = focusRequester
+        if (hasFocus) lastIndex.intValue = index
         onDispose { if (cardRequesters[index] === focusRequester) cardRequesters.remove(index) }
     }
     Box(
         modifier =
-            Modifier.onFocusChanged { if (it.hasFocus) lastIndex.intValue = index }
+            Modifier.onFocusChanged {
+                    hasFocus = it.hasFocus
+                    if (it.hasFocus) lastIndex.intValue = index
+                }
                 .focusRequester(focusRequester),
+        propagateMinConstraints = true,
     ) {
         content()
     }

@@ -2,16 +2,22 @@ package com.makd.afinity.ui.components
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.tv.components.TvActionButtonSize
+import com.makd.afinity.ui.tv.components.TvFavoriteButton
+import com.makd.afinity.ui.tv.components.TvWatchedButton
+import com.makd.afinity.ui.tv.components.TvWatchlistButton
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 private val WatchlistLight = Color(0xFFC66900)
 private val WatchlistDark = Color(0xFFFFB74D)
@@ -19,7 +25,22 @@ private val WatchedLight = Color(0xFF2E7D32)
 private val WatchedDark = Color(0xFF81C784)
 
 @Composable
-fun FavoriteToggleButton(isFavorite: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun inWatchlistColor(): Color = if (isDarkSurface()) WatchlistDark else WatchlistLight
+
+@Composable internal fun watchedColor(): Color = if (isDarkSurface()) WatchedDark else WatchedLight
+
+@Composable
+fun FavoriteToggleButton(
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    favoriteColor: Color = MaterialTheme.colorScheme.error,
+    iconSize: Dp = 28.dp,
+) {
+    if (LocalIsTelevision.current) {
+        TvFavoriteButton(isFavorite = isFavorite, onClick = onClick, size = TvActionButtonSize)
+        return
+    }
     IconButton(onClick = onClick, modifier = modifier) {
         Icon(
             painter =
@@ -28,10 +49,8 @@ fun FavoriteToggleButton(isFavorite: Boolean, onClick: () -> Unit, modifier: Mod
             contentDescription =
                 if (isFavorite) stringResource(R.string.cd_favorite_remove)
                 else stringResource(R.string.cd_favorite_add),
-            tint =
-                if (isFavorite) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(28.dp),
+            tint = if (isFavorite) favoriteColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(iconSize),
         )
     }
 }
@@ -42,6 +61,14 @@ fun WatchlistToggleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalIsTelevision.current) {
+        TvWatchlistButton(
+            isInWatchlist = isInWatchlist,
+            onClick = onClick,
+            size = TvActionButtonSize,
+        )
+        return
+    }
     IconButton(onClick = onClick, modifier = modifier) {
         Icon(
             painter =
@@ -51,11 +78,8 @@ fun WatchlistToggleButton(
                 if (isInWatchlist) stringResource(R.string.cd_watchlist_remove)
                 else stringResource(R.string.cd_watchlist_add),
             tint =
-                when {
-                    !isInWatchlist -> MaterialTheme.colorScheme.onSurfaceVariant
-                    isDarkSurface() -> WatchlistDark
-                    else -> WatchlistLight
-                },
+                if (isInWatchlist) inWatchlistColor()
+                else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(28.dp),
         )
     }
@@ -70,6 +94,15 @@ fun WatchedToggleButton(
     markLabel: String = stringResource(R.string.cd_watched_mark),
     unmarkLabel: String = stringResource(R.string.cd_watched_unmark),
 ) {
+    if (LocalIsTelevision.current) {
+        TvWatchedButton(
+            isPlayed = isPlayed,
+            onClick = onClick,
+            size = TvActionButtonSize,
+            enabled = enabled,
+        )
+        return
+    }
     IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
         Icon(
             painter =
@@ -78,7 +111,7 @@ fun WatchedToggleButton(
             contentDescription = if (isPlayed) unmarkLabel else markLabel,
             tint =
                 when {
-                    isPlayed -> if (isDarkSurface()) WatchedDark else WatchedLight
+                    isPlayed -> watchedColor()
                     enabled -> MaterialTheme.colorScheme.onSurfaceVariant
                     else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 },

@@ -723,6 +723,7 @@ fun SettingsSectionScreen(
                     showBackButton = !isDualPane,
                     modifier = Modifier.fillMaxSize(),
                 )
+            SettingsPaneDestination.HomeButton -> Unit
         }
     }
 }

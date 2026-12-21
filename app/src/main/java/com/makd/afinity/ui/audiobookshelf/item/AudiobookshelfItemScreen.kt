@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -48,7 +47,6 @@ import com.makd.afinity.ui.audiobookshelf.item.components.IncludedInSeriesSectio
 import com.makd.afinity.ui.audiobookshelf.item.components.ItemActionRow
 import com.makd.afinity.ui.audiobookshelf.item.components.ItemDetailsSection
 import com.makd.afinity.ui.audiobookshelf.item.components.ItemHeaderContent
-import com.makd.afinity.ui.audiobookshelf.item.components.ListExpandButton
 import com.makd.afinity.ui.audiobookshelf.item.components.ListeningSection
 import com.makd.afinity.ui.audiobookshelf.item.components.NarratorsSection
 import com.makd.afinity.ui.audiobookshelf.item.components.PodcastUpNextCard
@@ -57,6 +55,7 @@ import com.makd.afinity.ui.audiobookshelf.item.components.chapterWindowItems
 import com.makd.afinity.ui.audiobookshelf.item.components.episodeListItems
 import com.makd.afinity.ui.audiobookshelf.item.components.hasItemActions
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -68,6 +67,7 @@ import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
+import com.makd.afinity.ui.components.SeeMoreButton
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.formatRuntimeSeconds
@@ -401,7 +401,7 @@ fun AudiobookshelfItemScreen(
                             )
                             if (sortedEpisodes.size > EPISODE_PREVIEW_COUNT) {
                                 item(key = "episodes_toggle") {
-                                    ListExpandButton(
+                                    SeeMoreButton(
                                         expanded = showAllEpisodes,
                                         onToggle = { showAllEpisodes = !showAllEpisodes },
                                     )

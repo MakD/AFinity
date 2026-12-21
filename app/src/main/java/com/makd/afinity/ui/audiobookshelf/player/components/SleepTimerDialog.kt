@@ -20,9 +20,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,22 +31,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.formatClock
-import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.player.components.PlayerSheet
 import com.makd.afinity.ui.player.components.rememberSleepTimerRemainingMs
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.skipFocusOnTv
 
 private const val SLEEP_TIMER_ADJUST_MINUTES = 5
 private const val MIN_SLEEP_TIMER_REMAINING_MS = 60_000L
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SleepTimerDialog(
     currentTimerEndTime: Long?,
@@ -66,8 +70,7 @@ fun SleepTimerDialog(
     onAdjustMinutes: (Int) -> Unit = {},
     onAdjustChapters: (Int) -> Unit = {},
 ) {
-    val sheetState = rememberAfinitySheetState()
-
+    val isTelevision = LocalIsTelevision.current
     val timerOptions = listOf(5, 10, 15, 30, 45, 60, 90, 120)
 
     val durationRemainingMs = rememberSleepTimerRemainingMs(currentTimerEndTime)
@@ -80,9 +83,9 @@ fun SleepTimerDialog(
 
     var extraChapters by remember { mutableIntStateOf(0) }
 
-    AfinityModalBottomSheet(
+    PlayerSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        title = stringResource(R.string.player_sleep_timer_title),
         modifier = modifier,
     ) {
         Column(
@@ -168,7 +171,10 @@ fun SleepTimerDialog(
                         }
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
-                            onClick = onCancelTimer,
+                            onClick = {
+                                onCancelTimer()
+                                if (isTelevision) onDismiss()
+                            },
                             colors =
                                 ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.surface,
@@ -242,12 +248,16 @@ private fun SleepTimerAdjustRow(
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
 ) {
+    val isTelevision = LocalIsTelevision.current
     Row(
         modifier = Modifier.padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(onClick = onDecrease, enabled = canDecrease) {
+        IconButton(
+            onClick = { if (canDecrease) onDecrease() },
+            enabled = canDecrease || isTelevision,
+        ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_minus),
                 contentDescription = decreaseDescription,
@@ -259,7 +269,10 @@ private fun SleepTimerAdjustRow(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
-        IconButton(onClick = onIncrease, enabled = canIncrease) {
+        IconButton(
+            onClick = { if (canIncrease) onIncrease() },
+            enabled = canIncrease || isTelevision,
+        ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_plus),
                 contentDescription = increaseDescription,
@@ -281,9 +294,26 @@ private fun ChapterTimerRow(
     onIncrease: () -> Unit,
     onClick: () -> Unit,
 ) {
+    val isTelevision = LocalIsTelevision.current
+    val countKeys =
+        if (isTelevision) {
+            Modifier.onPreviewKeyEvent { event ->
+                val change =
+                    when (event.key) {
+                        Key.DirectionLeft -> onDecrease
+                        Key.DirectionRight -> onIncrease
+                        else -> return@onPreviewKeyEvent false
+                    }
+                if (event.type == KeyEventType.KeyDown) change()
+                true
+            }
+        } else {
+            Modifier
+        }
     Row(
         modifier =
             Modifier.fillMaxWidth()
+                .then(countKeys)
                 .clip(RoundedCornerShape(16.dp))
                 .background(
                     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
@@ -313,14 +343,22 @@ private fun ChapterTimerRow(
             )
         }
 
-        IconButton(onClick = onDecrease, enabled = canDecrease) {
+        IconButton(
+            onClick = onDecrease,
+            enabled = canDecrease,
+            modifier = Modifier.skipFocusOnTv(),
+        ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_minus),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
         }
-        IconButton(onClick = onIncrease, enabled = canIncrease) {
+        IconButton(
+            onClick = onIncrease,
+            enabled = canIncrease,
+            modifier = Modifier.skipFocusOnTv(),
+        ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_plus),
                 contentDescription = null,

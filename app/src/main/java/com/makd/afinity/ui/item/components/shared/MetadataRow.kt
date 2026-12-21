@@ -51,6 +51,8 @@ fun MetadataRow(
     selectedSourceId: String? = null,
     positionTicks: Long = item.playbackPositionTicks,
     resumeEpisode: AfinityEpisode? = null,
+    showStreamBadges: Boolean = true,
+    endsAtInline: Boolean = false,
 ) {
     val context = LocalContext.current
     val isLandscape = isLandscapeWindow()
@@ -88,30 +90,63 @@ fun MetadataRow(
             totalChildRuntimeTicks
         }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        if (item !is AfinityBoxSet && item.sources.isNotEmpty()) {
-            MetadataFlowRow {
-                val source =
-                    item.sources.find { it.id == selectedSourceId } ?: item.sources.firstOrNull()
+    val unplayedCount =
+        (item as? AfinityShow)?.unplayedItemCount
+            ?: (item as? AfinitySeason)?.unplayedItemCount
+            ?: stableEpCount
+    val isSingleMedia =
+        item is AfinityMovie ||
+            item is AfinityEpisode ||
+            item is AfinityVideo ||
+            item is AfinityMusicVideo
+    val isContainerItem = item is AfinityShow || item is AfinitySeason || item is AfinityBoxSet
 
-                MediaStreamBadges(source = source)
+    val endsInTicks =
+        when {
+            isContainerItem -> {
+                val totalTicks =
+                    if (stableRuntimeTicks > 0 && stableEpCount > 0) {
+                        stableRuntimeTicks * stableEpCount
+                    } else {
+                        actualTotalChildTicks
+                    }
+                val resumedTicks =
+                    resumeEpisode
+                        ?.takeIf { !it.played && it.playbackPositionTicks > 0 }
+                        ?.playbackPositionTicks ?: 0L
+                val remainingTicks =
+                    if (!item.played && unplayedCount > 0 && stableRuntimeTicks > 0) {
+                        (stableRuntimeTicks * unplayedCount - resumedTicks).coerceAtLeast(0L)
+                    } else {
+                        totalTicks
+                    }
+                remainingTicks.takeIf { it > 0 }
             }
+            isSingleMedia && stableRuntimeTicks > 0 ->
+                (stableRuntimeTicks - positionTicks.coerceAtLeast(0L)).coerceAtLeast(0L)
+            else -> null
         }
+    val endsAtText = endsInTicks?.let { ticks ->
+        stringResource(R.string.meta_ends_at, getFormattedEndTime(context, ticks / 10_000L))
+    }
 
-        val unplayedCount =
-            (item as? AfinityShow)?.unplayedItemCount
-                ?: (item as? AfinitySeason)?.unplayedItemCount
-                ?: stableEpCount
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        if (showStreamBadges) {
+            if (item !is AfinityBoxSet && item.sources.isNotEmpty()) {
+                MetadataFlowRow {
+                    val source =
+                        item.sources.find { it.id == selectedSourceId }
+                            ?: item.sources.firstOrNull()
 
-        Spacer(modifier = Modifier.height(2.dp))
+                    MediaStreamBadges(source = source)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+        }
 
         MetadataFlowRow {
             var needsSeparator = false
-            val isSingleMedia =
-                item is AfinityMovie ||
-                    item is AfinityEpisode ||
-                    item is AfinityVideo ||
-                    item is AfinityMusicVideo
             if (isSingleMedia && positionTicks > 0 && stableRuntimeTicks > 0) {
                 MetadataTimeLeft(
                     progress = positionTicks.toFloat() / stableRuntimeTicks.toFloat(),
@@ -227,51 +262,18 @@ fun MetadataRow(
             if (genres.isNotEmpty()) {
                 if (needsSeparator) MetadataDot()
                 MetadataText(genres.take(2).joinToString(", "))
+                needsSeparator = true
+            }
+
+            if (endsAtInline && endsAtText != null) {
+                if (needsSeparator) MetadataDot()
+                MetadataText(endsAtText)
             }
         }
 
-        val isContainerItem = item is AfinityShow || item is AfinitySeason || item is AfinityBoxSet
-
-        if (isContainerItem) {
-            val totalTicks =
-                if (stableRuntimeTicks > 0 && stableEpCount > 0) stableRuntimeTicks * stableEpCount
-                else actualTotalChildTicks
-
-            val resumedTicks =
-                resumeEpisode
-                    ?.takeIf { !it.played && it.playbackPositionTicks > 0 }
-                    ?.playbackPositionTicks ?: 0L
-            val remainingTicks =
-                if (!item.played && unplayedCount > 0 && stableRuntimeTicks > 0) {
-                    (stableRuntimeTicks * unplayedCount - resumedTicks).coerceAtLeast(0L)
-                } else {
-                    totalTicks
-                }
-
-            if (remainingTicks > 0) {
-                val totalMs = remainingTicks / 10_000L
-                val endTimeStr = getFormattedEndTime(context, totalMs)
-                Text(
-                    text = stringResource(R.string.meta_ends_at, endTimeStr),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                    textAlign = if (isLandscape) TextAlign.Start else TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        val isSingleMediaEndsAt =
-            item is AfinityMovie ||
-                item is AfinityEpisode ||
-                item is AfinityVideo ||
-                item is AfinityMusicVideo
-
-        if (isSingleMediaEndsAt && stableRuntimeTicks > 0) {
-            val remainingTicks =
-                (stableRuntimeTicks - positionTicks.coerceAtLeast(0L)).coerceAtLeast(0L)
-            val endTimeStr = getFormattedEndTime(context, remainingTicks / 10_000L)
+        if (!endsAtInline && endsAtText != null) {
             Text(
-                text = stringResource(R.string.meta_ends_at, endTimeStr),
+                text = endsAtText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                 textAlign = if (isLandscape) TextAlign.Start else TextAlign.Center,

@@ -89,24 +89,9 @@ fun WatchPathScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val seerrAvailable by viewModel.seerrAvailable.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val resources = LocalResources.current
 
-    LaunchedEffect(Unit) {
-        viewModel.playRequests.collect { request ->
-            PlayerLauncher.launch(
-                context = context,
-                itemId = request.itemId,
-                mediaSourceId = request.mediaSourceId,
-                startPositionMs = request.startPositionMs,
-                seasonId = request.seasonId,
-            )
-        }
-    }
-    LaunchedEffect(Unit) {
-        viewModel.messages.collect { snackbarHostState.showSnackbar(resources.getString(it)) }
-    }
+    WatchPathEffects(viewModel, snackbarHostState)
 
     val wide = windowWidthDp() >= WIDE_LAYOUT_MIN_WIDTH || isLandscapeWindow()
     val pack = uiState.pack
@@ -179,6 +164,44 @@ fun WatchPathScreen(
     }
 }
 
+@UnstableApi
+@Composable
+internal fun WatchPathEffects(
+    viewModel: WatchPathViewModel,
+    snackbarHostState: SnackbarHostState,
+) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+
+    LaunchedEffect(Unit) {
+        viewModel.playRequests.collect { request ->
+            PlayerLauncher.launch(
+                context = context,
+                itemId = request.itemId,
+                mediaSourceId = request.mediaSourceId,
+                startPositionMs = request.startPositionMs,
+                seasonId = request.seasonId,
+            )
+        }
+    }
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { snackbarHostState.showSnackbar(resources.getString(it)) }
+    }
+}
+
+@Composable
+internal fun rememberSettledState(state: WatchPathUiState): WatchPathUiState {
+    var settledEntry by remember { mutableIntStateOf(state.selectedEntry) }
+    var settledRoute by remember { mutableStateOf(state.routeId) }
+    LaunchedEffect(state.selectedEntry, state.routeId) {
+        if (state.routeId == settledRoute) delay(HERO_SETTLE_MS)
+        settledRoute = state.routeId
+        settledEntry = state.selectedEntry
+    }
+    return if (settledEntry == state.selectedEntry || settledEntry !in state.entries.indices) state
+    else state.copy(selectedEntry = settledEntry)
+}
+
 @Composable
 private fun WatchPathContent(
     state: WatchPathUiState,
@@ -195,16 +218,7 @@ private fun WatchPathContent(
     onRouteSelected: (String) -> Unit,
     onCharactersClick: () -> Unit,
 ) {
-    var settledEntry by remember { mutableIntStateOf(state.selectedEntry) }
-    var settledRoute by remember { mutableStateOf(state.routeId) }
-    LaunchedEffect(state.selectedEntry, state.routeId) {
-        if (state.routeId == settledRoute) delay(HERO_SETTLE_MS)
-        settledRoute = state.routeId
-        settledEntry = state.selectedEntry
-    }
-    val heroState =
-        if (settledEntry == state.selectedEntry || settledEntry !in state.entries.indices) state
-        else state.copy(selectedEntry = settledEntry)
+    val heroState = rememberSettledState(state)
     if (!wide) {
         PortraitContent(
             state = state,
@@ -527,7 +541,7 @@ private fun RoutePickerButton(
 }
 
 @Composable
-private fun RouteMenu(
+internal fun RouteMenu(
     state: WatchPathUiState,
     expanded: Boolean,
     onDismissRequest: () -> Unit,

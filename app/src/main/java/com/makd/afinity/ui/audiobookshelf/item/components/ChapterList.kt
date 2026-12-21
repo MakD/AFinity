@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.BookChapter
+import com.makd.afinity.ui.components.SeeMoreButton
 import com.makd.afinity.ui.components.formatClockSeconds
 
 private val ListenedGreen = Color(0xFF4CAF50)
@@ -144,7 +145,7 @@ fun LazyListScope.chapterWindowItems(
     val hasHidden = windowStart > 0 || windowEnd < chapters.size
     if (hasHidden || (showAll && chapters.size > windowSize)) {
         item(key = "chapters_toggle") {
-            ListExpandButton(expanded = showAll, onToggle = { onShowAllChange(!showAll) })
+            SeeMoreButton(expanded = showAll, onToggle = { onShowAllChange(!showAll) })
         }
     }
 }

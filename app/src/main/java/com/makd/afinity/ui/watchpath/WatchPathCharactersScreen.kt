@@ -36,6 +36,7 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.scrollStopOnTv
 
 @Composable
 fun WatchPathCharactersScreen(
@@ -176,7 +177,7 @@ fun WatchPathCharactersScreen(
                                             if (item != null) onItemClick(item)
                                             else onRequestClick(stop.node)
                                         }
-                                    else Modifier,
+                                    else Modifier.scrollStopOnTv(),
                             )
                         }
                     }

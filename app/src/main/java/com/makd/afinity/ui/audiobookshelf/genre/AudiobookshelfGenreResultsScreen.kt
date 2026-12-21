@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +39,10 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.components.rememberTvGridFocus
+import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.theme.CardDimensions
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -220,9 +224,12 @@ private fun AudiobookshelfItemGrid(
     onItemClick: (String) -> Unit,
 ) {
     val playerClearance = playerClearance()
+    val gridState = rememberLazyGridState()
+    val tvFocus = rememberTvGridFocus(gridState)
     LazyVerticalGrid(
         columns = CardDimensions.gridCells(),
-        modifier = Modifier.fillMaxSize(),
+        state = gridState,
+        modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
         contentPadding =
             PaddingValues(
                 start = 16.dp,
@@ -233,13 +240,15 @@ private fun AudiobookshelfItemGrid(
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
     ) {
-        items(items, key = { it.id }) { item ->
-            AudiobookCard(
-                item = item,
-                imageBase = imageBase,
-                onClick = { onItemClick(item.id) },
-                modifier = Modifier.fillMaxWidth(),
-            )
+        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+            TvGridCard(tvFocus, index) {
+                AudiobookCard(
+                    item = item,
+                    imageBase = imageBase,
+                    onClick = { onItemClick(item.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

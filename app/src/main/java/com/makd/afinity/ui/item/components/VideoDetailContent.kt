@@ -105,7 +105,7 @@ fun LazyListScope.videoDetailItems(
 }
 
 @Composable
-private fun MusicVideoCredits(
+internal fun MusicVideoCredits(
     video: AfinityMusicVideo,
     onArtistClick: ((String) -> Unit)?,
     onAlbumClick: ((String) -> Unit)?,

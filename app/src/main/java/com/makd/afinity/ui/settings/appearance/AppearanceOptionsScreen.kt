@@ -215,6 +215,7 @@ internal fun AppearanceSettingsLayout(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
+    title: String = stringResource(R.string.appearance_title),
     content: LazyListScope.() -> Unit,
 ) {
     val playerOffset = LocalPlayerOffset.current
@@ -222,7 +223,7 @@ internal fun AppearanceSettingsLayout(
     AfinityScreen(
         topBar = { backgroundOpacity ->
             AfinityTopBar(
-                title = { AfinityTopAppBarTitle(stringResource(R.string.appearance_title)) },
+                title = { AfinityTopAppBarTitle(title) },
                 navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
@@ -362,19 +363,25 @@ internal fun HomeRowItems(settings: AppearanceSettings, viewModel: SettingsViewM
 }
 
 @Composable
-internal fun ContentLayoutGroup(settings: AppearanceSettings, viewModel: SettingsViewModel) {
+internal fun ContentLayoutGroup(
+    settings: AppearanceSettings,
+    viewModel: SettingsViewModel,
+    showsDetailLayouts: Boolean = true,
+) {
     SettingsGroup(title = stringResource(R.string.settings_group_content_layout)) {
         CardSizeSelectorItem(
             selectedSize = settings.cardSize,
             onSizeSelected = viewModel::setCardSize,
         )
         SettingsDivider()
-        DetailLayoutSelectorItem(
-            selectedLayout = settings.detailLayout,
-            onLayoutSelected = viewModel::setDetailLayout,
-        )
-        SettingsDivider()
-        if (settings.detailLayout == DetailLayout.CLASSIC) {
+        if (showsDetailLayouts) {
+            DetailLayoutSelectorItem(
+                selectedLayout = settings.detailLayout,
+                onLayoutSelected = viewModel::setDetailLayout,
+            )
+            SettingsDivider()
+        }
+        if (showsDetailLayouts && settings.detailLayout == DetailLayout.CLASSIC) {
             EpisodeLayoutSelectorItem(
                 selectedLayout = settings.episodeLayout,
                 onLayoutSelected = viewModel::setEpisodeLayout,

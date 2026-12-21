@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,7 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.livetv.AfinityProgram
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.item.components.shared.MetadataTimeLeft
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import java.time.Duration
 import java.time.LocalDateTime
 import java.util.UUID
@@ -252,6 +253,9 @@ fun LazyListScope.programTimelineItems(
             recordingStyle = scheduled != null,
             trailing =
                 when {
+                    LocalIsTelevision.current -> {
+                        { ProgramTimerIcon(program = program, size = 24.dp) }
+                    }
                     scheduled?.onCancelClick != null -> {
                         { TimelineCancelButton(program = program, scheduled = scheduled) }
                     }

@@ -3,6 +3,7 @@ package com.makd.afinity.ui.item.components.shared
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.Dp
 import com.makd.afinity.data.models.media.AfinityItem
 
 data class PlaybackSelection(
@@ -30,11 +31,13 @@ fun PlaybackSelectionButton(
     buttonIcon: Painter,
     onPlayClick: (PlaybackSelection) -> Unit,
     modifier: Modifier = Modifier,
+    compactHeight: Dp? = null,
 ) {
     DetailPrimaryButton(
         text = buttonText,
         icon = buttonIcon,
         modifier = modifier,
+        compactHeight = compactHeight,
         onClick = {
             val startPositionMs =
                 if (item.playbackPositionTicks > 0) {

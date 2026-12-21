@@ -16,7 +16,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import com.makd.afinity.ui.utils.LocalFullEditingEnabled
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.LocalLinksEnabled
 import com.makd.afinity.ui.utils.TvFocusTheme
 import com.makd.afinity.ui.utils.isTelevision
 
@@ -97,6 +99,8 @@ fun AFinityTheme(
     CompositionLocalProvider(
         LocalDarkColorScheme provides darkScheme,
         LocalIsTelevision provides onTelevision,
+        LocalLinksEnabled provides !onTelevision,
+        LocalFullEditingEnabled provides !onTelevision,
     ) {
         AfinityMaterialTheme(
             colorScheme = colorScheme,

@@ -40,6 +40,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -51,7 +52,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -111,6 +111,7 @@ import com.makd.afinity.ui.admin.components.AdminTimeDialog
 import com.makd.afinity.ui.admin.components.rememberAdminTimeFormatter
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTextField
@@ -130,6 +131,7 @@ import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.ui.settings.SettingsUiState
 import com.makd.afinity.ui.settings.SettingsViewModel
 import com.makd.afinity.ui.utils.TvListScrolling
+import com.makd.afinity.ui.utils.rememberTvTextEditing
 import com.makd.afinity.ui.utils.takeFocusOnTv
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
@@ -2364,6 +2366,7 @@ private fun ColumnScope.LanguagePickerBody(
 ) {
     val searchState = rememberTextFieldState()
     val searchQuery = searchState.text.toString()
+    val tvEditing = rememberTvTextEditing()
 
     val filteredIndices =
         remember(searchQuery) {
@@ -2401,7 +2404,8 @@ private fun ColumnScope.LanguagePickerBody(
                         color = MaterialTheme.colorScheme.onSurface,
                     ),
                 lineLimits = TextFieldLineLimits.SingleLine,
-                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                keyboardOptions = tvEditing.keyboardOptions(KeyboardOptions.Default),
+                modifier = Modifier.weight(1f).padding(vertical = 12.dp).then(tvEditing.modifier),
                 decorator = { innerTextField ->
                     if (searchQuery.isEmpty()) {
                         Text(

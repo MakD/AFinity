@@ -1,5 +1,6 @@
 package com.makd.afinity.data.repository.external
 
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.external.ExternalTitles
 import com.makd.afinity.data.models.external.ExternalTitlesSource
@@ -20,6 +21,7 @@ constructor(
     private val tmdbApiService: TmdbApiService,
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val sessionManager: SessionManager,
+    private val deviceFeatures: DeviceFeatures,
 ) : ExternalTitlesRepository {
 
     override suspend fun getCollectionParts(collectionTmdbId: Int): ExternalTitles? {
@@ -65,6 +67,7 @@ constructor(
     }
 
     private suspend fun tmdbApiKey(): String? {
+        if (!deviceFeatures.externalLinks) return null
         val session = sessionManager.currentSession.value ?: return null
         return securePreferencesRepository
             .getTmdbApiKey(session.serverId, session.userId.toString())

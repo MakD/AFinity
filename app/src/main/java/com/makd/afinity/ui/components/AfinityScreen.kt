@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.components
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -20,13 +21,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -39,7 +45,10 @@ import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.LocalTvRowFocus
 import com.makd.afinity.ui.utils.TvRowFocusMemory
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 enum class AfinityScreenMode {
     Standard,
@@ -56,6 +65,7 @@ fun AfinityScreen(
     hideTopBarOnTv: () -> Boolean = NeverHidden,
     preferredFocus: () -> FocusRequester? = NoPreferredFocus,
     contentFocusRequester: FocusRequester = remember { FocusRequester() },
+    tvFocusKey: Any? = Unit,
     bottomBar: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
@@ -75,7 +85,7 @@ fun AfinityScreen(
 
     val currentPreferredFocus by rememberUpdatedState(preferredFocus)
     val topBarModifier =
-        if (mode == AfinityScreenMode.Standard) {
+        if (mode == AfinityScreenMode.Standard && !isTelevision) {
             Modifier
         } else {
             Modifier.onPreviewKeyEvent { event ->
@@ -86,12 +96,14 @@ fun AfinityScreen(
             }
         }
 
+    val tvTopBarActions = if (isTelevision) remember { TvTopBarActions() } else null
     val tvFocus = if (isTelevision) rememberTvScreenFocus() else null
     if (tvFocus != null) {
         TvInitialFocusEffect(
             focus = tvFocus,
             preferredFocus = { currentPreferredFocus() },
             contentFocusRequester = contentFocusRequester,
+            key = tvFocusKey,
         )
     }
 
@@ -117,7 +129,10 @@ fun AfinityScreen(
                         .focusRequester(contentFocusRequester)
                         .focusGroup(),
             ) {
-                CompositionLocalProvider(LocalTvRowFocus provides tvFocus?.rows) {
+                CompositionLocalProvider(
+                    LocalTvRowFocus provides tvFocus?.rows,
+                    LocalTvTopBarActions provides tvTopBarActions,
+                ) {
                     content(innerPadding)
                 }
             }
@@ -128,10 +143,19 @@ fun AfinityScreen(
                             .then(topBarModifier)
                             .then(tvFocus?.topBarModifier ?: Modifier),
                 ) {
-                    topBar(if (fillsOnScroll) scrollOpacity else NoFill)
+                    CompositionLocalProvider(LocalTvTopBarActions provides tvTopBarActions) {
+                        topBar(if (fillsOnScroll) scrollOpacity else NoFill)
+                    }
                 }
             }
-            if (isTelevision) TvHideableTopBar(hidden = hideTopBarOnTv, content = bar) else bar()
+            if (tvTopBarActions != null) {
+                TvHideableTopBar(
+                    hidden = { hideTopBarOnTv() || tvTopBarActions.isHidden },
+                    content = bar,
+                )
+            } else {
+                bar()
+            }
         }
     }
 }
@@ -151,22 +175,62 @@ private class TvScreenFocus(val rows: TvRowFocusMemory) {
     var screenHasFocus = false
         private set
 
-    private var contentHasFocus = false
-    private var remoteUsed = false
+    private var contentHasFocus by mutableStateOf(false)
+    private var topBarHasFocus by mutableStateOf(false)
+    private var hasStarted by mutableStateOf(false)
+    private var leftWithRemote by mutableStateOf(false)
+    private var topBarMayStart by mutableStateOf(false)
+    private var lastMoveAt = 0L
+    private var startedFor: Any? = NotStarted
 
-    val isSettled: Boolean
-        get() = contentHasFocus || remoteUsed
+    val needsContent: Boolean
+        get() = !contentHasFocus && (!hasStarted || (topBarHasFocus && !leftWithRemote))
+
+    suspend fun start(key: Any?) {
+        val isRestart = startedFor !== NotStarted && startedFor != key
+        startedFor = key
+        if (!isRestart) return
+        withFrameNanos {}
+        if (!screenHasFocus) hasStarted = false
+    }
+
+    fun startInTopBar() {
+        hasStarted = true
+        leftWithRemote = true
+    }
+
+    fun allowTopBar() {
+        topBarMayStart = true
+    }
+
+    private fun isMovingNow(): Boolean =
+        SystemClock.uptimeMillis() - lastMoveAt < RECENT_MOVE_MILLIS
 
     val screenModifier =
         Modifier.onFocusChanged { screenHasFocus = it.hasFocus }
             .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) remoteUsed = true
+                if (event.type == KeyEventType.KeyDown && event.key in MoveKeys) {
+                    lastMoveAt = SystemClock.uptimeMillis()
+                }
                 false
             }
 
-    val contentModifier = Modifier.onFocusChanged { contentHasFocus = it.hasFocus }
+    val contentModifier = Modifier.onFocusChanged {
+        if (it.hasFocus) {
+            hasStarted = true
+            leftWithRemote = false
+        } else if (contentHasFocus) {
+            leftWithRemote = isMovingNow()
+        }
+        contentHasFocus = it.hasFocus
+    }
 
-    val topBarModifier = Modifier.onFocusChanged { if (it.hasFocus && remoteUsed) rows.forget() }
+    val topBarModifier =
+        Modifier.onFocusChanged {
+                topBarHasFocus = it.hasFocus
+                if (it.hasFocus && isMovingNow()) rows.forget()
+            }
+            .focusProperties { if (!hasStarted && !topBarMayStart) canFocus = false }
 }
 
 @Composable
@@ -180,35 +244,61 @@ private fun TvInitialFocusEffect(
     focus: TvScreenFocus,
     preferredFocus: () -> FocusRequester?,
     contentFocusRequester: FocusRequester,
+    key: Any?,
 ) {
     val tabs = LocalTvTopTabs.current
-    LaunchedEffect(Unit) {
+    LaunchedEffect(key) {
+        focus.start(key)
         if (tabs?.isFocusPending == true) {
             delay(TabFocusWait)
-            if (focus.screenHasFocus) return@LaunchedEffect
+            if (!tabs.isFocusPending && focus.screenHasFocus) focus.startInTopBar()
         }
-        var attempts = 0
-        while (!focus.isSettled) {
-            val preferred = preferredFocus()
-            val focused =
-                if (focus.rows.lastRow != null && attempts < LAST_ROW_ATTEMPTS) {
-                    focus.rows.requestLastRow()
-                } else {
-                    preferred?.requestFocus() == true ||
-                        ((preferred == null || attempts >= PREFERRED_FOCUS_ATTEMPTS) &&
-                            contentFocusRequester.requestFocus())
+        launch {
+            delay(TopBarWait)
+            focus.allowTopBar()
+        }
+        snapshotFlow { focus.needsContent }
+            .collectLatest { needsContent ->
+                if (needsContent) {
+                    requestContentFocus(focus.rows, preferredFocus, contentFocusRequester)
                 }
-            if (focused) break
-            attempts++
-            delay(FocusRetryInterval)
-        }
+            }
     }
 }
+
+private suspend fun requestContentFocus(
+    rows: TvRowFocusMemory,
+    preferredFocus: () -> FocusRequester?,
+    contentFocusRequester: FocusRequester,
+) {
+    var attempts = 0
+    while (true) {
+        val preferred = preferredFocus()
+        val focused =
+            if (rows.lastRow != null && attempts < LAST_ROW_ATTEMPTS) {
+                rows.requestLastRow()
+            } else {
+                preferred?.requestFocus() == true ||
+                    ((preferred == null || attempts >= PREFERRED_FOCUS_ATTEMPTS) &&
+                        contentFocusRequester.requestFocus())
+            }
+        if (focused) return
+        attempts++
+        delay(FocusRetryInterval)
+    }
+}
+
+private object NotStarted
+
+private val MoveKeys =
+    setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+private const val RECENT_MOVE_MILLIS = 500L
 
 private const val LAST_ROW_ATTEMPTS = 20
 private const val PREFERRED_FOCUS_ATTEMPTS = 30
 private val FocusRetryInterval = 100.milliseconds
 private val TabFocusWait = 500.milliseconds
+private val TopBarWait = 3.seconds
 
 private val NoFill: () -> Float = { 0f }
 private val NeverHidden: () -> Boolean = { false }

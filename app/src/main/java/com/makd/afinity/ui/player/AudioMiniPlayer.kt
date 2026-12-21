@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,6 +56,15 @@ import com.makd.afinity.ui.player.components.BufferingIndicator
 import com.makd.afinity.ui.player.components.rememberDominantColor
 import kotlinx.coroutines.flow.collectLatest
 import timber.log.Timber
+
+@Stable
+class AudioMiniPlayerActions(
+    val onPlayPause: () -> Unit,
+    val onBackward: () -> Unit,
+    val onForward: () -> Unit,
+    val onStop: () -> Unit,
+    val onOpen: () -> Unit,
+)
 
 sealed class AudioMiniPlayerState {
     abstract val isPlaying: Boolean

@@ -36,6 +36,7 @@ import com.halilibo.richtext.ui.RichTextStyle
 import com.halilibo.richtext.ui.material3.RichText
 import com.halilibo.richtext.ui.string.RichTextStringStyle
 import com.makd.afinity.R
+import com.makd.afinity.ui.utils.skipFocusOnTv
 
 private const val LIGHT_SURFACE_LUMINANCE = 0.5f
 private val ALERT_BAR_START = 6.sp
@@ -196,7 +197,7 @@ internal fun ChangelogContent(body: String, tagName: String) {
     val blocks = remember(body, tagName) { splitChangelog(stripVersionHeading(body, tagName)) }
     val style = rememberChangelogStyle()
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().skipFocusOnTv(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         blocks.forEach { block ->

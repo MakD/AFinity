@@ -2,6 +2,7 @@
 
 package com.makd.afinity.navigation
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateDpAsState
@@ -69,6 +70,7 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.common.DrawerLibrariesMode
 import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.common.SortBy
+import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
@@ -83,9 +85,11 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
 import com.makd.afinity.data.models.media.BookFormat
+import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.updater.UpdateManager
 import com.makd.afinity.data.websocket.WebSocketState
+import com.makd.afinity.player.AudioService
 import com.makd.afinity.player.audiobookshelf.AudiobookSource
 import com.makd.afinity.ui.admin.identify.IdentifyScreen
 import com.makd.afinity.ui.admin.identify.IdentifyViewModel
@@ -160,6 +164,7 @@ import com.makd.afinity.ui.person.PersonViewModel
 import com.makd.afinity.ui.photo.PhotoViewerScreen
 import com.makd.afinity.ui.photo.PhotoViewerViewModel
 import com.makd.afinity.ui.player.AudioMiniPlayer
+import com.makd.afinity.ui.player.AudioMiniPlayerActions
 import com.makd.afinity.ui.player.AudioMiniPlayerState
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.player.audiobookMiniPlayerProgress
@@ -178,6 +183,7 @@ import com.makd.afinity.ui.requests.SeerrMediaDetailViewModel
 import com.makd.afinity.ui.rewind.year.YourYearScreen
 import com.makd.afinity.ui.rewind.year.YourYearViewModel
 import com.makd.afinity.ui.search.GenreResultsScreen
+import com.makd.afinity.ui.search.SearchActions
 import com.makd.afinity.ui.search.SearchScreen
 import com.makd.afinity.ui.settings.SessionSwitcherBottomSheet
 import com.makd.afinity.ui.settings.SettingsPaneDestination
@@ -188,11 +194,23 @@ import com.makd.afinity.ui.settings.servers.AddEditServerScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerViewModel
 import com.makd.afinity.ui.settings.update.GlobalUpdateDialog
 import com.makd.afinity.ui.theme.LocalCardSize
+import com.makd.afinity.ui.tv.apps.TvAllAppsScreen
+import com.makd.afinity.ui.tv.audio.LocalTvNowPlaying
+import com.makd.afinity.ui.tv.audio.TvAudiobookPlayerScreen
+import com.makd.afinity.ui.tv.audio.TvMusicPlayerScreen
+import com.makd.afinity.ui.tv.audio.TvNowPlaying
 import com.makd.afinity.ui.tv.home.TvHomeScreen
+import com.makd.afinity.ui.tv.homebutton.TvHomeButtonDialogs
 import com.makd.afinity.ui.tv.item.TvItemDetailScreen
+import com.makd.afinity.ui.tv.livetv.TvGuideScreen
+import com.makd.afinity.ui.tv.login.TvLoginScreen
 import com.makd.afinity.ui.tv.navigation.TvNavigationFrame
+import com.makd.afinity.ui.tv.photo.TvPhotoViewerScreen
+import com.makd.afinity.ui.tv.requests.TvSeerrMediaDetailScreen
+import com.makd.afinity.ui.tv.search.TvSearchScreen
 import com.makd.afinity.ui.tv.settings.TvSettingsScreen
 import com.makd.afinity.ui.tv.settings.TvSettingsSectionScreen
+import com.makd.afinity.ui.tv.watchpath.TvWatchPathScreen
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.watchlist.WatchlistCategory
 import com.makd.afinity.ui.watchlist.WatchlistCategoryScreen
@@ -289,8 +307,11 @@ fun MainNavigation(
     LaunchedEffect(pendingNavigationRoute, isPreAuth) {
         if (isPreAuth) return@LaunchedEffect
         pendingNavigationRoute?.let { key ->
-            if (key is SettingsSectionKey) navigator.openSettings(key.section)
-            else navigator.navigateSingleTop(key)
+            when (key) {
+                is SettingsSectionKey -> navigator.openSettings(key.section)
+                HomeKey -> navigator.navigateHome()
+                else -> navigator.navigateSingleTop(key)
+            }
             viewModel.consumePendingNavigation()
         }
     }
@@ -427,7 +448,89 @@ fun MainNavigation(
                 }
             }
             val miniPlayerState: AudioMiniPlayerState? =
-                if (isOnAnyPlayer) null else activeMiniPlayerState
+                if (isOnAnyPlayer || isTelevision) null else activeMiniPlayerState
+            val miniPlayerActions =
+                remember(viewModel, navigator, context) {
+                    AudioMiniPlayerActions(
+                        onPlayPause = {
+                            when (activeMiniPlayerState) {
+                                is AudioMiniPlayerState.Abs ->
+                                    if (viewModel.audiobookshelfPlayer.isPlaying())
+                                        viewModel.audiobookshelfPlayer.pause()
+                                    else viewModel.audiobookshelfPlayer.play()
+                                is AudioMiniPlayerState.Music ->
+                                    if (musicPlaybackState.isPlaying)
+                                        viewModel.musicPlaybackManager.pause()
+                                    else viewModel.musicPlaybackManager.play()
+                                null -> Unit
+                            }
+                        },
+                        onBackward = {
+                            when (activeMiniPlayerState) {
+                                is AudioMiniPlayerState.Abs ->
+                                    viewModel.audiobookshelfPlayer.skipBackward()
+                                is AudioMiniPlayerState.Music ->
+                                    viewModel.musicPlaybackManager.skipToPrevious()
+                                null -> Unit
+                            }
+                        },
+                        onForward = {
+                            when (activeMiniPlayerState) {
+                                is AudioMiniPlayerState.Abs ->
+                                    viewModel.audiobookshelfPlayer.skipForward()
+                                is AudioMiniPlayerState.Music ->
+                                    viewModel.musicPlaybackManager.skipToNext()
+                                null -> Unit
+                            }
+                        },
+                        onStop = {
+                            when (activeMiniPlayerState) {
+                                is AudioMiniPlayerState.Abs -> {
+                                    Timber.tag("ABS-MiniPlayer")
+                                        .d("MainNavigation: ABS onStop, pause()+closeSession()")
+                                    viewModel.audiobookshelfPlayer.pause()
+                                    viewModel.audiobookshelfPlayer.closeSession()
+                                }
+                                is AudioMiniPlayerState.Music -> {
+                                    Timber.tag("ABS-MiniPlayer")
+                                        .d("MainNavigation: Music onStop, stop()+ACTION_STOP")
+                                    if (viewModel.castManager.castState.value.isMusicCasting) {
+                                        viewModel.castManager.stop()
+                                    }
+                                    viewModel.musicPlaybackManager.stop()
+                                    context.startService(
+                                        Intent(context, AudioService::class.java)
+                                            .setAction(AudioService.ACTION_STOP),
+                                    )
+                                }
+                                null -> Unit
+                            }
+                        },
+                        onOpen = {
+                            when (activeMiniPlayerState) {
+                                is AudioMiniPlayerState.Abs -> {
+                                    val itemId = audiobookshelfPlaybackState.itemId
+                                    val source =
+                                        Destination.AUDIOBOOK_SOURCE_JELLYFIN.takeIf {
+                                            audiobookshelfPlaybackState.source ==
+                                                AudiobookSource.JELLYFIN
+                                        }
+                                    if (itemId != null) {
+                                        navigator.navigate(
+                                            AudiobookshelfPlayerKey(
+                                                itemId = itemId,
+                                                episodeId = audiobookshelfPlaybackState.episodeId,
+                                                source = source,
+                                            ),
+                                        )
+                                    }
+                                }
+                                is AudioMiniPlayerState.Music -> navigator.navigate(MusicPlayerKey)
+                                null -> Unit
+                            }
+                        },
+                    )
+                }
             val miniPlayerProgress: () -> Float = remember {
                 {
                     val absState = audiobookshelfPlaybackState
@@ -443,6 +546,14 @@ fun MainNavigation(
                     }
                 }
             }
+            val tvNowPlaying =
+                if (isTelevision) {
+                    activeMiniPlayerState?.let {
+                        TvNowPlaying(it, miniPlayerActions, miniPlayerProgress)
+                    }
+                } else {
+                    null
+                }
             val density = LocalDensity.current
             var miniPlayerCardHeight by remember { mutableStateOf(80.dp) }
             val navBarBottom =
@@ -460,6 +571,7 @@ fun MainNavigation(
                 )
             CompositionLocalProvider(
                 LocalPlayerOffset provides globalPlayerOffset,
+                LocalTvNowPlaying provides tvNowPlaying,
                 LocalSideSheetEnabled provides (sideSheetEnabled || isTelevision),
                 LocalShowRatings provides showRatings,
                 LocalBlurUnwatchedEpisodes provides blurUnwatchedEpisodes,
@@ -602,6 +714,7 @@ fun MainNavigation(
                                     TvHomeScreen(
                                         mainUiState = mainUiState,
                                         actions = homeActions,
+                                        onAllAppsClick = { navigator.navigate(TvAppsKey) },
                                         snackbarHostState = snackbarHostState,
                                         widthSizeClass = widthSizeClass,
                                         modifier = Modifier.fillMaxSize(),
@@ -794,10 +907,14 @@ fun MainNavigation(
                                     > {
                                         it.create(key)
                                     }
-                                PhotoViewerScreen(
-                                    viewModel = photoViewerViewModel,
-                                    onBack = { navigator.popIfTop(key) },
-                                )
+                                if (isTelevision) {
+                                    TvPhotoViewerScreen(viewModel = photoViewerViewModel)
+                                } else {
+                                    PhotoViewerScreen(
+                                        viewModel = photoViewerViewModel,
+                                        onBack = { navigator.popIfTop(key) },
+                                    )
+                                }
                             }
 
                             entry<ItemDetailKey> { key ->
@@ -1102,6 +1219,9 @@ fun MainNavigation(
                                         onNavigateToSeerrMedia = { seerrItem ->
                                             navigator.navigateToSeerrMedia(seerrItem)
                                         },
+                                        onOpenRequestedTitle =
+                                            if (isTelevision) navigator::navigateToRequestedTitle
+                                            else null,
                                         modifier = Modifier.fillMaxSize(),
                                         widthSizeClass = widthSizeClass,
                                     )
@@ -1133,20 +1253,36 @@ fun MainNavigation(
 
                             entry<LiveTvGuideKey> { key ->
                                 val up = rememberUpNavigation(navigator, key)
-                                com.makd.afinity.ui.livetv.guide.LiveTvGuideScreen(
-                                    onBackClick = up.onBack,
-                                    mainUiState = mainUiState,
-                                    onSearchClick = { navigator.navigateToSearch() },
-                                    onProfileClick = { navigator.navigateToSettings() },
-                                    onChannelClick = { channelId ->
-                                        navigator.navigateToLiveTvChannel(channelId)
-                                    },
-                                    onProgramClick = { programId ->
-                                        navigator.navigateToLiveTvProgram(programId)
-                                    },
-                                    modifier = Modifier.fillMaxSize(),
-                                    widthSizeClass = widthSizeClass,
-                                )
+                                if (isTelevision) {
+                                    TvGuideScreen(
+                                        onBackClick = up.onBack,
+                                        mainUiState = mainUiState,
+                                        onSearchClick = { navigator.navigateToSearch() },
+                                        onProfileClick = { navigator.navigateToSettings() },
+                                        onChannelClick = { channelId ->
+                                            navigator.navigateToLiveTvChannel(channelId)
+                                        },
+                                        onProgramClick = { programId ->
+                                            navigator.navigateToLiveTvProgram(programId)
+                                        },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    com.makd.afinity.ui.livetv.guide.LiveTvGuideScreen(
+                                        onBackClick = up.onBack,
+                                        mainUiState = mainUiState,
+                                        onSearchClick = { navigator.navigateToSearch() },
+                                        onProfileClick = { navigator.navigateToSettings() },
+                                        onChannelClick = { channelId ->
+                                            navigator.navigateToLiveTvChannel(channelId)
+                                        },
+                                        onProgramClick = { programId ->
+                                            navigator.navigateToLiveTvProgram(programId)
+                                        },
+                                        modifier = Modifier.fillMaxSize(),
+                                        widthSizeClass = widthSizeClass,
+                                    )
+                                }
                             }
 
                             entry<LiveTvChannelsKey> { key ->
@@ -1366,34 +1502,44 @@ fun MainNavigation(
                                     > {
                                         it.create(key)
                                     }
-                                WatchPathScreen(
-                                    viewModel = watchPathViewModel,
-                                    onBackClick = up.onBack,
-                                    onHomeClick = up.onHome,
-                                    onItemClick = { item ->
-                                        navigator.navigateToItem(item)
-                                    },
-                                    onRequestClick = { node ->
-                                        navigator.navigate(
-                                            SeerrMediaDetailKey(
-                                                mediaType =
-                                                    if (node.type == WatchPathNodeType.TV) "tv"
-                                                    else "movie",
-                                                tmdbId = node.tmdb,
-                                                title = node.title,
-                                            ),
-                                        )
-                                    },
-                                    onCharactersClick = { packId, routeId ->
-                                        navigator.navigate(
-                                            WatchPathCharactersKey(
-                                                packId,
-                                                routeId,
-                                            ),
-                                        )
-                                    },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
+                                val openItem: (AfinityItem) -> Unit = { item ->
+                                    navigator.navigateToItem(item)
+                                }
+                                val openRequest: (WatchPathNode) -> Unit = { node ->
+                                    navigator.navigate(
+                                        SeerrMediaDetailKey(
+                                            mediaType =
+                                                if (node.type == WatchPathNodeType.TV) "tv"
+                                                else "movie",
+                                            tmdbId = node.tmdb,
+                                            title = node.title,
+                                        ),
+                                    )
+                                }
+                                val openCharacters: (String, String) -> Unit = { packId, routeId ->
+                                    navigator.navigate(WatchPathCharactersKey(packId, routeId))
+                                }
+                                if (isTelevision) {
+                                    TvWatchPathScreen(
+                                        viewModel = watchPathViewModel,
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
+                                        onItemClick = openItem,
+                                        onRequestClick = openRequest,
+                                        onCharactersClick = openCharacters,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    WatchPathScreen(
+                                        viewModel = watchPathViewModel,
+                                        onBackClick = up.onBack,
+                                        onHomeClick = up.onHome,
+                                        onItemClick = openItem,
+                                        onRequestClick = openRequest,
+                                        onCharactersClick = openCharacters,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
                             }
 
                             entry<WatchPathCharactersKey> { key ->
@@ -1459,76 +1605,119 @@ fun MainNavigation(
                                     > {
                                         it.create(key)
                                     }
+                                val onLibraryItemClick: (String, String?) -> Unit =
+                                    { jellyfinItemId, itemType ->
+                                        navigator.navigate(
+                                            ItemDetailKey(
+                                                itemId = jellyfinItemId,
+                                                itemType = itemType,
+                                            ),
+                                        )
+                                    }
                                 SeerrImages {
-                                    com.makd.afinity.ui.requests.SeerrMediaDetailScreen(
-                                        viewModel = seerrMediaDetailViewModel,
-                                        onItemClick = { jellyfinItemId, itemType ->
-                                            navigator.navigate(
-                                                ItemDetailKey(
-                                                    itemId = jellyfinItemId,
-                                                    itemType = itemType,
-                                                ),
-                                            )
-                                        },
-                                        onNavigateToFilteredMedia = { filterParams ->
-                                            navigator.navigateToFilteredMedia(filterParams)
-                                        },
-                                        onNavigateToSeerrMedia = { seerrItem ->
-                                            navigator.navigateToSeerrMedia(seerrItem)
-                                        },
-                                        onBackClick = up.onBack,
-                                        onNavigateHome = up.onHome,
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                    )
+                                    if (isTelevision) {
+                                        TvSeerrMediaDetailScreen(
+                                            viewModel = seerrMediaDetailViewModel,
+                                            onItemClick = onLibraryItemClick,
+                                            onNavigateToFilteredMedia = { filterParams ->
+                                                navigator.navigateToFilteredMedia(filterParams)
+                                            },
+                                            onNavigateToSeerrMedia = { seerrItem ->
+                                                navigator.navigateToSeerrMedia(seerrItem)
+                                            },
+                                            onBackClick = up.onBack,
+                                            onHomeClick = up.onHome,
+                                            modifier = Modifier.fillMaxSize(),
+                                            widthSizeClass = widthSizeClass,
+                                        )
+                                    } else {
+                                        com.makd.afinity.ui.requests.SeerrMediaDetailScreen(
+                                            viewModel = seerrMediaDetailViewModel,
+                                            onItemClick = onLibraryItemClick,
+                                            onNavigateToFilteredMedia = { filterParams ->
+                                                navigator.navigateToFilteredMedia(filterParams)
+                                            },
+                                            onNavigateToSeerrMedia = { seerrItem ->
+                                                navigator.navigateToSeerrMedia(seerrItem)
+                                            },
+                                            onBackClick = up.onBack,
+                                            onNavigateHome = up.onHome,
+                                            modifier = Modifier.fillMaxSize(),
+                                            widthSizeClass = widthSizeClass,
+                                        )
+                                    }
                                 }
                             }
 
-                            entry<SearchKey> {
-                                SearchScreen(
-                                    onBackClick = dropUnlessResumed { navigator.goBack() },
-                                    onItemClick = { item ->
-                                        navigator.navigateToItem(item)
-                                    },
-                                    onSeriesClick = { seriesId ->
-                                        navigator.navigateToSeries(seriesId)
-                                    },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
-                                    },
-                                    onGenreClick = { genre ->
-                                        val route = GenreResultsKey(genre)
-                                        navigator.navigate(route)
-                                    },
-                                    onAudiobookshelfItemClick = { itemId ->
-                                        navigator.navigate(AudiobookshelfItemKey(itemId))
-                                    },
-                                    onAudiobookshelfGenreClick = { genre ->
-                                        navigator.navigate(AudiobookshelfGenreResultsKey(genre))
-                                    },
-                                    onNavigateToSeerrMedia = { seerrItem ->
-                                        navigator.navigateToSeerrMedia(seerrItem)
-                                    },
-                                    onMusicAlbumClick = { albumId ->
-                                        navigator.navigateToMusicAlbum(albumId)
-                                    },
-                                    onMusicArtistClick = { artistId ->
-                                        navigator.navigateToMusicArtist(artistId)
-                                    },
-                                    onMusicPlaylistClick = { playlistId ->
-                                        navigator.navigate(PlaylistKey(playlistId))
-                                    },
-                                    onEditMetadataClick = { itemId ->
-                                        navigator.navigateToEditMetadata(itemId)
-                                    },
-                                    onEditImagesClick = { itemId ->
-                                        navigator.navigateToEditImages(itemId)
-                                    },
-                                    onEditLyricsClick = { itemId ->
-                                        navigator.navigateToEditLyrics(itemId)
-                                    },
+                            entry<TvAppsKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                TvAllAppsScreen(
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
                                     modifier = Modifier.fillMaxSize(),
                                 )
+                            }
+
+                            entry<SearchKey> {
+                                val onBackClick = dropUnlessResumed { navigator.goBack() }
+                                val searchActions =
+                                    remember(navigator, onBackClick) {
+                                        SearchActions(
+                                            onBackClick = onBackClick,
+                                            onItemClick = { item ->
+                                                navigator.navigateToItem(item)
+                                            },
+                                            onGenreClick = { genre ->
+                                                navigator.navigate(GenreResultsKey(genre))
+                                            },
+                                            onSeriesClick = { seriesId ->
+                                                navigator.navigateToSeries(seriesId)
+                                            },
+                                            onPersonClick = { personId ->
+                                                navigator.navigateToPerson(personId)
+                                            },
+                                            onAudiobookshelfItemClick = { itemId ->
+                                                navigator.navigate(AudiobookshelfItemKey(itemId))
+                                            },
+                                            onAudiobookshelfGenreClick = { genre ->
+                                                navigator.navigate(
+                                                    AudiobookshelfGenreResultsKey(genre),
+                                                )
+                                            },
+                                            onMusicAlbumClick = { albumId ->
+                                                navigator.navigateToMusicAlbum(albumId)
+                                            },
+                                            onMusicArtistClick = { artistId ->
+                                                navigator.navigateToMusicArtist(artistId)
+                                            },
+                                            onMusicPlaylistClick = { playlistId ->
+                                                navigator.navigate(PlaylistKey(playlistId))
+                                            },
+                                            onSeerrMediaClick = { seerrItem ->
+                                                navigator.navigateToSeerrMedia(seerrItem)
+                                            },
+                                            onEditMetadataClick = { itemId ->
+                                                navigator.navigateToEditMetadata(itemId)
+                                            },
+                                            onEditImagesClick = { itemId ->
+                                                navigator.navigateToEditImages(itemId)
+                                            },
+                                            onEditLyricsClick = { itemId ->
+                                                navigator.navigateToEditLyrics(itemId)
+                                            },
+                                        )
+                                    }
+                                if (isTelevision) {
+                                    TvSearchScreen(
+                                        actions = searchActions,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    SearchScreen(
+                                        actions = searchActions,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
                             }
 
                             entry<GenreResultsKey> { key ->
@@ -1662,28 +1851,39 @@ fun MainNavigation(
                                     hiltViewModel<LoginViewModel, LoginViewModel.Factory> {
                                         it.create(key)
                                     }
-                                LoginScreen(
-                                    viewModel = loginViewModel,
-                                    onBackClick = if (up.hasPrevious) up.onBack else null,
-                                    onLoginSuccess = {
-                                        coroutineScope.launch {
-                                            val target =
-                                                if (viewModel.isOnboardingFirstRunDone()) {
-                                                    HomeKey
-                                                } else {
-                                                    ServicesHubKey("firstRun")
-                                                }
-                                            Timber.d("Login success → $target")
-                                            if (target is ServicesHubKey) {
-                                                navigator.resetToAuth(target)
+                                val onLoginSuccess: () -> Unit = {
+                                    coroutineScope.launch {
+                                        val target =
+                                            if (viewModel.isOnboardingFirstRunDone()) {
+                                                HomeKey
                                             } else {
-                                                navigator.resetToMain(target)
+                                                ServicesHubKey("firstRun")
                                             }
+                                        Timber.d("Login success → $target")
+                                        if (target is ServicesHubKey) {
+                                            navigator.resetToAuth(target)
+                                        } else {
+                                            navigator.resetToMain(target)
                                         }
-                                    },
-                                    modifier = Modifier.fillMaxSize(),
-                                    widthSizeClass = widthSizeClass,
-                                )
+                                    }
+                                }
+                                if (isTelevision) {
+                                    TvLoginScreen(
+                                        viewModel = loginViewModel,
+                                        openedForServer = !key.serverUrl.isNullOrBlank(),
+                                        onLoginSuccess = onLoginSuccess,
+                                        onLeave = up.onBack,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    LoginScreen(
+                                        viewModel = loginViewModel,
+                                        onBackClick = if (up.hasPrevious) up.onBack else null,
+                                        onLoginSuccess = onLoginSuccess,
+                                        modifier = Modifier.fillMaxSize(),
+                                        widthSizeClass = widthSizeClass,
+                                    )
+                                }
                             }
 
                             entry<ServicesHubKey> { key ->
@@ -2230,29 +2430,48 @@ fun MainNavigation(
                                     > {
                                         it.create(key)
                                     }
-                                AudiobookshelfPlayerScreen(
-                                    viewModel = audiobookshelfPlayerViewModel,
-                                    onNavigateBack = dropUnlessResumed { navigator.goBack() },
-                                    animatedVisibilityScope = LocalNavAnimatedContentScope.current,
-                                )
+                                if (isTelevision) {
+                                    TvAudiobookPlayerScreen(
+                                        viewModel = audiobookshelfPlayerViewModel,
+                                        onNavigateBack = dropUnlessResumed { navigator.goBack() },
+                                    )
+                                } else {
+                                    AudiobookshelfPlayerScreen(
+                                        viewModel = audiobookshelfPlayerViewModel,
+                                        onNavigateBack = dropUnlessResumed { navigator.goBack() },
+                                        animatedVisibilityScope =
+                                            LocalNavAnimatedContentScope.current,
+                                    )
+                                }
                             }
 
                             entry<MusicPlayerKey> {
                                 val playerLifecycleOwner = LocalLifecycleOwner.current
-                                MusicPlayerScreen(
-                                    onNavigateBack = dropUnlessResumed { navigator.goBack() },
-                                    onNavigateToAlbum = { albumId ->
-                                        if (playerLifecycleOwner.isResumed()) {
-                                            navigator.leaveMusicPlayerForAlbum(albumId)
-                                        }
-                                    },
-                                    onNavigateToArtist = { artistId ->
-                                        if (playerLifecycleOwner.isResumed()) {
-                                            navigator.leaveMusicPlayerForArtist(artistId)
-                                        }
-                                    },
-                                    animatedVisibilityScope = LocalNavAnimatedContentScope.current,
-                                )
+                                val onNavigateToAlbum: (String) -> Unit = { albumId ->
+                                    if (playerLifecycleOwner.isResumed()) {
+                                        navigator.leaveMusicPlayerForAlbum(albumId)
+                                    }
+                                }
+                                val onNavigateToArtist: (String) -> Unit = { artistId ->
+                                    if (playerLifecycleOwner.isResumed()) {
+                                        navigator.leaveMusicPlayerForArtist(artistId)
+                                    }
+                                }
+                                if (isTelevision) {
+                                    TvMusicPlayerScreen(
+                                        onNavigateBack = dropUnlessResumed { navigator.goBack() },
+                                        onNavigateToAlbum = onNavigateToAlbum,
+                                        onNavigateToArtist = onNavigateToArtist,
+                                    )
+                                } else {
+                                    MusicPlayerScreen(
+                                        onNavigateBack = dropUnlessResumed { navigator.goBack() },
+                                        onNavigateToAlbum = onNavigateToAlbum,
+                                        onNavigateToArtist = onNavigateToArtist,
+                                        animatedVisibilityScope =
+                                            LocalNavAnimatedContentScope.current,
+                                    )
+                                }
                             }
                         }
 
@@ -2305,99 +2524,11 @@ fun MainNavigation(
                                             }
                                         },
                                     animatedVisibilityScope = this@AnimatedVisibility,
-                                    onPlayPauseClick = {
-                                        when (miniPlayerState) {
-                                            is AudioMiniPlayerState.Abs ->
-                                                if (viewModel.audiobookshelfPlayer.isPlaying())
-                                                    viewModel.audiobookshelfPlayer.pause()
-                                                else viewModel.audiobookshelfPlayer.play()
-                                            is AudioMiniPlayerState.Music ->
-                                                if (musicPlaybackState.isPlaying)
-                                                    viewModel.musicPlaybackManager.pause()
-                                                else viewModel.musicPlaybackManager.play()
-                                        }
-                                    },
-                                    onBackward = {
-                                        when (miniPlayerState) {
-                                            is AudioMiniPlayerState.Abs ->
-                                                viewModel.audiobookshelfPlayer.skipBackward()
-
-                                            is AudioMiniPlayerState.Music ->
-                                                viewModel.musicPlaybackManager.skipToPrevious()
-                                        }
-                                    },
-                                    onForward = {
-                                        when (miniPlayerState) {
-                                            is AudioMiniPlayerState.Abs ->
-                                                viewModel.audiobookshelfPlayer.skipForward()
-
-                                            is AudioMiniPlayerState.Music ->
-                                                viewModel.musicPlaybackManager.skipToNext()
-                                        }
-                                    },
-                                    onCloseClick = {
-                                        when (miniPlayerState) {
-                                            is AudioMiniPlayerState.Abs -> {
-                                                Timber.tag("ABS-MiniPlayer")
-                                                    .d(
-                                                        "MainNavigation: ABS onCloseClick — calling pause()+closeSession()",
-                                                    )
-                                                viewModel.audiobookshelfPlayer.pause()
-                                                viewModel.audiobookshelfPlayer.closeSession()
-                                            }
-                                            is AudioMiniPlayerState.Music -> {
-                                                Timber.tag("ABS-MiniPlayer")
-                                                    .d(
-                                                        "MainNavigation: Music onCloseClick — calling stop()+ACTION_STOP",
-                                                    )
-                                                if (
-                                                    viewModel.castManager.castState.value
-                                                        .isMusicCasting
-                                                ) {
-                                                    viewModel.castManager.stop()
-                                                }
-                                                viewModel.musicPlaybackManager.stop()
-                                                context.startService(
-                                                    android.content
-                                                        .Intent(
-                                                            context,
-                                                            com.makd.afinity.player
-                                                                    .AudioService::class
-                                                                .java,
-                                                        )
-                                                        .setAction(
-                                                            com.makd.afinity.player.AudioService
-                                                                .ACTION_STOP,
-                                                        ),
-                                                )
-                                            }
-                                        }
-                                    },
-                                    onClick = {
-                                        when (miniPlayerState) {
-                                            is AudioMiniPlayerState.Abs -> {
-                                                val itemId = audiobookshelfPlaybackState.itemId
-                                                val episodeId =
-                                                    audiobookshelfPlaybackState.episodeId
-                                                val source =
-                                                    Destination.AUDIOBOOK_SOURCE_JELLYFIN.takeIf {
-                                                        audiobookshelfPlaybackState.source ==
-                                                            AudiobookSource.JELLYFIN
-                                                    }
-                                                if (itemId != null) {
-                                                    navigator.navigate(
-                                                        AudiobookshelfPlayerKey(
-                                                            itemId = itemId,
-                                                            episodeId = episodeId,
-                                                            source = source,
-                                                        ),
-                                                    )
-                                                }
-                                            }
-                                            is AudioMiniPlayerState.Music ->
-                                                navigator.navigate(MusicPlayerKey)
-                                        }
-                                    },
+                                    onPlayPauseClick = miniPlayerActions.onPlayPause,
+                                    onBackward = miniPlayerActions.onBackward,
+                                    onForward = miniPlayerActions.onForward,
+                                    onCloseClick = miniPlayerActions.onStop,
+                                    onClick = miniPlayerActions.onOpen,
                                 )
                             }
                         }
@@ -2413,6 +2544,7 @@ fun MainNavigation(
                 navigator = navigator,
                 content = screens,
             )
+            TvHomeButtonDialogs()
         } else {
             AppNavigationFrame(
                 destinations = navigationDestinations,
@@ -2656,6 +2788,20 @@ private fun Navigator.navigateToSeerrMedia(item: SearchResultItem) {
             title = item.getDisplayTitle(),
             backdropUrl = item.getBackdropUrl(),
             posterUrl = item.getPosterUrl(),
+        ),
+    )
+}
+
+private fun Navigator.navigateToRequestedTitle(request: JellyseerrRequest) {
+    val tmdbId = request.media.tmdbId ?: return
+    val mediaType = request.getMediaType() ?: return
+    navigate(
+        SeerrMediaDetailKey(
+            mediaType = mediaType.toApiString(),
+            tmdbId = tmdbId,
+            title = request.media.getDisplayTitle(),
+            backdropUrl = request.media.getBackdropUrl(),
+            posterUrl = request.media.getPosterUrl(),
         ),
     )
 }

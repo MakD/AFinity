@@ -299,7 +299,6 @@ internal fun ItemDetailHost(
     viewModel: ItemDetailViewModel,
     modifier: Modifier = Modifier,
     allowDownloads: Boolean = true,
-    allowMetadataEditing: Boolean = true,
     content: @Composable (onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -425,7 +424,7 @@ internal fun ItemDetailHost(
                             pendingNavigationSeriesId = episode.seriesId.toString()
                         }
                     } else null,
-                isAdmin = allowMetadataEditing && isAdmin && !isOffline,
+                isAdmin = isAdmin && !isOffline,
                 canDelete = !isOffline && episode.id in deletableItemIds,
                 showUserDataToggles = !isOffline,
                 onAdminAction = { action ->
@@ -1630,17 +1629,22 @@ internal fun rememberMediaSourceOptions(item: AfinityItem): List<MediaSourceOpti
 }
 
 @Composable
-internal fun CollectionPlayButton(isLoading: Boolean, onClick: () -> Unit) {
+internal fun CollectionPlayButton(
+    isLoading: Boolean,
+    onClick: () -> Unit,
+    compactHeight: Dp? = null,
+) {
     DetailPrimaryButton(
         text = stringResource(R.string.action_play),
         onClick = onClick,
         icon = painterResource(id = R.drawable.ic_player_play_filled),
         enabled = !isLoading,
         isLoading = isLoading,
+        compactHeight = compactHeight,
     )
 }
 
-private fun identifyItemType(item: AfinityItem): String? =
+internal fun identifyItemType(item: AfinityItem): String? =
     when (item) {
         is AfinityMovie -> "Movie"
         is AfinityShow -> "Series"
@@ -1648,7 +1652,7 @@ private fun identifyItemType(item: AfinityItem): String? =
         else -> null
     }
 
-private fun refreshIncludesChildren(item: AfinityItem): Boolean =
+internal fun refreshIncludesChildren(item: AfinityItem): Boolean =
     item is AfinityShow || item is AfinitySeason || item is AfinityBoxSet
 
 internal fun hasTrailer(item: AfinityItem, localTrailers: List<AfinityVideo>): Boolean =

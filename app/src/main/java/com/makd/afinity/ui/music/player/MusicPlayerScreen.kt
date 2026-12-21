@@ -22,7 +22,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
@@ -34,17 +33,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MusicPlaybackState
-import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.data.models.music.RepeatMode
-import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberCastChooserLauncher
-import com.makd.afinity.ui.music.components.AddToPlaylistDialog
-import com.makd.afinity.ui.music.components.AddToPlaylistResult
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
-import com.makd.afinity.ui.music.components.RadioModeBottomSheet
 import com.makd.afinity.ui.music.player.components.MusicPlayerControls
 import com.makd.afinity.ui.player.components.AudioCoverArt
 import com.makd.afinity.ui.player.components.AudioCoverStyle
@@ -52,15 +46,9 @@ import com.makd.afinity.ui.player.components.AudioPlayerControlSlot
 import com.makd.afinity.ui.player.components.AudioPlayerLayout
 import com.makd.afinity.ui.player.components.AudioPlayerScaffold
 import com.makd.afinity.ui.player.components.AudioPlayerTitleBlock
-import com.makd.afinity.ui.player.components.EqualizerBottomSheet
 import com.makd.afinity.ui.player.components.PlaybackStatsOverlay
-import com.makd.afinity.ui.player.components.PlayerMoreDivider
-import com.makd.afinity.ui.player.components.PlayerMoreRow
-import com.makd.afinity.ui.player.components.PlayerMoreSectionHeader
-import com.makd.afinity.ui.player.components.PlayerMoreSheet
 import com.makd.afinity.ui.player.components.SwipeCoverItem
 import com.makd.afinity.ui.player.components.SwipeableCover
-import com.makd.afinity.ui.player.components.musicQualityShortLabel
 import com.makd.afinity.ui.player.components.rememberDominantColor
 import com.makd.afinity.ui.player.components.rememberSleepTimerRemainingMs
 import java.util.UUID
@@ -83,27 +71,16 @@ fun SharedTransitionScope.MusicPlayerScreen(
                 livePlaybackState.value.withoutPosition()
             }
         }
-    val equalizerState by viewModel.equalizerState.collectAsStateWithLifecycle()
-    val musicQuality by viewModel.musicQuality.collectAsStateWithLifecycle()
-    val neverTranscode by viewModel.neverTranscode.collectAsStateWithLifecycle()
     val lyrics by viewModel.lyrics.collectAsStateWithLifecycle()
     val showLyrics by viewModel.showLyrics.collectAsStateWithLifecycle()
     val lyricsLoading by viewModel.lyricsLoading.collectAsStateWithLifecycle()
     val isMusicCasting by viewModel.isMusicCasting.collectAsStateWithLifecycle()
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
-    val radioState by viewModel.radioState.collectAsStateWithLifecycle()
-    val queue by viewModel.queue.collectAsStateWithLifecycle()
     val showPlaybackStats by viewModel.showPlaybackStats.collectAsStateWithLifecycle()
     val playbackStats by viewModel.playbackStats.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var showQueue by rememberSaveable { mutableStateOf(false) }
-    var showSleepTimer by rememberSaveable { mutableStateOf(false) }
-    var showEqualizer by rememberSaveable { mutableStateOf(false) }
-    var showQualitySheet by rememberSaveable { mutableStateOf(false) }
-    var showAddToPlaylist by rememberSaveable { mutableStateOf(false) }
-    var showMoreSheet by rememberSaveable { mutableStateOf(false) }
-    var radioSeed by remember { mutableStateOf<RadioSeed?>(null) }
+    val panels = rememberMusicPlayerPanels()
     val launchCastChooser = rememberCastChooserLauncher(viewModel.castManager)
 
     var hadTrack by remember { mutableStateOf(false) }
@@ -128,14 +105,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
 
     val isLandscape = isLandscapeWindow()
 
-    val sleepTimerRemainingMs = rememberSleepTimerRemainingMs(playbackState.sleepTimerEndMs)
-    val sleepTimerLabel =
-        when {
-            playbackState.sleepTimerEndOfTrack ->
-                stringResource(R.string.music_sleep_timer_end_of_track_short)
-            playbackState.sleepTimerEndMs != null -> formatClock(sleepTimerRemainingMs)
-            else -> null
-        }
+    val sleepTimerLabel = rememberSleepTimerLabel(playbackState)
 
     AudioPlayerScaffold(
         isLandscape = isLandscape,
@@ -144,9 +114,9 @@ fun SharedTransitionScope.MusicPlayerScreen(
         snackbarHostState = snackbarHostState,
         onMinimize = onNavigateBack,
         onCastClick = launchCastChooser,
-        onMoreClick = { showMoreSheet = true },
+        onMoreClick = { panels.open(MusicPlayerPanel.MORE) },
         sleepTimerLabel = sleepTimerLabel,
-        onSleepTimerClick = { showSleepTimer = true },
+        onSleepTimerClick = { panels.open(MusicPlayerPanel.SLEEP_TIMER) },
         castRemote = {
             MusicCastRemote(
                 viewModel = viewModel,
@@ -158,8 +128,8 @@ fun SharedTransitionScope.MusicPlayerScreen(
                 onNavigateBack = onNavigateBack,
                 onNavigateToAlbum = onNavigateToAlbum,
                 onNavigateToArtist = onNavigateToArtist,
-                onOpenQueue = { showQueue = true },
-                onOpenMore = { showMoreSheet = true },
+                onOpenQueue = { panels.open(MusicPlayerPanel.QUEUE) },
+                onOpenMore = { panels.open(MusicPlayerPanel.MORE) },
             )
         },
         cover = { style ->
@@ -280,106 +250,19 @@ fun SharedTransitionScope.MusicPlayerScreen(
             AudioPlayerControlSlot(
                 painter = painterResource(R.drawable.ic_playlist_alt),
                 contentDescription = stringResource(R.string.cd_music_queue),
-                onClick = { showQueue = true },
+                onClick = { panels.open(MusicPlayerPanel.QUEUE) },
             )
         },
     ) {
-        if (showQueue) {
-            MusicQueueSheet(onDismiss = { showQueue = false }, viewModel = viewModel)
-        }
-
-        if (showMoreSheet) {
-            val sleepTimerActive =
-                playbackState.sleepTimerEndMs != null || playbackState.sleepTimerEndOfTrack
-            PlayerMoreSheet(onDismiss = { showMoreSheet = false }) {
-                PlayerMoreSectionHeader(stringResource(R.string.music_more_section_audio))
-                PlayerMoreRow(
-                    painter = painterResource(R.drawable.ic_equalizer),
-                    title = stringResource(R.string.cd_equalizer),
-                    value =
-                        stringResource(
-                            if (equalizerState.isEnabled) R.string.state_toggle_on
-                            else R.string.state_toggle_off,
-                        ),
-                    onClick = {
-                        showMoreSheet = false
-                        showEqualizer = true
-                    },
-                )
-                PlayerMoreRow(
-                    painter = painterResource(R.drawable.ic_speed),
-                    title = stringResource(R.string.music_player_quality_title),
-                    value =
-                        musicQualityShortLabel(
-                            if (neverTranscode) MusicQuality.ORIGINAL else musicQuality,
-                        ),
-                    onClick = {
-                        showMoreSheet = false
-                        showQualitySheet = true
-                    },
-                    enabled = !neverTranscode,
-                )
-                PlayerMoreRow(
-                    painter =
-                        painterResource(
-                            if (sleepTimerActive) R.drawable.ic_moon_filled else R.drawable.ic_moon,
-                        ),
-                    title = stringResource(R.string.cd_music_sleep_timer),
-                    value = sleepTimerLabel ?: stringResource(R.string.state_toggle_off),
-                    onClick = {
-                        showMoreSheet = false
-                        showSleepTimer = true
-                    },
-                )
-
-                PlayerMoreDivider()
-                PlayerMoreSectionHeader(stringResource(R.string.music_more_section_track))
-                PlayerMoreRow(
-                    painter = painterResource(R.drawable.ic_playlist_add),
-                    title = stringResource(R.string.cd_music_add_to_playlist),
-                    enabled = !isOffline && playbackState.currentTrack != null,
-                    onClick = {
-                        showMoreSheet = false
-                        addToPlaylistViewModel.reset()
-                        showAddToPlaylist = true
-                    },
-                )
-                PlayerMoreRow(
-                    painter = painterResource(R.drawable.ic_compass),
-                    title = stringResource(R.string.cd_music_instant_mix),
-                    enabled = !isOffline && playbackState.currentTrack != null,
-                    onClick = {
-                        showMoreSheet = false
-                        playbackState.currentTrack?.id?.let(viewModel::playInstantMix)
-                    },
-                )
-                PlayerMoreRow(
-                    painter = painterResource(R.drawable.ic_radio),
-                    title = stringResource(R.string.cd_start_radio),
-                    enabled = !isOffline && playbackState.currentTrack != null,
-                    onClick = {
-                        showMoreSheet = false
-                        playbackState.currentTrack?.let { track ->
-                            radioSeed =
-                                RadioSeed(
-                                    trackId = track.id,
-                                    albumId = track.albumId,
-                                    sourceTracks = queue,
-                                )
-                        }
-                    },
-                )
-
-                PlayerMoreDivider()
-                PlayerMoreRow(
-                    painter = painterResource(R.drawable.ic_info),
-                    title = stringResource(R.string.cd_playback_info),
-                    onClick = {
-                        showMoreSheet = false
-                        viewModel.togglePlaybackStats()
-                    },
-                )
-            }
+        MusicPlayerPanelWindows(
+            panels = panels,
+            viewModel = viewModel,
+            addToPlaylistViewModel = addToPlaylistViewModel,
+            playbackState = playbackState,
+            sleepTimerLabel = sleepTimerLabel,
+            onMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+        ) { onDismiss ->
+            MusicQueueSheet(onDismiss = onDismiss, viewModel = viewModel)
         }
 
         if (showPlaybackStats) {
@@ -388,75 +271,17 @@ fun SharedTransitionScope.MusicPlayerScreen(
                 onClose = viewModel::togglePlaybackStats,
             )
         }
+    }
+}
 
-        if (showEqualizer) {
-            EqualizerBottomSheet(
-                state = equalizerState,
-                onEnabled = viewModel::setEqEnabled,
-                onPresetSelected = viewModel::applyEqPreset,
-                onBandChanged = viewModel::setEqBandGain,
-                onVolumeBoostChanged = viewModel::setVolumeBoost,
-                onDismiss = { showEqualizer = false },
-                presets = viewModel.equalizerPresets,
-            )
-        }
-
-        if (showQualitySheet) {
-            MusicQualitySheet(
-                currentQuality = musicQuality,
-                onSelect = viewModel::setMusicQuality,
-                onDismiss = { showQualitySheet = false },
-            )
-        }
-
-        if (showSleepTimer) {
-            MusicSleepTimerSheet(
-                activeTimerEndMs = playbackState.sleepTimerEndMs,
-                endOfTrackActive = playbackState.sleepTimerEndOfTrack,
-                onSetEndOfTrack = viewModel::setSleepTimerEndOfTrack,
-                onSetTimer = viewModel::setSleepTimer,
-                onCancel = viewModel::cancelSleepTimer,
-                onDismiss = { showSleepTimer = false },
-            )
-        }
-
-        radioSeed?.let { seed ->
-            RadioModeBottomSheet(
-                seed = seed,
-                onDismiss = { radioSeed = null },
-                onSelectMode = { s, mode ->
-                    viewModel.startRadio(s, mode)
-                    radioSeed = null
-                },
-            )
-        }
-
-        if (showAddToPlaylist) {
-            val currentTrackId = playbackState.currentTrack?.id
-            if (currentTrackId != null) {
-                val addedToPlaylistFmt =
-                    stringResource(R.string.music_snackbar_added_to_playlist_fmt)
-                val createdPlaylistFmt =
-                    stringResource(R.string.music_snackbar_created_playlist_fmt)
-                AddToPlaylistDialog(
-                    trackIds = listOf(currentTrackId),
-                    viewModel = addToPlaylistViewModel,
-                    onDismiss = { showAddToPlaylist = false },
-                    onResult = { result ->
-                        showAddToPlaylist = false
-                        val message =
-                            when (result) {
-                                is AddToPlaylistResult.Added ->
-                                    addedToPlaylistFmt.format(result.playlistName)
-                                is AddToPlaylistResult.Created ->
-                                    createdPlaylistFmt.format(result.playlistName)
-                                is AddToPlaylistResult.Error -> result.message
-                            }
-                        scope.launch { snackbarHostState.showSnackbar(message) }
-                    },
-                )
-            }
-        }
+@Composable
+internal fun rememberSleepTimerLabel(playbackState: MusicPlaybackState): String? {
+    val remainingMs = rememberSleepTimerRemainingMs(playbackState.sleepTimerEndMs)
+    return when {
+        playbackState.sleepTimerEndOfTrack ->
+            stringResource(R.string.music_sleep_timer_end_of_track_short)
+        playbackState.sleepTimerEndMs != null -> formatClock(remainingMs)
+        else -> null
     }
 }
 
@@ -533,5 +358,5 @@ private fun SharedTransitionScope.MusicSwipeableCover(
     }
 }
 
-private fun MusicPlaybackState.withoutPosition(): MusicPlaybackState =
+internal fun MusicPlaybackState.withoutPosition(): MusicPlaybackState =
     copy(positionMs = 0L, bufferedPositionMs = 0L, positionSampledAtMs = 0L)

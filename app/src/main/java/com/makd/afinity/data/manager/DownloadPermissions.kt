@@ -6,6 +6,7 @@ import com.makd.afinity.util.NetworkConnectivityMonitor
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -20,14 +21,19 @@ constructor(
     sessionManager: SessionManager,
     preferencesRepository: PreferencesRepository,
     networkMonitor: NetworkConnectivityMonitor,
+    deviceFeatures: DeviceFeatures,
     @ApplicationScope scope: CoroutineScope,
 ) {
 
     val isAllowedByServer: StateFlow<Boolean> =
-        sessionManager.currentSession
-            .map { it?.canDownload != false }
-            .distinctUntilChanged()
-            .stateIn(scope, SharingStarted.WhileSubscribed(5000), true)
+        if (deviceFeatures.downloads) {
+            sessionManager.currentSession
+                .map { it?.canDownload != false }
+                .distinctUntilChanged()
+                .stateIn(scope, SharingStarted.WhileSubscribed(5000), true)
+        } else {
+            MutableStateFlow(false)
+        }
 
     val isAllowedOnNetwork: StateFlow<Boolean> =
         combine(preferencesRepository.getDownloadWifiOnlyFlow(), networkMonitor.isOnWifiFlow) {

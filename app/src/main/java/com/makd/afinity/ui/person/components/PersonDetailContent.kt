@@ -34,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -85,11 +87,17 @@ import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.item.components.shared.WikidataAwardsSection
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.tv.components.TvActionRow
+import com.makd.afinity.ui.tv.components.TvActionSpacing
 import com.makd.afinity.ui.utils.IntentUtils
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.LocalLinksEnabled
+import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
 import com.makd.afinity.ui.utils.tvFocusIndication
 import com.makd.afinity.ui.utils.tvFocusUnderline
 
 private const val MISSING_CREDITS_LIMIT = 20
+private val TvSidebarWidth = 200.dp
 
 @Composable
 fun PersonDetailContent(
@@ -110,6 +118,7 @@ fun PersonDetailContent(
     lazyListState: LazyListState = rememberLazyListState(),
     adminActions: List<DetailMenuAction> = emptyList(),
     onShowSnackbar: (String) -> Unit = {},
+    titlesFocus: FocusRequester? = null,
 ) {
     val isLandscape = isLandscapeWindow()
 
@@ -140,6 +149,7 @@ fun PersonDetailContent(
 
     if (isLandscape) {
         LandscapePersonDetailContent(
+            titlesFocus = titlesFocus,
             person = person,
             movies = movies,
             shows = shows,
@@ -182,6 +192,7 @@ fun PersonDetailContent(
 
 @Composable
 private fun LandscapePersonDetailContent(
+    titlesFocus: FocusRequester?,
     person: AfinityPersonDetail,
     movies: List<AfinityMovie>,
     shows: List<AfinityShow>,
@@ -200,7 +211,45 @@ private fun LandscapePersonDetailContent(
     onShowSnackbar: (String) -> Unit = {},
 ) {
     val screenWidthDp = windowWidthDp()
-    val sidebarWidth = minOf(280.dp, (screenWidthDp - 72.dp) * 0.38f)
+    val isTelevision = LocalIsTelevision.current
+    val sidebarWidth =
+        if (isTelevision) TvSidebarWidth else minOf(280.dp, (screenWidthDp - 72.dp) * 0.38f)
+    val name =
+        @Composable {
+            Text(
+                text = person.name,
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
+        }
+    val metadata =
+        @Composable {
+            PersonMetadataSection(
+                person = person,
+                onToggleFavorite = onToggleFavorite,
+                adminActions = adminActions,
+                onShowSnackbar = onShowSnackbar,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    val titles =
+        @Composable {
+            PersonSharedContentBlocks(
+                person = person,
+                movies = movies,
+                shows = shows,
+                books = books,
+                audiobooks = audiobooks,
+                musicVideos = musicVideos,
+                onItemClick = onItemClick,
+                cardWidth = WindowWidthSizeClass.Compact.portraitWidth,
+                awards = awards,
+                missingCredits = missingCredits,
+                onExternalItemClick = onExternalItemClick,
+                onViewAllCredits = onViewAllCredits,
+                titlesFocus = titlesFocus,
+            )
+        }
 
     LandscapeDetailLayout(
         backdropStyle = BackdropStyle.BlurredPhoto,
@@ -224,44 +273,26 @@ private fun LandscapePersonDetailContent(
                     targetHeight = sidebarWidth * 3f / 2f,
                 )
             }
+            if (isTelevision) {
+                Spacer(modifier = Modifier.height(14.dp))
+                metadata()
+            }
         },
         items = {
-            item {
-                Text(
-                    text = person.name,
-                    style =
-                        MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                )
-            }
-
-            item {
-                PersonMetadataSection(
-                    person = person,
-                    onToggleFavorite = onToggleFavorite,
-                    adminActions = adminActions,
-                    onShowSnackbar = onShowSnackbar,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    PersonSharedContentBlocks(
-                        person = person,
-                        movies = movies,
-                        shows = shows,
-                        books = books,
-                        audiobooks = audiobooks,
-                        musicVideos = musicVideos,
-                        onItemClick = onItemClick,
-                        cardWidth = WindowWidthSizeClass.Compact.portraitWidth,
-                        awards = awards,
-                        missingCredits = missingCredits,
-                        onExternalItemClick = onExternalItemClick,
-                        onViewAllCredits = onViewAllCredits,
-                    )
+            if (isTelevision) {
+                item {
+                    Column(
+                        modifier = Modifier.bringIntoViewFromTopOnTv(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        name()
+                        titles()
+                    }
                 }
+            } else {
+                item { name() }
+                item { metadata() }
+                item { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { titles() } }
             }
         },
     )
@@ -354,7 +385,15 @@ private fun PersonSharedContentBlocks(
     missingCredits: ExternalTitles?,
     onExternalItemClick: (SearchResultItem) -> Unit,
     onViewAllCredits: (() -> Unit)?,
+    titlesFocus: FocusRequester? = null,
 ) {
+    val firstTitles =
+        listOf(movies, shows, books, audiobooks, musicVideos).firstOrNull { it.isNotEmpty() }
+
+    fun focusModifier(titles: List<AfinityItem>): Modifier =
+        if (titlesFocus != null && titles === firstTitles) Modifier.focusRequester(titlesFocus)
+        else Modifier
+
     if (person.overview.isNotBlank()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -376,6 +415,7 @@ private fun PersonSharedContentBlocks(
             items = movies,
             onItemClick = onItemClick,
             cardWidth = cardWidth,
+            modifier = focusModifier(movies),
         )
     }
 
@@ -385,6 +425,7 @@ private fun PersonSharedContentBlocks(
             items = shows,
             onItemClick = onItemClick,
             cardWidth = cardWidth,
+            modifier = focusModifier(shows),
         )
     }
 
@@ -394,6 +435,7 @@ private fun PersonSharedContentBlocks(
             items = books,
             onItemClick = onItemClick,
             cardWidth = cardWidth,
+            modifier = focusModifier(books),
         )
     }
 
@@ -403,6 +445,7 @@ private fun PersonSharedContentBlocks(
             items = audiobooks,
             onItemClick = onItemClick,
             cardWidth = cardWidth,
+            modifier = focusModifier(audiobooks),
             aspectRatio = CardDimensions.ASPECT_RATIO_SQUARE,
         )
     }
@@ -413,6 +456,7 @@ private fun PersonSharedContentBlocks(
             items = musicVideos,
             onItemClick = onItemClick,
             cardWidth = CardDimensions.landscapeCardWidth,
+            modifier = focusModifier(musicVideos),
             aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
         )
     }
@@ -545,6 +589,7 @@ private fun PersonMetadataSection(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier =
                     Modifier.clickable(
+                            enabled = LocalLinksEnabled.current,
                             indication = null,
                             interactionSource = interactionSource,
                             role = Role.Button,
@@ -583,8 +628,17 @@ private fun PersonActionsRow(
     onToggleFavorite: () -> Unit,
     adminActions: List<DetailMenuAction>,
 ) {
+    if (LocalIsTelevision.current) {
+        TvActionRow(spacing = TvActionSpacing, modifier = Modifier.fillMaxWidth()) {
+            FavoriteToggleButton(isFavorite = person.favorite, onClick = onToggleFavorite)
+            DetailMoreMenu(actions = adminActions)
+        }
+        return
+    }
     val context = LocalContext.current
-    val externalUrls = person.externalUrls.orEmpty().filter { it.url != null }
+    val externalUrls =
+        if (LocalLinksEnabled.current) person.externalUrls.orEmpty().filter { it.url != null }
+        else emptyList()
 
     Row(
         modifier = Modifier.fillMaxWidth().offset(x = (-8).dp),

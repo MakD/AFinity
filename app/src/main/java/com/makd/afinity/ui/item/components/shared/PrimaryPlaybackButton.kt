@@ -3,6 +3,7 @@ package com.makd.afinity.ui.item.components.shared
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
@@ -19,6 +20,7 @@ fun PrimaryPlaybackButton(
     isLoading: Boolean,
     onPlayRequested: (AfinityItem, PlaybackSelection) -> Unit,
     versionPositions: Map<String, Long> = emptyMap(),
+    compactHeight: Dp? = null,
 ) {
     val targetItem =
         when (item) {
@@ -36,6 +38,7 @@ fun PrimaryPlaybackButton(
                 onClick = {},
                 enabled = false,
                 isLoading = true,
+                compactHeight = compactHeight,
             )
         } else {
             DetailPrimaryButton(
@@ -43,6 +46,7 @@ fun PrimaryPlaybackButton(
                 onClick = {},
                 icon = painterResource(id = R.drawable.ic_alert_triangle),
                 enabled = false,
+                compactHeight = compactHeight,
             )
         }
         return
@@ -88,5 +92,6 @@ fun PrimaryPlaybackButton(
 
             onPlayRequested(targetItem, finalSelection)
         },
+        compactHeight = compactHeight,
     )
 }

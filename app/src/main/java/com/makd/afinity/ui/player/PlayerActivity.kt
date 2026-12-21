@@ -23,7 +23,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +43,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
+import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.navigation.LocalShowAwards
@@ -48,10 +51,13 @@ import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.player.theme.ThemeMusicPlayer
 import com.makd.afinity.ui.components.LocalOriginalImages
 import com.makd.afinity.ui.theme.AFinityTheme
+import com.makd.afinity.ui.tv.player.TvChannelBanner
+import com.makd.afinity.ui.tv.player.TvChannelSwitchViewModel
 import com.makd.afinity.ui.utils.isTelevision
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 @UnstableApi
@@ -80,6 +86,8 @@ class PlayerActivity : AppCompatActivity() {
     private val onTelevision by lazy { isTelevision() }
 
     private val tvRemote by lazy { PlayerTvRemote(viewModel, lifecycleScope) }
+
+    private val channelSwitch: TvChannelSwitchViewModel by viewModels()
 
     private val consumedDownKeyCodes = mutableSetOf<Int>()
 
@@ -120,6 +128,7 @@ class PlayerActivity : AppCompatActivity() {
         private const val REQUEST_SEEK_BACK = 1002
         private const val REQUEST_SEEK_FORWARD = 1003
         private const val KEY_CALLER_ORIENTATION = "callerOrientation"
+        private const val CHANNEL_KEY_REPEATS_PER_STEP = 4
     }
 
     private var callerOrientation = Configuration.ORIENTATION_UNDEFINED
@@ -191,7 +200,10 @@ class PlayerActivity : AppCompatActivity() {
         }
 
     private val isPipSupported by lazy {
-        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+        if (
+            onTelevision ||
+                !packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        ) {
             return@lazy false
         }
 
@@ -314,10 +326,63 @@ class PlayerActivity : AppCompatActivity() {
                                     .onFocusChanged { playerUiHasFocus = it.hasFocus }
                                     .focusGroup(),
                         )
+                        if (onTelevision && request.isLiveChannel) {
+                            LiveChannelBanner(controlsVisible = uiState.showControls)
+                        }
                     }
                 }
             }
         }
+
+        if (onTelevision) {
+            if (request.isLiveChannel) channelSwitch.prepare()
+            lifecycleScope.launch { channelSwitch.switches.collect { switchLiveChannel(it) } }
+        }
+    }
+
+    @Composable
+    private fun LiveChannelBanner(controlsVisible: Boolean) {
+        val banner by channelSwitch.banner.collectAsStateWithLifecycle()
+        LaunchedEffect(controlsVisible) { if (controlsVisible) channelSwitch.hideBanner() }
+        Box(modifier = Modifier.fillMaxSize()) { TvChannelBanner(state = banner) }
+    }
+
+    private fun switchLiveChannel(channel: AfinityChannel) {
+        val current = playbackRequest?.takeIf { it.isLiveChannel } ?: return
+        if (current.itemId == channel.id) return
+        val channelId = channel.id.toString()
+        setIntent(
+            Intent(intent)
+                .putExtra("itemId", channelId)
+                .putExtra("mediaSourceId", channelId)
+                .putExtra("channelName", channel.name),
+        )
+        viewModel.onLiveChannelChange()
+        playbackRequest =
+            current.copy(
+                itemId = channel.id,
+                mediaSourceId = channelId,
+                channelName = channel.name,
+            )
+    }
+
+    private fun onChannelKey(event: KeyEvent): Boolean {
+        val offset =
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_CHANNEL_UP -> 1
+                KeyEvent.KEYCODE_CHANNEL_DOWN -> -1
+                else -> return false
+            }
+        val request = playbackRequest?.takeIf { it.isLiveChannel } ?: return false
+        if (
+            event.action == KeyEvent.ACTION_DOWN &&
+                !viewModel.isOverlayPanelOpen &&
+                event.repeatCount % CHANNEL_KEY_REPEATS_PER_STEP == 0
+        ) {
+            viewModel.hideControls()
+            channelSwitch.step(request.itemId, offset)
+        }
+        return true
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -342,6 +407,7 @@ class PlayerActivity : AppCompatActivity() {
         if (event.action == KeyEvent.ACTION_UP && consumedDownKeyCodes.remove(event.keyCode)) {
             return true
         }
+        if (onTelevision && onChannelKey(event)) return true
         if (onTelevision && event.deviceId !in typingDeviceIds && tvRemote.onKeyEvent(event)) {
             return true
         }

@@ -5,6 +5,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.PagingSource
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.GenreType
 import com.makd.afinity.data.models.common.CollectionType
@@ -169,8 +170,12 @@ constructor(
     private val storageLocationProvider: StorageLocationProvider,
     private val apiInvoker: JellyfinApiInvoker,
     private val homeCacheRepository: HomeCacheRepository,
+    private val deviceFeatures: DeviceFeatures,
     @ApplicationScope private val scope: CoroutineScope,
 ) : MediaRepository {
+
+    private fun List<BaseItemKind>.supportedOnDevice(): List<BaseItemKind> =
+        if (deviceFeatures.books) this else this - BaseItemKind.BOOK
 
     private val librariesLoadMutex = Mutex()
     private var librariesLoadJob: Deferred<Result<List<AfinityCollection>>>? = null
@@ -930,7 +935,7 @@ constructor(
                         filters = filters,
                         baseUrl = getBaseUrl(),
                         nameStartsWith = nameStartsWith,
-                        includeBooks = composition.includesBooks(filters),
+                        includeBooks = deviceFeatures.books && composition.includesBooks(filters),
                         includeAudiobooks = composition.includesAudiobooks(filters),
                     )
                     .also { source -> onSourceCreated?.invoke(source) }
@@ -1350,6 +1355,24 @@ constructor(
             if (criteria.isLiked == true) add(ItemFilter.LIKES)
             if (criteria.isResumable == true) add(ItemFilter.IS_RESUMABLE)
         }
+        val requestedTypes = includeItemTypes.mapNotNull {
+            try {
+                BaseItemKind.valueOf(it.uppercase())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w("Unknown item type dropped from filter: $it")
+                null
+            }
+        }
+        val itemTypes = requestedTypes.supportedOnDevice()
+        if (itemTypes.isEmpty() && requestedTypes.isNotEmpty()) {
+            return@apiResult BaseItemDtoQueryResult(
+                items = emptyList(),
+                totalRecordCount = 0,
+                startIndex = 0,
+            )
+        }
 
         LibraryApi(apiClient)
             .getItems(
@@ -1362,19 +1385,7 @@ constructor(
                 sortOrder =
                     if (sortDescending) listOf(SortOrder.DESCENDING)
                     else listOf(SortOrder.ASCENDING),
-                includeItemTypes =
-                    includeItemTypes
-                        .mapNotNull {
-                            try {
-                                BaseItemKind.valueOf(it.uppercase())
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Timber.w("Unknown item type dropped from filter: $it")
-                                null
-                            }
-                        }
-                        .ifEmpty { null },
+                includeItemTypes = itemTypes.ifEmpty { null },
                 mediaTypes = mediaTypes.ifEmpty { null },
                 recursive =
                     recursive
@@ -2206,18 +2217,19 @@ constructor(
                 userId = userId,
                 includeItemTypes =
                     listOf(
-                        BaseItemKind.MOVIE,
-                        BaseItemKind.SERIES,
-                        BaseItemKind.SEASON,
-                        BaseItemKind.EPISODE,
-                        BaseItemKind.BOX_SET,
-                        BaseItemKind.BOOK,
-                        BaseItemKind.AUDIO_BOOK,
-                        BaseItemKind.VIDEO,
-                        BaseItemKind.MUSIC_VIDEO,
-                        BaseItemKind.PHOTO,
-                        BaseItemKind.PHOTO_ALBUM,
-                    ),
+                            BaseItemKind.MOVIE,
+                            BaseItemKind.SERIES,
+                            BaseItemKind.SEASON,
+                            BaseItemKind.EPISODE,
+                            BaseItemKind.BOX_SET,
+                            BaseItemKind.BOOK,
+                            BaseItemKind.AUDIO_BOOK,
+                            BaseItemKind.VIDEO,
+                            BaseItemKind.MUSIC_VIDEO,
+                            BaseItemKind.PHOTO,
+                            BaseItemKind.PHOTO_ALBUM,
+                        )
+                        .supportedOnDevice(),
                 isFavorite = true,
                 recursive = true,
                 fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
@@ -2240,16 +2252,17 @@ constructor(
                         userId = userId,
                         includeItemTypes =
                             listOf(
-                                BaseItemKind.MOVIE,
-                                BaseItemKind.SERIES,
-                                BaseItemKind.SEASON,
-                                BaseItemKind.EPISODE,
-                                BaseItemKind.BOX_SET,
-                                BaseItemKind.BOOK,
-                                BaseItemKind.MUSIC_ALBUM,
-                                BaseItemKind.AUDIO,
-                                BaseItemKind.PLAYLIST,
-                            ),
+                                    BaseItemKind.MOVIE,
+                                    BaseItemKind.SERIES,
+                                    BaseItemKind.SEASON,
+                                    BaseItemKind.EPISODE,
+                                    BaseItemKind.BOX_SET,
+                                    BaseItemKind.BOOK,
+                                    BaseItemKind.MUSIC_ALBUM,
+                                    BaseItemKind.AUDIO,
+                                    BaseItemKind.PLAYLIST,
+                                )
+                                .supportedOnDevice(),
                         isFavorite = true,
                         recursive = true,
                         limit = 0,
@@ -2561,6 +2574,7 @@ constructor(
                                     null
                                 }
                             }
+                            .supportedOnDevice()
                             .ifEmpty { null },
                     fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
                     enableImages = true,
@@ -2702,6 +2716,18 @@ constructor(
         limit: Int?,
         includeItemTypes: List<String>,
     ): Result<List<String>> = apiInvoker.apiResult { apiClient, userId ->
+        val requestedTypes = includeItemTypes.mapNotNull {
+            try {
+                BaseItemKind.valueOf(it.uppercase())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+        }
+        val itemTypes = requestedTypes.supportedOnDevice()
+        if (itemTypes.isEmpty() && requestedTypes.isNotEmpty()) return@apiResult emptyList()
+
         GenreApi(apiClient)
             .getGenres(
                 userId = userId,
@@ -2711,18 +2737,7 @@ constructor(
                 sortOrder = listOf(SortOrder.ASCENDING),
                 enableImages = false,
                 enableTotalRecordCount = false,
-                includeItemTypes =
-                    includeItemTypes
-                        .mapNotNull {
-                            try {
-                                BaseItemKind.valueOf(it.uppercase())
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                null
-                            }
-                        }
-                        .ifEmpty { null },
+                includeItemTypes = itemTypes.ifEmpty { null },
             )
             .content
             .items
@@ -2912,6 +2927,7 @@ constructor(
             )
             .content
             .items
+            .filter { deviceFeatures.books || it.type != BaseItemKind.BOOK }
     }
 
     override suspend fun getBoxSetPlaybackItemsResult(boxSetId: UUID): Result<List<AfinityItem>> =

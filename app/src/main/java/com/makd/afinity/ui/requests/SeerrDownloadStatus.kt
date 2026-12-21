@@ -136,6 +136,15 @@ fun seerrDownloadStateName(state: SeerrDownloadState): String =
     }
 
 @Composable
+internal fun seerrDownloadHeadline(summary: RequestDownloadSummary): String {
+    val state =
+        summary.minutesLeft?.let {
+            stringResource(R.string.seerr_download_ready_in_fmt, formatRuntimeMinutes(it))
+        } ?: seerrDownloadStateName(summary.state)
+    return "$state · ${stringResource(R.string.percent_fmt, summary.percent())}"
+}
+
+@Composable
 fun SeerrDownloadChip(summary: RequestDownloadSummary, modifier: Modifier = Modifier) {
     val (container, content) = seerrDownloadChipColors(summary.state)
     AfinityBadge(

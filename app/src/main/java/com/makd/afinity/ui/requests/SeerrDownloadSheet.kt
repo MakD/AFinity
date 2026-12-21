@@ -40,6 +40,9 @@ import com.makd.afinity.data.models.jellyseerr.summarizeDownloads
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.DownloadProgressBar
 import com.makd.afinity.ui.components.formatRuntimeMinutes
+import com.makd.afinity.ui.utils.LocalLinksEnabled
+import com.makd.afinity.ui.utils.scrollStopOnTv
+import com.makd.afinity.ui.utils.takeFocusOnTv
 import com.makd.afinity.util.formatFileSize
 import timber.log.Timber
 
@@ -89,14 +92,7 @@ fun SeerrDownloadSheet(
         } else {
             title
         }
-    val headerLine =
-        listOfNotNull(
-                header.summary.minutesLeft?.let {
-                    stringResource(R.string.seerr_download_ready_in_fmt, formatRuntimeMinutes(it))
-                } ?: seerrDownloadStateName(header.summary.state),
-                stringResource(R.string.percent_fmt, header.summary.percent()),
-            )
-            .joinToString(" · ")
+    val headerLine = seerrDownloadHeadline(header.summary)
     val linkUrl = if (rows.any { !it.is4k }) serviceUrl else serviceUrl4k
     val uriHandler = LocalUriHandler.current
 
@@ -104,6 +100,7 @@ fun SeerrDownloadSheet(
         Column(
             modifier =
                 Modifier.fillMaxWidth()
+                    .takeFocusOnTv(enabled = true)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),
@@ -126,7 +123,7 @@ fun SeerrDownloadSheet(
                 SheetDownloadCard(row = row, mediaType = mediaType, nowMillis = now)
             }
 
-            if (showServiceLink && !linkUrl.isNullOrBlank()) {
+            if (showServiceLink && LocalLinksEnabled.current && !linkUrl.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 OutlinedButton(
                     onClick = {
@@ -209,7 +206,7 @@ private fun SheetDownloadCard(row: SheetRow, mediaType: MediaType, nowMillis: Lo
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().scrollStopOnTv(),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),

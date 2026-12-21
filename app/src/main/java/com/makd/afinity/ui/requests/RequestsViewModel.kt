@@ -253,7 +253,12 @@ constructor(
         requestsJob = viewModelScope.launch {
             try {
                 jellyseerrRepository.observeRequests().collect { requests ->
-                    _uiState.update { it.copy(requests = requests, isLoading = false) }
+                    _uiState.update {
+                        it.copy(
+                            requests = requests,
+                            isLoading = it.isLoading && requests.isEmpty(),
+                        )
+                    }
                     prefetchAvailableJellyfinIds(requests)
                 }
             } catch (e: CancellationException) {
@@ -368,7 +373,11 @@ constructor(
                 _uiState.update { it.copy(isLoading = true, error = null) }
                 jellyseerrRepository
                     .getRequests()
-                    .onSuccess { _uiState.update { it.copy(isLoading = false) } }
+                    .onSuccess { loaded ->
+                        _uiState.update {
+                            it.copy(isLoading = false, requests = it.requests.ifEmpty { loaded })
+                        }
+                    }
                     .onFailure { error ->
                         _uiState.update {
                             it.copy(

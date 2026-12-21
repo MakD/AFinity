@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
@@ -24,6 +25,7 @@ import com.makd.afinity.ui.settings.player.PlaybackBehaviorItems
 import com.makd.afinity.ui.settings.player.PlaybackSection
 import com.makd.afinity.ui.settings.player.PlaybackSettingsLayout
 import com.makd.afinity.ui.settings.player.SubtitleAppearanceGroup
+import com.makd.afinity.ui.settings.player.SubtitleDropdownItem
 import com.makd.afinity.ui.settings.player.TracksGroup
 import com.makd.afinity.ui.settings.player.VideoQualitySelectorItem
 import com.makd.afinity.ui.settings.player.VideoTranscodingItems
@@ -71,7 +73,7 @@ fun TvPlaybackSettingsScreen(
                     }
                 }
             }
-            PlaybackSection.Advanced ->
+            PlaybackSection.Advanced -> {
                 item {
                     EngineSettings(uiState = uiState, viewModel = viewModel) {
                         MpvOutputItems(uiState = uiState, viewModel = viewModel)
@@ -79,8 +81,27 @@ fun TvPlaybackSettingsScreen(
                         MpvToneMappingItems(uiState = uiState, viewModel = viewModel)
                     }
                 }
+                if (uiState.useExoPlayer) {
+                    item { TvSurroundSoundGroup(uiState = uiState, viewModel = viewModel) }
+                }
+            }
             PlaybackSection.Chromecast -> Unit
         }
+    }
+}
+
+@Composable
+private fun TvSurroundSoundGroup(uiState: SettingsUiState, viewModel: SettingsViewModel) {
+    SettingsGroup(title = stringResource(R.string.tv_settings_group_audio)) {
+        SubtitleDropdownItem(
+            title = stringResource(R.string.pref_surround_passthrough_title),
+            selectedOption = uiState.surroundPassthrough,
+            options = SurroundPassthrough.entries.toList(),
+            onValueChange = viewModel::setSurroundPassthrough,
+            labelProvider = { stringResource(it.labelRes) },
+            icon = painterResource(id = R.drawable.ic_speaker),
+            hint = stringResource(R.string.pref_surround_passthrough_hint),
+        )
     }
 }
 

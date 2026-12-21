@@ -21,7 +21,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -41,11 +40,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityIconButton as FilledIconButton
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.player.components.PlayerSheet
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.skipFocusOnTv
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+
+private const val SPEED_STEPS_PER_UNIT = 20f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,14 +61,25 @@ fun PlaybackSpeedSelector(
 ) {
     val sheetState = rememberAfinitySheetState()
     val coroutineScope = rememberCoroutineScope()
+    val isTelevision = LocalIsTelevision.current
     val hideSheet: () -> Unit = {
-        coroutineScope.launch {
-            sheetState.hide()
+        if (isTelevision) {
             onDismiss()
+        } else {
+            coroutineScope.launch {
+                sheetState.hide()
+                onDismiss()
+            }
         }
     }
 
     val presets = listOf(0.5f, 0.75f, 1.0f, 1.1f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f)
+    val changeByStep: (Int) -> Unit = { direction ->
+        val steps = (currentSpeed * SPEED_STEPS_PER_UNIT).roundToInt() + direction
+        onSpeedSelected(
+            (steps / SPEED_STEPS_PER_UNIT).coerceIn(presets.first(), presets.last()),
+        )
+    }
     val listState = rememberLazyListState()
 
     LaunchedEffect(Unit) {
@@ -74,8 +89,9 @@ fun PlaybackSpeedSelector(
         }
     }
 
-    AfinityModalBottomSheet(
+    PlayerSheet(
         onDismissRequest = onDismiss,
+        title = stringResource(R.string.abs_playback_speed_label),
         sheetState = sheetState,
         modifier = modifier,
     ) {
@@ -111,9 +127,13 @@ fun PlaybackSpeedSelector(
             ) {
                 FilledIconButton(
                     onClick = {
-                        val prev =
-                            presets.lastOrNull { it < currentSpeed - 0.01f } ?: presets.first()
-                        onSpeedSelected(prev)
+                        if (isTelevision) {
+                            changeByStep(-1)
+                        } else {
+                            val prev =
+                                presets.lastOrNull { it < currentSpeed - 0.01f } ?: presets.first()
+                            onSpeedSelected(prev)
+                        }
                     },
                     colors =
                         IconButtonDefaults.filledIconButtonColors(
@@ -131,19 +151,24 @@ fun PlaybackSpeedSelector(
                 AfinitySlider(
                     value = currentSpeed,
                     onValueChange = { value ->
-                        val snapped = (value * 20).roundToInt() / 20f
+                        val snapped =
+                            (value * SPEED_STEPS_PER_UNIT).roundToInt() / SPEED_STEPS_PER_UNIT
                         onSpeedSelected(snapped)
                     },
                     onValueChangeFinished = hideSheet,
                     valueRange = presets.first()..presets.last(),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).skipFocusOnTv(),
                 )
 
                 FilledIconButton(
                     onClick = {
-                        val next =
-                            presets.firstOrNull { it > currentSpeed + 0.01f } ?: presets.last()
-                        onSpeedSelected(next)
+                        if (isTelevision) {
+                            changeByStep(1)
+                        } else {
+                            val next =
+                                presets.firstOrNull { it > currentSpeed + 0.01f } ?: presets.last()
+                            onSpeedSelected(next)
+                        }
                     },
                     colors =
                         IconButtonDefaults.filledIconButtonColors(

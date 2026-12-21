@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.home.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -43,6 +41,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.RankedCardFrame
 import com.makd.afinity.ui.components.SectionRowHeader
+import com.makd.afinity.ui.components.carouselItemClick
 import com.makd.afinity.ui.components.focalAlpha
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.windowHeightDp
@@ -92,7 +91,11 @@ private fun MusicCarouselSection(
                     modifier =
                         Modifier.height(itemSize.height)
                             .maskClip(MaterialTheme.shapes.extraLarge)
-                            .clickable(role = Role.Button) { onItemClick(index) },
+                            .carouselItemClick(
+                                drawInfo = carouselItemDrawInfo,
+                                shape = MaterialTheme.shapes.extraLarge,
+                                onClick = { onItemClick(index) },
+                            ),
                 ) {
                     AsyncImage(
                         imageUrl = imageUrl(index),
@@ -400,7 +403,11 @@ fun ArtistAlbumsCarousel(
                     modifier =
                         Modifier.height(itemSize.height)
                             .maskClip(MaterialTheme.shapes.extraLarge)
-                            .clickable(role = Role.Button) { onAlbumClick(album) },
+                            .carouselItemClick(
+                                drawInfo = carouselItemDrawInfo,
+                                shape = MaterialTheme.shapes.extraLarge,
+                                onClick = { onAlbumClick(album) },
+                            ),
                 ) {
                     AsyncImage(
                         imageUrl = (album.images.backdrop ?: album.images.primary)?.toString(),

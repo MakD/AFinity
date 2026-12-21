@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.components.BackdropStyle
@@ -16,6 +17,8 @@ import com.makd.afinity.ui.components.LandscapeDetailLayout
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
+import com.makd.afinity.ui.utils.forgetRowOnTvFocus
 
 @Composable
 fun LiveTvDetailFrame(
@@ -34,7 +37,12 @@ fun LiveTvDetailFrame(
             backdropDescription = backdropDescription,
             items = {
                 item(key = "header") {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { header(true) }
+                    Column(
+                        modifier = Modifier.forgetRowOnTvFocus().bringIntoViewFromTopOnTv(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        header(true)
+                    }
                 }
                 items(0.dp)
             },

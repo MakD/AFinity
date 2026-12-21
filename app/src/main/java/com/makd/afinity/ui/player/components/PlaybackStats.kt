@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.player.PlaybackStats
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.utils.skipFocusOnTv
 import com.makd.afinity.ui.utils.tvPanelFocus
 
@@ -259,6 +259,12 @@ fun PlaybackStatsOverlay(stats: PlaybackStats, onClose: () -> Unit) {
                         stats.audioSampleRate,
                     ),
                 )
+                if (stats.audioOutput.isNotBlank()) {
+                    InfoRow(
+                        stringResource(R.string.playback_stats_label_audio_output),
+                        stats.audioOutput,
+                    )
+                }
                 if (stats.subtitleTrack.isNotBlank()) {
                     InfoRow(
                         stringResource(R.string.playback_stats_label_subtitle_track),
@@ -271,7 +277,7 @@ fun PlaybackStatsOverlay(stats: PlaybackStats, onClose: () -> Unit) {
 }
 
 @Composable
-private fun formatChannelCount(channels: Int): String =
+internal fun formatChannelCount(channels: Int): String =
     when (channels) {
         0 -> stringResource(R.string.track_unknown)
         1 -> stringResource(R.string.audio_channels_mono)

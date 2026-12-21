@@ -77,6 +77,55 @@ fun LazyListScope.boxSetDetailItems(
     horizontalPadding: Dp,
     detailLayout: DetailLayout,
 ) {
+    baseMediaDetailItems(
+        item = item,
+        specialFeatures = emptyList(),
+        containingBoxSets = emptyList(),
+        tmdbReviews = emptyList(),
+        mdbRatings = emptyList(),
+        isRatingsFromCache = false,
+        onSpecialFeatureClick = {},
+        onBoxSetClick = {},
+        onPersonClick = {},
+        widthSizeClass = widthSizeClass,
+        horizontalPadding = horizontalPadding,
+        detailLayout = detailLayout,
+    ) {
+        boxSetContentItems(
+            boxSetItems = boxSetItems,
+            albums = albums,
+            artists = artists,
+            tracks = tracks,
+            load = load,
+            onItemClick = onItemClick,
+            onAlbumClick = onAlbumClick,
+            onArtistClick = onArtistClick,
+            onTrackFavorite = onTrackFavorite,
+            onRetry = onRetry,
+            missingParts = missingParts,
+            onMissingPartClick = onMissingPartClick,
+            widthSizeClass = widthSizeClass,
+            horizontalPadding = horizontalPadding,
+        )
+    }
+}
+
+internal fun LazyListScope.boxSetContentItems(
+    boxSetItems: List<AfinityItem>,
+    albums: List<AfinityAlbum>,
+    artists: List<AfinityArtist>,
+    tracks: List<AfinityTrack>,
+    load: BoxSetLoad,
+    onItemClick: (AfinityItem) -> Unit,
+    onAlbumClick: ((String) -> Unit)?,
+    onArtistClick: ((String) -> Unit)?,
+    onTrackFavorite: (AfinityTrack) -> Unit,
+    onRetry: () -> Unit,
+    missingParts: ExternalTitles?,
+    onMissingPartClick: (SearchResultItem) -> Unit,
+    widthSizeClass: WindowWidthSizeClass,
+    horizontalPadding: Dp,
+) {
     val movies = boxSetItems.filterIsInstance<AfinityMovie>()
     val shows = boxSetItems.filterIsInstance<AfinityShow>()
     val seasons = boxSetItems.filterIsInstance<AfinitySeason>()
@@ -102,115 +151,100 @@ fun LazyListScope.boxSetDetailItems(
     val others = boxSetItems.filterNot { it.id in groupedIds }
     val isEmpty = boxSetItems.isEmpty() && albums.isEmpty() && artists.isEmpty() && tracks.isEmpty()
 
-    baseMediaDetailItems(
-        item = item,
-        specialFeatures = emptyList(),
-        containingBoxSets = emptyList(),
-        tmdbReviews = emptyList(),
-        mdbRatings = emptyList(),
-        isRatingsFromCache = false,
-        onSpecialFeatureClick = {},
-        onBoxSetClick = {},
-        onPersonClick = {},
-        widthSizeClass = widthSizeClass,
-        horizontalPadding = horizontalPadding,
-        detailLayout = detailLayout,
-    ) {
-        when {
-            load == BoxSetLoad.FAILED && isEmpty ->
-                detailItem("boxset_error", horizontalPadding) {
-                    BoxSetMessage(
-                        text = stringResource(R.string.collection_items_load_failed),
-                        onRetry = onRetry,
-                    )
-                }
-            load == BoxSetLoad.LOADED && isEmpty ->
-                detailItem("boxset_empty", horizontalPadding) {
-                    BoxSetMessage(text = stringResource(R.string.collection_manage_empty))
-                }
-        }
+    when {
+        load == BoxSetLoad.FAILED && isEmpty ->
+            detailItem("boxset_error", horizontalPadding) {
+                BoxSetMessage(
+                    text = stringResource(R.string.collection_items_load_failed),
+                    onRetry = onRetry,
+                )
+            }
+        load == BoxSetLoad.LOADED && isEmpty ->
+            detailItem("boxset_empty", horizontalPadding) {
+                BoxSetMessage(text = stringResource(R.string.collection_manage_empty))
+            }
+    }
 
-        val section = { key: String, titleRes: Int, items: List<AfinityItem>, aspectRatio: Float ->
-            typeSection(
-                key,
-                titleRes,
-                items,
-                aspectRatio,
-                onItemClick,
-                widthSizeClass,
-                horizontalPadding,
+    val section = { key: String, titleRes: Int, items: List<AfinityItem>, aspectRatio: Float ->
+        typeSection(
+            key,
+            titleRes,
+            items,
+            aspectRatio,
+            onItemClick,
+            widthSizeClass,
+            horizontalPadding,
+        )
+    }
+    val portrait = CardDimensions.ASPECT_RATIO_PORTRAIT
+    val square = CardDimensions.ASPECT_RATIO_SQUARE
+
+    section("boxset_movies", R.string.section_movies, movies, portrait)
+    section("boxset_shows", R.string.section_tv_shows, shows, portrait)
+    section("boxset_seasons", R.string.section_seasons, seasons, portrait)
+
+    if (episodes.isNotEmpty()) {
+        detailItem("boxset_episodes", horizontalPadding) {
+            BoxSetEpisodesSection(
+                title = stringResource(R.string.section_episodes),
+                episodes = episodes,
+                onEpisodeClick = { onItemClick(it) },
+                cardWidth = widthSizeClass.landscapeWidth,
             )
         }
-        val portrait = CardDimensions.ASPECT_RATIO_PORTRAIT
-        val square = CardDimensions.ASPECT_RATIO_SQUARE
+    }
 
-        section("boxset_movies", R.string.section_movies, movies, portrait)
-        section("boxset_shows", R.string.section_tv_shows, shows, portrait)
-        section("boxset_seasons", R.string.section_seasons, seasons, portrait)
-
-        if (episodes.isNotEmpty()) {
-            detailItem("boxset_episodes", horizontalPadding) {
-                BoxSetEpisodesSection(
-                    title = stringResource(R.string.section_episodes),
-                    episodes = episodes,
-                    onEpisodeClick = { onItemClick(it) },
-                    cardWidth = widthSizeClass.landscapeWidth,
-                )
-            }
+    if (videos.isNotEmpty()) {
+        detailItem("boxset_videos", horizontalPadding) {
+            BoxSetTypeSection(
+                title = stringResource(R.string.section_videos),
+                items = videos,
+                onItemClick = onItemClick,
+                cardWidth = widthSizeClass.landscapeWidth,
+                aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
+            )
         }
+    }
 
-        if (videos.isNotEmpty()) {
-            detailItem("boxset_videos", horizontalPadding) {
-                BoxSetTypeSection(
-                    title = stringResource(R.string.section_videos),
-                    items = videos,
-                    onItemClick = onItemClick,
-                    cardWidth = widthSizeClass.landscapeWidth,
-                    aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
-                )
-            }
+    if (albums.isNotEmpty()) {
+        detailItem("boxset_albums", horizontalPadding) {
+            BoxSetAlbumsSection(
+                albums = albums,
+                onAlbumClick = { album -> onAlbumClick?.invoke(album.id.toString()) },
+            )
         }
+    }
 
-        if (albums.isNotEmpty()) {
-            detailItem("boxset_albums", horizontalPadding) {
-                BoxSetAlbumsSection(
-                    albums = albums,
-                    onAlbumClick = { album -> onAlbumClick?.invoke(album.id.toString()) },
-                )
-            }
+    if (artists.isNotEmpty()) {
+        detailItem("boxset_artists", horizontalPadding) {
+            BoxSetArtistsSection(
+                artists = artists,
+                onArtistClick = { artist -> onArtistClick?.invoke(artist.id.toString()) },
+            )
         }
+    }
 
-        if (artists.isNotEmpty()) {
-            detailItem("boxset_artists", horizontalPadding) {
-                BoxSetArtistsSection(
-                    artists = artists,
-                    onArtistClick = { artist -> onArtistClick?.invoke(artist.id.toString()) },
-                )
-            }
+    section("boxset_books", R.string.section_books, books, portrait)
+    section("boxset_collections", R.string.section_collections, collections, portrait)
+    section("boxset_photos", R.string.section_photos, photos, square)
+    section("boxset_audiobooks", R.string.section_audiobooks, audiobooks, square)
+    section("boxset_playlists", R.string.section_playlists, playlists, square)
+    section("boxset_other", R.string.section_other_items, others, portrait)
+
+    if (tracks.isNotEmpty()) {
+        detailItem("boxset_tracks", horizontalPadding) {
+            BoxSetTracksSection(tracks = tracks, onTrackFavorite = onTrackFavorite)
         }
+    }
 
-        section("boxset_books", R.string.section_books, books, portrait)
-        section("boxset_collections", R.string.section_collections, collections, portrait)
-        section("boxset_photos", R.string.section_photos, photos, square)
-        section("boxset_audiobooks", R.string.section_audiobooks, audiobooks, square)
-        section("boxset_playlists", R.string.section_playlists, playlists, square)
-        section("boxset_other", R.string.section_other_items, others, portrait)
-
-        if (tracks.isNotEmpty()) {
-            detailItem("boxset_tracks", horizontalPadding) {
-                BoxSetTracksSection(tracks = tracks, onTrackFavorite = onTrackFavorite)
-            }
-        }
-
-        if (missingParts != null) {
-            detailItem("boxset_missing", horizontalPadding) {
-                ExternalTitlesSection(
-                    title = stringResource(R.string.not_in_library_title),
-                    titles = missingParts,
-                    onSeerrItemClick = onMissingPartClick,
-                    cardWidth = widthSizeClass.portraitWidth,
-                )
-            }
+    if (missingParts != null) {
+        detailItem("boxset_missing", horizontalPadding) {
+            ExternalTitlesSection(
+                title = stringResource(R.string.not_in_library_title),
+                titles = missingParts,
+                onSeerrItemClick = onMissingPartClick,
+                cardWidth = widthSizeClass.portraitWidth,
+            )
         }
     }
 }

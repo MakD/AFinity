@@ -44,6 +44,8 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.theme.isDarkSurface
 import com.makd.afinity.ui.utils.TvListScrolling
+import com.makd.afinity.ui.utils.scrollStopOnTv
+import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.ui.compose.LibraryDefaults
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
@@ -84,6 +86,7 @@ fun LicensesScreen(
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     showLinks: Boolean = true,
+    onLibraryClick: ((Library) -> Boolean)? = null,
 ) {
     val libraries by produceLibraries(R.raw.aboutlibraries)
     val playerOffset = LocalPlayerOffset.current
@@ -123,6 +126,7 @@ fun LicensesScreen(
                 modifier = Modifier.fillMaxSize(),
                 lazyListState = listState,
                 detailMode = LibraryDetailMode.Sheet,
+                onLibraryClick = onLibraryClick,
                 variant = LibrariesVariant.Refined,
                 density = LibrariesDensity.Compact,
                 actionMode = LibraryActionMode.Icons,
@@ -246,7 +250,7 @@ fun LicensesScreen(
                 footer = {
                     item {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().scrollStopOnTv().padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Spacer(modifier = Modifier.height(16.dp))
@@ -290,6 +294,19 @@ fun LicensesScreen(
                                 modifier =
                                     Modifier.clickable(enabled = showLinks) {
                                         uriHandler.openUri("https://game-icons.net")
+                                    },
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.licenses_home_button_credit),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri(
+                                            "https://github.com/gathin23/cleanyourtv",
+                                        )
                                     },
                             )
                             Spacer(modifier = Modifier.height(8.dp))

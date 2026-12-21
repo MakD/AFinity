@@ -2,6 +2,7 @@ package com.makd.afinity.data.repository.home
 
 import com.makd.afinity.data.database.dao.HomeLayoutPreferenceDao
 import com.makd.afinity.data.database.entities.HomeLayoutPreferenceEntity
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.DecadePicks
 import com.makd.afinity.data.models.DiscoveryConfig
@@ -24,7 +25,12 @@ class HomeLayoutPreferencesRepository
 constructor(
     private val dao: HomeLayoutPreferenceDao,
     private val sessionManager: SessionManager,
+    deviceFeatures: DeviceFeatures,
 ) {
+
+    private val unsupportedRows: Set<HomeRow> =
+        if (deviceFeatures.books) emptySet()
+        else setOf(HomeRow.CONTINUE_READING, HomeRow.LATEST_BOOKS)
 
     private fun sessionKey(): String? {
         val session = sessionManager.currentSession.value ?: return null
@@ -38,14 +44,14 @@ constructor(
             val key =
                 session?.takeIf { it.serverId.isNotBlank() }?.let { "${it.serverId}_${it.userId}" }
             if (key == null) {
-                flowOf(emptySet())
+                flowOf(unsupportedRows)
             } else {
                 dao.observeForSession(key).map { rows ->
                     rows
                         .filterNot { it.visible }
                         .mapNotNull { HomeRow.fromKey(it.sectionKey) }
                         .filterNot { it.mandatory }
-                        .toSet()
+                        .toSet() + unsupportedRows
                 }
             }
         }
@@ -63,18 +69,18 @@ constructor(
         }
 
     suspend fun getHiddenRows(): Set<HomeRow> {
-        val key = sessionKey() ?: return emptySet()
+        val key = sessionKey() ?: return unsupportedRows
         return try {
             dao.getForSession(key)
                 .filterNot { it.visible }
                 .mapNotNull { HomeRow.fromKey(it.sectionKey) }
                 .filterNot { it.mandatory }
-                .toSet()
+                .toSet() + unsupportedRows
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to read hidden home rows")
-            emptySet()
+            unsupportedRows
         }
     }
 

@@ -1075,6 +1075,7 @@ internal fun BoxScope.PlayerPanels(
                     Modifier.playerOverlayInsets()
                         .padding(horizontal = 24.dp)
                         .widthIn(max = 560.dp),
+                enabled = !uiState.isAudioPassthrough,
             )
         }
     }
@@ -1788,7 +1789,8 @@ internal fun PlaybackBadges(uiState: PlayerViewModel.PlayerUiState, onClick: (()
             },
     ) {
         resolution?.let { ResolutionLabel(label = it) }
-        if (resolution != null && showPlayMethod) {
+        if (uiState.isPlayingInHdr) ResolutionLabel(label = HDR_LABEL)
+        if ((resolution != null || uiState.isPlayingInHdr) && showPlayMethod) {
             Box(
                 modifier =
                     Modifier.size(width = 1.dp, height = 10.dp)

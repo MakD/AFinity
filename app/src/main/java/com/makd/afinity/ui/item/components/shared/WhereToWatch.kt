@@ -3,7 +3,11 @@ package com.makd.afinity.ui.item.components.shared
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,6 +52,7 @@ import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.utils.LocalLinksEnabled
 import java.util.Locale
 import timber.log.Timber
 
@@ -116,13 +121,28 @@ private fun openWatchLink(context: Context, link: String?) {
     }
 }
 
+@Composable
+private fun rememberOpenWatchLink(link: String?): (() -> Unit)? {
+    if (!LocalLinksEnabled.current) return null
+    val context = LocalContext.current
+    return remember(context, link) { { openWatchLink(context, link) } }
+}
+
+@Composable
+private fun Modifier.watchOptionRow(onClick: (() -> Unit)?): Modifier {
+    if (onClick != null) return clickable(role = Role.Button, onClick = onClick)
+    val interactionSource = remember { MutableInteractionSource() }
+    return indication(interactionSource, LocalIndication.current)
+        .focusable(interactionSource = interactionSource)
+}
+
 private fun regionName(region: String): String =
     Locale.forLanguageTag("und-$region").displayCountry.ifBlank { region }
 
 @Composable
 fun WhereToWatchSection(providers: TmdbRegionProviders, modifier: Modifier = Modifier) {
     if (!providers.hasAny) return
-    val context = LocalContext.current
+    val openLink = rememberOpenWatchLink(providers.link)
     val groups = remember(providers) { providers.toGroups() }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -142,23 +162,23 @@ fun WhereToWatchSection(providers: TmdbRegionProviders, modifier: Modifier = Mod
             ProviderTileRow(
                 label = stringResource(R.string.where_to_watch_stream),
                 options = groups.stream,
-                onClick = { openWatchLink(context, providers.link) },
+                onClick = openLink,
             )
         }
         if (groups.purchase.isNotEmpty()) {
             ProviderTileRow(
                 label = stringResource(R.string.where_to_watch_rent_or_buy),
                 options = groups.purchase,
-                onClick = { openWatchLink(context, providers.link) },
+                onClick = openLink,
             )
         }
 
-        AttributionRow(onOpen = { openWatchLink(context, providers.link) })
+        AttributionRow(onOpen = openLink)
     }
 }
 
 @Composable
-private fun ProviderTileRow(label: String, options: List<WatchOption>, onClick: () -> Unit) {
+private fun ProviderTileRow(label: String, options: List<WatchOption>, onClick: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
@@ -177,11 +197,16 @@ private fun ProviderTileRow(label: String, options: List<WatchOption>, onClick: 
 }
 
 @Composable
-private fun ProviderTile(option: WatchOption, onClick: () -> Unit) {
+private fun ProviderTile(option: WatchOption, onClick: (() -> Unit)?) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.width(72.dp).clickable(role = Role.Button, onClick = onClick),
+        modifier =
+            Modifier.width(72.dp)
+                .then(
+                    if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
+                    else Modifier,
+                ),
     ) {
         ProviderLogo(provider = option.provider, size = 40.dp, cornerRadius = 10.dp)
         Text(
@@ -216,7 +241,7 @@ private fun ProviderLogo(provider: TmdbWatchProvider, size: Dp, cornerRadius: Dp
 }
 
 @Composable
-private fun AttributionRow(onOpen: () -> Unit) {
+private fun AttributionRow(onOpen: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.where_to_watch_attribution),
@@ -224,13 +249,16 @@ private fun AttributionRow(onOpen: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        Text(
-            text = stringResource(R.string.where_to_watch_all_options),
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.primary,
-            modifier =
-                Modifier.clickable(role = Role.Button, onClick = onOpen).padding(vertical = 4.dp),
-        )
+        if (onOpen != null) {
+            Text(
+                text = stringResource(R.string.where_to_watch_all_options),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier.clickable(role = Role.Button, onClick = onOpen)
+                        .padding(vertical = 4.dp),
+            )
+        }
     }
 }
 
@@ -321,7 +349,7 @@ private fun WhereToWatchSheet(
     groups: WatchGroups,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val openLink = rememberOpenWatchLink(providers.link)
     val sheetState = rememberAfinitySheetState()
 
     AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -350,24 +378,24 @@ private fun WhereToWatchSheet(
                 SheetGroup(
                     label = stringResource(R.string.where_to_watch_stream),
                     options = groups.stream,
-                    onClick = { openWatchLink(context, providers.link) },
+                    onClick = openLink,
                 )
             }
             if (groups.purchase.isNotEmpty()) {
                 SheetGroup(
                     label = stringResource(R.string.where_to_watch_rent_or_buy),
                     options = groups.purchase,
-                    onClick = { openWatchLink(context, providers.link) },
+                    onClick = openLink,
                 )
             }
 
-            AttributionRow(onOpen = { openWatchLink(context, providers.link) })
+            AttributionRow(onOpen = openLink)
         }
     }
 }
 
 @Composable
-private fun SheetGroup(label: String, options: List<WatchOption>, onClick: () -> Unit) {
+private fun SheetGroup(label: String, options: List<WatchOption>, onClick: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
@@ -378,10 +406,7 @@ private fun SheetGroup(label: String, options: List<WatchOption>, onClick: () ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = onClick)
-                        .padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().watchOptionRow(onClick).padding(vertical = 4.dp),
             ) {
                 ProviderLogo(provider = option.provider, size = 40.dp, cornerRadius = 10.dp)
                 Text(

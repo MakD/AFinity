@@ -26,6 +26,7 @@ import com.makd.afinity.data.models.player.MpvVideoOutput
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.SkipMode
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.data.models.subtitles.DeviceSubtitleStats
@@ -727,6 +728,12 @@ constructor(
         }
 
         viewModelScope.launch {
+            preferencesRepository.getSurroundPassthroughFlow().collect { mode ->
+                _uiState.value = _uiState.value.copy(surroundPassthrough = mode)
+            }
+        }
+
+        viewModelScope.launch {
             preferencesRepository.getMpvToneMappingFlow().collect { toneMapping ->
                 _uiState.value = _uiState.value.copy(mpvToneMapping = toneMapping)
             }
@@ -1224,6 +1231,18 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to set ASS render mode")
+            }
+        }
+    }
+
+    fun setSurroundPassthrough(mode: SurroundPassthrough) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setSurroundPassthrough(mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to set surround passthrough")
             }
         }
     }
@@ -2114,6 +2133,7 @@ data class SettingsUiState(
     val mpvAudioOutput: MpvAudioOutput = MpvAudioOutput.default,
     val mpvHdrOutput: MpvHdrOutput = MpvHdrOutput.default,
     val assRenderMode: AssRenderMode = AssRenderMode.default,
+    val surroundPassthrough: SurroundPassthrough = SurroundPassthrough.default,
     val mpvToneMapping: MpvToneMapping = MpvToneMapping.default,
     val mpvHdrPeakDetection: Boolean = true,
     val preferredAudioLanguage: String = "",
