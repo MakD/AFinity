@@ -3,22 +3,27 @@ package com.makd.afinity.homebutton
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.os.Build
-import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.Immutable
+import com.makd.afinity.BuildConfig
+import com.makd.afinity.homebutton.shared.HelperState
+import com.makd.afinity.homebutton.shared.HomeButtonProtocol
+import com.makd.afinity.homebutton.shared.findTvHomeApp
+import com.makd.afinity.homebutton.shared.helperService
+import com.makd.afinity.homebutton.shared.helperUri
+import com.makd.afinity.homebutton.shared.toHelperState
 import com.makd.afinity.util.tryToStart
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,14 +32,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+enum class HomeButtonHelper {
+    NOT_INSTALLED,
+    OTHER_SIGNATURE,
+    READY,
+}
+
 @Immutable
 data class HomeButtonState(
+    val helper: HomeButtonHelper = HomeButtonHelper.NOT_INSTALLED,
     val isAllowed: Boolean = false,
     val isKept: Boolean = false,
     val trialEndsAt: Long? = null,
     val stoppedItself: Boolean = false,
     val replacement: HomeReplacement = HomeReplacement(),
 ) {
+    val isInstalled: Boolean
+        get() = helper != HomeButtonHelper.NOT_INSTALLED
+
     val isOn: Boolean
         get() = isKept || trialEndsAt != null
 
@@ -53,121 +68,71 @@ class HomeButtonManager
 @Inject
 constructor(
     @param:ApplicationContext private val context: Context,
-    private val store: HomeButtonStore,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val processId = UUID.randomUUID().toString()
-    private var trialJob: Job? = null
-    private var openedJob: Job? = null
+    private val isWatching = AtomicBoolean(false)
 
-    private val _state =
-        MutableStateFlow(
-            HomeButtonState(isKept = store.isKept, stoppedItself = store.stoppedItself),
-        )
+    private val _state = MutableStateFlow(HomeButtonState())
     val state: StateFlow<HomeButtonState> = _state.asStateFlow()
 
-    internal val windows = HomeButtonWindows()
-
-    var isAfinityInFront = false
-        private set
+    private val helperChanges =
+        object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) = refresh()
+        }
 
     fun prepareOnTv() {
-        checkHomeScreen()
-        listOf(HomeButtonService::class.java, HomeButtonCheckActivity::class.java).forEach {
-            val component = ComponentName(context, it)
-            val packageManager = context.packageManager
-            val enabled = PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            if (packageManager.getComponentEnabledSetting(component) != enabled) {
-                packageManager.setComponentEnabledSetting(
-                    component,
-                    enabled,
-                    PackageManager.DONT_KILL_APP,
-                )
-            }
+        if (isWatching.compareAndSet(false, true)) {
+            context.contentResolver.registerContentObserver(helperUri, false, helperChanges)
         }
-        showInTvSettings()
+        checkHomeScreen()
+        refresh()
     }
 
-    fun showInTvSettings() {
-        if (isShownInTvSettings()) return
-        val packageManager = context.packageManager
-        val enabled = PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        val current = packageManager.getApplicationEnabledSetting(context.packageName)
-        packageManager.setApplicationEnabledSetting(
-            context.packageName,
-            if (current == enabled) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else enabled,
-            PackageManager.DONT_KILL_APP,
-        )
-    }
-
-    private fun isShownInTvSettings(): Boolean {
-        val service = ComponentName(context, HomeButtonService::class.java)
-        return context
-            .getSystemService(AccessibilityManager::class.java)
-            .installedAccessibilityServiceList
-            .any { ComponentName.unflattenFromString(it.id) == service }
-    }
-
-    internal fun onServiceConnected() = _state.update { it.copy(isAllowed = true) }
-
-    internal fun onServiceDisconnected() {
-        endTrial()
-        _state.update { it.copy(isAllowed = false) }
-    }
+    fun refresh() = send(HomeButtonProtocol.METHOD_STATE)
 
     fun tryOut() {
-        if (!state.value.isAllowed) return
-        store.stoppedItself = false
-        store.unfinishedStart = HomeButtonStart()
-        trialJob?.cancel()
-        _state.update {
-            it.copy(
-                trialEndsAt = SystemClock.elapsedRealtime() + TRIAL_TIME.inWholeMilliseconds,
-                stoppedItself = false,
+        if (state.value.isAllowed) send(HomeButtonProtocol.METHOD_TRY_OUT)
+    }
+
+    fun keep() = send(HomeButtonProtocol.METHOD_KEEP)
+
+    fun turnOff() = send(HomeButtonProtocol.METHOD_TURN_OFF)
+
+    fun onStopNoticeSeen() = send(HomeButtonProtocol.METHOD_STOP_NOTICE_SEEN)
+
+    private fun send(method: String) {
+        scope.launch {
+            val answer = withContext(Dispatchers.IO) { callHelper(method) }
+            _state.update { answer.applyTo(it) }
+        }
+    }
+
+    private fun callHelper(method: String): HelperAnswer {
+        if (!isHelperInstalled()) return HelperAnswer.NotInstalled
+        return try {
+            context.contentResolver
+                .call(HomeButtonProtocol.AUTHORITY, method, null, null)
+                ?.toHelperState()
+                ?.let(HelperAnswer::Ready) ?: HelperAnswer.Unreachable
+        } catch (e: SecurityException) {
+            Timber.w(e, "AFinity Home Button is signed with another key")
+            HelperAnswer.OtherSignature
+        } catch (e: IllegalArgumentException) {
+            Timber.w(e, "AFinity Home Button didn't answer $method")
+            HelperAnswer.Unreachable
+        }
+    }
+
+    private fun isHelperInstalled(): Boolean =
+        try {
+            context.packageManager.getPackageInfo(
+                HomeButtonProtocol.HELPER_PACKAGE,
+                PackageManager.PackageInfoFlags.of(0L),
             )
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
         }
-        trialJob = scope.launch {
-            delay(TRIAL_TIME)
-            endTrial()
-        }
-    }
-
-    fun keep() {
-        trialJob?.cancel()
-        store.isKept = true
-        _state.update { it.copy(isKept = true, trialEndsAt = null) }
-    }
-
-    fun turnOff() {
-        store.isKept = false
-        endTrial()
-        _state.update { it.copy(isKept = false) }
-    }
-
-    private fun endTrial() {
-        trialJob?.cancel()
-        _state.update { it.copy(trialEndsAt = null) }
-    }
-
-    fun onStopNoticeSeen() {
-        store.stoppedItself = false
-        _state.update { it.copy(stoppedItself = false) }
-    }
-
-    internal fun mayStart(): Boolean {
-        val previous = store.unfinishedStart
-        val start = previous.next(processId, SystemClock.elapsedRealtime())
-        if (start.hasFailedTooOften) {
-            Timber.w("AFinity didn't open twice in a row, leaving the TV's home alone")
-            store.unfinishedStart = HomeButtonStart()
-            store.stoppedItself = true
-            turnOff()
-            _state.update { it.copy(stoppedItself = true) }
-            return false
-        }
-        if (start != previous) store.unfinishedStart = start
-        return true
-    }
 
     fun checkHomeScreen() {
         scope.launch {
@@ -194,6 +159,7 @@ constructor(
             PackageManager.DONT_KILL_APP,
         )
         checkHomeScreen()
+        refresh()
     }
 
     fun setHomeCommand(): String =
@@ -201,46 +167,38 @@ constructor(
             homeScreenComponent(context).flattenToString()
 
     fun onAfinityOpened() {
-        isAfinityInFront = true
         checkHomeScreen()
-        openedJob?.cancel()
-        openedJob = scope.launch {
-            delay(STABLE_TIME)
-            confirmStart()
-        }
-    }
-
-    fun onAfinityLeft() {
-        isAfinityInFront = false
-        openedJob?.cancel()
-        confirmStart()
-    }
-
-    private fun confirmStart() {
-        if (store.unfinishedStart != HomeButtonStart()) store.unfinishedStart = HomeButtonStart()
+        refresh()
     }
 
     fun openTvHome(): Boolean {
         val home = findTvHomeApp(context) ?: return false
-        windows.stayOnTvHome()
+        if (state.value.helper == HomeButtonHelper.READY) {
+            callHelper(HomeButtonProtocol.METHOD_STAY_ON_TV_HOME)
+        }
         return context.tryToStart(home.launchIntent())
     }
 
-    fun isTurnedOnInTvSettings(): Boolean {
-        val service = ComponentName(context, HomeButtonService::class.java)
-        return servicesInTvSettings().any { ComponentName.unflattenFromString(it) == service }
-    }
+    fun isTurnedOnInTvSettings(): Boolean =
+        servicesInTvSettings().any {
+            ComponentName.unflattenFromString(it) == helperService
+        }
+
+    fun helperFileName(): String = "AFinity-Home-Button-${BuildConfig.HOME_BUTTON_VERSION}.apk"
+
+    fun installCommand(): String = "adb install ${helperFileName()}"
 
     fun allowCommands(): List<String> =
         listOf(
-            "adb shell appops set ${context.packageName} ACCESS_RESTRICTED_SETTINGS allow",
+            "adb shell appops set ${HomeButtonProtocol.HELPER_PACKAGE} " +
+                "ACCESS_RESTRICTED_SETTINGS allow",
         )
 
     fun autoStartCommands(): List<String> {
         val isTcl = listOf(Build.MANUFACTURER, Build.BRAND).any { it.contains(TCL, true) }
         if (!isTcl) return emptyList()
         return listOf("APP_AUTO_START", "AUTO_START").map {
-            "adb shell appops set ${context.packageName} $it allow"
+            "adb shell appops set ${HomeButtonProtocol.HELPER_PACKAGE} $it allow"
         }
     }
 
@@ -253,10 +211,44 @@ constructor(
             .split(':')
             .filter { it.isNotBlank() }
 
+    private sealed interface HelperAnswer {
+        fun applyTo(state: HomeButtonState): HomeButtonState
+
+        data object NotInstalled : HelperAnswer {
+            override fun applyTo(state: HomeButtonState) =
+                state.copy(
+                    helper = HomeButtonHelper.NOT_INSTALLED,
+                    isAllowed = false,
+                    isKept = false,
+                    trialEndsAt = null,
+                    stoppedItself = false,
+                )
+        }
+
+        data object OtherSignature : HelperAnswer {
+            override fun applyTo(state: HomeButtonState) =
+                NotInstalled.applyTo(state).copy(helper = HomeButtonHelper.OTHER_SIGNATURE)
+        }
+
+        data object Unreachable : HelperAnswer {
+            override fun applyTo(state: HomeButtonState) =
+                state.copy(helper = HomeButtonHelper.READY)
+        }
+
+        data class Ready(val helper: HelperState) : HelperAnswer {
+            override fun applyTo(state: HomeButtonState) =
+                state.copy(
+                    helper = HomeButtonHelper.READY,
+                    isAllowed = helper.isAllowed,
+                    isKept = helper.isKept,
+                    trialEndsAt = helper.trialEndsAt,
+                    stoppedItself = helper.stoppedItself,
+                )
+        }
+    }
+
     companion object {
-        const val EXTRA_HOME_PRESSED = "home_pressed"
+        const val EXTRA_HOME_PRESSED = HomeButtonProtocol.EXTRA_HOME_PRESSED
         private const val TCL = "TCL"
-        private val TRIAL_TIME = 60.seconds
-        private val STABLE_TIME = 5.seconds
     }
 }

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.compose.runtime.Immutable
+import com.makd.afinity.homebutton.shared.NotARealHome
 
 private const val SETUP_PACKAGE = "com.google.android.tungsten.setupwraith"
 

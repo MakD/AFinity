@@ -30,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.homebutton.HomeButtonHelper
 import com.makd.afinity.homebutton.HomeButtonState
 import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
 import com.makd.afinity.ui.components.SettingsDivider
@@ -73,11 +74,24 @@ fun TvHomeButtonSettingsScreen(
         showBackButton = showBackButton,
     ) {
         if (!state.replacement.isRealHome) {
-            if (!state.isAllowed) {
-                item(key = "allow") {
-                    if (isTurnedOnInTvSettings) NotRunningGroup()
-                    else AllowGroup(commands = viewModel.allowCommands)
-                }
+            when {
+                state.helper == HomeButtonHelper.NOT_INSTALLED ->
+                    item(key = "install") {
+                        InstallGroup(
+                            fileName = viewModel.helperFileName,
+                            command = viewModel.installCommand,
+                            onCheckAgain = viewModel::checkTvSettings,
+                        )
+                    }
+                state.helper == HomeButtonHelper.OTHER_SIGNATURE ->
+                    item(key = "other_key") {
+                        OtherKeyGroup(onCheckAgain = viewModel::checkTvSettings)
+                    }
+                !state.isAllowed ->
+                    item(key = "allow") {
+                        if (isTurnedOnInTvSettings) NotRunningGroup()
+                        else AllowGroup(commands = viewModel.allowCommands)
+                    }
             }
             item(key = "switch") {
                 SwitchGroup(
@@ -88,7 +102,7 @@ fun TvHomeButtonSettingsScreen(
                     onOpenTvHome = { viewModel.openTvHome() },
                 )
             }
-            if (viewModel.autoStartCommands.isNotEmpty()) {
+            if (state.isInstalled && viewModel.autoStartCommands.isNotEmpty()) {
                 item(key = "auto_start") { AutoStartGroup(commands = viewModel.autoStartCommands) }
             }
             item(key = "ways_back") { WaysBackGroup() }
@@ -109,10 +123,55 @@ internal fun homeButtonSummary(state: HomeButtonState): String =
     stringResource(
         when {
             state.opensAfinity -> R.string.home_button_summary_on
+            !state.isInstalled -> R.string.home_button_summary_no_helper
             state.isOn -> R.string.home_button_summary_not_allowed
             else -> R.string.home_button_summary_off
         },
     )
+
+@Composable
+private fun InstallGroup(fileName: String, command: String, onCheckAgain: () -> Unit) {
+    SettingsGroup(title = stringResource(R.string.home_button_helper_group)) {
+        SettingsItem(
+            icon = painterResource(R.drawable.ic_download),
+            title = stringResource(R.string.home_button_helper_title),
+            subtitle = stringResource(R.string.home_button_helper_message, fileName),
+            subtitleMaxLines = LONG_SUBTITLE_LINES,
+            modifier = Modifier.scrollStopOnTv(),
+        )
+        SettingsDivider()
+        CommandList(
+            text = stringResource(R.string.home_button_helper_with_computer),
+            commands = listOf(command),
+        )
+        SettingsDivider()
+        CheckAgainItem(onCheckAgain = onCheckAgain)
+    }
+}
+
+@Composable
+private fun OtherKeyGroup(onCheckAgain: () -> Unit) {
+    SettingsGroup(title = stringResource(R.string.home_button_helper_group)) {
+        SettingsItem(
+            icon = painterResource(R.drawable.ic_alert_triangle),
+            title = stringResource(R.string.home_button_other_key_title),
+            subtitle = stringResource(R.string.home_button_other_key_message),
+            subtitleMaxLines = LONG_SUBTITLE_LINES,
+            modifier = Modifier.scrollStopOnTv(),
+        )
+        SettingsDivider()
+        CheckAgainItem(onCheckAgain = onCheckAgain)
+    }
+}
+
+@Composable
+private fun CheckAgainItem(onCheckAgain: () -> Unit) {
+    SettingsItem(
+        icon = painterResource(R.drawable.ic_refresh),
+        title = stringResource(R.string.home_button_check_again),
+        onClick = onCheckAgain,
+    )
+}
 
 @Composable
 private fun NotRunningGroup() {

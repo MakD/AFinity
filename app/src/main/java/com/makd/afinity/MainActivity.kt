@@ -236,11 +236,6 @@ class MainActivity : AppCompatActivity() {
         if (deviceFeatures.homeButton) homeButtonManager.get().onAfinityOpened()
     }
 
-    override fun onPause() {
-        if (deviceFeatures.homeButton) homeButtonManager.get().onAfinityLeft()
-        super.onPause()
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(HomeButtonManager.EXTRA_HOME_PRESSED, false)) {

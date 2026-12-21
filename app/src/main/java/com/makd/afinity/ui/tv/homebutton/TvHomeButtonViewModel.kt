@@ -18,6 +18,10 @@ class TvHomeButtonViewModel @Inject constructor(private val manager: HomeButtonM
     private val _isTurnedOnInTvSettings = MutableStateFlow(false)
     val isTurnedOnInTvSettings: StateFlow<Boolean> = _isTurnedOnInTvSettings.asStateFlow()
 
+    val helperFileName: String by lazy { manager.helperFileName() }
+
+    val installCommand: String by lazy { manager.installCommand() }
+
     val allowCommands: List<String> by lazy { manager.allowCommands() }
 
     val autoStartCommands: List<String> by lazy { manager.autoStartCommands() }
@@ -30,7 +34,7 @@ class TvHomeButtonViewModel @Inject constructor(private val manager: HomeButtonM
 
     fun checkTvSettings() {
         manager.checkHomeScreen()
-        manager.showInTvSettings()
+        manager.refresh()
         _isTurnedOnInTvSettings.value = manager.isTurnedOnInTvSettings()
     }
 

@@ -9,12 +9,13 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
-import androidx.core.content.ContextCompat
-import com.makd.afinity.MainActivity
-import com.makd.afinity.util.tryToStart
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
+import com.makd.afinity.homebutton.shared.FrontWindow
+import com.makd.afinity.homebutton.shared.HomeButtonProtocol
+import com.makd.afinity.homebutton.shared.TvHomeApp
+import com.makd.afinity.homebutton.shared.WindowReaction
+import com.makd.afinity.homebutton.shared.findTvHomeApp
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
@@ -23,17 +24,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
-@AndroidEntryPoint
 class HomeButtonService : AccessibilityService() {
 
-    @Inject lateinit var manager: HomeButtonManager
+    private val manager: HomeButtonManager
+        get() = homeButtonApp.manager
 
-    @Inject lateinit var store: HomeButtonStore
+    private val store: HomeButtonStore
+        get() = homeButtonApp.store
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var settingJob: Job? = null
@@ -41,6 +42,7 @@ class HomeButtonService : AccessibilityService() {
     private var tvHome: TvHomeApp? = null
     private var somethingElseOpened = false
     private var isListening = false
+    private var lastHomePress = 0L
 
     private val homePresses =
         object : BroadcastReceiver() {
@@ -54,8 +56,9 @@ class HomeButtonService : AccessibilityService() {
         manager.onServiceConnected()
         settingJob?.cancel()
         settingJob = scope.launch {
-            manager.state
-                .map { it.isRedirecting }
+            combine(manager.state, manager.afinityIsHome) { state, afinityIsHome ->
+                    state.isAllowed && state.isOn && !afinityIsHome
+                }
                 .distinctUntilChanged()
                 .collect { isRedirecting -> setRedirecting(isRedirecting) }
         }
@@ -78,8 +81,8 @@ class HomeButtonService : AccessibilityService() {
 
     private fun setRedirecting(isRedirecting: Boolean) {
         openJob?.cancel()
-        tvHome = if (isRedirecting) findTvHomeApp(this) else null
-        if (isRedirecting && tvHome == null) Timber.w("No home app found on this TV")
+        tvHome = if (isRedirecting) findTvHomeApp(this, ignoredPackages) else null
+        if (isRedirecting && tvHome == null) Log.w(TAG, "No home app found on this TV")
         serviceInfo = serviceInfo?.apply {
             eventTypes =
                 if (isRedirecting) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else NO_EVENTS
@@ -93,11 +96,10 @@ class HomeButtonService : AccessibilityService() {
         if (listen == isListening) return
         isListening = listen
         if (listen) {
-            ContextCompat.registerReceiver(
-                this,
+            registerReceiver(
                 homePresses,
                 IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
-                ContextCompat.RECEIVER_NOT_EXPORTED,
+                RECEIVER_NOT_EXPORTED,
             )
         } else {
             unregisterReceiver(homePresses)
@@ -121,10 +123,19 @@ class HomeButtonService : AccessibilityService() {
         val packageName = event.packageName?.toString() ?: return
         val className = event.className?.toString() ?: return
         val window = frontWindow(home, packageName, className)
+        val now = SystemClock.elapsedRealtime()
         if (window == FrontWindow.PANEL && !home.isFrom(packageName)) {
             somethingElseOpened = true
         }
-        when (manager.windows.onWindow(window, SystemClock.elapsedRealtime())) {
+        when {
+            packageName in HomeButtonProtocol.AfinityPackages -> manager.onAfinityOpened()
+            window != FrontWindow.PANEL ->
+                manager.onAfinityLeft(
+                    hasOpened =
+                        window != FrontWindow.TV_HOME || now - lastHomePress <= HOME_PRESS_MILLIS,
+                )
+        }
+        when (manager.windows.onWindow(window, now)) {
             WindowReaction.OPEN_AFINITY -> openAfinitySoon()
             WindowReaction.LEAVE_IT -> {
                 somethingElseOpened = true
@@ -140,13 +151,16 @@ class HomeButtonService : AccessibilityService() {
         className: String,
     ): FrontWindow =
         when {
-            windowPackage == packageName -> FrontWindow.AFINITY
+            windowPackage in ignoredPackages -> FrontWindow.AFINITY
             home.isHomeScreen(windowPackage, className) -> FrontWindow.TV_HOME
             windowPackage == VOICE_SEARCH_PACKAGE -> FrontWindow.VOICE_SEARCH
             !isActivity(windowPackage, className) -> FrontWindow.PANEL
             home.isFrom(windowPackage) -> FrontWindow.TV_HOME_PAGE
             else -> FrontWindow.OTHER_APP
         }
+
+    private val ignoredPackages: Set<String>
+        get() = HomeButtonProtocol.AfinityPackages + packageName
 
     private fun isActivity(packageName: String, className: String): Boolean =
         try {
@@ -160,8 +174,9 @@ class HomeButtonService : AccessibilityService() {
         }
 
     private fun onHomePressed() {
+        lastHomePress = SystemClock.elapsedRealtime()
         openJob?.cancel()
-        if (!manager.windows.mayOpenOnPress(SystemClock.elapsedRealtime())) return
+        if (!manager.windows.mayOpenOnPress(lastHomePress)) return
         openJob = scope.launch {
             delay(TvHomeStartWait)
             openAfinityAndCheck()
@@ -193,8 +208,13 @@ class HomeButtonService : AccessibilityService() {
         tryToStart(
             Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-                .setComponent(ComponentName(this, MainActivity::class.java))
-                .putExtra(HomeButtonManager.EXTRA_HOME_PRESSED, true)
+                .setComponent(
+                    ComponentName(
+                        manager.afinityPackage,
+                        HomeButtonProtocol.AFINITY_MAIN_ACTIVITY,
+                    ),
+                )
+                .putExtra(HomeButtonProtocol.EXTRA_HOME_PRESSED, true)
                 .addFlags(
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -206,6 +226,7 @@ class HomeButtonService : AccessibilityService() {
     private companion object {
         const val NO_EVENTS = 0
         const val SECOND_LOOKS = 2
+        const val HOME_PRESS_MILLIS = 1_500L
         const val VOICE_SEARCH_PACKAGE = "com.google.android.katniss"
         const val EXTRA_REASON = "reason"
         const val REASON_HOME_KEY = "homekey"

@@ -66,7 +66,7 @@ jobs:
 
           COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit"
           COMMITS=$(git log "${RANGE[@]}" --no-merges --format='%h%x09%s' -- \
-              app/src/ app/build.gradle.kts gradle/ build.gradle.kts settings.gradle.kts \
+              app/src/ app/build.gradle.kts homebutton/ homebutton-shared/ gradle/ build.gradle.kts settings.gradle.kts \
             | awk -F'\t' -v url="$COMMIT_URL" '
               {
                 hash = $1; subj = $2
@@ -135,7 +135,7 @@ jobs:
       - name: Build nightly APKs
         run: |
           chmod +x gradlew
-          ./gradlew assembleNightly
+          ./gradlew assembleNightly :homebutton:assembleRelease
 
       - name: Clean up keystore
         if: always()
@@ -149,6 +149,8 @@ jobs:
             ABI=$(basename "$APK" | grep -oP '(arm64-v8a|armeabi-v7a)')
             cp "$APK" "AFinity-${TAG}-${DATE}-${ABI}.apk"
           done
+          HOME_BUTTON_VERSION=$(grep '^homebutton.versionName=' gradle.properties | cut -d= -f2)
+          cp homebutton/build/outputs/apk/release/*.apk "AFinity-Home-Button-${HOME_BUTTON_VERSION}.apk"
 
       - name: Package R8 mapping
         run: |
@@ -207,6 +209,7 @@ jobs:
           fail_on_unmatched_files: false
           files: |
             AFinity-${{ steps.info.outputs.tag }}-${{ steps.info.outputs.date }}-*.apk
+            AFinity-Home-Button-*.apk
             AFinity-${{ steps.info.outputs.tag }}-${{ steps.info.outputs.date }}-mapping.txt.gz
 
       - name: Notify Discord

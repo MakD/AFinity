@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AFinity Home Button</string>
+    <string name="home_button_service_summary">Opens AFinity with the Home button</string>
+    <string name="home_button_service_description">When your TV\'s own home screen comes up, AFinity opens instead. AFinity Home Button only sees which app comes to the front. It can\'t read what is on the screen and doesn\'t see which buttons you press.</string>
+</resources>

@@ -28,6 +28,7 @@
         android:required="false" />
 
     <queries>
+        <package android:name="com.makd.afinity.homebutton" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
@@ -100,28 +101,6 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <service
-            android:name=".homebutton.HomeButtonService"
-            android:enabled="false"
-            android:exported="true"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/home_button_service" />
-        </service>
-
-        <activity
-            android:name=".homebutton.HomeButtonCheckActivity"
-            android:enabled="false"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
             android:name=".homebutton.HomeScreenActivity"

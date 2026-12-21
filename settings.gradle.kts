@@ -28,3 +28,5 @@ rootProject.name = "AFinity"
 
 include(":app")
 include(":benchmark")
+include(":homebutton")
+include(":homebutton-shared")

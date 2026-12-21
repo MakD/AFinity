@@ -498,11 +498,19 @@ AFinity uses a custom `.afinityignore` file for Git ignore patterns. `setup-git.
 
 On a TV, AFinity can open when you press Home. You find both ways under **Settings > AFinity as home screen**.
 
-**The easy way (recommended).** Turn AFinity on under Accessibility in the TV's settings, then switch it on in AFinity. The TV's own home stays installed and working, so the buttons on your remote keep working too. You may see it for a moment before AFinity opens. If the switch under Accessibility turns itself off again, run this once on a computer with [ADB](https://developer.android.com/tools/adb):
+**The easy way (recommended).** This needs AFinity Home Button, a separate small app, so AFinity itself installs on phones without Play Protect blocking it. Download `AFinity-Home-Button-<version>.apk` from the same [release](https://github.com/MakD/AFinity/releases/latest) as AFinity and open it with a file manager on your TV, or install it from a computer with [ADB](https://developer.android.com/tools/adb):
 
 ```bash
-adb shell appops set com.makd.afinity ACCESS_RESTRICTED_SETTINGS allow
+adb install AFinity-Home-Button-<version>.apk
 ```
+
+Then turn AFinity Home Button on under Accessibility in the TV's settings, and switch it on in AFinity. The TV's own home stays installed and working, so the buttons on your remote keep working too. You may see it for a moment before AFinity opens. If the switch under Accessibility turns itself off again, run this once:
+
+```bash
+adb shell appops set com.makd.afinity.homebutton ACCESS_RESTRICTED_SETTINGS allow
+```
+
+Updates of AFinity don't touch AFinity Home Button, so it stays on.
 
 <details>
 <summary><b>For advanced users: replace the TV's own home</b></summary>

@@ -1,4 +1,4 @@
-package com.makd.afinity.homebutton
+package com.makd.afinity.homebutton.shared
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

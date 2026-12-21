@@ -1,8 +1,8 @@
-package com.makd.afinity.homebutton
+package com.makd.afinity.homebutton.shared
 
 import kotlin.math.min
 
-internal enum class FrontWindow {
+enum class FrontWindow {
     TV_HOME,
     TV_HOME_PAGE,
     VOICE_SEARCH,
@@ -11,13 +11,13 @@ internal enum class FrontWindow {
     PANEL,
 }
 
-internal enum class WindowReaction {
+enum class WindowReaction {
     OPEN_AFINITY,
     LEAVE_IT,
     NOTHING,
 }
 
-internal class HomeButtonWindows {
+class HomeButtonWindows {
     private val recentOpens = ArrayDeque<Long>()
     private var openedOnPurposeUntil = 0L
     private var hasLeftTvHome = true
@@ -94,7 +94,7 @@ internal class HomeButtonWindows {
     }
 }
 
-internal data class HomeButtonStart(
+data class HomeButtonStart(
     val process: String = "",
     val startedAt: Long = 0L,
     val failures: Int = 0,

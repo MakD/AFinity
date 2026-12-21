@@ -1,4 +1,4 @@
-package com.makd.afinity.homebutton
+package com.makd.afinity.homebutton.shared
 
 import android.content.ComponentName
 import android.content.Context
@@ -14,7 +14,7 @@ private val HomeCategories =
         "android.intent.category.HOME.CC_MAIN",
     )
 
-internal val NotARealHome =
+val NotARealHome =
     setOf(
         "android",
         "com.android.settings",
@@ -22,7 +22,7 @@ internal val NotARealHome =
         "com.google.android.tungsten.setupwraith",
     )
 
-internal class TvHomeApp(private val activities: List<ComponentName>) {
+class TvHomeApp(private val activities: List<ComponentName>) {
     private val packages = activities.map { it.packageName }.toSet()
 
     fun isHomeScreen(packageName: String, className: String): Boolean = activities.any {
@@ -37,18 +37,26 @@ internal class TvHomeApp(private val activities: List<ComponentName>) {
             .setComponent(activities.first())
 }
 
-internal fun findTvHomeApp(context: Context): TvHomeApp? {
+fun currentHomePackage(context: Context): String? =
+    context.packageManager
+        .resolveActivity(
+            homeIntent(Intent.CATEGORY_HOME),
+            PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
+        )
+        ?.activityInfo
+        ?.packageName
+
+fun findTvHomeApp(
+    context: Context,
+    ignoredPackages: Set<String> = setOf(context.packageName),
+): TvHomeApp? {
     val packageManager = context.packageManager
     val flags = PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
-    val currentHome =
-        packageManager
-            .resolveActivity(homeIntent(Intent.CATEGORY_HOME), flags)
-            ?.activityInfo
-            ?.packageName
+    val currentHome = currentHomePackage(context)
     val activities =
         HomeCategories.flatMap { packageManager.queryIntentActivities(homeIntent(it), flags) }
             .mapNotNull { it.activityInfo }
-            .filter { it.packageName != context.packageName && it.packageName !in NotARealHome }
+            .filter { it.packageName !in ignoredPackages && it.packageName !in NotARealHome }
             .filter { it.packageName == currentHome || it.isPartOfTheTv() }
             .sortedByDescending { it.packageName == currentHome }
             .map { ComponentName(it.packageName, it.name) }
