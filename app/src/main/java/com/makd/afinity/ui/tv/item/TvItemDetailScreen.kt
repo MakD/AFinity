@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,8 +68,6 @@ import com.makd.afinity.ui.item.rememberMissingCollectionParts
 import com.makd.afinity.ui.item.rememberRelatedRows
 import com.makd.afinity.ui.item.shufflePlay
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
-import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.LocalPosterWidth
 import com.makd.afinity.ui.tv.components.TvActionButton
 import com.makd.afinity.ui.tv.components.TvActionButtonSize
 import com.makd.afinity.ui.tv.components.TvActionRow
@@ -136,20 +133,16 @@ fun TvItemDetailScreen(
                         onActionClick = { viewModel.loadItem() },
                     )
                 item != null ->
-                    CompositionLocalProvider(
-                        LocalPosterWidth provides CardDimensions.TvDetailPosterWidth,
-                    ) {
-                        TvItemDetailContent(
-                            item = item,
-                            uiState = uiState,
-                            actions = actions,
-                            onPlayClick = onPlayClick,
-                            viewModel = viewModel,
-                            widthSizeClass = widthSizeClass,
-                            listState = listState,
-                            playFocusRequester = playFocusRequester,
-                        )
-                    }
+                    TvItemDetailContent(
+                        item = item,
+                        uiState = uiState,
+                        actions = actions,
+                        onPlayClick = onPlayClick,
+                        viewModel = viewModel,
+                        widthSizeClass = widthSizeClass,
+                        listState = listState,
+                        playFocusRequester = playFocusRequester,
+                    )
             }
         }
     }

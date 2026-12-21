@@ -104,6 +104,7 @@ fun TvHomeScreen(
     val contentFocusRequester = remember { FocusRequester() }
     val tabs = LocalTvTopTabs.current
     var topBarHasFocus by remember { mutableStateOf(tabs?.isFocusPending == true) }
+    var showsTopBarForBack by remember { mutableStateOf(false) }
     val appsRow: (@Composable () -> Unit)? =
         if (LocalIsTvHomeScreen.current) {
             { TvAppsRow(onAllAppsClick = onAllAppsClick) }
@@ -122,13 +123,18 @@ fun TvHomeScreen(
 
     BackHandler(enabled = isScrolledDown || (tabs != null && !topBarHasFocus)) {
         scope.launch {
-            if (listState.firstVisibleItemIndex > SMOOTH_SCROLL_ITEMS) {
-                listState.scrollToItem(SMOOTH_SCROLL_ITEMS)
-            }
-            listState.animateScrollToItem(0)
-            val tabFocused = tabs != null && tabs.selectedFocus.requestFocusWhenReady()
-            if (!tabFocused && !playFocusRequester.requestFocus()) {
-                contentFocusRequester.requestFocus()
+            try {
+                showsTopBarForBack = true
+                val tabFocused = tabs != null && tabs.selectedFocus.requestFocusWhenReady()
+                if (listState.firstVisibleItemIndex > SMOOTH_SCROLL_ITEMS) {
+                    listState.scrollToItem(SMOOTH_SCROLL_ITEMS)
+                }
+                listState.animateScrollToItem(0)
+                if (!tabFocused && !playFocusRequester.requestFocus()) {
+                    contentFocusRequester.requestFocus()
+                }
+            } finally {
+                showsTopBarForBack = false
             }
         }
     }
@@ -167,7 +173,7 @@ fun TvHomeScreen(
         modifier = modifier,
         mode = AfinityScreenMode.Immersive,
         scrollOpacity = { topBarOpacity },
-        hideTopBarOnTv = { isScrolledDown },
+        hideTopBarOnTv = { isScrolledDown && !showsTopBarForBack },
         preferredFocus = {
             if ((showHero || heroPending) && !isScrolledDown) playFocusRequester else null
         },

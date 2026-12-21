@@ -23,8 +23,6 @@ import kotlin.math.roundToInt
 
 val LocalCardSize = compositionLocalOf { CardSize.DEFAULT }
 
-val LocalPosterWidth = compositionLocalOf<Dp?> { null }
-
 private fun Density.steppedCellSizes(
     availableSize: Int,
     spacing: Int,
@@ -115,7 +113,6 @@ object CardDimensions {
     private val PosterGrowthEnd = 1200.dp
     private const val POSTER_MAX_HEIGHT_FRACTION = 0.5f
     private val TvGridPosterWidth = 140.dp
-    val TvDetailPosterWidth = 112.dp
 
     private val EpgChannelWidthMin = 100.dp
     private val EpgChannelWidthMax = 140.dp
@@ -153,7 +150,7 @@ object CardDimensions {
     private fun defaultPosterWidth(): Dp {
         val widthBased = lerp(PosterWidthMin, PosterWidthMax, widthGrowth(windowWidthDp()))
         val heightCap = windowHeightDp() * POSTER_MAX_HEIGHT_FRACTION * ASPECT_RATIO_PORTRAIT
-        return LocalPosterWidth.current ?: minOf(widthBased, heightCap)
+        return minOf(widthBased, heightCap)
     }
 
     @Composable
