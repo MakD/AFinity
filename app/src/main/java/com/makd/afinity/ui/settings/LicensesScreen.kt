@@ -310,6 +310,19 @@ fun LicensesScreen(
                                     },
                             )
                             Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.licenses_tv_fork_credit),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri(
+                                            "https://github.com/klinker41/jellyfin-client",
+                                        )
+                                    },
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                 },

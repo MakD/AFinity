@@ -63,8 +63,12 @@ import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.components.rememberTvListFocus
+import com.makd.afinity.ui.components.tvListFocus
+import com.makd.afinity.ui.components.tvListRow
 import com.makd.afinity.ui.item.DeleteOutcome
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.livetv.components.RecordingEventsSnackbar
@@ -240,48 +244,53 @@ private fun RecordingsContent(
     val seriesTitle = stringResource(R.string.livetv_series)
     val recordedTitle = stringResource(R.string.livetv_recorded)
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp + playerClearance),
-    ) {
-        if (uiState.scheduled.isNotEmpty()) {
-            item(key = "scheduled_title") { SectionTitle(scheduledTitle) }
-            programTimelineItems(
-                keyPrefix = "scheduled_",
-                programs = uiState.scheduled,
-                now = now,
-                horizontalPadding = ScreenPadding,
-                onProgramClick = onProgramClick,
-                recording = null,
-                scheduled =
-                    TimelineScheduled(
-                        busyIds = busyIds,
-                        onCancelClick = onCancelClick.takeIf { canManage },
-                    ),
-            )
-        }
-
-        if (uiState.seriesRules.isNotEmpty()) {
-            item(key = "series_title") { SectionTitle(seriesTitle) }
-            items(uiState.seriesRules, key = { "series_${it.id}" }) { rule ->
-                SeriesRuleRow(
-                    rule = rule,
-                    onClick = if (canManage) ({ onSeriesRuleClick(rule) }) else null,
+    val listFocus = rememberTvListFocus()
+    TvListFocusArea(listFocus) {
+        LazyColumn(
+            modifier = modifier.fillMaxSize().tvListFocus(listFocus),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp + playerClearance),
+        ) {
+            if (uiState.scheduled.isNotEmpty()) {
+                item(key = "scheduled_title") { SectionTitle(scheduledTitle) }
+                programTimelineItems(
+                    keyPrefix = "scheduled_",
+                    programs = uiState.scheduled,
+                    now = now,
+                    horizontalPadding = ScreenPadding,
+                    onProgramClick = onProgramClick,
+                    recording = null,
+                    scheduled =
+                        TimelineScheduled(
+                            busyIds = busyIds,
+                            onCancelClick = onCancelClick.takeIf { canManage },
+                        ),
                 )
             }
-        }
 
-        item(key = "recorded_title") { SectionTitle(recordedTitle) }
-        if (uiState.recordings.isEmpty()) {
-            item(key = "recorded_empty") { NoRecordingsCard() }
-        } else {
-            items(uiState.recordings, key = { "recorded_${it.item.id}" }) { recording ->
-                RecordedRow(
-                    recording = recording,
-                    onClick = { onRecordingClick(recording) },
-                    onDeleteClick =
-                        if (recording.canDelete) ({ onDeleteClick(recording) }) else null,
-                )
+            if (uiState.seriesRules.isNotEmpty()) {
+                item(key = "series_title") { SectionTitle(seriesTitle) }
+                items(uiState.seriesRules, key = { "series_${it.id}" }) { rule ->
+                    SeriesRuleRow(
+                        rule = rule,
+                        onClick = if (canManage) ({ onSeriesRuleClick(rule) }) else null,
+                        modifier = Modifier.tvListRow("series_${rule.id}"),
+                    )
+                }
+            }
+
+            item(key = "recorded_title") { SectionTitle(recordedTitle) }
+            if (uiState.recordings.isEmpty()) {
+                item(key = "recorded_empty") { NoRecordingsCard() }
+            } else {
+                items(uiState.recordings, key = { "recorded_${it.item.id}" }) { recording ->
+                    RecordedRow(
+                        recording = recording,
+                        onClick = { onRecordingClick(recording) },
+                        onDeleteClick =
+                            if (recording.canDelete) ({ onDeleteClick(recording) }) else null,
+                        modifier = Modifier.tvListRow("recorded_${recording.item.id}"),
+                    )
+                }
             }
         }
     }
@@ -302,12 +311,17 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun SeriesRuleRow(rule: SeriesRecordingRule, onClick: (() -> Unit)?) {
+private fun SeriesRuleRow(
+    rule: SeriesRecordingRule,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier =
-            Modifier.fillMaxWidth()
+            modifier
+                .fillMaxWidth()
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(start = ScreenPadding, end = 8.dp, top = 12.dp, bottom = 12.dp),
     ) {
@@ -382,6 +396,7 @@ private fun RecordedRow(
     recording: AfinityRecording,
     onClick: () -> Unit,
     onDeleteClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val item = recording.item
     val episode = item as? AfinityEpisode
@@ -404,7 +419,8 @@ private fun RecordedRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier =
-            Modifier.fillMaxWidth()
+            modifier
+                .fillMaxWidth()
                 .clickable(onClick = onClick)
                 .padding(start = ScreenPadding, end = 4.dp, top = 10.dp, bottom = 10.dp),
     ) {

@@ -85,9 +85,12 @@ import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
+import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
+import com.makd.afinity.ui.components.rememberTvListFocus
+import com.makd.afinity.ui.components.tvListFocus
 import com.makd.afinity.ui.onboarding.ServicesHubScreen
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
@@ -378,47 +381,51 @@ internal fun SettingsListLayout(
             }
         } else {
             val listState = rememberLazyListState()
+            val listFocus = rememberTvListFocus()
             TvListScrolling(listState) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding =
-                        PaddingValues(
-                            top = customPadding.calculateTopPadding() + 16.dp,
-                            start = customPadding.calculateStartPadding(layoutDirection),
-                            end = customPadding.calculateEndPadding(layoutDirection),
-                            bottom = customPadding.calculateBottomPadding() + 16.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    item(key = "profile") {
-                        ProfileHeader(
-                            userName =
-                                uiState.currentUser?.name ?: stringResource(R.string.unknown_user),
-                            serverName = uiState.serverName,
-                            serverUrl = uiState.serverUrl,
-                            serverVersion = uiState.serverVersion,
-                            userProfileImageUrl = uiState.userProfileImageUrl,
-                            connectionType = connectionType,
-                            modifier =
-                                Modifier.padding(
-                                    start = 16.dp,
-                                    end = listEndPadding,
-                                    top = 8.dp,
-                                    bottom = 8.dp,
-                                ),
+                TvListFocusArea(listFocus) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().tvListFocus(listFocus),
+                        contentPadding =
+                            PaddingValues(
+                                top = customPadding.calculateTopPadding() + 16.dp,
+                                start = customPadding.calculateStartPadding(layoutDirection),
+                                end = customPadding.calculateEndPadding(layoutDirection),
+                                bottom = customPadding.calculateBottomPadding() + 16.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        item(key = "profile") {
+                            ProfileHeader(
+                                userName =
+                                    uiState.currentUser?.name
+                                        ?: stringResource(R.string.unknown_user),
+                                serverName = uiState.serverName,
+                                serverUrl = uiState.serverUrl,
+                                serverVersion = uiState.serverVersion,
+                                userProfileImageUrl = uiState.userProfileImageUrl,
+                                connectionType = connectionType,
+                                modifier =
+                                    Modifier.padding(
+                                        start = 16.dp,
+                                        end = listEndPadding,
+                                        top = 8.dp,
+                                        bottom = 8.dp,
+                                    ),
+                            )
+                        }
+
+                        content(listEndPadding)
+
+                        settingsFooter(
+                            isLoggingOut = uiState.isLoggingOut,
+                            listEndPadding = listEndPadding,
+                            logoutEndPadding = logoutEndPadding,
+                            onSectionClick = onSectionClick,
+                            onLogoutClick = { showLogoutDialog = true },
                         )
                     }
-
-                    content(listEndPadding)
-
-                    settingsFooter(
-                        isLoggingOut = uiState.isLoggingOut,
-                        listEndPadding = listEndPadding,
-                        logoutEndPadding = logoutEndPadding,
-                        onSectionClick = onSectionClick,
-                        onLogoutClick = { showLogoutDialog = true },
-                    )
                 }
             }
         }

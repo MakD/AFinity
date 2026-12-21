@@ -395,6 +395,7 @@ class MPVPlayer(
                 Property("hwdec-current", PropertyFormat.String),
                 Property("current-vo", PropertyFormat.String),
                 Property("vo-format-rejected", PropertyFormat.Flag),
+                Property("audio-out-params/format", PropertyFormat.String),
             )
             .forEach { (name, format) -> session.observeProperty(name, format) }
     }
@@ -667,6 +668,13 @@ class MPVPlayer(
             }
             "current-vo" -> {
                 Timber.d("mpv current-vo=$value")
+                return
+            }
+            "audio-out-params/format" -> {
+                val passthrough = isMpvPassthroughFormat(value)
+                handler.post {
+                    if (!isReleased) onAudioPassthroughChanged?.invoke(passthrough)
+                }
                 return
             }
         }
@@ -2262,6 +2270,10 @@ class MPVPlayer(
                 displayFps = native.getDouble("display-fps")?.takeIf { it > 0.0 },
             )
         }
+
+    var onAudioPassthroughChanged: ((Boolean) -> Unit)? = null
+
+    fun setAudioSpdif(codecs: String) = mpv.setPropertyString("audio-spdif", codecs)
 
     fun outputGamma(): String? =
         calls.read("output gamma") {

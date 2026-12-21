@@ -70,7 +70,10 @@ import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
+import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.rememberTvListFocus
+import com.makd.afinity.ui.components.tvListFocus
 import com.makd.afinity.ui.settings.SettingsViewModel
 import com.makd.afinity.ui.theme.AppFont
 import com.makd.afinity.ui.theme.ThemeMode
@@ -240,20 +243,23 @@ internal fun AppearanceSettingsLayout(
                 bottom = max(innerPadding.calculateBottomPadding(), playerOffset),
             )
         val listState = rememberLazyListState()
+        val listFocus = rememberTvListFocus()
         TvListScrolling(listState) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        top = customPadding.calculateTopPadding() + 16.dp,
-                        start = customPadding.calculateStartPadding(layoutDirection),
-                        end = customPadding.calculateEndPadding(layoutDirection),
-                        bottom = customPadding.calculateBottomPadding() + 16.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-                content = content,
-            )
+            TvListFocusArea(listFocus) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().tvListFocus(listFocus),
+                    contentPadding =
+                        PaddingValues(
+                            top = customPadding.calculateTopPadding() + 16.dp,
+                            start = customPadding.calculateStartPadding(layoutDirection),
+                            end = customPadding.calculateEndPadding(layoutDirection),
+                            bottom = customPadding.calculateBottomPadding() + 16.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                    content = content,
+                )
+            }
         }
     }
 }

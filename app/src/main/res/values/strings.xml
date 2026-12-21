@@ -1915,6 +1915,7 @@
     <string name="licenses_footer_terms">Licensed under their respective terms</string>
     <string name="licenses_watch_paths_credit">Watch Paths orders and character debuts from jellyfin-doomsday by tjklint (GPL-3.0)</string>
     <string name="licenses_home_button_credit">Home button on TVs based on the findings of CleanYourTV by Gathin (MIT)</string>
+    <string name="licenses_tv_fork_credit">Android TV ideas from jellyfin-client, an AFinity fork by Jake Klinker (GPL-3.0)</string>
     <string name="licenses_watch_path_emblems_credit">Franchise emblems from game-icons.net by Lorc and Delapouite (CC BY 3.0)</string>
     <string name="about_copyright" translatable="false">AFinity · Copyright © 2026 MakD</string>
     <string name="about_license_notice" translatable="false">This program comes with ABSOLUTELY NO WARRANTY. It is free software, and you are welcome to redistribute it under the terms of the GNU General Public License, version 3.</string>

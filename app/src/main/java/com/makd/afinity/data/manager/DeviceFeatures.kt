@@ -26,4 +26,6 @@ class DeviceFeatures @Inject constructor(@ApplicationContext context: Context) {
     val tvPlayback: Boolean = onTelevision
 
     val homeButton: Boolean = onTelevision
+
+    val keepsHomeSettingsOnFirstSync: Boolean = !onTelevision
 }

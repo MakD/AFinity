@@ -58,6 +58,7 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
+import com.makd.afinity.data.repository.home.HomeLayoutSync
 import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
@@ -78,6 +79,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -122,6 +124,7 @@ constructor(
     private val itemStore: ItemStore,
     private val bookMetadataStore: BookMetadataStore,
     private val audiobookDownloadStore: AudiobookDownloadStore,
+    private val homeLayoutSync: HomeLayoutSync,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -972,6 +975,13 @@ constructor(
         }
     }
 
+    suspend fun checkHomeLayoutWhileShown() {
+        while (true) {
+            viewModelScope.launch { homeLayoutSync.check() }
+            delay(HOME_LAYOUT_CHECK_INTERVAL)
+        }
+    }
+
     private fun scheduleHomeDataReload() {
         val request =
             OneTimeWorkRequestBuilder<HomeDataReloadWorker>()
@@ -989,6 +999,7 @@ constructor(
         private const val WORK_HOME_RELOAD = "home_data_reload"
         private const val ESSENTIALS_WAIT_MS = 15_000L
         private const val LOCAL_TRAILER_LOOKUP_TIMEOUT_MS = 3_000L
+        private val HOME_LAYOUT_CHECK_INTERVAL = 5.minutes
     }
 }
 

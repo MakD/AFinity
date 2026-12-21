@@ -76,6 +76,7 @@ import com.makd.afinity.data.models.media.forSource
 import com.makd.afinity.data.models.media.toAfinityTrickplayInfoMap
 import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.GestureConfig
+import com.makd.afinity.data.models.player.MpvAudioOutput
 import com.makd.afinity.data.models.player.MpvHdrOutput
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.PlayerEvent
@@ -87,6 +88,7 @@ import com.makd.afinity.data.models.player.SleepTimerMode
 import com.makd.afinity.data.models.player.StreamDecision
 import com.makd.afinity.data.models.player.SubtitleOutlineStyle
 import com.makd.afinity.data.models.player.SubtitlePreferences
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.data.models.server.ConnectionType
@@ -118,6 +120,8 @@ import com.makd.afinity.player.dovi.DolbyVisionStripExtractorsFactory
 import com.makd.afinity.player.exoHdrSignal
 import com.makd.afinity.player.isShowingHdr
 import com.makd.afinity.player.mpv.MPVPlayer
+import com.makd.afinity.player.mpv.MpvPassthroughRoute
+import com.makd.afinity.player.mpv.supportedMpvSpdifCodecs
 import com.makd.afinity.player.mpvHdrSignal
 import com.makd.afinity.player.profile.DeviceCodecs
 import com.makd.afinity.player.tv.TvFrameRateMatcher
@@ -241,6 +245,7 @@ constructor(
         get() = assHandler != null
 
     private var frameRateMatcher: TvFrameRateMatcher? = null
+    private var mpvPassthroughRoute: MpvPassthroughRoute? = null
 
     private var videoMediaSession: androidx.media3.session.MediaSession? = null
 
@@ -1060,8 +1065,18 @@ constructor(
         updateUiState { it.copy(mpvHdrOutput = hdrOutput == MpvHdrOutput.AUTO) }
         val toneMapping = preferencesRepository.getMpvToneMapping()
         val hdrPeakDetection = preferencesRepository.getMpvHdrPeakDetection()
+        val passthroughCodecs =
+            if (
+                deviceFeatures.tvPlayback &&
+                    ao == MpvAudioOutput.AUDIOTRACK &&
+                    preferencesRepository.getSurroundPassthroughFlow().first() ==
+                        SurroundPassthrough.AUTO
+            ) {
+                withContext(Dispatchers.Default) { supportedMpvSpdifCodecs(context) }
+            } else null
 
         val initialOptions = buildList {
+            passthroughCodecs?.takeIf { it.isNotEmpty() }?.let { add("audio-spdif" to it) }
             add("sub-ass-override" to "no")
             add("sub-ass-force-margins" to "no")
             add("sub-use-margins" to "no")
@@ -1141,6 +1156,16 @@ constructor(
                 .setHdrPeakDetection(hdrPeakDetection)
                 .setInitialOptions(initialOptions)
                 .build()
+
+        if (passthroughCodecs != null) {
+            mpvPlayer.onAudioPassthroughChanged = ::onAudioPassthroughChanged
+            mpvPassthroughRoute?.stop()
+            mpvPassthroughRoute =
+                MpvPassthroughRoute(context, viewModelScope, passthroughCodecs) { codecs ->
+                        mpvPlayer.setAudioSpdif(codecs)
+                    }
+                    .also { it.start() }
+        }
 
         return mpvPlayer
     }
@@ -5018,6 +5043,8 @@ constructor(
         videoMediaSession = null
         frameRateMatcher?.detach()
         frameRateMatcher = null
+        mpvPassthroughRoute?.stop()
+        mpvPassthroughRoute = null
         if (::player.isInitialized) {
             player.removeListener(this)
             player.release()

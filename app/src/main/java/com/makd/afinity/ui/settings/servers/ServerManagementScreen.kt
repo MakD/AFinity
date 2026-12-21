@@ -44,7 +44,11 @@ import com.makd.afinity.ui.components.ForgetAccountDialog
 import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.SettingsGroupTitle
+import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.components.rememberTvListFocus
+import com.makd.afinity.ui.components.tvListFocus
+import com.makd.afinity.ui.components.tvListRow
 import com.makd.afinity.ui.settings.ServerSessionGroup
 import com.makd.afinity.ui.settings.ServerSessionGroupItem
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
@@ -236,55 +240,64 @@ private fun ServerListPane(
         } else {
             val activeServer = state.servers.firstOrNull { it.isActiveServer }
             val savedServers = state.servers.filter { !it.isActiveServer }
+            val listFocus = rememberTvListFocus()
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        top = customPadding.calculateTopPadding() + 16.dp,
-                        start = customPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                        end = customPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                        bottom =
-                            customPadding.calculateBottomPadding() +
-                                adminContentBottomPadding(hasFloatingButton = true),
-                    ),
-            ) {
-                if (activeServer != null) {
-                    item(key = "header_active") {
-                        SettingsGroupTitle(title = stringResource(R.string.server_section_active))
+            TvListFocusArea(listFocus) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().tvListFocus(listFocus),
+                    contentPadding =
+                        PaddingValues(
+                            top = customPadding.calculateTopPadding() + 16.dp,
+                            start = customPadding.calculateStartPadding(layoutDirection) + 16.dp,
+                            end = customPadding.calculateEndPadding(layoutDirection) + 16.dp,
+                            bottom =
+                                customPadding.calculateBottomPadding() +
+                                    adminContentBottomPadding(hasFloatingButton = true),
+                        ),
+                ) {
+                    if (activeServer != null) {
+                        item(key = "header_active") {
+                            SettingsGroupTitle(
+                                title = stringResource(R.string.server_section_active),
+                            )
+                        }
+                        item(key = activeServer.server.id) {
+                            ServerCard(
+                                serverWithCount = activeServer,
+                                onClick = { viewModel.showServerDetail(activeServer) },
+                                onEditClick = { onEditServerClick(activeServer.server.id) },
+                                onDeleteClick = { viewModel.showDeleteConfirmation(activeServer) },
+                                modifier =
+                                    Modifier.fillMaxWidth().tvListRow(activeServer.server.id),
+                            )
+                        }
                     }
-                    item(key = activeServer.server.id) {
-                        ServerCard(
-                            serverWithCount = activeServer,
-                            onClick = { viewModel.showServerDetail(activeServer) },
-                            onEditClick = { onEditServerClick(activeServer.server.id) },
-                            onDeleteClick = { viewModel.showDeleteConfirmation(activeServer) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
 
-                if (savedServers.isNotEmpty()) {
-                    item(key = "header_saved") {
-                        SettingsGroupTitle(
-                            title = stringResource(R.string.server_section_saved),
-                            modifier =
-                                if (activeServer != null) Modifier.padding(top = 24.dp)
-                                else Modifier,
-                        )
-                    }
-                    itemsIndexed(items = savedServers, key = { _, item -> item.server.id }) {
-                        index,
-                        serverWithCount ->
-                        ServerCard(
-                            serverWithCount = serverWithCount,
-                            onClick = { viewModel.showServerDetail(serverWithCount) },
-                            onEditClick = { onEditServerClick(serverWithCount.server.id) },
-                            onDeleteClick = { viewModel.showDeleteConfirmation(serverWithCount) },
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .padding(top = if (index == 0) 0.dp else 12.dp),
-                        )
+                    if (savedServers.isNotEmpty()) {
+                        item(key = "header_saved") {
+                            SettingsGroupTitle(
+                                title = stringResource(R.string.server_section_saved),
+                                modifier =
+                                    if (activeServer != null) Modifier.padding(top = 24.dp)
+                                    else Modifier,
+                            )
+                        }
+                        itemsIndexed(items = savedServers, key = { _, item -> item.server.id }) {
+                            index,
+                            serverWithCount ->
+                            ServerCard(
+                                serverWithCount = serverWithCount,
+                                onClick = { viewModel.showServerDetail(serverWithCount) },
+                                onEditClick = { onEditServerClick(serverWithCount.server.id) },
+                                onDeleteClick = {
+                                    viewModel.showDeleteConfirmation(serverWithCount)
+                                },
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .padding(top = if (index == 0) 0.dp else 12.dp)
+                                        .tvListRow(serverWithCount.server.id),
+                            )
+                        }
                     }
                 }
             }

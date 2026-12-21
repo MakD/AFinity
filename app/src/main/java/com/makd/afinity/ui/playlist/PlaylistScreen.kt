@@ -78,11 +78,15 @@ import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
+import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.detailListBottomPadding
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberDownloadVolumes
+import com.makd.afinity.ui.components.rememberTvListFocus
+import com.makd.afinity.ui.components.tvListFocus
+import com.makd.afinity.ui.components.tvListRow
 import com.makd.afinity.ui.item.components.DownloadProgressIndicator
 import com.makd.afinity.ui.item.components.MusicDownloadQualityDialog
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
@@ -376,7 +380,9 @@ fun PlaylistScreen(
             item(key = "actions") {
                 Box(
                     modifier =
-                        Modifier.padding(horizontal = DetailGutter).bringIntoViewFromTopOnTv(),
+                        Modifier.padding(horizontal = DetailGutter)
+                            .bringIntoViewFromTopOnTv()
+                            .tvListRow("actions"),
                 ) {
                     playlistActionRow()
                 }
@@ -397,13 +403,14 @@ fun PlaylistScreen(
             val entryKey = entryKeys[index]
             ReorderableItem(reorderState, key = entryKey) { isDragging ->
                 val dragModifier =
-                    Modifier.longPressDraggableHandle(
-                        enabled = uiState.canReorder,
-                        onDragStopped = {
-                            draggedKey?.let { viewModel.commitEntryMove(it) }
-                            draggedKey = null
-                        },
-                    )
+                    Modifier.tvListRow(entryKey)
+                        .longPressDraggableHandle(
+                            enabled = uiState.canReorder,
+                            onDragStopped = {
+                                draggedKey?.let { viewModel.commitEntryMove(it) }
+                                draggedKey = null
+                            },
+                        )
                 val onMoveUp =
                     if (uiState.canReorder && index > 0) {
                         { viewModel.moveEntryBy(entryKey, -1) }
@@ -499,14 +506,18 @@ fun PlaylistScreen(
         },
     ) {
         if (isLandscape) {
-            LandscapeDetailLayout(
-                backdropStyle = BackdropStyle.BlurredCover,
-                backdrop = backdropChainOf(coverUrl),
-                listState = lazyListState,
-                arrangement = LandscapeDetailArrangement.Split,
-                pane = playlistHeader,
-                items = playlistItems,
-            )
+            val listFocus = rememberTvListFocus()
+            TvListFocusArea(listFocus) {
+                LandscapeDetailLayout(
+                    backdropStyle = BackdropStyle.BlurredCover,
+                    backdrop = backdropChainOf(coverUrl),
+                    listState = lazyListState,
+                    arrangement = LandscapeDetailArrangement.Split,
+                    pane = playlistHeader,
+                    items = playlistItems,
+                    modifier = Modifier.tvListFocus(listFocus),
+                )
+            }
         } else {
             PortraitDetailLayout(
                 hero = PortraitHero.Cover(backdropChainOf(coverUrl)),

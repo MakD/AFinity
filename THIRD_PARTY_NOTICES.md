@@ -47,6 +47,12 @@ video and subtitle/OSD surfaces, video rect sizing) and the decode and output
 routing in `MPVPlayer.kt` are adapted from Plezy's Android `MpvVideoView` and
 mpv player core.
 
+The mpv surround passthrough checks in
+`app/src/main/java/com/makd/afinity/player/mpv/MpvPassthrough.kt` (which Dolby
+and DTS formats the audio route and HDMI sink can carry, and the `audio-spdif`
+list built from them) are adapted from Plezy's `AudioOutputPolicy`
+(commit `6d23e177`).
+
 ---
 
 ## mpv-build

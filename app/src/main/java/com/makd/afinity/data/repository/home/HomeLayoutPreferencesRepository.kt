@@ -32,6 +32,9 @@ constructor(
         if (deviceFeatures.books) emptySet()
         else setOf(HomeRow.CONTINUE_READING, HomeRow.LATEST_BOOKS)
 
+    val rowsNotOnThisDevice: Set<HomeRow>
+        get() = unsupportedRows
+
     private fun sessionKey(): String? {
         val session = sessionManager.currentSession.value ?: return null
         if (session.serverId.isBlank()) return null

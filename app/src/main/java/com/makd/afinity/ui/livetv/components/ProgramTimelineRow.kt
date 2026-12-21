@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.livetv.AfinityProgram
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
+import com.makd.afinity.ui.components.tvListRow
 import com.makd.afinity.ui.item.components.shared.MetadataTimeLeft
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import java.time.Duration
@@ -249,7 +250,7 @@ fun LazyListScope.programTimelineItems(
             now = now,
             showDay = index == 0 || program.startDate?.toLocalDate() != previousDay,
             onClick = { onProgramClick(program) },
-            modifier = rowModifier,
+            modifier = rowModifier.tvListRow("$keyPrefix${program.id}"),
             recordingStyle = scheduled != null,
             trailing =
                 when {

@@ -27,4 +27,5 @@ data class CustomSectionExport(
     @SerialName("seasonStart") val seasonStart: String? = null,
     @SerialName("seasonEnd") val seasonEnd: String? = null,
     val filters: LibraryFilters? = null,
+    val id: String? = null,
 )

@@ -121,6 +121,7 @@ fun SettingsItem(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(if (onClick != null && enabled) Modifier.tvListRow(title) else Modifier)
                 .then(
                     if (onClick != null && enabled)
                         Modifier.clickable(role = role, onClick = onClick)
