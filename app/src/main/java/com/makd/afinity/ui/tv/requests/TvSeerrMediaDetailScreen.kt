@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.tv.requests
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,14 +13,12 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.makd.afinity.R
@@ -35,10 +32,10 @@ import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
-import com.makd.afinity.ui.components.WatchlistToggleButton
 import com.makd.afinity.ui.components.backdropChainOf
-import com.makd.afinity.ui.item.components.shared.OverviewSection
-import com.makd.afinity.ui.item.components.shared.RatingChip
+import com.makd.afinity.ui.item.components.shared.DetailFactsCard
+import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
+import com.makd.afinity.ui.item.components.shared.MetadataFlowRow
 import com.makd.afinity.ui.requests.FilterParams
 import com.makd.afinity.ui.requests.SeerrDetailRowData
 import com.makd.afinity.ui.requests.SeerrDetailSections
@@ -55,15 +52,24 @@ import com.makd.afinity.ui.requests.buildSeerrDetailRows
 import com.makd.afinity.ui.requests.seerrDownloadHeadline
 import com.makd.afinity.ui.requests.seerrRatings
 import com.makd.afinity.ui.requests.seerrTitleActions
+import com.makd.afinity.ui.tv.components.TvActionButton
+import com.makd.afinity.ui.tv.components.TvActionButtonSize
+import com.makd.afinity.ui.tv.components.TvActionRow
+import com.makd.afinity.ui.tv.components.TvActionSpacing
 import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.tv.components.TvButtonStyle
+import com.makd.afinity.ui.tv.components.TvWatchlistButton
+import com.makd.afinity.ui.tv.item.TvDetailHeaderSpacing
+import com.makd.afinity.ui.tv.item.TvDetailHeaderTop
+import com.makd.afinity.ui.tv.item.TvDetailLogoSize
+import com.makd.afinity.ui.tv.item.TvOverview
+import com.makd.afinity.ui.tv.item.TvRating
 import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
 import com.makd.afinity.ui.utils.forgetRowOnTvFocus
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
+import com.makd.afinity.ui.utils.scrollStopOnTv
 
-private const val OVERVIEW_LINES = 5
-private const val FACTS_PER_ROW = 2
-private val LogoHeight = 100.dp
+private val FactsSpacing = 12.dp
 
 @Composable
 fun TvSeerrMediaDetailScreen(
@@ -140,20 +146,33 @@ private fun TvSeerrTitle(
         backdrop = backdropChainOf(details.getBackdropUrl() ?: details.getPosterUrl()),
         listState = listState,
         arrangement = LandscapeDetailArrangement.Single,
+        contentTop = TvDetailHeaderTop,
         items = {
             item(key = "header") {
                 Column(
-                    modifier = Modifier.forgetRowOnTvFocus().bringIntoViewFromTopOnTv(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier =
+                        Modifier.fillMaxWidth().forgetRowOnTvFocus().bringIntoViewFromTopOnTv(),
+                    verticalArrangement = Arrangement.spacedBy(TvDetailHeaderSpacing),
                 ) {
                     SeerrTitleHeader(
                         title = details.title ?: details.name ?: "",
                         logoUrl = uiState.logoUrl,
                         isLandscape = true,
-                        logoHeight = LogoHeight,
+                        logoHeight = TvDetailLogoSize.height,
                     )
                     SeerrMetadataRow(details = details, mediaType = mediaType, centered = false)
                     TvSeerrRatings(uiState = uiState)
+                    details.tagline
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontStyle = FontStyle.Italic,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    details.overview?.takeIf { it.isNotBlank() }?.let { TvOverview(overview = it) }
                     TvSeerrButtons(
                         actions =
                             seerrTitleActions(
@@ -170,7 +189,6 @@ private fun TvSeerrTitle(
                         onItemClick = onItemClick,
                         mainButtonFocus = mainButtonFocus,
                     )
-                    TvSeerrAbout(details = details, mediaType = mediaType)
                 }
             }
             item(key = "sections") {
@@ -186,6 +204,7 @@ private fun TvSeerrTitle(
                         widthSizeClass = widthSizeClass,
                         downloadUi = downloadUi,
                         showRatings = false,
+                        afterCast = { TvSeerrFacts(details = details, mediaType = mediaType) },
                     )
                 }
             }
@@ -197,14 +216,9 @@ private fun TvSeerrTitle(
 private fun TvSeerrRatings(uiState: SeerrMediaDetailUiState) {
     val ratings = seerrRatings(uiState)
     if (ratings.isEmpty()) return
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    MetadataFlowRow {
         ratings.forEach { rating ->
-            RatingChip(
-                iconRes = rating.iconRes,
-                contentDescription = rating.sourceName,
-                value = rating.score,
-                subtext = rating.subtext,
-            )
+            TvRating(iconRes = rating.iconRes, sourceName = rating.sourceName, score = rating.score)
         }
     }
 }
@@ -241,10 +255,7 @@ private fun TvSeerrButtons(
         }
     }
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    TvActionRow(spacing = TvActionSpacing, modifier = Modifier.fillMaxWidth()) {
         TvButton(
             text =
                 when {
@@ -266,103 +277,68 @@ private fun TvSeerrButtons(
             style = if (isMainActive) TvButtonStyle.Primary else TvButtonStyle.Muted,
         )
         if (jellyfinId4k != null) {
-            TvButton(
-                text = stringResource(R.string.seerr_detail_open_library_4k),
-                onClick = { onItemClick(jellyfinId4k, actions.jellyfinType) },
+            TvActionButton(
                 iconRes = R.drawable.ic_4k,
+                label = stringResource(R.string.seerr_detail_open_library_4k),
+                onClick = { onItemClick(jellyfinId4k, actions.jellyfinType) },
+                size = TvActionButtonSize,
             )
         }
         if (extraDownload != null) {
-            TvButton(
-                text =
+            TvActionButton(
+                iconRes = R.drawable.ic_download,
+                label =
                     stringResource(
                         R.string.seerr_download_4k_fmt,
                         seerrDownloadHeadline(extraDownload.summary),
                     ),
                 onClick = onOpenDownloads,
-                iconRes = R.drawable.ic_download,
+                size = TvActionButtonSize,
             )
         }
         if (actions.canRequest4k) {
-            TvButton(
-                text = stringResource(R.string.request_4k_title),
-                onClick = { if (!isRefreshing) actions.openRequest(true) },
+            TvActionButton(
                 iconRes = R.drawable.ic_4k,
+                label = stringResource(R.string.request_4k_title),
+                onClick = { if (!isRefreshing) actions.openRequest(true) },
+                size = TvActionButtonSize,
             )
         }
         if (actions.canUseWatchlist) {
-            WatchlistToggleButton(isInWatchlist = isOnWatchlist, onClick = onToggleWatchlist)
+            TvWatchlistButton(
+                isInWatchlist = isOnWatchlist,
+                onClick = onToggleWatchlist,
+                size = TvActionButtonSize,
+            )
         }
     }
 }
 
 @Composable
-private fun TvSeerrAbout(details: MediaDetails, mediaType: MediaType) {
+private fun TvSeerrFacts(details: MediaDetails, mediaType: MediaType) {
     val context = LocalContext.current
     val directorLabel = stringResource(R.string.admin_person_type_director)
     val facts =
         remember(details, mediaType, directorLabel) {
-            listOfNotNull(
-                details
-                    .getDirector()
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { SeerrDetailRowData(directorLabel, it) },
-            ) + buildSeerrDetailRows(context, details, mediaType)
+            (listOfNotNull(
+                    details
+                        .getDirector()
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { SeerrDetailRowData(directorLabel, it) },
+                ) + buildSeerrDetailRows(context, details, mediaType))
+                .map { it.label to it.value }
         }
+    if (facts.isEmpty()) return
+    val firstHalf = (facts.size + 1) / 2
 
-    Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-        Column(
-            modifier = Modifier.weight(0.55f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        DetailSectionTitle(text = stringResource(R.string.seerr_details_title))
+        Row(
+            modifier = Modifier.fillMaxWidth().scrollStopOnTv(),
+            horizontalArrangement = Arrangement.spacedBy(FactsSpacing),
         ) {
-            details.tagline
-                ?.takeIf { it.isNotBlank() }
-                ?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            OverviewSection(
-                overview = details.overview.orEmpty(),
-                collapsedLines = OVERVIEW_LINES,
-            )
+            DetailFactsCard(facts = facts.take(firstHalf), modifier = Modifier.weight(1f))
+            DetailFactsCard(facts = facts.drop(firstHalf), modifier = Modifier.weight(1f))
         }
-        Column(
-            modifier = Modifier.weight(0.45f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            facts.chunked(FACTS_PER_ROW).forEach { rowFacts ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                ) {
-                    rowFacts.forEach { fact ->
-                        TvSeerrFact(fact = fact, modifier = Modifier.weight(1f))
-                    }
-                    repeat(FACTS_PER_ROW - rowFacts.size) {
-                        Box(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TvSeerrFact(fact: SeerrDetailRowData, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = fact.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = fact.value,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
     }
 }

@@ -201,6 +201,9 @@
     <string name="custom_sections_discovery_caption">Rows built from your library. They change each time you open the app.</string>
     <string name="custom_sections_group_discovery">Discovery</string>
     <string name="custom_sections_group_yours">Your rows</string>
+    <string name="tv_custom_sections_yours_caption">Made on your phone. To add or change one, use AFinity on your phone.</string>
+    <string name="tv_custom_sections_none_title">No rows of your own yet</string>
+    <string name="tv_custom_sections_none_body">Make them in AFinity on your phone, under Appearance › Custom Home Sections. They show up here through your Jellyfin server.</string>
     <string name="custom_sections_field_density">Density</string>
     <string name="custom_sections_advanced">Advanced</string>
     <string name="custom_sections_advanced_summary">How many rows of each type to build. Set a type to 0 to turn it off.</string>

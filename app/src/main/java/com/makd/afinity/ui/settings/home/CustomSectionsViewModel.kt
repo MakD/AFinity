@@ -68,6 +68,7 @@ data class CustomSectionsUiState(
     val sourceStates: Map<CustomSectionSourceType, SourceLoadState> = emptyMap(),
     val canAddMore: Boolean = true,
     val hiddenRows: Set<HomeRow> = emptySet(),
+    val rowsNotOnThisDevice: Set<HomeRow> = emptySet(),
     val discovery: DiscoveryConfig = DiscoveryConfig(),
     val heroSource: HeroContentSource = HeroContentSource(),
     val parentalRatings: List<String> = emptyList(),
@@ -112,7 +113,12 @@ constructor(
     private val _pendingTemplate = MutableStateFlow<CustomHomeSection?>(null)
     val pendingTemplate: StateFlow<CustomHomeSection?> = _pendingTemplate.asStateFlow()
 
-    private val _uiState = MutableStateFlow(CustomSectionsUiState())
+    private val _uiState =
+        MutableStateFlow(
+            CustomSectionsUiState(
+                rowsNotOnThisDevice = homeLayoutPreferencesRepository.rowsNotOnThisDevice,
+            ),
+        )
     val uiState: StateFlow<CustomSectionsUiState> = _uiState.asStateFlow()
 
     private var cachedFilterOptions: LibraryFilterOptions? = null

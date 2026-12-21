@@ -187,23 +187,7 @@ fun CustomSectionsScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Column {
-                    GroupHeader(
-                        title = stringResource(R.string.custom_sections_group_always),
-                        caption = stringResource(R.string.custom_sections_always_caption),
-                    )
-                    SettingsGroup {
-                        HomeRow.alwaysOn.forEachIndexed { index, row ->
-                            if (index > 0) SettingsDivider()
-                            SettingsItem(
-                                title = stringResource(row.labelRes),
-                                trailing = { AlwaysOnBadge() },
-                            )
-                        }
-                    }
-                }
-            }
+            item { AlwaysShownGroup() }
 
             item {
                 Column {
@@ -281,59 +265,11 @@ fun CustomSectionsScreen(
             }
 
             item {
-                Column {
-                    GroupHeader(
-                        title = stringResource(R.string.custom_sections_group_discovery),
-                        caption = stringResource(R.string.custom_sections_discovery_caption),
-                    )
-                    SettingsGroup {
-                        DropdownSelectorItem(
-                            title = stringResource(R.string.custom_sections_field_density),
-                            selectedLabel = stringResource(uiState.discovery.density.labelRes),
-                            entries =
-                                DiscoveryDensity.displayOrder.map {
-                                    stringResource(it.labelRes) to it
-                                },
-                            isSelected = { it == uiState.discovery.density },
-                            onSelect = { viewModel.setDensity(it) },
-                        )
-                        if (!uiState.discovery.isDiscoveryOff) {
-                            SettingsDivider()
-                            SettingsItem(
-                                title = stringResource(R.string.discovery_section_decades),
-                                subtitle = decadesSummary(uiState.discovery),
-                                onClick = { editingDecades = true },
-                            )
-                            DiscoverySection.entries
-                                .filter { it.isToggle }
-                                .forEach { section ->
-                                    SettingsDivider()
-                                    SettingsSwitchItem(
-                                        title = stringResource(section.labelRes),
-                                        subtitle = section.summaryRes?.let { stringResource(it) },
-                                        checked = uiState.discovery.isEnabled(section),
-                                        onCheckedChange = {
-                                            viewModel.setDiscoveryEnabled(section, it)
-                                        },
-                                    )
-                                }
-                        }
-                        if (uiState.discovery.density == DiscoveryDensity.CUSTOM) {
-                            SettingsDivider()
-                            AdvancedHeader()
-                            DiscoverySection.entries
-                                .filterNot { it.isToggle || it == DiscoverySection.DECADES }
-                                .forEach { section ->
-                                    SettingsDivider()
-                                    DiscoveryCountItem(
-                                        section = section,
-                                        config = uiState.discovery,
-                                        onCount = { viewModel.setDiscoveryCount(section, it) },
-                                    )
-                                }
-                        }
-                    }
-                }
+                DiscoveryGroup(
+                    discovery = uiState.discovery,
+                    viewModel = viewModel,
+                    onEditDecades = { editingDecades = true },
+                )
             }
         }
     }
@@ -394,19 +330,12 @@ fun CustomSectionsScreen(
     }
 
     if (editingDecades) {
-        ListPickerDialog(
-            title = stringResource(R.string.discovery_section_decades),
-            onDismiss = { editingDecades = false },
+        DecadePickerDialog(
+            discovery = uiState.discovery,
+            viewModel = viewModel,
             height = min(DECADE_DIALOG_HEIGHT, dialogHeight),
-        ) {
-            DecadePickerEditor(
-                config = uiState.discovery,
-                onSave = { picks, autoCount ->
-                    viewModel.setDecades(picks, autoCount)
-                    editingDecades = false
-                },
-            )
-        }
+            onDismiss = { editingDecades = false },
+        )
     }
 
     if (editingWatchPaths) {
@@ -903,7 +832,7 @@ private fun HeroCarouselRowItem(
 }
 
 @Composable
-private fun heroContentSummary(
+internal fun heroContentSummary(
     source: HeroContentSource,
     sourceLabels: List<String>?,
 ): String {
@@ -1282,7 +1211,104 @@ private fun monthDayLabel(value: String, locale: Locale): String {
 }
 
 @Composable
-private fun GroupHeader(title: String, caption: String? = null) {
+internal fun AlwaysShownGroup() {
+    Column {
+        GroupHeader(
+            title = stringResource(R.string.custom_sections_group_always),
+            caption = stringResource(R.string.custom_sections_always_caption),
+        )
+        SettingsGroup {
+            HomeRow.alwaysOn.forEachIndexed { index, row ->
+                if (index > 0) SettingsDivider()
+                SettingsItem(
+                    title = stringResource(row.labelRes),
+                    trailing = { AlwaysOnBadge() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DiscoveryGroup(
+    discovery: DiscoveryConfig,
+    viewModel: CustomSectionsViewModel,
+    onEditDecades: () -> Unit,
+) {
+    Column {
+        GroupHeader(
+            title = stringResource(R.string.custom_sections_group_discovery),
+            caption = stringResource(R.string.custom_sections_discovery_caption),
+        )
+        SettingsGroup {
+            DropdownSelectorItem(
+                title = stringResource(R.string.custom_sections_field_density),
+                selectedLabel = stringResource(discovery.density.labelRes),
+                entries = DiscoveryDensity.displayOrder.map { stringResource(it.labelRes) to it },
+                isSelected = { it == discovery.density },
+                onSelect = { viewModel.setDensity(it) },
+            )
+            if (!discovery.isDiscoveryOff) {
+                SettingsDivider()
+                SettingsItem(
+                    title = stringResource(R.string.discovery_section_decades),
+                    subtitle = decadesSummary(discovery),
+                    onClick = onEditDecades,
+                )
+                DiscoverySection.entries
+                    .filter { it.isToggle }
+                    .forEach { section ->
+                        SettingsDivider()
+                        SettingsSwitchItem(
+                            title = stringResource(section.labelRes),
+                            subtitle = section.summaryRes?.let { stringResource(it) },
+                            checked = discovery.isEnabled(section),
+                            onCheckedChange = { viewModel.setDiscoveryEnabled(section, it) },
+                        )
+                    }
+            }
+            if (discovery.density == DiscoveryDensity.CUSTOM) {
+                SettingsDivider()
+                AdvancedHeader()
+                DiscoverySection.entries
+                    .filterNot { it.isToggle || it == DiscoverySection.DECADES }
+                    .forEach { section ->
+                        SettingsDivider()
+                        DiscoveryCountItem(
+                            section = section,
+                            config = discovery,
+                            onCount = { viewModel.setDiscoveryCount(section, it) },
+                        )
+                    }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DecadePickerDialog(
+    discovery: DiscoveryConfig,
+    viewModel: CustomSectionsViewModel,
+    height: Dp,
+    onDismiss: () -> Unit,
+) {
+    ListPickerDialog(
+        title = stringResource(R.string.discovery_section_decades),
+        onDismiss = onDismiss,
+        height = height,
+    ) {
+        DecadePickerEditor(
+            config = discovery,
+            onSave = { picks, autoCount ->
+                viewModel.setDecades(picks, autoCount)
+                onDismiss()
+            },
+        )
+    }
+}
+
+@Composable
+internal fun GroupHeader(title: String, caption: String? = null) {
     Column(modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 8.dp)) {
         Text(
             text = title,
@@ -1333,7 +1359,7 @@ private fun AdvancedHeader() {
     }
 }
 
-private val DECADE_DIALOG_HEIGHT = 560.dp
+internal val DECADE_DIALOG_HEIGHT = 560.dp
 
 @Composable
 private fun decadesSummary(config: DiscoveryConfig): String {
@@ -1927,7 +1953,7 @@ private fun sourcePlaceholderRes(type: CustomSectionSourceType): Int =
         CustomSectionSourceType.LIBRARY -> R.string.custom_sections_pick_library
     }
 
-private fun sourceTypeIcon(type: CustomSectionSourceType): Int =
+internal fun sourceTypeIcon(type: CustomSectionSourceType): Int =
     when (type) {
         CustomSectionSourceType.GENRE -> R.drawable.ic_genre
         CustomSectionSourceType.STUDIO -> R.drawable.ic_movie
@@ -1937,7 +1963,7 @@ private fun sourceTypeIcon(type: CustomSectionSourceType): Int =
         CustomSectionSourceType.LIBRARY -> R.drawable.ic_folder
     }
 
-private fun formatSeasonRange(start: String, end: String, locale: Locale): String {
+internal fun formatSeasonRange(start: String, end: String, locale: Locale): String {
     fun label(value: String): String? {
         val month = value.substringBefore('-').toIntOrNull() ?: return null
         val day = value.substringAfter('-', "").toIntOrNull() ?: return null

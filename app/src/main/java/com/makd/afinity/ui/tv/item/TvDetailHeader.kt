@@ -51,8 +51,8 @@ import com.makd.afinity.ui.utils.tvFocusFill
 
 internal val TvDetailHeaderTop = 24.dp
 
-private val HeaderSpacing = 10.dp
-private val LogoSize = DpSize(width = 300.dp, height = 72.dp)
+internal val TvDetailHeaderSpacing = 10.dp
+internal val TvDetailLogoSize = DpSize(width = 300.dp, height = 72.dp)
 private val OverviewMaxWidth = 560.dp
 private val OverviewShape = RoundedCornerShape(8.dp)
 private const val OVERVIEW_LINES = 3
@@ -69,13 +69,13 @@ internal fun TvDetailHeader(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(HeaderSpacing),
+        verticalArrangement = Arrangement.spacedBy(TvDetailHeaderSpacing),
     ) {
         MediaLogoHeader(
             item = item,
             isLandscape = true,
             showSeasonName = false,
-            landscapeLogoSize = LogoSize,
+            landscapeLogoSize = TvDetailLogoSize,
         )
 
         if (item is AfinitySeason) {
@@ -133,21 +133,21 @@ private fun RatingsAndBadges(
     MetadataFlowRow {
         if (hasRatings) {
             if (awardBadges.certifiedFresh) {
-                Rating(
+                TvRating(
                     iconRes = R.drawable.ic_certified_fresh,
                     sourceName = stringResource(R.string.rating_tomatometer),
                     score = stringResource(R.string.rt_certified_fresh),
                 )
             }
             if (awardBadges.verifiedHot) {
-                Rating(
+                TvRating(
                     iconRes = R.drawable.ic_verified_hot,
                     sourceName = stringResource(R.string.rating_popcornmeter),
                     score = stringResource(R.string.rt_verified_hot),
                 )
             }
             ratings.forEach { rating ->
-                Rating(
+                TvRating(
                     iconRes = rating.iconRes,
                     sourceName = rating.sourceName,
                     score = rating.score,
@@ -159,7 +159,7 @@ private fun RatingsAndBadges(
 }
 
 @Composable
-private fun Rating(@DrawableRes iconRes: Int?, sourceName: String, score: String) {
+internal fun TvRating(@DrawableRes iconRes: Int?, sourceName: String, score: String) {
     Row(
         modifier = Modifier.padding(end = 6.dp, top = 2.dp, bottom = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -189,7 +189,7 @@ private fun Rating(@DrawableRes iconRes: Int?, sourceName: String, score: String
 }
 
 @Composable
-private fun TvOverview(overview: String) {
+internal fun TvOverview(overview: String) {
     val fullText =
         remember(overview) {
             if (HtmlTag.containsMatchIn(overview)) htmlToAnnotatedString(overview).text.trim()

@@ -153,6 +153,24 @@ internal fun hasDetailFacts(item: AfinityItem, selectedSourceId: String?): Boole
 private val FactKinds = listOf(PersonKind.DIRECTOR, PersonKind.WRITER, PersonKind.PRODUCER)
 
 @Composable
+fun DetailFactsCard(facts: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    if (facts.isEmpty()) return
+    Surface(
+        shape = ModernCardShape,
+        color = modernCardColor(),
+        border = modernCardBorder(),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            facts.forEach { (label, value) -> FactRow(label = label) { FactText(value) } }
+        }
+    }
+}
+
+@Composable
 fun DetailFactsPanel(
     item: AfinityItem,
     selectedSourceId: String?,

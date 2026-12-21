@@ -461,6 +461,7 @@ internal fun SeerrDetailSections(
     widthSizeClass: WindowWidthSizeClass,
     downloadUi: SeerrDownloadUi,
     showRatings: Boolean = true,
+    afterCast: (@Composable () -> Unit)? = null,
 ) {
     val details = uiState.details ?: return
     val cast = details.credits?.cast.orEmpty()
@@ -518,6 +519,8 @@ internal fun SeerrDetailSections(
             widthSizeClass = widthSizeClass,
         )
     }
+
+    afterCast?.invoke()
 
     if (showRatings) {
         SeerrRatingsSection(ratings = seerrRatings(uiState))
