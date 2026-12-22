@@ -21,11 +21,24 @@ class HomeButtonWindows {
     private val recentOpens = ArrayDeque<Long>()
     private var openedOnPurposeUntil = 0L
     private var hasLeftTvHome = true
+    private var inFront: FrontWindow? = null
 
     var staysOnTvHome = false
         private set
 
-    fun onWindow(window: FrontWindow, now: Long): WindowReaction =
+    fun onWindow(window: FrontWindow, now: Long): WindowReaction {
+        if (window != FrontWindow.PANEL) inFront = window
+        return reactionTo(window, now)
+    }
+
+    fun onAfinityUpdated(): WindowReaction {
+        recentOpens.clear()
+        staysOnTvHome = false
+        return if (inFront == FrontWindow.TV_HOME) WindowReaction.OPEN_AFINITY
+        else WindowReaction.NOTHING
+    }
+
+    private fun reactionTo(window: FrontWindow, now: Long): WindowReaction =
         when (window) {
             FrontWindow.TV_HOME -> onTvHome(now)
             FrontWindow.TV_HOME_PAGE,

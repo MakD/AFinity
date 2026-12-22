@@ -191,6 +191,12 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
         }
     }
 
+    fun onAfinityUpdated() {
+        crashJob?.cancel()
+        crashes.forget()
+        confirmStart()
+    }
+
     private fun confirmStart() {
         if (store.unfinishedStart != HomeButtonStart()) store.unfinishedStart = HomeButtonStart()
     }

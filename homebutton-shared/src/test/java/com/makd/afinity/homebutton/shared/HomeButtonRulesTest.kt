@@ -104,6 +104,45 @@ class HomeButtonRulesTest {
     }
 
     @Test
+    fun anUpdateOpensAfinityFromTvHome() {
+        val windows = HomeButtonWindows()
+        windows.onWindow(FrontWindow.AFINITY, now = 100_000)
+        windows.onWindow(FrontWindow.TV_HOME, now = 101_000)
+        windows.onWindow(FrontWindow.PANEL, now = 101_500)
+
+        assertEquals(WindowReaction.OPEN_AFINITY, windows.onAfinityUpdated())
+    }
+
+    @Test
+    fun anUpdateLeavesOtherScreensOpen() {
+        listOf(
+                FrontWindow.OTHER_APP,
+                FrontWindow.TV_HOME_PAGE,
+                FrontWindow.VOICE_SEARCH,
+                FrontWindow.AFINITY,
+            )
+            .forEach { window ->
+                val windows = HomeButtonWindows()
+                windows.onWindow(FrontWindow.TV_HOME, now = 100_000)
+                windows.onWindow(window, now = 101_000)
+
+                assertEquals(WindowReaction.NOTHING, windows.onAfinityUpdated())
+            }
+    }
+
+    @Test
+    fun homePressesDuringAnUpdateAreForgotten() {
+        val windows = HomeButtonWindows()
+        repeat(3) { press -> windows.mayOpenOnPress(now = 100_000L + press * 600L) }
+        assertTrue(windows.staysOnTvHome)
+
+        windows.onAfinityUpdated()
+
+        assertFalse(windows.staysOnTvHome)
+        assertTrue(windows.mayOpenOnPress(now = 102_000))
+    }
+
+    @Test
     fun twoCrashesInARowCountAsTooOften() {
         val first = HomeButtonStart().next(currentProcess = "a", now = 1_000)
         val afterCrash = first.next(currentProcess = "b", now = 3_000)

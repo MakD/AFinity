@@ -51,6 +51,13 @@ class HomeButtonService : AccessibilityService() {
             }
         }
 
+    private val updates =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.data?.schemeSpecificPart == manager.afinityPackage) onAfinityUpdated()
+            }
+        }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         manager.onServiceConnected()
@@ -67,7 +74,7 @@ class HomeButtonService : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         settingJob?.cancel()
         openJob?.cancel()
-        listenForHomePresses(false)
+        listenToSystem(false)
         manager.onServiceDisconnected()
         return super.onUnbind(intent)
     }
@@ -87,12 +94,12 @@ class HomeButtonService : AccessibilityService() {
             eventTypes =
                 if (isRedirecting) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else NO_EVENTS
         }
-        listenForHomePresses(tvHome != null)
+        listenToSystem(tvHome != null)
         if (tvHome != null) checkScreenAfterBoot()
     }
 
     @Suppress("DEPRECATION")
-    private fun listenForHomePresses(listen: Boolean) {
+    private fun listenToSystem(listen: Boolean) {
         if (listen == isListening) return
         isListening = listen
         if (listen) {
@@ -101,8 +108,14 @@ class HomeButtonService : AccessibilityService() {
                 IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
                 RECEIVER_NOT_EXPORTED,
             )
+            registerReceiver(
+                updates,
+                IntentFilter(Intent.ACTION_PACKAGE_REPLACED).apply { addDataScheme("package") },
+                RECEIVER_NOT_EXPORTED,
+            )
         } else {
             unregisterReceiver(homePresses)
+            unregisterReceiver(updates)
         }
     }
 
@@ -181,6 +194,11 @@ class HomeButtonService : AccessibilityService() {
             delay(TvHomeStartWait)
             openAfinityAndCheck()
         }
+    }
+
+    private fun onAfinityUpdated() {
+        manager.onAfinityUpdated()
+        if (manager.windows.onAfinityUpdated() == WindowReaction.OPEN_AFINITY) openAfinitySoon()
     }
 
     private fun openAfinitySoon() {
