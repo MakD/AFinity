@@ -547,8 +547,10 @@ Turn on **Wireless debugging** in the TV's developer options and choose **Pair d
 ```bash
 adb pair <TV address>:<pairing port>
 adb connect <TV address>:<port>
-adb install afinity-v<version>-<arm64-v8a or armeabi-v7a>-release.apk
+adb install --user 0 afinity-v<version>-<arm64-v8a or armeabi-v7a>-release.apk
 ```
+
+`--user 0` installs AFinity only for the TV's main profile. Without it, a TV with several profiles gets a copy on each one, and AFinity may not be able to install its own updates.
 
 For updates, choose **Settings > Check for Updates** in AFinity. You don't need to repeat these steps.
 
@@ -580,7 +582,7 @@ On a TV, AFinity can open when you press Home. You find both ways under **Settin
 **The easy way (recommended).** This needs AFinity Home Button, a separate small app, so AFinity itself installs on phones without Play Protect blocking it. Download `AFinity-Home-Button-<version>.apk` from the same [release](https://github.com/MakD/AFinity/releases/latest) as AFinity and open it with a file manager on your TV, or install it from a computer with [ADB](https://developer.android.com/tools/adb):
 
 ```bash
-adb install AFinity-Home-Button-<version>.apk
+adb install --user 0 AFinity-Home-Button-<version>.apk
 ```
 
 Then turn AFinity Home Button on under Accessibility in the TV's settings, and switch it on in AFinity. The TV's own home stays installed and working, so the buttons on your remote keep working too. You may see it for a moment before AFinity opens. If the switch under Accessibility turns itself off again, run this once:
