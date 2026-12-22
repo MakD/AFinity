@@ -2131,6 +2131,8 @@
     <string name="wikidata_disconnect_title">Disconnect Wikidata?</string>
     <string name="wikidata_disconnect_message">Award history and the Universes &amp; Sagas row will stop loading for this profile. Nothing already saved is deleted.</string>
     <string name="wikidata_disconnect_action">Disconnect</string>
+    <string name="pref_show_episode_counts_title">Show episode counts</string>
+    <string name="pref_show_episode_counts_summary">Number of episodes on series and season posters</string>
     <string name="pref_show_awards_title">Show awards</string>
     <string name="pref_show_awards_summary">Award banner and win history on detail screens</string>
     <string name="pref_original_images_title">Original image quality</string>

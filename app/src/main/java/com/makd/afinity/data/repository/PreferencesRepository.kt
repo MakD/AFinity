@@ -522,6 +522,10 @@ interface PreferencesRepository {
 
     fun getShowRatingsFlow(): Flow<Boolean>
 
+    suspend fun setShowEpisodeCounts(enabled: Boolean)
+
+    fun getShowEpisodeCountsFlow(): Flow<Boolean>
+
     suspend fun setBlurUnwatchedEpisodes(enabled: Boolean)
 
     suspend fun getBlurUnwatchedEpisodes(): Boolean

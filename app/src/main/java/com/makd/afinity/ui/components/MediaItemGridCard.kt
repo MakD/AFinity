@@ -57,6 +57,7 @@ import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
+import com.makd.afinity.navigation.LocalShowEpisodeCounts
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.preview.CardSizePreviewProvider
 import com.makd.afinity.ui.preview.FontScalePreviews
@@ -156,12 +157,14 @@ fun MediaItemGridCard(
                     )
                 }
 
+                val showEpisodeCounts = LocalShowEpisodeCounts.current
+
                 when {
                     item.played -> {
                         PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
                     }
 
-                    item is AfinityShow -> {
+                    item is AfinityShow && showEpisodeCounts -> {
                         val episodeText =
                             when {
                                 item.unplayedItemCount != null && item.unplayedItemCount > 0 ->

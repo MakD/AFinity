@@ -41,6 +41,7 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
 import com.makd.afinity.data.models.tmdb.TmdbReview
 import com.makd.afinity.data.models.wikidata.WikidataAwards
+import com.makd.afinity.navigation.LocalShowEpisodeCounts
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.MediaCountBadge
@@ -172,7 +173,7 @@ internal fun SeasonCard(season: AfinitySeason, onClick: () -> Unit, cardWidth: D
 
                 if (visuallyPlayed) {
                     PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
-                } else {
+                } else if (LocalShowEpisodeCounts.current) {
                     season.unplayedItemCount?.let { unwatchedCount ->
                         if (unwatchedCount > 0) {
                             MediaCountBadge(

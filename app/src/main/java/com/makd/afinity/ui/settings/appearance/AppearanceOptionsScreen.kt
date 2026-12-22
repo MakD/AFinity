@@ -149,6 +149,7 @@ internal data class AppearanceSettings(
     val detailLayout: DetailLayout,
     val episodeLayout: EpisodeLayout,
     val blurUnwatchedEpisodes: Boolean,
+    val showEpisodeCounts: Boolean,
     val showRatings: Boolean,
     val showAwards: Boolean,
     val originalImages: Boolean,
@@ -176,6 +177,7 @@ internal fun collectAppearanceSettings(viewModel: SettingsViewModel): Appearance
     val detailLayout by viewModel.detailLayout.collectAsStateWithLifecycle()
     val cardSize by viewModel.cardSize.collectAsStateWithLifecycle()
     val heroStyle by viewModel.heroStyle.collectAsStateWithLifecycle()
+    val showEpisodeCounts by viewModel.showEpisodeCounts.collectAsStateWithLifecycle()
     val showRatings by viewModel.showRatings.collectAsStateWithLifecycle()
     val showAwards by viewModel.showAwards.collectAsStateWithLifecycle()
     val originalImages by viewModel.originalImages.collectAsStateWithLifecycle()
@@ -203,6 +205,7 @@ internal fun collectAppearanceSettings(viewModel: SettingsViewModel): Appearance
         detailLayout = detailLayout,
         episodeLayout = episodeLayout,
         blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+        showEpisodeCounts = showEpisodeCounts,
         showRatings = showRatings,
         showAwards = showAwards,
         originalImages = originalImages,
@@ -400,6 +403,14 @@ internal fun ContentLayoutGroup(
             subtitle = stringResource(R.string.pref_blur_unwatched_episodes_summary),
             checked = settings.blurUnwatchedEpisodes,
             onCheckedChange = viewModel::toggleBlurUnwatchedEpisodes,
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_number_123),
+            title = stringResource(R.string.pref_show_episode_counts_title),
+            subtitle = stringResource(R.string.pref_show_episode_counts_summary),
+            checked = settings.showEpisodeCounts,
+            onCheckedChange = viewModel::toggleShowEpisodeCounts,
         )
         SettingsDivider()
         SettingsSwitchItem(

@@ -35,6 +35,7 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
+import com.makd.afinity.navigation.LocalShowEpisodeCounts
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.preview.CardSizePreviewProvider
 import com.makd.afinity.ui.preview.FontScalePreviews
@@ -110,6 +111,7 @@ fun MediaItemCard(
                 }
 
                 val visuallyPlayed = item.played
+                val showEpisodeCounts = LocalShowEpisodeCounts.current
 
                 when {
                     visuallyPlayed -> {
@@ -119,7 +121,7 @@ fun MediaItemCard(
                         )
                     }
 
-                    item is AfinityShow || item is AfinitySeason -> {
+                    showEpisodeCounts && (item is AfinityShow || item is AfinitySeason) -> {
                         val displayCount =
                             when (item) {
                                 is AfinityShow -> item.unplayedItemCount ?: item.episodeCount

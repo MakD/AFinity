@@ -203,6 +203,7 @@ constructor(
         val BUFFER_SIZE_MB = intPreferencesKey("buffer_size_mb")
 
         val SHOW_RATINGS = booleanPreferencesKey("show_ratings")
+        val SHOW_EPISODE_COUNTS = booleanPreferencesKey("show_episode_counts")
         val BLUR_UNWATCHED_EPISODES = booleanPreferencesKey("blur_unwatched_episodes")
         val SHOW_AWARDS = booleanPreferencesKey("show_awards")
         val ORIGINAL_IMAGES = booleanPreferencesKey("original_images")
@@ -1448,6 +1449,14 @@ constructor(
 
     override suspend fun getShowRatings(): Boolean {
         return dataStore.data.first()[Keys.SHOW_RATINGS] ?: true
+    }
+
+    override suspend fun setShowEpisodeCounts(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SHOW_EPISODE_COUNTS] = enabled }
+    }
+
+    override fun getShowEpisodeCountsFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences -> preferences[Keys.SHOW_EPISODE_COUNTS] ?: true }
     }
 
     override suspend fun setBlurUnwatchedEpisodes(enabled: Boolean) {

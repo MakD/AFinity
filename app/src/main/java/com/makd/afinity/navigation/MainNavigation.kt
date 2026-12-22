@@ -227,6 +227,7 @@ import timber.log.Timber
 val LocalPlayerOffset = compositionLocalOf { 0.dp }
 val LocalSideSheetEnabled = compositionLocalOf { true }
 val LocalShowRatings = compositionLocalOf { true }
+val LocalShowEpisodeCounts = compositionLocalOf { true }
 val LocalBlurUnwatchedEpisodes = compositionLocalOf { false }
 
 val LocalShowAwards = compositionLocalOf { true }
@@ -264,6 +265,7 @@ fun MainNavigation(
         viewModel.audiobookshelfPlayer.seekForwardStep.collectAsStateWithLifecycle()
     val musicPlaybackState by viewModel.musicPlaybackManager.state.collectAsStateWithLifecycle()
     val showRatings by viewModel.showRatings.collectAsStateWithLifecycle()
+    val showEpisodeCounts by viewModel.showEpisodeCounts.collectAsStateWithLifecycle()
     val blurUnwatchedEpisodes by viewModel.blurUnwatchedEpisodes.collectAsStateWithLifecycle()
     val showAwards by viewModel.showAwards.collectAsStateWithLifecycle()
     val originalImages by viewModel.originalImages.collectAsStateWithLifecycle()
@@ -575,6 +577,7 @@ fun MainNavigation(
                 LocalTvNowPlaying provides tvNowPlaying,
                 LocalSideSheetEnabled provides (sideSheetEnabled || isTelevision),
                 LocalShowRatings provides showRatings,
+                LocalShowEpisodeCounts provides showEpisodeCounts,
                 LocalBlurUnwatchedEpisodes provides blurUnwatchedEpisodes,
                 LocalShowAwards provides showAwards,
                 LocalOriginalImages provides originalImages,

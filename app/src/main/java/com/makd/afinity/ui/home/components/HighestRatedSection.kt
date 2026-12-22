@@ -28,6 +28,7 @@ import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.navigation.LocalShowEpisodeCounts
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardMetadataLine
@@ -92,6 +93,8 @@ fun HighestRatedCard(item: AfinityItem, ranking: Int, onClick: () -> Unit, cardW
                     modifier = Modifier.fillMaxSize(),
                 )
 
+                val showEpisodeCounts = LocalShowEpisodeCounts.current
+
                 when {
                     item.played -> {
                         PlayedBadge(
@@ -100,7 +103,7 @@ fun HighestRatedCard(item: AfinityItem, ranking: Int, onClick: () -> Unit, cardW
                         )
                     }
 
-                    item is AfinityShow -> {
+                    item is AfinityShow && showEpisodeCounts -> {
                         val displayCount = item.unplayedItemCount ?: item.episodeCount
                         displayCount?.let { count ->
                             if (count > 0) {
