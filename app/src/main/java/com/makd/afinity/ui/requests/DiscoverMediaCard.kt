@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardPill
 import com.makd.afinity.ui.components.MetadataOverflowRow
@@ -100,26 +101,30 @@ fun DiscoverMediaCard(
             }
         }
 
-        item.getRating()?.let { rating ->
-            metadataItems.add {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_tmdb_short),
-                        contentDescription = stringResource(R.string.cd_tmdb_rating),
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = rating,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        val showRatings = LocalShowRatings.current
+        item
+            .getRating()
+            ?.takeIf { showRatings }
+            ?.let { rating ->
+                metadataItems.add {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_tmdb_short),
+                            contentDescription = stringResource(R.string.cd_tmdb_rating),
+                            tint = Color.Unspecified,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = rating,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-        }
 
         MetadataOverflowRow(items = metadataItems)
     }

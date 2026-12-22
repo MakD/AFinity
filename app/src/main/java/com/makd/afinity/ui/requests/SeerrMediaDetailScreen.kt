@@ -71,6 +71,7 @@ import com.makd.afinity.data.models.jellyseerr.SeerrSeasonStatus
 import com.makd.afinity.data.models.jellyseerr.hasPermission
 import com.makd.afinity.data.models.jellyseerr.isAdmin
 import com.makd.afinity.data.models.jellyseerr.seerrSeasonEntries
+import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -524,7 +525,7 @@ internal fun SeerrDetailSections(
 
     afterCast?.invoke()
 
-    if (showRatings) {
+    if (showRatings && LocalShowRatings.current) {
         SeerrRatingsSection(ratings = seerrRatings(uiState))
     }
 

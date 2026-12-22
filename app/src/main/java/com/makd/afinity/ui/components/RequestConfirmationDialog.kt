@@ -68,6 +68,7 @@ import com.makd.afinity.data.models.jellyseerr.RootFolder
 import com.makd.afinity.data.models.jellyseerr.ServiceSettings
 import com.makd.afinity.data.models.jellyseerr.ServiceTag
 import com.makd.afinity.data.models.jellyseerr.SonarrSeries
+import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.requests.isAlreadyRequested
 import com.makd.afinity.ui.requests.isOverQuota
 import com.makd.afinity.util.DateSkeleton
@@ -258,15 +259,18 @@ fun RequestConfirmationDialog(
                         val rtCriticLabel = stringResource(R.string.request_rt_critic)
                         val rtAudienceLabel = stringResource(R.string.request_rt_audience)
                         val languageLabel = stringResource(R.string.cd_language)
+                        val showRatings = LocalShowRatings.current
+                        val shownRatings = ratingsCombined.takeIf { showRatings }
+                        val shownVoteAverage = voteAverage.takeIf { showRatings }
                         val metadataItems =
                             remember(
-                                ratingsCombined,
-                                voteAverage,
+                                shownRatings,
+                                shownVoteAverage,
                                 originalLanguage,
                                 certification,
                             ) {
                                 buildList {
-                                    ratingsCombined?.imdb?.criticsScore?.let {
+                                    shownRatings?.imdb?.criticsScore?.let {
                                         add(
                                             MetaItem(
                                                 R.drawable.ic_imdb_logo,
@@ -275,7 +279,7 @@ fun RequestConfirmationDialog(
                                             ),
                                         )
                                     }
-                                    ratingsCombined?.rt?.criticsScore?.let {
+                                    shownRatings?.rt?.criticsScore?.let {
                                         add(
                                             MetaItem(
                                                 if (it >= 60) R.drawable.ic_rotten_tomato_fresh
@@ -285,7 +289,7 @@ fun RequestConfirmationDialog(
                                             ),
                                         )
                                     }
-                                    ratingsCombined?.rt?.audienceScore?.let {
+                                    shownRatings?.rt?.audienceScore?.let {
                                         add(
                                             MetaItem(
                                                 if (it >= 60) R.drawable.ic_rt_fresh_popcorn
@@ -295,7 +299,7 @@ fun RequestConfirmationDialog(
                                             ),
                                         )
                                     }
-                                    voteAverage?.let {
+                                    shownVoteAverage?.let {
                                         if (it > 0)
                                             add(
                                                 MetaItem(

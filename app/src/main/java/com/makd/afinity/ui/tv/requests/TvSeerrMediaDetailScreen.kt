@@ -26,6 +26,7 @@ import com.makd.afinity.data.models.jellyseerr.MediaDetails
 import com.makd.afinity.data.models.jellyseerr.MediaStatus
 import com.makd.afinity.data.models.jellyseerr.MediaType
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
+import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -216,6 +217,7 @@ private fun TvSeerrTitle(
 
 @Composable
 private fun TvSeerrRatings(uiState: SeerrMediaDetailUiState) {
+    if (!LocalShowRatings.current) return
     val ratings = seerrRatings(uiState)
     if (ratings.isEmpty()) return
     MetadataFlowRow {
