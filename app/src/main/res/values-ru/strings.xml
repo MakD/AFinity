@@ -801,7 +801,6 @@
     <string name="error_connect_to_server_fmt">Не удалось подключиться к %1$s: %2$s</string>
     <string name="error_not_valid_jellyfin_fmt">Нет действительного сервера Jellyfin: %1$s</string>
     <string name="action_read_more">Читать далее</string>
-    <string name="cd_rotten_tomatoes_rating">Оценка на Rotten Tomatoes</string>
     <string name="unknown_device">Неизвестное устройство</string>
     <string name="unknown_title">Неизвестное название</string>
     <string name="unknown_author">Неизвестный автор</string>

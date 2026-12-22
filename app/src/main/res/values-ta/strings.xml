@@ -781,7 +781,6 @@
     <string name="unknown_author">அறியப்படாத ஆசிரியர்</string>
     <string name="unknown_episode">தெரியாத எபிசோட்</string>
     <string name="unknown_device">தெரியாத சாதனம்</string>
-    <string name="cd_rotten_tomatoes_rating">அழுகிய தக்காளி மதிப்பீடு</string>
     <string name="action_read_more">மேலும் படிக்கவும்</string>
     <string name="error_no_trailer">டிரெய்லர் இல்லை</string>
     <string name="error_unable_open_trailer">டிரெய்லரை திறக்க முடியவில்லை</string>

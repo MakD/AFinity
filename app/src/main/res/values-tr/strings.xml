@@ -751,7 +751,6 @@
     <string name="unknown_author">Bilinmeyen Yazar</string>
     <string name="unknown_episode">Bilinmeyen Bölüm</string>
     <string name="unknown_device">Bilinmeyen Cihaz</string>
-    <string name="cd_rotten_tomatoes_rating">Rotten Tomatoes puanları</string>
     <string name="action_read_more">Daha fazlasını oku</string>
     <string name="error_no_trailer">Fragman yok</string>
     <string name="error_unable_open_trailer">Fragman açılmıyor</string>

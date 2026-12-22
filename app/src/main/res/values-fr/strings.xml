@@ -2619,7 +2619,6 @@
     <string name="unknown_author">Auteur inconnu</string>
     <string name="unknown_episode">Épisode inconnu</string>
     <string name="unknown_device">Appareil inconnu</string>
-    <string name="cd_rotten_tomatoes_rating">Note Rotten Tomatoes</string>
     <string name="action_read_more">Lire la suite</string>
     <string name="error_no_trailer">Aucune bande-annonce disponible</string>
     <string name="error_unable_open_trailer">Impossible d\'ouvrir la bande-annonce</string>

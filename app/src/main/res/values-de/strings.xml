@@ -702,7 +702,6 @@
     <string name="unknown_author">Unbekannter Autor</string>
     <string name="unknown_episode">Unbekannte Folge</string>
     <string name="unknown_device">Unbekanntes Gerät</string>
-    <string name="cd_rotten_tomatoes_rating">Rotten Tomatoes Bewertung</string>
     <string name="action_read_more">Mehr lesen</string>
     <string name="error_no_trailer">Kein Trailer verfügbar</string>
     <string name="error_unable_open_trailer">Trailer konnte nicht geöffnet werden</string>
