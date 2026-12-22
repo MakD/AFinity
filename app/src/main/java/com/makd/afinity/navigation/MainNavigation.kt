@@ -4,6 +4,7 @@ package com.makd.afinity.navigation
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -2481,9 +2482,9 @@ fun MainNavigation(
                             modifier = Modifier.fillMaxSize(),
                             sceneStrategies = listOf(settingsSceneStrategy),
                             sharedTransitionScope = this@SharedTransitionLayout,
-                            transitionSpec = { navigationFade() },
-                            popTransitionSpec = { navigationFade() },
-                            predictivePopTransitionSpec = { navigationFade() },
+                            transitionSpec = { navigationFade(isTelevision) },
+                            popTransitionSpec = { navigationFade(isTelevision) },
+                            predictivePopTransitionSpec = { navigationFade(isTelevision) },
                             onBack = {
                                 if (
                                     settingsSceneStrategy.twoPane &&
@@ -2691,8 +2692,13 @@ fun MainNavigation(
 
 private class ViewModelStoreOwnerHolder(var owner: ViewModelStoreOwner? = null)
 
-internal fun navigationFade() =
-    fadeIn(animationSpec = tween(700)) togetherWith fadeOut(animationSpec = tween(700))
+private const val FADE_MILLIS = 700
+private const val TV_FADE_MILLIS = 220
+
+internal fun navigationFade(isTelevision: Boolean): ContentTransform {
+    val millis = if (isTelevision) TV_FADE_MILLIS else FADE_MILLIS
+    return fadeIn(animationSpec = tween(millis)) togetherWith fadeOut(animationSpec = tween(millis))
+}
 
 private fun LifecycleOwner.isResumed(): Boolean =
     lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)

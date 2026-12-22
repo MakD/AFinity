@@ -106,7 +106,9 @@ import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.di.PreferencesEntryPoint
 import com.makd.afinity.navigation.LocalPlayerOffset
+import com.makd.afinity.player.EXO_MAX_BUFFER_MB
 import com.makd.afinity.player.audiobookshelf.BedtimeTimerSettings
+import com.makd.afinity.player.exoMaxBufferMb
 import com.makd.afinity.ui.admin.components.AdminTimeDialog
 import com.makd.afinity.ui.admin.components.rememberAdminTimeFormatter
 import com.makd.afinity.ui.components.AfinityBackButton
@@ -1349,22 +1351,31 @@ private fun BufferSizeSelectorItem(
             ),
         )
 
+    val context = LocalContext.current
+    val exoMaxSizeMb = remember(context) { context.exoMaxBufferMb() }
     val shownSizeMb =
-        if (useExoPlayer) selectedSizeMb.coerceAtMost(EXO_MAX_BUFFER_MB) else selectedSizeMb
+        if (useExoPlayer) selectedSizeMb.coerceAtMost(exoMaxSizeMb) else selectedSizeMb
     val selectedIndex = options.indexOfFirst { it.first == shownSizeMb }.coerceAtLeast(0)
     val selectedOption = options[selectedIndex]
+    val sizeText =
+        stringResource(
+            R.string.pref_buffer_size_value_fmt,
+            selectedOption.second,
+            selectedOption.third,
+        )
+    val limitText =
+        if (useExoPlayer && exoMaxSizeMb < EXO_MAX_BUFFER_MB) {
+            stringResource(R.string.tv_buffer_size_limit_fmt, exoMaxSizeMb)
+        } else {
+            null
+        }
     var expanded by remember { mutableStateOf(false) }
 
     Box {
         SettingsItem(
             icon = painterResource(id = R.drawable.ic_speed),
             title = stringResource(R.string.pref_buffer_size_title),
-            subtitle =
-                stringResource(
-                    R.string.pref_buffer_size_value_fmt,
-                    selectedOption.second,
-                    selectedOption.third,
-                ),
+            subtitle = listOfNotNull(sizeText, limitText).joinToString("\n"),
             subtitleColor =
                 if (selectedIndex >= 3) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1385,7 +1396,7 @@ private fun BufferSizeSelectorItem(
             modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             options.forEachIndexed { index, option ->
-                val needsMpv = useExoPlayer && option.first > EXO_MAX_BUFFER_MB
+                val needsMpv = useExoPlayer && option.first > exoMaxSizeMb
                 val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 DropdownMenuItem(
                     enabled = !needsMpv,
@@ -2855,5 +2866,3 @@ private fun getSubtitleHorizontalAlignmentDisplayName(
         SubtitleHorizontalAlignment.RIGHT -> stringResource(R.string.align_right)
     }
 }
-
-private const val EXO_MAX_BUFFER_MB = 128

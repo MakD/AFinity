@@ -71,6 +71,7 @@ import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 @Composable
 fun LibraryContentScreen(
@@ -128,6 +129,7 @@ fun LibraryContentScreen(
     val bottomClearance = bottomClearance()
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
     val context = LocalContext.current
+    val isTelevision = LocalIsTelevision.current
     val playVideo: (AfinityVideo) -> Unit = { video ->
         viewModel.resolveVideoPlayback(video) { mediaSourceId, startPositionMs ->
             PlayerLauncher.launch(
@@ -172,7 +174,8 @@ fun LibraryContentScreen(
         val showLetters =
             when {
                 listUnavailable -> false
-                isEmpty && refreshState !is LoadState.Loading -> selectedLetter != null
+                isEmpty && (isTelevision || refreshState !is LoadState.Loading) ->
+                    selectedLetter != null
                 else -> !uiState.isGallery && uiState.currentSortBy == SortBy.NAME
             }
 

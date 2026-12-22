@@ -118,6 +118,7 @@ import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.player.common.TrackSelection
 import com.makd.afinity.player.dovi.DolbyVisionStripExtractorsFactory
 import com.makd.afinity.player.exoHdrSignal
+import com.makd.afinity.player.exoMaxBufferMb
 import com.makd.afinity.player.isShowingHdr
 import com.makd.afinity.player.mpv.MPVPlayer
 import com.makd.afinity.player.mpv.MpvPassthroughRoute
@@ -849,7 +850,7 @@ constructor(
         )
 
         val bufferSizeMb = preferencesRepository.getBufferSizeMb()
-        val safeExoRamBufferMb = bufferSizeMb.coerceAtMost(128)
+        val safeExoRamBufferMb = bufferSizeMb.coerceAtMost(context.exoMaxBufferMb())
 
         val loadControl =
             DefaultLoadControl.Builder()

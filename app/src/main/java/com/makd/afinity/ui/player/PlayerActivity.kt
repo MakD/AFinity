@@ -262,11 +262,13 @@ class PlayerActivity : AppCompatActivity() {
         setContent {
             val themeModeFlow = remember { preferencesRepository.getThemeModeFlow() }
             val dynamicColorsFlow = remember { preferencesRepository.getDynamicColorsFlow() }
+            val appFontFlow = remember { preferencesRepository.getAppFontFlow() }
             val showRatingsFlow = remember { preferencesRepository.getShowRatingsFlow() }
             val showAwardsFlow = remember { preferencesRepository.getShowAwardsFlow() }
             val originalImagesFlow = remember { preferencesRepository.getOriginalImagesFlow() }
             val themeMode by themeModeFlow.collectAsStateWithLifecycle(initialValue = "SYSTEM")
             val dynamicColors by dynamicColorsFlow.collectAsStateWithLifecycle(initialValue = true)
+            val appFont by appFontFlow.collectAsStateWithLifecycle(initialValue = "DEFAULT")
             val showRatings by showRatingsFlow.collectAsStateWithLifecycle(initialValue = true)
             val showAwards by showAwardsFlow.collectAsStateWithLifecycle(initialValue = true)
             val originalImages by
@@ -298,7 +300,7 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
 
-            AFinityTheme(themeMode = themeMode, dynamicColor = dynamicColors) {
+            AFinityTheme(themeMode = themeMode, dynamicColor = dynamicColors, appFont = appFont) {
                 CompositionLocalProvider(
                     LocalShowRatings provides showRatings,
                     LocalShowAwards provides showAwards,
