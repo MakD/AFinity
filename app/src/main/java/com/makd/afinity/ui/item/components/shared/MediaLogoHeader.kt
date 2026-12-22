@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
@@ -31,11 +32,14 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.windowWidthDp
 
+private val LandscapeLogoSize = DpSize(width = 300.dp, height = 150.dp)
+
 @Composable
 fun ColumnScope.MediaLogoHeader(
     item: AfinityItem,
     isLandscape: Boolean,
     showSeasonName: Boolean = true,
+    landscapeLogoSize: DpSize = LandscapeLogoSize,
 ) {
     val logoUrl =
         if (item is AfinitySeason) {
@@ -50,6 +54,7 @@ fun ColumnScope.MediaLogoHeader(
         name = name,
         isLandscape = isLandscape,
         fallbackSubtitle = subtitle,
+        landscapeLogoSize = landscapeLogoSize,
     )
 }
 
@@ -59,6 +64,7 @@ fun ColumnScope.MediaLogoHeader(
     name: String,
     isLandscape: Boolean,
     fallbackSubtitle: String? = null,
+    landscapeLogoSize: DpSize = LandscapeLogoSize,
 ) {
     val screenWidthDp = windowWidthDp()
     var logoFailed by remember(logoUrl) { mutableStateOf(false) }
@@ -67,11 +73,12 @@ fun ColumnScope.MediaLogoHeader(
         AsyncImage(
             imageUrl = logoUrl,
             contentDescription = stringResource(R.string.cd_logo_fmt, name),
-            targetWidth = if (isLandscape) 300.dp else screenWidthDp * 0.8f,
-            targetHeight = if (isLandscape) 150.dp else 120.dp,
+            targetWidth = if (isLandscape) landscapeLogoSize.width else screenWidthDp * 0.8f,
+            targetHeight = if (isLandscape) landscapeLogoSize.height else 120.dp,
             modifier =
-                (if (isLandscape) Modifier.widthIn(max = 300.dp) else Modifier.fillMaxWidth(0.8f))
-                    .height(if (isLandscape) 150.dp else 120.dp)
+                (if (isLandscape) Modifier.widthIn(max = landscapeLogoSize.width)
+                    else Modifier.fillMaxWidth(0.8f))
+                    .height(if (isLandscape) landscapeLogoSize.height else 120.dp)
                     .align(if (isLandscape) Alignment.Start else Alignment.CenterHorizontally),
             contentScale = ContentScale.Fit,
             alignment = if (isLandscape) Alignment.CenterStart else Alignment.Center,

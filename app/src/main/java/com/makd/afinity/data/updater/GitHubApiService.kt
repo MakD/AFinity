@@ -1,8 +1,10 @@
 package com.makd.afinity.data.updater
 
+import com.makd.afinity.data.updater.models.GitHubAsset
 import com.makd.afinity.data.updater.models.GitHubRelease
 import com.makd.afinity.di.GitHubClient
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -31,6 +33,7 @@ constructor(@param:GitHubClient private val okHttpClient: OkHttpClient) {
         private const val GITHUB_TAG_URL =
             "https://api.github.com/repos/MakD/AFinity/releases/tags/"
         private const val HTTP_NOT_FOUND = 404
+        private const val PROFILE_TIMEOUT_SECONDS = 15L
         private const val USER_AGENT = "AFinity-Android-App"
     }
 
@@ -64,6 +67,34 @@ constructor(@param:GitHubClient private val okHttpClient: OkHttpClient) {
             } catch (e: Exception) {
                 Timber.e(e, "Error fetching latest release")
                 Result.failure(e)
+            }
+        }
+
+    suspend fun downloadProfile(asset: GitHubAsset): ByteArray? =
+        withContext(Dispatchers.IO) {
+            try {
+                val request =
+                    Request.Builder()
+                        .url(asset.downloadUrl)
+                        .addHeader("User-Agent", USER_AGENT)
+                        .build()
+                val client =
+                    okHttpClient
+                        .newBuilder()
+                        .callTimeout(PROFILE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                        .build()
+                val bytes =
+                    client.newCall(request).execute().use { response ->
+                        if (response.isSuccessful) response.peekBody(asset.size + 1).bytes()
+                        else null
+                    }
+                bytes?.takeIf { isAuthentic(it, asset) }
+                    ?: null.also { Timber.w("Skipping speed profile ${asset.name}") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Speed profile not available: ${asset.name}")
+                null
             }
         }
 

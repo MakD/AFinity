@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,7 +44,9 @@ import com.makd.afinity.data.models.audiobookshelf.AudibleRating
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.CircleFlagIcon
+import com.makd.afinity.ui.components.DetailActionIcon
 import com.makd.afinity.ui.components.DetailActionRow
 import com.makd.afinity.ui.components.DetailCoverImage
 import com.makd.afinity.ui.components.DetailCoverTitle
@@ -329,24 +330,21 @@ internal fun ItemActionRow(
     ) {
         if (onToggleFinished != null) {
             val finished = progress?.isFinished == true
-            IconButton(onClick = onToggleFinished, enabled = toggleFinishedEnabled) {
-                Icon(
-                    painter =
-                        if (finished) painterResource(id = R.drawable.ic_circle_check)
-                        else painterResource(id = R.drawable.ic_circle_check_outline),
-                    contentDescription =
-                        if (finished) stringResource(R.string.cd_watched_unmark)
-                        else stringResource(R.string.cd_watched_mark),
-                    tint =
-                        when {
-                            !toggleFinishedEnabled ->
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            finished -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+            DetailActionIcon(
+                iconRes =
+                    if (finished) R.drawable.ic_circle_check
+                    else R.drawable.ic_circle_check_outline,
+                contentDescription =
+                    if (finished) stringResource(R.string.cd_watched_unmark)
+                    else stringResource(R.string.cd_watched_mark),
+                onClick = onToggleFinished,
+                enabled = toggleFinishedEnabled,
+                tint =
+                    if (finished) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                tvLabel = stringResource(R.string.cd_finished),
+            )
         }
 
         if (onDownload != null) {
@@ -427,14 +425,11 @@ internal fun ItemActionRow(
         }
 
         if (hasMediaInfo) {
-            IconButton(onClick = { showMediaInfo = true }) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_info),
-                    contentDescription = stringResource(R.string.media_info_title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+            DetailActionIcon(
+                iconRes = R.drawable.ic_info,
+                contentDescription = stringResource(R.string.media_info_title),
+                onClick = { showMediaInfo = true },
+            )
         }
     }
 }

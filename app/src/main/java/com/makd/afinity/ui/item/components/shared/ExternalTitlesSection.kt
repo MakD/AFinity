@@ -30,6 +30,7 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.afinitySectionChevronSize
 import com.makd.afinity.ui.requests.DiscoverMediaCard
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.tvFocusUnderline
 
 @Composable
 fun ExternalTitlesSection(
@@ -48,13 +49,17 @@ fun ExternalTitlesSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DetailSectionTitle(text = title, modifier = Modifier.weight(1f, fill = false))
+            val interactionSource = remember { MutableInteractionSource() }
+            DetailSectionTitle(
+                text = title,
+                modifier = Modifier.weight(1f, fill = false).tvFocusUnderline(interactionSource),
+            )
             if (onViewAllClick != null) {
                 Box(
                     modifier =
                         Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)
                             .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = interactionSource,
                                 indication = null,
                                 onClick = onViewAllClick,
                             ),

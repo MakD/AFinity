@@ -36,6 +36,7 @@ import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.ui.utils.htmlToAnnotatedString
+import com.makd.afinity.ui.utils.tvFocusFill
 import org.jellyfin.sdk.model.api.PersonKind
 
 @Composable
@@ -44,7 +45,11 @@ fun OverviewSection(item: AfinityItem) {
 }
 
 @Composable
-fun OverviewSection(overview: String, modifier: Modifier = Modifier) {
+fun OverviewSection(
+    overview: String,
+    modifier: Modifier = Modifier,
+    collapsedLines: Int = 3,
+) {
     var isExpanded by remember { mutableStateOf(false) }
     var isEllipsized by remember { mutableStateOf(false) }
 
@@ -74,7 +79,7 @@ fun OverviewSection(overview: String, modifier: Modifier = Modifier) {
             val textColor =
                 if (isModern) MaterialTheme.colorScheme.onSurfaceVariant
                 else MaterialTheme.colorScheme.onBackground
-            val textMaxLines = if (isExpanded) Int.MAX_VALUE else 3
+            val textMaxLines = if (isExpanded) Int.MAX_VALUE else collapsedLines
             val textOverflow = if (isExpanded) TextOverflow.Visible else TextOverflow.Ellipsis
             val onTextLayout: (TextLayoutResult) -> Unit = { result ->
                 if (!isExpanded) {
@@ -107,17 +112,23 @@ fun OverviewSection(overview: String, modifier: Modifier = Modifier) {
             if (isEllipsized || isExpanded) {
                 Spacer(modifier = Modifier.height(4.dp))
 
+                val interactionSource = remember { MutableInteractionSource() }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier =
                         Modifier.clickable(
                                 indication = null,
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = interactionSource,
                                 role = Role.Button,
                             ) {
                                 isExpanded = !isExpanded
                             }
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = 4.dp)
+                            .tvFocusFill(
+                                interactionSource = interactionSource,
+                                horizontalOutset = 10.dp,
+                                verticalOutset = 4.dp,
+                            ),
                 ) {
                     Text(
                         text =

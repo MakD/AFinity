@@ -40,7 +40,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
@@ -72,6 +71,7 @@ import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.navigation.LocalSettingsTwoPane
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.AfinitySwitch
@@ -99,6 +99,7 @@ import com.makd.afinity.ui.settings.servers.lastFmColor
 import com.makd.afinity.ui.settings.servers.mdblistColor
 import com.makd.afinity.ui.settings.servers.omdbColor
 import com.makd.afinity.ui.settings.servers.tmdbColor
+import com.makd.afinity.ui.utils.takeFocusOnTv
 import com.makd.afinity.util.isLocalAddress
 import com.makd.afinity.util.isTailscaleAddress
 
@@ -827,7 +828,8 @@ private fun HubList(
                     Modifier.align(Alignment.CenterHorizontally)
                         .widthIn(max = ContentMaxWidth)
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .takeFocusOnTv(enabled = true),
                 horizontalArrangement = Arrangement.End,
             ) {
                 Button(

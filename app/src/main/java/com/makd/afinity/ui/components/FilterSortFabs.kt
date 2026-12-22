@@ -40,7 +40,35 @@ fun FilterSortToolbar(
     filterCount: Int? = null,
     onSortClick: (() -> Unit)? = null,
     scrollBehavior: FloatingToolbarScrollBehavior? = null,
+    visible: Boolean = true,
+    sortLabel: String? = null,
 ) {
+    val tvTopBar = LocalTvTopBarActions.current
+    if (tvTopBar != null) {
+        ShowInTvTopBar(tvTopBar) {
+            if (onFilterClick != null) {
+                TvTopBarAction(
+                    label = stringResource(R.string.cd_filter_fab),
+                    iconRes =
+                        if (filterActive) R.drawable.ic_filter_active else R.drawable.ic_filter,
+                    selected = filterActive,
+                    count = filterCount?.takeIf { it > 0 },
+                    onClick = onFilterClick,
+                )
+            }
+            if (onSortClick != null) {
+                TvTopBarAction(
+                    label = sortLabel ?: stringResource(R.string.cd_sort_fab),
+                    iconRes = R.drawable.ic_arrows_sort,
+                    selected = false,
+                    count = null,
+                    onClick = onSortClick,
+                )
+            }
+        }
+        return
+    }
+    if (!visible) return
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier,
@@ -63,6 +91,41 @@ fun FilterSortToolbar(
                 selected = false,
                 count = null,
                 onClick = onSortClick,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TvTopBarAction(
+    label: String,
+    @DrawableRes iconRes: Int,
+    onClick: () -> Unit,
+    selected: Boolean = false,
+    count: Int? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (selected) colors.primary else colors.surfaceContainerHigh,
+        contentColor = if (selected) colors.onPrimary else colors.onSurface,
+        modifier = Modifier.padding(end = 8.dp).height(36.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = if (count != null) "$label $count" else label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
             )
         }
     }

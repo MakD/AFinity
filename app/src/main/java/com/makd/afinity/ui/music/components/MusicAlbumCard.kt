@@ -41,6 +41,7 @@ import com.makd.afinity.data.models.music.AfinityPlaylist
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.tvFocusRing
 
 private val GENRE_CARD_GRADIENTS =
     listOf(
@@ -88,20 +89,24 @@ fun MusicAlbumCard(
     showArtist: Boolean = true,
     artworkWidth: Dp = GridCardArtworkFallbackWidth,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clickable(
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     role = Role.Button,
                     onClick = onClick,
                 ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .aspectRatio(1f)
+                    .tvFocusRing(interactionSource, MaterialTheme.shapes.medium),
             shape = MaterialTheme.shapes.medium,
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {
@@ -152,13 +157,14 @@ fun MusicArtistCard(
     size: Dp = CardDimensions.scaledMusicCardWidth,
 ) {
     val imageSize = size * 0.86f
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             modifier
                 .width(size)
                 .clickable(
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     role = Role.Button,
                     onClick = onClick,
                 ),
@@ -172,7 +178,11 @@ fun MusicArtistCard(
             targetWidth = imageSize,
             targetHeight = imageSize,
             modifier =
-                Modifier.widthIn(max = imageSize).fillMaxWidth().aspectRatio(1f).clip(CircleShape),
+                Modifier.widthIn(max = imageSize)
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .tvFocusRing(interactionSource, CircleShape)
+                    .clip(CircleShape),
             contentScale = ContentScale.Crop,
             placeholder = painterResource(R.drawable.ic_person_placeholder),
             error = painterResource(R.drawable.ic_person_placeholder),
@@ -195,20 +205,24 @@ fun MusicGenreCard(
     index: Int = 0,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clickable(
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     role = Role.Button,
                     onClick = onClick,
                 ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .aspectRatio(1f)
+                    .tvFocusRing(interactionSource, MaterialTheme.shapes.medium),
             shape = MaterialTheme.shapes.medium,
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {

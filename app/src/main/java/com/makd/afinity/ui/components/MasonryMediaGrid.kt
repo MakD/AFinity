@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,16 +67,21 @@ fun MasonryMediaGrid(
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
+    val tvFocus = rememberTvGridFocus(state)
     LazyVerticalStaggeredGrid(
         columns = CardDimensions.staggeredGridCells(),
         state = state,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalItemSpacing = CardDimensions.RowGap,
-        modifier = modifier,
+        modifier = modifier.tvGridFocus(tvFocus),
     ) {
         items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
-            items[index]?.let { item -> GalleryTile(item = item, onClick = { onItemClick(item) }) }
+            items[index]?.let { item ->
+                TvGridCard(tvFocus, index) {
+                    GalleryTile(item = item, onClick = { onItemClick(item) })
+                }
+            }
         }
 
         when {
@@ -113,15 +118,20 @@ fun MasonryItemGrid(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
+    val state = rememberLazyStaggeredGridState()
+    val tvFocus = rememberTvGridFocus(state)
     LazyVerticalStaggeredGrid(
         columns = CardDimensions.staggeredGridCells(),
+        state = state,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalItemSpacing = CardDimensions.RowGap,
-        modifier = modifier,
+        modifier = modifier.tvGridFocus(tvFocus),
     ) {
-        items(items, key = { it.id }) { item ->
-            GalleryTile(item = item, onClick = { onItemClick(item) })
+        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+            TvGridCard(tvFocus, index) {
+                GalleryTile(item = item, onClick = { onItemClick(item) })
+            }
         }
     }
 }

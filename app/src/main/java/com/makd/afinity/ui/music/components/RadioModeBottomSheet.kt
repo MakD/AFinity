@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,8 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.music.RadioMode
 import com.makd.afinity.data.models.music.RadioSeed
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
-import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.player.components.PlayerSheet
 
 private data class RadioModeOption(
     val mode: RadioMode,
@@ -75,16 +73,16 @@ private val RADIO_MODE_OPTIONS =
         ),
     )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RadioModeBottomSheet(
     seed: RadioSeed,
     onDismiss: () -> Unit,
     onSelectMode: (RadioSeed, RadioMode) -> Unit,
 ) {
-    val sheetState = rememberAfinitySheetState()
-
-    AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    PlayerSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.music_action_start_radio_header),
+    ) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()

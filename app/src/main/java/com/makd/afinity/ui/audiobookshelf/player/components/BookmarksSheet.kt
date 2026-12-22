@@ -1,7 +1,7 @@
 package com.makd.afinity.ui.audiobookshelf.player.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,19 +31,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.Bookmark
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityActionMenu
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.formatClockSeconds
-import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.player.components.PlayerSheet
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.rowClickWithTvMenu
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookmarksSheet(
     bookmarks: List<Bookmark>,
@@ -57,13 +57,14 @@ fun BookmarksSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sheetState = rememberAfinitySheetState()
+    val isTelevision = LocalIsTelevision.current
     var showTitleInput by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
+    var menuBookmark by remember { mutableStateOf<Bookmark?>(null) }
 
-    AfinityModalBottomSheet(
+    PlayerSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        title = stringResource(R.string.abs_bookmarks_title),
         modifier = modifier,
     ) {
         Column(modifier = Modifier.fillMaxWidth().imePadding().padding(bottom = 28.dp)) {
@@ -98,7 +99,11 @@ fun BookmarksSheet(
                     Row(
                         modifier =
                             Modifier.fillMaxWidth()
-                                .clickable(role = Role.Button) { onSeekToBookmark(bookmark) }
+                                .rowClickWithTvMenu(
+                                    onClick = { onSeekToBookmark(bookmark) },
+                                    onOpenMenu = { menuBookmark = bookmark },
+                                    phoneIndication = LocalIndication.current,
+                                )
                                 .background(
                                     if (isCurrent)
                                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -155,13 +160,33 @@ fun BookmarksSheet(
                             )
                         }
 
-                        IconButton(onClick = { onDeleteBookmark(bookmark) }) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_delete),
-                                contentDescription = stringResource(R.string.abs_bookmark_delete),
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(20.dp),
-                            )
+                        if (isTelevision) {
+                            Box {
+                                AfinityActionMenu(
+                                    expanded = menuBookmark == bookmark,
+                                    onDismissRequest = { menuBookmark = null },
+                                    actions =
+                                        listOf(
+                                            DetailMenuAction(
+                                                label =
+                                                    stringResource(R.string.abs_bookmark_delete),
+                                                iconRes = R.drawable.ic_delete,
+                                                onClick = { onDeleteBookmark(bookmark) },
+                                                destructive = true,
+                                            ),
+                                        ),
+                                )
+                            }
+                        } else {
+                            IconButton(onClick = { onDeleteBookmark(bookmark) }) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_delete),
+                                    contentDescription =
+                                        stringResource(R.string.abs_bookmark_delete),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -207,8 +232,13 @@ fun BookmarksSheet(
                 Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                     Button(
                         onClick = {
-                            title = formatClockSeconds(currentTimeSeconds)
-                            showTitleInput = true
+                            val timeTitle = formatClockSeconds(currentTimeSeconds)
+                            if (isTelevision) {
+                                onCreateBookmark(timeTitle)
+                            } else {
+                                title = timeTitle
+                                showTitleInput = true
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {

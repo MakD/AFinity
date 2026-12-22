@@ -101,7 +101,7 @@ fun RatingChipsRow(
 }
 
 @Composable
-private fun RatingChip(
+internal fun RatingChip(
     @DrawableRes iconRes: Int?,
     contentDescription: String,
     value: String,
@@ -141,6 +141,31 @@ private fun RatingChip(
                     maxLines = 1,
                 )
             }
+        }
+    }
+}
+
+internal fun hasDetailFacts(item: AfinityItem, selectedSourceId: String?): Boolean =
+    FactKinds.any { item.peopleOfKind(it).isNotEmpty() } ||
+        hasLanguageChips(item, MediaStreamType.AUDIO, selectedSourceId) ||
+        hasLanguageChips(item, MediaStreamType.SUBTITLE, selectedSourceId)
+
+private val FactKinds = listOf(PersonKind.DIRECTOR, PersonKind.WRITER, PersonKind.PRODUCER)
+
+@Composable
+fun DetailFactsCard(facts: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    if (facts.isEmpty()) return
+    Surface(
+        shape = ModernCardShape,
+        color = modernCardColor(),
+        border = modernCardBorder(),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            facts.forEach { (label, value) -> FactRow(label = label) { FactText(value) } }
         }
     }
 }

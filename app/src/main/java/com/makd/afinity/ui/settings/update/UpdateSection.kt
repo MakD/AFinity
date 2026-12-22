@@ -22,7 +22,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,12 +35,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.makd.afinity.BuildConfig
 import com.makd.afinity.R
-import com.makd.afinity.data.updater.models.ApkVerification
-import com.makd.afinity.data.updater.models.GitHubRelease
 import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.data.updater.models.UpdateState
 import com.makd.afinity.ui.components.SettingsDivider
@@ -55,58 +50,6 @@ fun UpdateSection(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
-
-    var showUpdateDialog by remember { mutableStateOf(false) }
-    var pendingRelease by remember { mutableStateOf<GitHubRelease?>(null) }
-
-    LaunchedEffect(updateState, showUpdateDialog, pendingRelease) {
-        val state = updateState
-        if (state is UpdateState.Available && !showUpdateDialog && pendingRelease == null) {
-            pendingRelease = state.release
-            showUpdateDialog = true
-        }
-
-        if (state is UpdateState.Downloaded && !showUpdateDialog && pendingRelease == null) {
-            pendingRelease = state.release
-            showUpdateDialog = true
-        }
-    }
-
-    if (showUpdateDialog && pendingRelease != null) {
-        LifecycleResumeEffect(Unit) {
-            viewModel.revalidateDownloadedFile()
-            onPauseOrDispose {}
-        }
-
-        UpdateAvailableDialog(
-            currentVersionName = BuildConfig.VERSION_NAME,
-            release = pendingRelease!!,
-            downloadedFile =
-                if (updateState is UpdateState.Downloaded)
-                    (updateState as UpdateState.Downloaded).file
-                else null,
-            isDownloading = updateState is UpdateState.Downloading,
-            downloadProgress = (updateState as? UpdateState.Downloading)?.progress ?: 0,
-            verification =
-                (updateState as? UpdateState.Downloaded)?.verification
-                    ?: ApkVerification.UNVERIFIED,
-            expectedSha256 = (updateState as? UpdateState.Downloaded)?.expectedSha256,
-            computedSha256 = (updateState as? UpdateState.Downloaded)?.computedSha256,
-            onDownload = { viewModel.downloadUpdate(pendingRelease!!) },
-            onVerify = { viewModel.verifyDownload() },
-            onInstall = { file ->
-                viewModel.installUpdate(file)
-                showUpdateDialog = false
-                viewModel.dismissUpdate()
-                pendingRelease = null
-            },
-            onDismiss = {
-                showUpdateDialog = false
-                viewModel.dismissUpdate()
-                pendingRelease = null
-            },
-        )
-    }
 
     SettingsGroup(
         title = stringResource(R.string.pref_group_updates),

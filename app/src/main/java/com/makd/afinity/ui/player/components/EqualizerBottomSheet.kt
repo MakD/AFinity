@@ -13,13 +13,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,14 +44,12 @@ import com.makd.afinity.player.common.EQ_MAX_DB
 import com.makd.afinity.player.common.EQ_MIN_DB
 import com.makd.afinity.player.common.EqualizerPreset
 import com.makd.afinity.player.common.EqualizerState
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinitySwitch
-import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EqualizerBottomSheet(
     state: EqualizerState,
@@ -64,9 +62,7 @@ fun EqualizerBottomSheet(
     onSkipSilenceToggle: ((Boolean) -> Unit)? = null,
     presets: List<EqualizerPreset> = EqualizerPreset.SPOKEN_WORD,
 ) {
-    val sheetState = rememberAfinitySheetState()
-
-    AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    PlayerSheet(onDismissRequest = onDismiss, title = stringResource(R.string.cd_equalizer)) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
@@ -114,18 +110,31 @@ fun EqualizerBottomSheet(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth().height(220.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                state.bandGains.forEachIndexed { index, gain ->
-                    BandColumn(
-                        label = EQ_BAND_LABELS[index],
-                        gainDb = gain,
-                        isEnabled = state.isEnabled,
-                        onGainChanged = { db -> onBandChanged(index, db) },
-                        modifier = Modifier.weight(1f),
-                    )
+            if (LocalIsTelevision.current) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    state.bandGains.forEachIndexed { index, gain ->
+                        BandRow(
+                            label = EQ_BAND_LABELS[index],
+                            gainDb = gain,
+                            isEnabled = state.isEnabled,
+                            onGainChanged = { db -> onBandChanged(index, db) },
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(220.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    state.bandGains.forEachIndexed { index, gain ->
+                        BandColumn(
+                            label = EQ_BAND_LABELS[index],
+                            gainDb = gain,
+                            isEnabled = state.isEnabled,
+                            onGainChanged = { db -> onBandChanged(index, db) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
 
@@ -266,6 +275,46 @@ private fun PresetChip(
     }
 }
 
+private fun gainText(gainDb: Int): String = if (gainDb > 0) "+$gainDb" else "$gainDb"
+
+@Composable
+private fun BandRow(
+    label: String,
+    gainDb: Int,
+    isEnabled: Boolean,
+    onGainChanged: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(56.dp),
+        )
+        AfinitySlider(
+            value = gainDb.toFloat(),
+            onValueChange = { onGainChanged(it.roundToInt()) },
+            valueRange = EQ_MIN_DB.toFloat()..EQ_MAX_DB.toFloat(),
+            steps = EQ_MAX_DB - EQ_MIN_DB - 1,
+            enabled = isEnabled,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = gainText(gainDb),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color =
+                if (isEnabled) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(32.dp),
+        )
+    }
+}
+
 @Composable
 private fun BandColumn(
     label: String,
@@ -278,9 +327,8 @@ private fun BandColumn(
         modifier = modifier.fillMaxHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val gainText = if (gainDb > 0) "+$gainDb" else "$gainDb"
         Text(
-            text = gainText,
+            text = gainText(gainDb),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color =
                 if (isEnabled) MaterialTheme.colorScheme.primary

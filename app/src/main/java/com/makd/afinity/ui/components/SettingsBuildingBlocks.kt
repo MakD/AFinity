@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.utils.skipFocusOnTv
 
 val LocalSettingsSubtitleMaxLines = staticCompositionLocalOf { Int.MAX_VALUE }
 
@@ -120,6 +121,7 @@ fun SettingsItem(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(if (onClick != null && enabled) Modifier.tvListRow(title) else Modifier)
                 .then(
                     if (onClick != null && enabled)
                         Modifier.clickable(role = role, onClick = onClick)
@@ -205,6 +207,7 @@ fun SettingsSwitchItem(
             AfinitySwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
+                modifier = Modifier.skipFocusOnTv(),
                 enabled = enabled,
             )
         },

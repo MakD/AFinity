@@ -2,6 +2,7 @@ package com.makd.afinity.ui.audiobookshelf.item
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
@@ -55,6 +56,7 @@ constructor(
     private val networkMonitor: NetworkConnectivityMonitor,
     private val playbackManager: AudiobookshelfPlaybackManager,
     private val socketManager: AudiobookshelfSocketManager,
+    deviceFeatures: DeviceFeatures,
     @param:Assisted private val navKey: AudiobookshelfItemKey,
 ) : ViewModel() {
 
@@ -123,10 +125,14 @@ constructor(
         )
 
     val canDownload: StateFlow<Boolean> =
-        preferencesRepository
-            .getDownloadWifiOnlyFlow()
-            .combine(networkMonitor.isOnWifiFlow) { wifiOnly, onWifi -> !wifiOnly || onWifi }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+        if (deviceFeatures.downloads) {
+            preferencesRepository
+                .getDownloadWifiOnlyFlow()
+                .combine(networkMonitor.isOnWifiFlow) { wifiOnly, onWifi -> !wifiOnly || onWifi }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+        } else {
+            MutableStateFlow(false)
+        }
 
     val downloadInfo: StateFlow<AbsDownloadInfo?> =
         absDownloadRepository

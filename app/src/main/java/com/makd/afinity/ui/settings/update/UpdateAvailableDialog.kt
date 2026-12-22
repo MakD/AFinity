@@ -18,6 +18,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,6 +86,10 @@ import com.makd.afinity.data.updater.models.ApkVerification
 import com.makd.afinity.data.updater.models.GitHubRelease
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.scrollTextOnTv
+import com.makd.afinity.ui.utils.takeFocusOnTv
+import com.makd.afinity.ui.utils.tvFocusIndication
 import java.io.File
 import kotlinx.coroutines.delay
 
@@ -204,11 +209,13 @@ fun UpdateAvailableDialog(
                         shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
+                        val scrollState = rememberScrollState()
                         Box(
                             modifier =
                                 Modifier.fillMaxWidth()
+                                    .scrollTextOnTv(scrollState, MaterialTheme.shapes.large)
                                     .padding(12.dp)
-                                    .verticalScroll(rememberScrollState()),
+                                    .verticalScroll(scrollState),
                         ) {
                             ProvideTextStyle(value = MaterialTheme.typography.bodyMedium) {
                                 ChangelogContent(
@@ -260,7 +267,7 @@ fun UpdateAvailableDialog(
                             UpdateStep.VALIDATING -> Unit
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().takeFocusOnTv(enabled = true),
                 )
 
                 TextButton(
@@ -370,7 +377,13 @@ private fun UpdateActionButton(
                         size = Size(width, size.height),
                     )
                 }
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .clickable(
+                    interactionSource = null,
+                    indication = tvFocusIndication(CircleShape) ?: LocalIndication.current,
+                    enabled = enabled || LocalIsTelevision.current,
+                    role = Role.Button,
+                    onClick = { if (enabled) onClick() },
+                )
                 .then(
                     if (step == UpdateStep.DOWNLOADING) {
                         Modifier.semantics {

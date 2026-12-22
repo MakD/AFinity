@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -101,6 +102,7 @@ fun AudiobookDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
     val lazyListState = rememberLazyListState()
+    val playFocus = remember { FocusRequester() }
     val topBarOpacity by rememberTopBarOpacity(lazyListState)
     val isLandscape = isLandscapeWindow()
     var showAllChapters by rememberSaveable { mutableStateOf(false) }
@@ -117,6 +119,7 @@ fun AudiobookDetailScreen(
         },
         mode = AfinityScreenMode.Hero,
         scrollOpacity = { topBarOpacity },
+        preferredFocus = { playFocus },
     ) { _ ->
         val book = uiState.book
         when {
@@ -134,6 +137,7 @@ fun AudiobookDetailScreen(
                         onPlay = { onPlayClick(book, null) },
                         onTogglePlayed = viewModel::togglePlayed,
                         onToggleFavorite = viewModel::toggleFavorite,
+                        playFocus = playFocus,
                         modifier = modifier,
                         viewModel = viewModel,
                     )
@@ -359,6 +363,7 @@ private fun AudiobookActionRow(
     onPlay: () -> Unit,
     onTogglePlayed: () -> Unit,
     onToggleFavorite: () -> Unit,
+    playFocus: FocusRequester,
     modifier: Modifier = Modifier,
     viewModel: AudiobookDetailViewModel,
 ) {
@@ -397,6 +402,7 @@ private fun AudiobookActionRow(
         onPlay = onPlay,
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         playbackEnabled = book.canPlay,
+        playFocusRequester = playFocus,
         playContentDescription = stringResource(R.string.cd_play),
     ) {
         if (!isOffline) {

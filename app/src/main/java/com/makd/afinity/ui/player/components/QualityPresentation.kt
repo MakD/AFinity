@@ -40,6 +40,8 @@ fun ResolutionLabel(label: String, modifier: Modifier = Modifier) {
     )
 }
 
+const val HDR_LABEL = "HDR"
+
 @Composable
 fun PlayMethodBadge(isTranscoding: Boolean, modifier: Modifier = Modifier) {
     Text(

@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.utils.LocalFullEditingEnabled
 
 @Composable
 fun musicAdminMenuActions(
@@ -22,21 +23,25 @@ fun musicAdminMenuActions(
     onIdentify: (() -> Unit)? = null,
 ): List<DetailMenuAction> {
     if (!isAdmin) return emptyList()
+    val fullEditing = LocalFullEditingEnabled.current
     return buildList {
-        add(
-            DetailMenuAction(
-                label = stringResource(R.string.admin_action_edit_metadata),
-                iconRes = R.drawable.ic_edit_circle,
-                onClick = onEditMetadata,
-                dividerBefore = true,
-            ),
-        )
+        if (fullEditing) {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.admin_action_edit_metadata),
+                    iconRes = R.drawable.ic_edit_circle,
+                    onClick = onEditMetadata,
+                    dividerBefore = true,
+                ),
+            )
+        }
         if (onIdentify != null) {
             add(
                 DetailMenuAction(
                     label = stringResource(R.string.admin_action_identify),
                     iconRes = R.drawable.ic_search,
                     onClick = onIdentify,
+                    dividerBefore = !fullEditing,
                 ),
             )
         }
@@ -45,6 +50,7 @@ fun musicAdminMenuActions(
                 label = stringResource(R.string.admin_action_edit_images),
                 iconRes = R.drawable.ic_photo_search,
                 onClick = onEditImages,
+                dividerBefore = !fullEditing && onIdentify == null,
             ),
         )
         add(

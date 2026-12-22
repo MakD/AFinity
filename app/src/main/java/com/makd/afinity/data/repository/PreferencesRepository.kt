@@ -18,6 +18,7 @@ import com.makd.afinity.data.models.player.MpvVideoOutput
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.models.player.SkipMode
 import com.makd.afinity.data.models.player.SubtitlePreferences
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.data.models.player.VideoZoomMode
 import kotlinx.coroutines.flow.Flow
 
@@ -170,6 +171,10 @@ interface PreferencesRepository {
     suspend fun getAssRenderMode(): AssRenderMode
 
     fun getAssRenderModeFlow(): Flow<AssRenderMode>
+
+    suspend fun setSurroundPassthrough(mode: SurroundPassthrough)
+
+    fun getSurroundPassthroughFlow(): Flow<SurroundPassthrough>
 
     suspend fun setMpvHwDec(hwDec: MpvHwDec)
 

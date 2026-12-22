@@ -25,7 +25,13 @@ sealed class AuthenticationState {
 class AuthViewModel @Inject constructor(private val authRepository: AuthRepository) : ViewModel() {
 
     private val _authenticationState =
-        MutableStateFlow<AuthenticationState>(AuthenticationState.Loading)
+        MutableStateFlow<AuthenticationState>(
+            if (authRepository.isAuthenticated.value && !authRepository.isSwitchingSession.value) {
+                AuthenticationState.Authenticated
+            } else {
+                AuthenticationState.Loading
+            },
+        )
     val authenticationState: StateFlow<AuthenticationState> = _authenticationState.asStateFlow()
 
     init {

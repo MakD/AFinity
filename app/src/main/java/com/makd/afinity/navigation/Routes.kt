@@ -57,6 +57,8 @@ data class ItemDetailKey(
 
 @Serializable data object SearchKey : NavKey
 
+@Serializable data object TvAppsKey : NavKey
+
 @Serializable data class GenreResultsKey(val genre: String) : NavKey
 
 @Serializable data object SettingsKey : NavKey

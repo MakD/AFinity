@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
+import com.makd.afinity.ui.utils.moveFocusVerticallyOnTv
+import com.makd.afinity.ui.utils.rememberTvTextEditing
 
 @Composable
 fun AfinityTextField(
@@ -32,13 +34,19 @@ fun AfinityTextField(
     supportingText: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    keyboardOnFocus: Boolean = false,
 ) {
+    val tvEditing = rememberTvTextEditing(keyboardOnFocus)
     val container = MaterialTheme.colorScheme.surfaceContainerHighest
     TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier =
+            modifier
+                .then(tvEditing.modifier)
+                .then(if (singleLine) Modifier.moveFocusVerticallyOnTv() else Modifier),
         enabled = enabled,
+        readOnly = tvEditing.waitsForOk,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,

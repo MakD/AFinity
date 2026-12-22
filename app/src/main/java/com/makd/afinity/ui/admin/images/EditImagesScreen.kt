@@ -43,7 +43,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -78,6 +77,7 @@ import com.makd.afinity.data.models.admin.ItemImage
 import com.makd.afinity.ui.admin.components.AdminCardShape
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
@@ -92,6 +92,7 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
+import com.makd.afinity.ui.utils.LocalFullEditingEnabled
 import com.makd.afinity.util.formatFileSize
 import java.util.Locale
 import sh.calvin.reorderable.ReorderableItem
@@ -164,6 +165,7 @@ fun EditImagesScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val currentOnChangeMade by rememberUpdatedState(onChangeMade)
     val gridState = rememberLazyGridState()
+    val fullEditing = LocalFullEditingEnabled.current
     var imageToDelete by remember { mutableStateOf<ItemImage?>(null) }
     var previewImage by remember { mutableStateOf<ItemImage?>(null) }
 
@@ -289,7 +291,8 @@ fun EditImagesScreen(
                         CurrentSection(
                             uiState = uiState,
                             shape = shape,
-                            onUpload = { imagePicker.launch("image/*") },
+                            onUpload =
+                                if (fullEditing) ({ imagePicker.launch("image/*") }) else null,
                             onPreview = { previewImage = it },
                             onDelete = { imageToDelete = it },
                             onMove = viewModel::moveImage,
@@ -363,8 +366,7 @@ fun EditImagesScreen(
                                     image = image,
                                     shape = shape,
                                     showLanguage = uiState.includeAllLanguages,
-                                    enabled = !uiState.busy,
-                                    onClick = { previewImage = image },
+                                    onClick = { if (!uiState.busy) previewImage = image },
                                 )
                             }
                     }
@@ -401,7 +403,7 @@ private fun ImageTypeTabs(
 private fun CurrentSection(
     uiState: EditImagesUiState,
     shape: ImageShape,
-    onUpload: () -> Unit,
+    onUpload: (() -> Unit)?,
     onPreview: (ItemImage) -> Unit,
     onDelete: (ItemImage) -> Unit,
     onMove: (Int, Int) -> Unit,
@@ -423,7 +425,7 @@ private fun CurrentSection(
                 text = stringResource(R.string.admin_images_on_server),
                 modifier = Modifier.weight(1f),
             )
-            if (showStrip) {
+            if (showStrip && onUpload != null) {
                 TextButton(onClick = onUpload, enabled = !uiState.busy) {
                     Icon(
                         painterResource(R.drawable.ic_add),
@@ -455,7 +457,7 @@ private fun CurrentSection(
                     onPreview = onPreview,
                     onMove = onMove,
                 )
-                if (uiState.canReorder) {
+                if (uiState.canReorder && LocalFullEditingEnabled.current) {
                     Text(
                         text = stringResource(R.string.admin_images_reorder_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -503,7 +505,7 @@ private fun CurrentImageCard(
     image: ItemImage?,
     shape: ImageShape,
     enabled: Boolean,
-    onUpload: () -> Unit,
+    onUpload: (() -> Unit)?,
     onPreview: (ItemImage) -> Unit,
     onDelete: (ItemImage) -> Unit,
 ) {
@@ -512,7 +514,7 @@ private fun CurrentImageCard(
             .clip(AdminCardShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(12.dp)
-    val onThumbnailClick = { if (image != null) onPreview(image) else onUpload() }
+    val onThumbnailClick: (() -> Unit)? = if (image != null) ({ onPreview(image) }) else onUpload
 
     if (shape == ImageShape.BANNER) {
         Column(modifier = cardModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -560,7 +562,7 @@ private fun CurrentThumbnail(
     image: ItemImage?,
     shape: ImageShape,
     enabled: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -569,15 +571,21 @@ private fun CurrentThumbnail(
                 .aspectRatio(shape.ratio)
                 .clip(TileShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(enabled = enabled, onClick = onClick),
+                .clickable(enabled = enabled && onClick != null) { onClick?.invoke() },
         contentAlignment = Alignment.Center,
     ) {
         if (image != null) {
             Artwork(url = image.url, fit = image.imageType == LOGO)
         } else {
             Icon(
-                painterResource(R.drawable.ic_add),
-                contentDescription = stringResource(R.string.admin_upload_image),
+                painterResource(
+                    if (onClick != null) R.drawable.ic_add else R.drawable.ic_broken_image,
+                ),
+                contentDescription =
+                    stringResource(
+                        if (onClick != null) R.string.admin_upload_image
+                        else R.string.cd_admin_no_image,
+                    ),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp),
             )
@@ -589,7 +597,7 @@ private fun CurrentThumbnail(
 private fun CurrentDetails(
     image: ItemImage?,
     enabled: Boolean,
-    onUpload: () -> Unit,
+    onUpload: (() -> Unit)?,
     onDelete: (ItemImage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -603,7 +611,11 @@ private fun CurrentDetails(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = stringResource(R.string.admin_images_none_message),
+                    text =
+                        stringResource(
+                            if (onUpload != null) R.string.admin_images_none_message
+                            else R.string.admin_images_none_choose_message,
+                        ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -628,27 +640,29 @@ private fun CurrentDetails(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Button(
-                onClick = onUpload,
-                enabled = enabled,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                modifier = Modifier.weight(1f, fill = false),
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.admin_upload_image),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (onUpload != null) {
+                Button(
+                    onClick = onUpload,
+                    enabled = enabled,
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    modifier = Modifier.weight(1f, fill = false),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_add),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.admin_upload_image),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (image != null) {
                 IconButton(onClick = { onDelete(image) }, enabled = enabled) {
@@ -889,7 +903,6 @@ private fun CandidateTile(
     image: ItemImage,
     shape: ImageShape,
     showLanguage: Boolean,
-    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val ratingScale = rememberRatingMetadataScale()
@@ -910,7 +923,7 @@ private fun CandidateTile(
                     .aspectRatio(shape.ratio)
                     .clip(TileShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable(enabled = enabled, onClick = onClick),
+                    .clickable(onClick = onClick),
         ) {
             Artwork(url = image.url, fit = image.imageType == LOGO)
             if (showLanguage && language != null) {

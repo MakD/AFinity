@@ -33,7 +33,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,6 +52,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -61,19 +61,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
+import com.makd.afinity.ui.utils.editWithOkOnTv
+import com.makd.afinity.ui.utils.skipFocusOnTv
+import com.makd.afinity.ui.utils.tvFocusIndication
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-fun Modifier.noRippleClickable(onClick: () -> Unit): Modifier = composed {
+fun Modifier.noRippleClickable(
+    focusShape: Shape? = null,
+    focusOutset: Dp = 0.dp,
+    onClick: () -> Unit,
+): Modifier = composed {
     clickable(
         interactionSource = remember { MutableInteractionSource() },
-        indication = null,
+        indication = tvFocusIndication(shape = focusShape, horizontalOutset = focusOutset),
         onClick = onClick,
     )
 }
@@ -103,7 +112,9 @@ fun FilterAccordionSection(
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier =
-                Modifier.fillMaxWidth().noRippleClickable(onToggle).padding(vertical = 14.dp),
+                Modifier.fillMaxWidth()
+                    .noRippleClickable(focusOutset = 8.dp, onClick = onToggle)
+                    .padding(vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -217,6 +228,7 @@ fun <T> SearchableChipMultiSelect(
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
+                        .skipFocusOnTv()
                         .noRippleClickable {
                             if (editing) {
                                 editing = false
@@ -286,7 +298,8 @@ fun <T> SearchableChipMultiSelect(
                                         editing = false
                                         if (!showSuggestionsInitially) expanded = false
                                     }
-                                },
+                                }
+                                .editWithOkOnTv(editing) { editing = true },
                         decorator = { innerTextField ->
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (query.isEmpty() && selected.isEmpty()) {

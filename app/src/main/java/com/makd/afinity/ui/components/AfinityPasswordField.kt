@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.makd.afinity.ui.utils.moveFocusVerticallyOnTv
+import com.makd.afinity.ui.utils.rememberTvTextEditing
 
 @Composable
 fun AfinityPasswordField(
@@ -32,12 +34,14 @@ fun AfinityPasswordField(
     keyboardOptions: KeyboardOptions =
         KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
     onImeAction: (() -> Unit)? = null,
+    keyboardOnFocus: Boolean = false,
 ) {
+    val tvEditing = rememberTvTextEditing(keyboardOnFocus)
     val state = rememberSyncedTextFieldState(value, onValueChange)
     val container = MaterialTheme.colorScheme.surfaceContainerHighest
     SecureTextField(
         state = state,
-        modifier = modifier,
+        modifier = modifier.then(tvEditing.modifier).moveFocusVerticallyOnTv(),
         enabled = enabled,
         label = label?.let { { Text(it) } },
         leadingIcon = leadingIcon?.let { { Icon(painter = it, contentDescription = null) } },
@@ -46,7 +50,7 @@ fun AfinityPasswordField(
         isError = isError,
         textObfuscationMode =
             if (revealed) TextObfuscationMode.Visible else TextObfuscationMode.System,
-        keyboardOptions = keyboardOptions,
+        keyboardOptions = tvEditing.keyboardOptions(keyboardOptions),
         onKeyboardAction = onImeAction?.let { action -> KeyboardActionHandler { action() } },
         shape = RoundedCornerShape(14.dp),
         colors =

@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,15 +35,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.formatClock
-import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.player.components.PlayerSheet
 import com.makd.afinity.ui.player.components.rememberSleepTimerRemainingMs
+import com.makd.afinity.ui.utils.tvFocusIndication
 
 private val TIMER_OPTIONS = listOf(5, 10, 15, 30, 45, 60, 90, 120)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MusicSleepTimerSheet(
     activeTimerEndMs: Long?,
@@ -54,12 +52,13 @@ fun MusicSleepTimerSheet(
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberAfinitySheetState()
-
     val remainingMs = rememberSleepTimerRemainingMs(activeTimerEndMs)
     val isTimerActive = (activeTimerEndMs != null && remainingMs > 0L) || endOfTrackActive
 
-    AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    PlayerSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.player_sleep_timer_title),
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 48.dp),
         ) {
@@ -150,7 +149,7 @@ fun MusicSleepTimerSheet(
                                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                                 )
                                 .clickable(
-                                    indication = null,
+                                    indication = tvFocusIndication(RoundedCornerShape(16.dp)),
                                     interactionSource = remember { MutableInteractionSource() },
                                     role = Role.Button,
                                     onClick = {
@@ -190,7 +189,7 @@ private fun SleepTimerTile(minutes: Int, onClick: () -> Unit) {
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                 .clickable(
-                    indication = null,
+                    indication = tvFocusIndication(RoundedCornerShape(16.dp)),
                     interactionSource = remember { MutableInteractionSource() },
                     role = Role.Button,
                     onClick = onClick,

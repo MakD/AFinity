@@ -100,6 +100,15 @@ constructor(
         dao.upsert(existing.copy(enabled = enabled))
     }
 
+    suspend fun replaceAll(sections: List<CustomHomeSection>) {
+        val key = sessionKey() ?: return
+        val keep = sections.mapTo(HashSet()) { it.id }
+        dao.getForSession(key).filterNot { it.id in keep }.forEach { dao.deleteById(it.id) }
+        sections.forEachIndexed { index, section ->
+            dao.upsert(section.copy(position = index).toEntity(key))
+        }
+    }
+
     suspend fun clearForCurrentSession() {
         val key = sessionKey() ?: return
         dao.deleteForSession(key)

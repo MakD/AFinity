@@ -119,6 +119,7 @@ data class PlaybackStats(
     val audioCodec: String = "Unknown",
     val audioChannels: Int = 0,
     val audioSampleRate: Int = 0,
+    val audioOutput: String = "",
     val droppedFrames: Int = 0,
     val hwDec: String = "Unknown",
     val bufferHealth: String = "Unknown",

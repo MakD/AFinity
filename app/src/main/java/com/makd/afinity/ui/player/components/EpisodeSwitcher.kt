@@ -6,7 +6,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -135,12 +134,10 @@ fun EpisodeSwitcher(
 
     Box(
         modifier =
-            modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                onDismiss()
-            },
+            modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.5f))
+                .panelBackdrop(onDismiss),
         contentAlignment = Alignment.CenterEnd,
     ) {
         AnimatedVisibility(
@@ -154,12 +151,7 @@ fun EpisodeSwitcher(
                         .playerOverlayInsets()
                         .padding(start = 32.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
                         .widthIn(max = 450.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            /* Consume clicks */
-                        },
+                        .panelSurface(),
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 1.dp,

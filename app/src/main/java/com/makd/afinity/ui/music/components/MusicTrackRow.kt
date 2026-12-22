@@ -1,8 +1,6 @@
 package com.makd.afinity.ui.music.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +36,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.music.AfinityTrack
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityMenuItem
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DownloadConfirm
@@ -52,6 +49,10 @@ import com.makd.afinity.ui.components.rememberDownloadVolumes
 import com.makd.afinity.ui.components.singleDownloadConfirm
 import com.makd.afinity.ui.item.components.DownloadProgressIndicator
 import com.makd.afinity.ui.item.components.StorageLocationDialog
+import com.makd.afinity.ui.utils.LocalFullEditingEnabled
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.ignoreHeldOkOnTv
+import com.makd.afinity.ui.utils.rowClickWithTvMenu
 
 @Composable
 fun MusicTrackRow(
@@ -75,6 +76,8 @@ fun MusicTrackRow(
     isDownloadEnabled: Boolean = true,
     downloadInfo: DownloadInfo? = null,
     adminActions: TrackAdminActions? = null,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var showMediaInfo by remember { mutableStateOf(false) }
@@ -91,6 +94,12 @@ fun MusicTrackRow(
             showQuality = false,
         )
     }
+    val openMenu = {
+        showMenu = true
+        adminActions?.onMenuOpened?.invoke(track)
+        Unit
+    }
+    val isTelevision = LocalIsTelevision.current
     val downloadStatus = downloadInfo?.status
     val isDownloadIdle =
         downloadStatus == null ||
@@ -125,12 +134,7 @@ fun MusicTrackRow(
                         Modifier
                     },
                 )
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    role = Role.Button,
-                    onClick = onClick,
-                )
+                .rowClickWithTvMenu(onClick = onClick, onOpenMenu = openMenu)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -263,21 +267,41 @@ fun MusicTrackRow(
         )
 
         Box {
-            IconButton(
-                onClick = {
-                    showMenu = true
-                    adminActions?.onMenuOpened?.invoke(track)
-                },
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_dots_vertical),
-                    contentDescription = stringResource(R.string.cd_music_more_options),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
+            if (!isTelevision) {
+                IconButton(onClick = openMenu, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_dots_vertical),
+                        contentDescription = stringResource(R.string.cd_music_more_options),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
-            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                modifier = Modifier.ignoreHeldOkOnTv(showMenu),
+            ) {
+                if (isTelevision && onMoveUp != null) {
+                    AfinityMenuItem(
+                        text = stringResource(R.string.tv_playlist_move_up),
+                        iconRes = R.drawable.ic_keyboard_arrow_up,
+                        onClick = {
+                            showMenu = false
+                            onMoveUp()
+                        },
+                    )
+                }
+                if (isTelevision && onMoveDown != null) {
+                    AfinityMenuItem(
+                        text = stringResource(R.string.tv_playlist_move_down),
+                        iconRes = R.drawable.ic_keyboard_arrow_down,
+                        onClick = {
+                            showMenu = false
+                            onMoveDown()
+                        },
+                    )
+                }
                 if (onFavorite != null) {
                     AfinityMenuItem(
                         text =
@@ -420,15 +444,18 @@ fun MusicTrackRow(
                     },
                 )
                 if (adminActions != null) {
+                    val fullEditing = LocalFullEditingEnabled.current
                     HorizontalDivider()
-                    AfinityMenuItem(
-                        text = stringResource(R.string.admin_action_edit_metadata),
-                        iconRes = R.drawable.ic_edit_circle,
-                        onClick = {
-                            showMenu = false
-                            adminActions.onEditMetadata(track)
-                        },
-                    )
+                    if (fullEditing) {
+                        AfinityMenuItem(
+                            text = stringResource(R.string.admin_action_edit_metadata),
+                            iconRes = R.drawable.ic_edit_circle,
+                            onClick = {
+                                showMenu = false
+                                adminActions.onEditMetadata(track)
+                            },
+                        )
+                    }
                     AfinityMenuItem(
                         text = stringResource(R.string.admin_action_edit_images),
                         iconRes = R.drawable.ic_photo_search,
@@ -437,14 +464,16 @@ fun MusicTrackRow(
                             adminActions.onEditImages(track)
                         },
                     )
-                    AfinityMenuItem(
-                        text = stringResource(R.string.admin_action_edit_lyrics),
-                        iconRes = R.drawable.ic_article,
-                        onClick = {
-                            showMenu = false
-                            adminActions.onEditLyrics(track)
-                        },
-                    )
+                    if (fullEditing) {
+                        AfinityMenuItem(
+                            text = stringResource(R.string.admin_action_edit_lyrics),
+                            iconRes = R.drawable.ic_article,
+                            onClick = {
+                                showMenu = false
+                                adminActions.onEditLyrics(track)
+                            },
+                        )
+                    }
                     AfinityMenuItem(
                         text = stringResource(R.string.admin_action_refresh_metadata),
                         iconRes = R.drawable.ic_refresh,

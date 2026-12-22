@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -29,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,10 +70,14 @@ import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
+import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.rememberTvListFocus
+import com.makd.afinity.ui.components.tvListFocus
 import com.makd.afinity.ui.settings.SettingsViewModel
 import com.makd.afinity.ui.theme.AppFont
 import com.makd.afinity.ui.theme.ThemeMode
+import com.makd.afinity.ui.utils.TvListScrolling
 import kotlin.math.roundToInt
 
 @Composable
@@ -80,6 +88,78 @@ fun AppearanceOptionsScreen(
     showBackButton: Boolean = true,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
+    val settings = collectAppearanceSettings(viewModel)
+
+    AppearanceSettingsLayout(
+        onBackClick = onBackClick,
+        modifier = modifier,
+        showBackButton = showBackButton,
+    ) {
+        item { ThemeGroup(settings = settings, viewModel = viewModel) }
+        item { NavigationGroup(settings = settings, viewModel = viewModel) }
+        item {
+            SettingsGroup(title = stringResource(R.string.settings_group_home_screen)) {
+                SettingsItem(
+                    icon = painterResource(id = R.drawable.ic_row_custom),
+                    title = stringResource(R.string.custom_sections_title),
+                    subtitle = stringResource(R.string.custom_sections_settings_summary),
+                    onClick = onCustomSectionsClick,
+                )
+                SettingsDivider()
+                HeroStyleSelectorItem(
+                    selectedStyle = settings.heroStyle,
+                    onStyleSelected = viewModel::setHeroStyle,
+                )
+                SettingsDivider()
+                HomeRowItems(settings = settings, viewModel = viewModel)
+            }
+        }
+        item { ContentLayoutGroup(settings = settings, viewModel = viewModel) }
+        item {
+            ThemeMusicGroup(settings = settings, viewModel = viewModel) {
+                SettingsDivider()
+                SettingsSwitchItem(
+                    icon = painterResource(id = R.drawable.ic_cellular_data),
+                    title = stringResource(R.string.pref_theme_music_mobile_data_title),
+                    subtitle = stringResource(R.string.pref_theme_music_mobile_data_summary),
+                    checked = settings.themeMusicOnMobileData,
+                    onCheckedChange = viewModel::toggleThemeMusicOnMobileData,
+                )
+            }
+        }
+    }
+}
+
+@Immutable
+internal data class AppearanceSettings(
+    val themeMode: String,
+    val dynamicColors: Boolean,
+    val appFont: String,
+    val navigationDrawerEnabled: Boolean,
+    val drawerLibrariesMode: DrawerLibrariesMode,
+    val sideSheetEnabled: Boolean,
+    val heroStyle: HeroStyle,
+    val combineLibrarySections: Boolean,
+    val homeSortByDateAdded: Boolean,
+    val latestRowsVisible: Boolean,
+    val nextUpRowVisible: Boolean,
+    val mergeContinueWatchingNextUp: Boolean,
+    val nextUpMaxDays: Int,
+    val cardSize: CardSize,
+    val detailLayout: DetailLayout,
+    val episodeLayout: EpisodeLayout,
+    val blurUnwatchedEpisodes: Boolean,
+    val showRatings: Boolean,
+    val showAwards: Boolean,
+    val originalImages: Boolean,
+    val lastFmPopularSort: Boolean,
+    val themeMusicEnabled: Boolean,
+    val themeMusicVolume: Int,
+    val themeMusicOnMobileData: Boolean,
+)
+
+@Composable
+internal fun collectAppearanceSettings(viewModel: SettingsViewModel): AppearanceSettings {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val combineLibrarySections by viewModel.combineLibrarySections.collectAsStateWithLifecycle()
     val homeSortByDateAdded by viewModel.homeSortByDateAdded.collectAsStateWithLifecycle()
@@ -104,12 +184,49 @@ fun AppearanceOptionsScreen(
     val themeMusicEnabled by viewModel.themeMusicEnabled.collectAsStateWithLifecycle()
     val themeMusicVolume by viewModel.themeMusicVolume.collectAsStateWithLifecycle()
     val themeMusicOnMobileData by viewModel.themeMusicOnMobileData.collectAsStateWithLifecycle()
+
+    return AppearanceSettings(
+        themeMode = uiState.themeMode,
+        dynamicColors = uiState.dynamicColors,
+        appFont = appFont,
+        navigationDrawerEnabled = navigationDrawerEnabled,
+        drawerLibrariesMode = drawerLibrariesMode,
+        sideSheetEnabled = sideSheetEnabled,
+        heroStyle = heroStyle,
+        combineLibrarySections = combineLibrarySections,
+        homeSortByDateAdded = homeSortByDateAdded,
+        latestRowsVisible = latestRowsVisible,
+        nextUpRowVisible = nextUpRowVisible,
+        mergeContinueWatchingNextUp = mergeContinueWatchingNextUp,
+        nextUpMaxDays = nextUpMaxDays,
+        cardSize = cardSize,
+        detailLayout = detailLayout,
+        episodeLayout = episodeLayout,
+        blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+        showRatings = showRatings,
+        showAwards = showAwards,
+        originalImages = originalImages,
+        lastFmPopularSort = lastFmPopularSort,
+        themeMusicEnabled = themeMusicEnabled,
+        themeMusicVolume = themeMusicVolume,
+        themeMusicOnMobileData = themeMusicOnMobileData,
+    )
+}
+
+@Composable
+internal fun AppearanceSettingsLayout(
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
+    title: String = stringResource(R.string.appearance_title),
+    content: LazyListScope.() -> Unit,
+) {
     val playerOffset = LocalPlayerOffset.current
 
     AfinityScreen(
         topBar = { backgroundOpacity ->
             AfinityTopBar(
-                title = { AfinityTopAppBarTitle(stringResource(R.string.appearance_title)) },
+                title = { AfinityTopAppBarTitle(title) },
                 navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
@@ -125,219 +242,226 @@ fun AppearanceOptionsScreen(
                 end = innerPadding.calculateEndPadding(layoutDirection),
                 bottom = max(innerPadding.calculateBottomPadding(), playerOffset),
             )
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    top = customPadding.calculateTopPadding() + 16.dp,
-                    start = customPadding.calculateStartPadding(layoutDirection),
-                    end = customPadding.calculateEndPadding(layoutDirection),
-                    bottom = customPadding.calculateBottomPadding() + 16.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+        val listState = rememberLazyListState()
+        val listFocus = rememberTvListFocus()
+        TvListScrolling(listState) {
+            TvListFocusArea(listFocus) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().tvListFocus(listFocus),
+                    contentPadding =
+                        PaddingValues(
+                            top = customPadding.calculateTopPadding() + 16.dp,
+                            start = customPadding.calculateStartPadding(layoutDirection),
+                            end = customPadding.calculateEndPadding(layoutDirection),
+                            bottom = customPadding.calculateBottomPadding() + 16.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ThemeGroup(settings: AppearanceSettings, viewModel: SettingsViewModel) {
+    SettingsGroup(title = stringResource(R.string.settings_group_theme)) {
+        ThemeSelectorItem(
+            currentThemeMode = settings.themeMode,
+            onThemeModeChange = viewModel::setThemeMode,
+        )
+        SettingsDivider()
+        FontSelectorItem(
+            currentFont = settings.appFont,
+            onFontChange = viewModel::setAppFont,
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_colorize),
+            title = stringResource(R.string.pref_dynamic_colors_title),
+            subtitle = stringResource(R.string.pref_dynamic_colors_summary),
+            checked = settings.dynamicColors,
+            onCheckedChange = viewModel::toggleDynamicColors,
+        )
+    }
+}
+
+@Composable
+private fun NavigationGroup(settings: AppearanceSettings, viewModel: SettingsViewModel) {
+    SettingsGroup(title = stringResource(R.string.settings_group_navigation)) {
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_menu),
+            title = stringResource(R.string.pref_navigation_drawer_title),
+            subtitle = stringResource(R.string.pref_navigation_drawer_summary),
+            checked = settings.navigationDrawerEnabled,
+            onCheckedChange = viewModel::toggleNavigationDrawer,
+        )
+        SettingsDivider()
+        DrawerLibrariesModeSelectorItem(
+            selectedMode = settings.drawerLibrariesMode,
+            onModeSelected = viewModel::setDrawerLibrariesMode,
+            enabled = settings.navigationDrawerEnabled,
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_sidesheet),
+            title = stringResource(R.string.pref_side_sheet_title),
+            subtitle = stringResource(R.string.pref_side_sheet_summary),
+            checked = settings.sideSheetEnabled,
+            onCheckedChange = viewModel::toggleSideSheet,
+        )
+    }
+}
+
+@Composable
+internal fun HomeRowItems(settings: AppearanceSettings, viewModel: SettingsViewModel) {
+    val latestRowsVisible = settings.latestRowsVisible
+    val nextUpRowVisible = settings.nextUpRowVisible
+
+    SettingsSwitchItem(
+        icon = painterResource(id = R.drawable.ic_view_module),
+        title = stringResource(R.string.pref_combine_library_title),
+        subtitle =
+            if (latestRowsVisible) {
+                stringResource(R.string.pref_combine_library_summary)
+            } else {
+                stringResource(R.string.pref_requires_latest_rows)
+            },
+        checked = settings.combineLibrarySections,
+        onCheckedChange = viewModel::toggleCombineLibrarySections,
+        enabled = latestRowsVisible,
+    )
+    SettingsDivider()
+    SettingsSwitchItem(
+        icon = painterResource(id = R.drawable.ic_calendar),
+        title = stringResource(R.string.pref_sort_date_added_title),
+        subtitle =
+            if (latestRowsVisible) {
+                stringResource(R.string.pref_sort_date_added_summary)
+            } else {
+                stringResource(R.string.pref_requires_latest_rows)
+            },
+        checked = settings.homeSortByDateAdded,
+        onCheckedChange = viewModel::toggleHomeSortByDateAdded,
+        enabled = latestRowsVisible,
+    )
+    SettingsDivider()
+    SettingsSwitchItem(
+        icon = painterResource(id = R.drawable.ic_arrows_join_2),
+        title = stringResource(R.string.pref_merge_continue_next_up_title),
+        subtitle =
+            if (nextUpRowVisible) {
+                stringResource(R.string.pref_merge_continue_next_up_summary)
+            } else {
+                stringResource(R.string.pref_requires_next_up_row)
+            },
+        checked = settings.mergeContinueWatchingNextUp,
+        onCheckedChange = viewModel::toggleMergeContinueWatchingNextUp,
+        enabled = nextUpRowVisible,
+    )
+    SettingsDivider()
+    NextUpMaxDaysItem(
+        days = settings.nextUpMaxDays,
+        enabled = nextUpRowVisible,
+        onDaysChange = viewModel::setNextUpMaxDays,
+    )
+}
+
+@Composable
+internal fun ContentLayoutGroup(
+    settings: AppearanceSettings,
+    viewModel: SettingsViewModel,
+    showsDetailLayouts: Boolean = true,
+) {
+    SettingsGroup(title = stringResource(R.string.settings_group_content_layout)) {
+        CardSizeSelectorItem(
+            selectedSize = settings.cardSize,
+            onSizeSelected = viewModel::setCardSize,
+        )
+        SettingsDivider()
+        if (showsDetailLayouts) {
+            DetailLayoutSelectorItem(
+                selectedLayout = settings.detailLayout,
+                onLayoutSelected = viewModel::setDetailLayout,
+            )
+            SettingsDivider()
+        }
+        if (showsDetailLayouts && settings.detailLayout == DetailLayout.CLASSIC) {
+            EpisodeLayoutSelectorItem(
+                selectedLayout = settings.episodeLayout,
+                onLayoutSelected = viewModel::setEpisodeLayout,
+            )
+            SettingsDivider()
+        }
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_visibility_off),
+            title = stringResource(R.string.pref_blur_unwatched_episodes_title),
+            subtitle = stringResource(R.string.pref_blur_unwatched_episodes_summary),
+            checked = settings.blurUnwatchedEpisodes,
+            onCheckedChange = viewModel::toggleBlurUnwatchedEpisodes,
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_visibility),
+            title = stringResource(R.string.pref_show_ratings_title),
+            subtitle = stringResource(R.string.pref_show_ratings_summary),
+            checked = settings.showRatings,
+            onCheckedChange = viewModel::toggleShowRatings,
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_laurel),
+            title = stringResource(R.string.pref_show_awards_title),
+            subtitle = stringResource(R.string.pref_show_awards_summary),
+            checked = settings.showAwards,
+            onCheckedChange = viewModel::toggleShowAwards,
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_photo_up),
+            title = stringResource(R.string.pref_original_images_title),
+            subtitle = stringResource(R.string.pref_original_images_summary),
+            checked = settings.originalImages,
+            onCheckedChange = viewModel::toggleOriginalImages,
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_flame_hot_outline),
+            title = stringResource(R.string.pref_lastfm_popular_sort_title),
+            subtitle = stringResource(R.string.pref_lastfm_popular_sort_summary),
+            checked = settings.lastFmPopularSort,
+            onCheckedChange = viewModel::toggleLastFmPopularSort,
+        )
+    }
+}
+
+@Composable
+internal fun ThemeMusicGroup(
+    settings: AppearanceSettings,
+    viewModel: SettingsViewModel,
+    extraItems: @Composable ColumnScope.() -> Unit = {},
+) {
+    SettingsGroup(title = stringResource(R.string.settings_group_theme_music)) {
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_music),
+            title = stringResource(R.string.pref_theme_music_title),
+            subtitle = stringResource(R.string.pref_theme_music_summary),
+            checked = settings.themeMusicEnabled,
+            onCheckedChange = viewModel::toggleThemeMusic,
+        )
+        AnimatedVisibility(
+            visible = settings.themeMusicEnabled,
+            enter = expandVertically(),
+            exit = shrinkVertically(),
         ) {
-            item {
-                SettingsGroup(title = stringResource(R.string.settings_group_theme)) {
-                    ThemeSelectorItem(
-                        currentThemeMode = uiState.themeMode,
-                        onThemeModeChange = viewModel::setThemeMode,
-                    )
-                    SettingsDivider()
-                    FontSelectorItem(currentFont = appFont, onFontChange = viewModel::setAppFont)
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_colorize),
-                        title = stringResource(R.string.pref_dynamic_colors_title),
-                        subtitle = stringResource(R.string.pref_dynamic_colors_summary),
-                        checked = uiState.dynamicColors,
-                        onCheckedChange = viewModel::toggleDynamicColors,
-                    )
-                }
-            }
-
-            item {
-                SettingsGroup(title = stringResource(R.string.settings_group_navigation)) {
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_menu),
-                        title = stringResource(R.string.pref_navigation_drawer_title),
-                        subtitle = stringResource(R.string.pref_navigation_drawer_summary),
-                        checked = navigationDrawerEnabled,
-                        onCheckedChange = viewModel::toggleNavigationDrawer,
-                    )
-                    SettingsDivider()
-                    DrawerLibrariesModeSelectorItem(
-                        selectedMode = drawerLibrariesMode,
-                        onModeSelected = viewModel::setDrawerLibrariesMode,
-                        enabled = navigationDrawerEnabled,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_sidesheet),
-                        title = stringResource(R.string.pref_side_sheet_title),
-                        subtitle = stringResource(R.string.pref_side_sheet_summary),
-                        checked = sideSheetEnabled,
-                        onCheckedChange = viewModel::toggleSideSheet,
-                    )
-                }
-            }
-
-            item {
-                SettingsGroup(title = stringResource(R.string.settings_group_home_screen)) {
-                    SettingsItem(
-                        icon = painterResource(id = R.drawable.ic_row_custom),
-                        title = stringResource(R.string.custom_sections_title),
-                        subtitle = stringResource(R.string.custom_sections_settings_summary),
-                        onClick = onCustomSectionsClick,
-                    )
-                    SettingsDivider()
-                    HeroStyleSelectorItem(
-                        selectedStyle = heroStyle,
-                        onStyleSelected = viewModel::setHeroStyle,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_view_module),
-                        title = stringResource(R.string.pref_combine_library_title),
-                        subtitle =
-                            if (latestRowsVisible) {
-                                stringResource(R.string.pref_combine_library_summary)
-                            } else {
-                                stringResource(R.string.pref_requires_latest_rows)
-                            },
-                        checked = combineLibrarySections,
-                        onCheckedChange = viewModel::toggleCombineLibrarySections,
-                        enabled = latestRowsVisible,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_calendar),
-                        title = stringResource(R.string.pref_sort_date_added_title),
-                        subtitle =
-                            if (latestRowsVisible) {
-                                stringResource(R.string.pref_sort_date_added_summary)
-                            } else {
-                                stringResource(R.string.pref_requires_latest_rows)
-                            },
-                        checked = homeSortByDateAdded,
-                        onCheckedChange = viewModel::toggleHomeSortByDateAdded,
-                        enabled = latestRowsVisible,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_arrows_join_2),
-                        title = stringResource(R.string.pref_merge_continue_next_up_title),
-                        subtitle =
-                            if (nextUpRowVisible) {
-                                stringResource(R.string.pref_merge_continue_next_up_summary)
-                            } else {
-                                stringResource(R.string.pref_requires_next_up_row)
-                            },
-                        checked = mergeContinueWatchingNextUp,
-                        onCheckedChange = viewModel::toggleMergeContinueWatchingNextUp,
-                        enabled = nextUpRowVisible,
-                    )
-                    SettingsDivider()
-                    NextUpMaxDaysItem(
-                        days = nextUpMaxDays,
-                        enabled = nextUpRowVisible,
-                        onDaysChange = viewModel::setNextUpMaxDays,
-                    )
-                }
-            }
-
-            item {
-                SettingsGroup(title = stringResource(R.string.settings_group_content_layout)) {
-                    CardSizeSelectorItem(
-                        selectedSize = cardSize,
-                        onSizeSelected = viewModel::setCardSize,
-                    )
-                    SettingsDivider()
-                    DetailLayoutSelectorItem(
-                        selectedLayout = detailLayout,
-                        onLayoutSelected = viewModel::setDetailLayout,
-                    )
-                    SettingsDivider()
-                    if (detailLayout == DetailLayout.CLASSIC) {
-                        EpisodeLayoutSelectorItem(
-                            selectedLayout = episodeLayout,
-                            onLayoutSelected = viewModel::setEpisodeLayout,
-                        )
-                        SettingsDivider()
-                    }
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_visibility_off),
-                        title = stringResource(R.string.pref_blur_unwatched_episodes_title),
-                        subtitle = stringResource(R.string.pref_blur_unwatched_episodes_summary),
-                        checked = blurUnwatchedEpisodes,
-                        onCheckedChange = viewModel::toggleBlurUnwatchedEpisodes,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_visibility),
-                        title = stringResource(R.string.pref_show_ratings_title),
-                        subtitle = stringResource(R.string.pref_show_ratings_summary),
-                        checked = showRatings,
-                        onCheckedChange = viewModel::toggleShowRatings,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_laurel),
-                        title = stringResource(R.string.pref_show_awards_title),
-                        subtitle = stringResource(R.string.pref_show_awards_summary),
-                        checked = showAwards,
-                        onCheckedChange = viewModel::toggleShowAwards,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_photo_up),
-                        title = stringResource(R.string.pref_original_images_title),
-                        subtitle = stringResource(R.string.pref_original_images_summary),
-                        checked = originalImages,
-                        onCheckedChange = viewModel::toggleOriginalImages,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_flame_hot_outline),
-                        title = stringResource(R.string.pref_lastfm_popular_sort_title),
-                        subtitle = stringResource(R.string.pref_lastfm_popular_sort_summary),
-                        checked = lastFmPopularSort,
-                        onCheckedChange = viewModel::toggleLastFmPopularSort,
-                    )
-                }
-            }
-
-            item {
-                SettingsGroup(title = stringResource(R.string.settings_group_theme_music)) {
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_music),
-                        title = stringResource(R.string.pref_theme_music_title),
-                        subtitle = stringResource(R.string.pref_theme_music_summary),
-                        checked = themeMusicEnabled,
-                        onCheckedChange = viewModel::toggleThemeMusic,
-                    )
-                    AnimatedVisibility(
-                        visible = themeMusicEnabled,
-                        enter = expandVertically(),
-                        exit = shrinkVertically(),
-                    ) {
-                        Column {
-                            SettingsDivider()
-                            ThemeMusicVolumeItem(
-                                volume = themeMusicVolume,
-                                onVolumeChange = viewModel::setThemeMusicVolume,
-                            )
-                            SettingsDivider()
-                            SettingsSwitchItem(
-                                icon = painterResource(id = R.drawable.ic_cellular_data),
-                                title = stringResource(R.string.pref_theme_music_mobile_data_title),
-                                subtitle =
-                                    stringResource(R.string.pref_theme_music_mobile_data_summary),
-                                checked = themeMusicOnMobileData,
-                                onCheckedChange = viewModel::toggleThemeMusicOnMobileData,
-                            )
-                        }
-                    }
-                }
+            Column {
+                SettingsDivider()
+                ThemeMusicVolumeItem(
+                    volume = settings.themeMusicVolume,
+                    onVolumeChange = viewModel::setThemeMusicVolume,
+                )
+                extraItems()
             }
         }
     }

@@ -31,6 +31,146 @@
     <string name="login_quick_connect_description">Use Quick Connect to sign in without a password via your Jellyfin dashboard.</string>
     <string name="login_btn_generate_code">Generate Code</string>
     <string name="login_quick_connect_instructions">Enter this code in your browser</string>
+    <string name="tv_login_choose_server">Choose your server</string>
+    <string name="tv_login_choose_server_hint">Servers on your network show up here by themselves.</string>
+    <string name="tv_login_server_nearby">On your network</string>
+    <string name="tv_login_server_saved">Used before</string>
+    <string name="tv_login_enter_address">Enter an address</string>
+    <string name="tv_login_search_again">Search again</string>
+    <string name="tv_login_searching">Searching…</string>
+    <string name="tv_login_address_title">Enter your server\'s address</string>
+    <string name="tv_login_choose_account">Choose your account</string>
+    <string name="tv_login_other_user">Other user</string>
+    <string name="tv_login_phone_title">Or sign in with your phone</string>
+    <string name="tv_login_phone_step_open">Open AFinity or Jellyfin on your phone</string>
+    <string name="tv_login_phone_step_settings">In its settings, choose Quick Connect</string>
+    <string name="tv_login_phone_step_code">Enter this code and confirm</string>
+    <string name="tv_login_phone_waiting">Waiting for your phone</string>
+    <string name="tv_login_password_title_fmt">Password for %1$s</string>
+    <string name="tv_playlist_move_up">Move up</string>
+    <string name="tv_playlist_move_down">Move down</string>
+    <string name="tv_photo_slideshow">Slideshow</string>
+    <string name="tv_apps_title">Apps</string>
+    <string name="tv_apps_all">All apps</string>
+    <string name="tv_apps_inputs">Inputs</string>
+    <string name="tv_apps_tuner">TV tuner</string>
+    <string name="tv_apps_move">Move</string>
+    <string name="tv_apps_move_hint">Left and Right move it, OK puts it down</string>
+    <string name="tv_apps_add_to_home">Add to Home</string>
+    <string name="tv_apps_remove_from_home">Remove from Home</string>
+    <string name="tv_apps_on_home">On Home</string>
+    <string name="tv_apps_info">App info</string>
+    <string name="tv_apps_uninstall">Uninstall</string>
+    <string name="tv_apps_open_failed">Your TV can\'t open this</string>
+    <string name="tv_system_title">This TV</string>
+    <string name="tv_system_network">Network</string>
+    <string name="tv_system_network_wifi">Connected by Wi-Fi</string>
+    <string name="tv_system_network_cable">Connected by cable</string>
+    <string name="tv_system_network_none">Not connected</string>
+    <string name="tv_system_settings">TV settings</string>
+    <string name="tv_system_own_home">The TV\'s own home</string>
+    <string name="home_button_title">AFinity as home screen</string>
+    <string name="home_button_group">Home button</string>
+    <string name="home_button_summary_on">The Home button opens AFinity</string>
+    <string name="home_button_summary_off">The Home button opens your TV\'s own home</string>
+    <string name="home_button_summary_not_allowed">Not active right now</string>
+    <string name="home_button_summary_no_helper">Needs the AFinity Home Button app</string>
+    <string name="home_button_helper_group">First step</string>
+    <string name="home_button_helper_title">Install AFinity Home Button</string>
+    <string name="home_button_helper_message">AFinity Home Button is a separate small app that opens AFinity when you press Home. Download %1$s from the same GitHub release as AFinity and open it with a file manager on your TV.</string>
+    <string name="home_button_helper_with_computer">Or install it from a computer that is connected to the TV with ADB:</string>
+    <string name="home_button_check_again">Check again</string>
+    <string name="home_button_other_key_title">AFinity Home Button doesn\'t match</string>
+    <string name="home_button_other_key_message">The AFinity Home Button on this TV comes from another build than this AFinity. Uninstall it and install the one from the same release as AFinity.</string>
+    <string name="home_button_allow_group">Next step</string>
+    <string name="home_button_allow_title">Allow it in the TV\'s settings</string>
+    <string name="home_button_allow_message">Under Accessibility, choose AFinity Home Button and turn it on. It only sees which app comes to the front, not what is on the screen.</string>
+    <string name="home_button_allow_with_computer">Does it turn itself off again? Android blocks this for apps that were installed from a file. Run this line on a computer that is connected to the TV with ADB, then turn it on again. You may have to repeat this after an update of AFinity Home Button.</string>
+    <string name="home_button_not_running_group">Needs a restart</string>
+    <string name="home_button_not_running_title">Turn it off and on again</string>
+    <string name="home_button_not_running_message">AFinity Home Button is on under Accessibility, but your TV isn\'t running it. This can happen after an update, a restart or standby. Turn AFinity Home Button off there and on again.</string>
+    <string name="home_button_tcl_group">On TCL TVs</string>
+    <string name="home_button_tcl_message">TCL\'s own guard app can turn this off when the TV restarts. If that happens, run these two lines on a computer that is connected to the TV with ADB. One of them may show an error, because it depends on the model.</string>
+    <string name="home_button_open_tv_home">Open the TV\'s own home</string>
+    <string name="home_button_open_tv_home_summary">Stays open until you start another app</string>
+    <string name="home_button_ways_back_group">Ways back</string>
+    <string name="home_button_way_presses">Press Home three times in a row</string>
+    <string name="home_button_way_presses_summary">Press it each time AFinity comes up, within five seconds. Your TV\'s own home then stays open until you start another app.</string>
+    <string name="home_button_way_automatic">It turns itself off</string>
+    <string name="home_button_way_automatic_summary">If AFinity doesn\'t open twice in a row, the Home button goes back to your TV\'s own home.</string>
+    <string name="home_button_way_settings">Without AFinity</string>
+    <string name="home_button_way_settings_summary">Turn AFinity Home Button off under Accessibility in the TV\'s settings, or uninstall it. Nothing else on your TV is changed.</string>
+    <string name="home_replace_group">For advanced users</string>
+    <string name="home_replace_title">Replace the TV\'s own home</string>
+    <string name="home_replace_summary_off">The TV\'s own home never shows up anymore. Needs a computer, and some buttons on the remote can stop working.</string>
+    <string name="home_replace_summary_prepared">Almost there. Run the lines below on a computer that is connected to the TV with ADB.</string>
+    <string name="home_replace_summary_on">AFinity is the home screen of this TV</string>
+    <string name="home_replace_warning_title">Replace the TV\'s own home?</string>
+    <string name="home_replace_warning_message">This turns off the TV\'s own home with a computer and ADB. AFinity can\'t do or undo that by itself.\n\nWhile it is off, these can stop working: app buttons on the remote such as Netflix and YouTube, the buttons for settings and inputs, casting, and switching Google accounts. On some Philips TVs the screen stays black and the TV restarts.\n\nWrite down the way back before you start.</string>
+    <string name="home_replace_continue">Continue</string>
+    <string name="home_replace_way_back">The way back. Write this down first, and always run it before you uninstall AFinity. Otherwise your TV has no home screen left.</string>
+    <string name="home_replace_step_choose">1. Choose AFinity, then press Home. If your TV asks which app to use, pick AFinity. If AFinity opens every time, you are done.</string>
+    <string name="home_replace_step_turn_off">2. Only if the TV\'s own home still opens: turn it off, then press Home again.</string>
+    <string name="home_replace_buttons">If a button on the remote stops working, an app such as Button Mapper can give it a new job.</string>
+    <string name="home_replace_turn_on_first_title">Turn the TV\'s own home on first</string>
+    <string name="home_replace_turn_on_first_message">It is turned off right now, so your TV would have no home screen left. Run this on a computer that is connected to the TV with ADB, then try again.</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_mostly_clear">Mostly clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_freezing_fog">Freezing fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_freezing_drizzle">Freezing drizzle</string>
+    <string name="weather_light_rain">Light rain</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_heavy_rain">Heavy rain</string>
+    <string name="weather_freezing_rain">Freezing rain</string>
+    <string name="weather_light_snow">Light snow</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_heavy_snow">Heavy snow</string>
+    <string name="weather_rain_showers">Rain showers</string>
+    <string name="weather_snow_showers">Snow showers</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+    <string name="weather_heavy_thunderstorm">Heavy thunderstorm</string>
+    <string name="weather_thunderstorm_hail">Thunderstorm with hail</string>
+    <string name="weather_degrees">%1$d°</string>
+    <string name="tv_weather_group">Weather</string>
+    <string name="tv_weather_show">Show the weather</string>
+    <string name="tv_weather_show_summary">Next to the clock at the top</string>
+    <string name="tv_weather_source">Weather data by Open-Meteo.com (CC BY 4.0). Your city\'s location is sent to them.</string>
+    <string name="tv_weather_city">City</string>
+    <string name="tv_weather_unit">Temperature</string>
+    <string name="tv_weather_unit_celsius">Celsius (°C)</string>
+    <string name="tv_weather_unit_fahrenheit">Fahrenheit (°F)</string>
+    <string name="tv_weather_city_title">Choose your city</string>
+    <string name="tv_weather_city_note">What you type is looked up at Open-Meteo.com.</string>
+    <string name="tv_weather_city_searching">Searching…</string>
+    <string name="tv_weather_city_none">No city found</string>
+    <string name="tv_weather_city_none_message">Check the spelling, or try a larger city nearby.</string>
+    <string name="tv_weather_city_failed">Couldn\'t search for cities</string>
+    <string name="home_button_keep_title">Keep AFinity as your home screen?</string>
+    <plurals name="home_button_keep_message">
+        <item quantity="one">Press the Home button to try it. Without an answer it goes back in %1$d second.</item>
+        <item quantity="other">Press the Home button to try it. Without an answer it goes back in %1$d seconds.</item>
+    </plurals>
+    <string name="home_button_keep">Keep</string>
+    <string name="home_button_go_back">Go back</string>
+    <string name="home_button_stopped_title">AFinity is no longer your home screen</string>
+    <string name="home_button_stopped_message">AFinity didn\'t open twice in a row, so the Home button went back to your TV\'s own home. You can turn it on again in the settings.</string>
+    <string name="tv_now_playing_stop">Stop</string>
+    <string name="tv_podcast_show_description">Show description</string>
+    <string name="tv_podcast_mark_finished">Mark as finished</string>
+    <string name="tv_podcast_mark_unfinished">Mark as not finished</string>
+    <string name="tv_abs_sign_in_message">Sign in with your Audiobookshelf account to listen to your audiobooks and podcasts.</string>
+    <string name="tv_stats_back_closes">Back closes</string>
+    <string name="tv_guide_no_program">No program information</string>
+    <string name="tv_guide_program_page">Program details</string>
+    <string name="tv_guide_channel_page">Channel and schedule</string>
+    <string name="tv_seerr_use_password">Use a password</string>
+    <string name="tv_seerr_change_address">Change address</string>
+    <string name="tv_seerr_use_seerr_account">Use a Seerr account</string>
+    <string name="tv_seerr_use_jellyfin_account">Use your Jellyfin account</string>
     <string name="cd_server_icon">Server Icon</string>
     <string name="discovery_found_on_network">Found on your network</string>
 
@@ -102,6 +242,9 @@
     <string name="custom_sections_discovery_caption">Rows built from your library. They change each time you open the app.</string>
     <string name="custom_sections_group_discovery">Discovery</string>
     <string name="custom_sections_group_yours">Your rows</string>
+    <string name="tv_custom_sections_yours_caption">Made on your phone. To add or change one, use AFinity on your phone.</string>
+    <string name="tv_custom_sections_none_title">No rows of your own yet</string>
+    <string name="tv_custom_sections_none_body">Make them in AFinity on your phone, under Appearance › Custom Home Sections. They show up here through your Jellyfin server.</string>
     <string name="custom_sections_field_density">Density</string>
     <string name="custom_sections_advanced">Advanced</string>
     <string name="custom_sections_advanced_summary">How many rows of each type to build. Set a type to 0 to turn it off.</string>
@@ -577,6 +720,8 @@
 
     <string name="library_empty_title">No items found</string>
     <string name="library_empty_message">This library appears to be empty or the content hasn\'t been scanned yet.</string>
+    <string name="library_books_unsupported_title">Books can\'t be read on TV</string>
+    <string name="library_books_unsupported_message">Open this library on your phone or tablet to read. Audiobooks also play on TV.</string>
     <string name="library_empty_letter_fmt">No content starting with \"%1$s\"</string>
     <string name="library_folders">Folders</string>
 
@@ -869,6 +1014,7 @@
 
     <string name="player_speed_title_fmt">Current Speed %1$.2fx</string>
     <string name="player_speed_value_fmt">%.2f</string>
+    <string name="player_speed_passthrough_note">The speed can\'t be changed while surround sound is passed through. To change it, turn off Surround passthrough in Playback settings, under Advanced.</string>
     <string name="player_fast_forward_speed_label">2x Speed</string>
     <string name="syncplay_waiting_for_members">Waiting for other members…</string>
     <string name="syncplay_synced_badge">SYNCED</string>
@@ -930,6 +1076,9 @@
     <string name="playback_stats_label_sample_rate">Sample rate</string>
     <string name="playback_stats_value_sample_rate_fmt">%1$s Hz</string>
     <string name="playback_stats_label_video_output">Video output</string>
+    <string name="playback_stats_label_audio_output">Audio output</string>
+    <string name="playback_stats_value_audio_passthrough">Passed through</string>
+    <string name="playback_stats_value_audio_decoded">Decoded</string>
     <string name="playback_stats_value_direct_play_local">Direct play (local file)</string>
     <string name="playback_stats_value_live">Live</string>
     <plurals name="playback_stats_value_seconds_fmt">
@@ -1150,6 +1299,12 @@
     <string name="cd_start_radio">Start Radio</string>
     <string name="cd_watch_party">Watch party</string>
     <string name="cd_quality">Quality</string>
+    <string name="cd_voice_search">Voice search</string>
+    <string name="voice_search_listening">Listening…</string>
+    <string name="voice_search_no_permission">Voice search needs the microphone. Allow it for AFinity in the TV\'s settings under Apps.</string>
+    <string name="voice_search_no_connection">Voice search needs an internet connection</string>
+    <string name="voice_search_unavailable">Voice search isn\'t available in this language</string>
+    <string name="voice_search_failed">Voice search didn\'t work. Please try again.</string>
     <string name="unit_minutes_short">min</string>
     <string name="unit_decibels_fmt">%1$s dB</string>
     <string name="reviews_title">Reviews</string>
@@ -1221,6 +1376,7 @@
     <string name="player_error_server_reason_fmt">%1$s\n\nServer: %2$s</string>
     <string name="player_error_video_output">Video output failed to start. Try GPU API: OpenGL in the player settings.</string>
     <string name="player_error_audio_output">Audio output failed to start. Try a different Audio Output in the player settings.</string>
+    <string name="player_error_surround_passthrough">Surround sound failed to start. Turn off Surround passthrough in Playback settings, under Advanced.</string>
     <string name="error_load_live_channel">Failed to load live channel.</string>
 
     <string name="skip_intro">Skip Intro</string>
@@ -1532,6 +1688,17 @@
     <string name="playback_section_cast_summary">Quality and codecs when casting</string>
     <string name="playback_section_advanced">Advanced</string>
     <string name="playback_section_advanced_summary">Playback engine, buffering and MPV config</string>
+    <string name="tv_settings_storage_title">Storage</string>
+    <string name="tv_settings_storage_summary">Image and video cache</string>
+    <string name="tv_settings_music_quality_summary">Bitrate limit for music</string>
+    <string name="tv_settings_controls_summary">Skip buttons, pause screen, seek steps and zoom</string>
+    <string name="tv_settings_advanced_summary">Playback engine, buffering and surround sound</string>
+    <string name="tv_settings_group_audio">Audio</string>
+    <string name="pref_surround_passthrough_title">Surround passthrough</string>
+    <string name="pref_surround_passthrough_hint">Auto sends Dolby and DTS sound untouched to a TV, soundbar or receiver that supports it. Choose Off if you hear no sound or noise.</string>
+    <string name="pref_surround_passthrough_auto">Auto</string>
+    <string name="pref_surround_passthrough_off">Off</string>
+    <string name="tv_settings_seek_step_hint">Used by the remote and the on-screen buttons</string>
 
     <string name="pref_group_engine">Engine &amp; behavior</string>
     <string name="pref_use_exoplayer_title">Use ExoPlayer</string>
@@ -1663,6 +1830,8 @@
     <string name="buffer_desc_slow_networks">Good for slow networks</string>
     <string name="buffer_desc_high">High</string>
     <string name="buffer_desc_extreme">Extreme (May cause crashes)</string>
+    <string name="buffer_desc_requires_mpv">Requires mpv</string>
+    <string name="tv_buffer_size_limit_fmt">ExoPlayer can use up to %1$d MB on this TV because its memory for apps is limited. mpv can use more.</string>
 
     <string name="pref_image_caching_title">Image Caching</string>
     <string name="pref_image_caching_summary">Save media images to disk for faster loading and reduced network usage</string>
@@ -1754,6 +1923,10 @@
     <string name="update_console_status_match">MATCH: authentic build, safe to install</string>
     <string name="update_console_status_mismatch">MISMATCH: file deleted, download again</string>
     <string name="update_console_status_error">ERROR: could not read file, download again</string>
+    <string name="update_install_preparing">Preparing the update…</string>
+    <string name="update_install_cancelled">Update cancelled. You can install it again from Check for Updates.</string>
+    <string name="update_install_no_space">Not enough free storage to install the update.</string>
+    <string name="update_install_failed">Couldn\'t install the update. Try again from Check for Updates.</string>
     <string name="action_not_now">Not Now</string>
 
     <string name="pref_group_updates">Updates</string>
@@ -1791,6 +1964,10 @@
     <string name="licenses_footer_built_with">Built with open source software</string>
     <string name="licenses_footer_terms">Licensed under their respective terms</string>
     <string name="licenses_watch_paths_credit">Watch Paths orders and character debuts from jellyfin-doomsday by tjklint (GPL-3.0)</string>
+    <string name="licenses_home_button_credit">Home button on TVs based on the findings of CleanYourTV by Gathin (MIT)</string>
+    <string name="licenses_tv_fork_credit">Android TV ideas from jellyfin-client, an AFinity fork by Jake Klinker (GPL-3.0)</string>
+    <string name="licenses_weather_credit">Weather data by Open-Meteo.com (CC BY 4.0), city names by GeoNames (CC BY 4.0)</string>
+    <string name="licenses_weather_icons_credit">Weather icons from Meteocons by Bas Milius (MIT)</string>
     <string name="licenses_watch_path_emblems_credit">Franchise emblems from game-icons.net by Lorc and Delapouite (CC BY 3.0)</string>
     <string name="about_copyright" translatable="false">AFinity · Copyright © 2026 MakD</string>
     <string name="about_license_notice" translatable="false">This program comes with ABSOLUTELY NO WARRANTY. It is free software, and you are welcome to redistribute it under the terms of the GNU General Public License, version 3.</string>
@@ -3497,7 +3674,6 @@
     <string name="unknown_author">Unknown Author</string>
     <string name="unknown_episode">Unknown Episode</string>
     <string name="unknown_device">Unknown Device</string>
-    <string name="cd_rotten_tomatoes_rating">Rotten Tomatoes Rating</string>
     <string name="action_read_more">Read more</string>
 
     <!--Trailer Errors (Toast)-->
@@ -3524,6 +3700,8 @@
     <string name="notif_action_pause">Pause</string>
     <string name="notif_update_available_title">Update Available</string>
     <string name="notif_update_available_fmt">Version %1$s is now available</string>
+    <string name="notif_update_installed_title">AFinity was updated</string>
+    <string name="notif_update_installed_text">Tap to open it.</string>
     <string name="notif_update_tap_to_download_fmt">Version %1$s is now available. Tap to download.</string>
 
     <!--ViewModel Error Strings-->
@@ -3787,6 +3965,7 @@
     <string name="admin_image_type_disc">Disc</string>
     <string name="admin_images_none_title">No image yet</string>
     <string name="admin_images_none_message">Upload an image or choose one from the providers below.</string>
+    <string name="admin_images_none_choose_message">Choose one from the providers below.</string>
     <string name="admin_images_reorder_hint">The first image is used as the primary. Press and hold, then drag to reorder.</string>
     <string name="admin_images_all_providers">All providers</string>
     <string name="admin_images_sort_recommended">Recommended</string>
@@ -4017,6 +4196,8 @@
     <string name="offline_no_route_title">Server not reachable here</string>
     <string name="offline_no_route_message">This server\'s address only works on its own network. Connect to that network, or add an address that works from anywhere.</string>
     <string name="offline_no_route_action">Manage servers</string>
+    <string name="tv_unreachable_title">Can\'t reach your server</string>
+    <string name="tv_unreachable_message">AFinity keeps trying to connect. Check that your server is running and that this TV is connected to your network.</string>
     <string name="offline_empty_title">You\'re offline</string>
     <string name="offline_empty_message">We can\'t reach your server right now. Once you\'re back online, anything you download will be available here.</string>
     <string name="websocket_server_restarting">Server is restarting, reconnecting automatically…</string>

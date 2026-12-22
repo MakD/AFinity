@@ -17,6 +17,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.livetv.RecordingEvent
 import com.makd.afinity.ui.livetv.RecordingPrompt
+import com.makd.afinity.ui.utils.takeFocusOnTv
 import kotlinx.coroutines.flow.SharedFlow
 import org.jellyfin.sdk.model.api.RecordingStatus
 
@@ -85,18 +86,19 @@ fun RecordingPromptDialog(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.livetv_keep_recording))
-                        }
+                        KeepRecordingButton(onClick = onDismiss)
                     }
             }
         },
         dismissButton = {
-            if (prompt is RecordingPrompt.ConfirmCancel) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.livetv_keep_recording))
-                }
-            }
+            if (prompt is RecordingPrompt.ConfirmCancel) KeepRecordingButton(onClick = onDismiss)
         },
     )
+}
+
+@Composable
+private fun KeepRecordingButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.takeFocusOnTv(enabled = true)) {
+        Text(stringResource(R.string.livetv_keep_recording))
+    }
 }

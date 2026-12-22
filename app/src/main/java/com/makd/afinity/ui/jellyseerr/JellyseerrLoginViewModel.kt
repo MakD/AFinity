@@ -183,6 +183,36 @@ constructor(
         }
     }
 
+    fun findServer() {
+        if (_uiState.value.isCheckingServer || !validateServerUrl()) return
+        probeJob?.cancel()
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingServer = true, error = null) }
+            try {
+                val url = resolveVerifiedServerUrl() ?: return@launch
+                _uiState.value.publicSettings?.let { settings ->
+                    applyDetectedAuthMode(settings)
+                    updateQuickConnectAvailability(settings)
+                }
+                _uiState.update { it.copy(serverUrl = url, serverFound = true) }
+            } finally {
+                _uiState.update { it.copy(isCheckingServer = false) }
+            }
+        }
+    }
+
+    fun changeServer() {
+        _uiState.update {
+            it.copy(
+                serverFound = false,
+                authModeUserSelected = false,
+                error = null,
+                emailError = null,
+                passwordError = null,
+            )
+        }
+    }
+
     private suspend fun updateQuickConnectAvailability(settings: PublicSettings) {
         val jellyfinBacked =
             settings.mediaServerLogin && settings.mediaServerType == MEDIA_SERVER_TYPE_JELLYFIN
@@ -586,6 +616,8 @@ data class JellyseerrLoginUiState(
     val isLoading: Boolean = false,
     val isQuickConnecting: Boolean = false,
     val quickConnectAvailable: Boolean = false,
+    val isCheckingServer: Boolean = false,
+    val serverFound: Boolean = false,
     val error: String? = null,
     val loginSuccess: Boolean = false,
     val loggedInUser: String? = null,

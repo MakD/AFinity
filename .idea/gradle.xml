@@ -12,6 +12,8 @@
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/app" />
             <option value="$PROJECT_DIR$/benchmark" />
+            <option value="$PROJECT_DIR$/homebutton" />
+            <option value="$PROJECT_DIR$/homebutton-shared" />
           </set>
         </option>
       </GradleProjectSettings>

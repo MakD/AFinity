@@ -46,17 +46,9 @@ constructor(
 ) {
     suspend fun exportPayload(): HomePayload =
         withContext(Dispatchers.IO) {
-            val discovery = homeLayoutPreferencesRepository.getDiscoveryConfig()
             HomePayload(
                 hiddenRows = homeLayoutPreferencesRepository.getHiddenRows().map { it.key },
-                discovery =
-                    DiscoveryExport(
-                        density = discovery.density.key,
-                        disabled = discovery.disabled.map { it.key },
-                        overrides =
-                            discovery.overrides.entries.associate { it.key.key to it.value },
-                        decades = discovery.pickedDecades.sorted(),
-                    ),
+                discovery = homeLayoutPreferencesRepository.getDiscoveryConfig().toExport(),
                 customSections = customHomeSectionsRepository.getAll().map { it.toExport() },
             )
         }
@@ -120,8 +112,9 @@ constructor(
     }
 }
 
-private fun CustomHomeSection.toExport(): CustomSectionExport =
+internal fun CustomHomeSection.toExport(withId: Boolean = false): CustomSectionExport =
     CustomSectionExport(
+        id = id.takeIf { withId },
         title = title,
         sourceType = sourceType.name,
         sourceValues = sourceValues,
@@ -137,12 +130,15 @@ private fun CustomHomeSection.toExport(): CustomSectionExport =
         filters = filters.takeIf { !it.isEmpty },
     )
 
-private fun CustomSectionExport.toDomain(position: Int): CustomHomeSection? {
+internal fun CustomSectionExport.toDomain(
+    position: Int,
+    keepId: Boolean = false,
+): CustomHomeSection? {
     if (title.isBlank() || sourceValues.isEmpty()) return null
     val type =
         runCatching { CustomSectionSourceType.valueOf(sourceType) }.getOrNull() ?: return null
     return CustomHomeSection(
-            id = UUID.randomUUID().toString(),
+            id = id?.takeIf { keepId } ?: UUID.randomUUID().toString(),
             position = position,
             title = title,
             sourceType = type,
@@ -163,7 +159,15 @@ private fun CustomSectionExport.toDomain(position: Int): CustomHomeSection? {
         .withSanitizedItemTypes()
 }
 
-private fun DiscoveryExport.toDomain(): DiscoveryConfig =
+internal fun DiscoveryConfig.toExport(): DiscoveryExport =
+    DiscoveryExport(
+        density = density.key,
+        disabled = disabled.map { it.key }.sorted(),
+        overrides = overrides.entries.associate { it.key.key to it.value },
+        decades = pickedDecades.sorted(),
+    )
+
+internal fun DiscoveryExport.toDomain(): DiscoveryConfig =
     DiscoveryConfig(
         density = DiscoveryDensity.fromKey(density),
         disabled = disabled.mapNotNull { DiscoverySection.fromKey(it) }.toSet(),

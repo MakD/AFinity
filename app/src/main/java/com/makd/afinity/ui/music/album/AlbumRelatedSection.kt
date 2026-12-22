@@ -29,6 +29,7 @@ import com.makd.afinity.ui.components.afinitySectionChevronSize
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.tvFocusUnderline
 
 @Composable
 fun AlbumRelatedSection(
@@ -44,6 +45,7 @@ fun AlbumRelatedSection(
     val cardWidth = CardDimensions.posterCardWidth
 
     Column(modifier = modifier.padding(horizontal = DetailGutter)) {
+        val interactionSource = remember { MutableInteractionSource() }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
@@ -51,12 +53,13 @@ fun AlbumRelatedSection(
                         if (onViewAllClick != null)
                             Modifier.clickable(
                                 indication = null,
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = interactionSource,
                                 onClick = onViewAllClick,
                             )
                         else Modifier,
                     )
-                    .padding(top = 32.dp, bottom = 16.dp),
+                    .padding(top = 32.dp, bottom = 16.dp)
+                    .tvFocusUnderline(interactionSource),
         ) {
             Text(
                 text = title,

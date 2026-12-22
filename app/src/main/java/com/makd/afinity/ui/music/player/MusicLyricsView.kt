@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,6 +54,7 @@ import com.makd.afinity.data.models.music.MusicPlaybackState
 import com.makd.afinity.data.models.music.isSynced
 import com.makd.afinity.ui.player.utils.KeepScreenOn
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.utils.tvFocusIndication
 import kotlinx.coroutines.flow.first
 
 @Composable
@@ -78,9 +81,10 @@ fun MusicLyricsView(
     lyrics: List<AfinityLyricLine>,
     playback: State<MusicPlaybackState>,
     isLoading: Boolean,
-    onSeek: (Long) -> Unit,
+    onSeek: ((Long) -> Unit)?,
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary,
+    lineStyle: TextStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
 ) {
     val listState = rememberLazyListState()
     val synced = lyrics.isSynced
@@ -148,6 +152,7 @@ fun MusicLyricsView(
                                 seekState = seekState,
                                 accentColor = accentColor,
                                 isDark = isDark,
+                                lineStyle = lineStyle,
                             )
                         }
                     }
@@ -165,9 +170,10 @@ private fun LyricLineRow(
     isCurrent: Boolean,
     isPast: Boolean,
     clockMs: LongState,
-    seekState: State<(Long) -> Unit>,
+    seekState: State<((Long) -> Unit)?>,
     accentColor: Color,
     isDark: Boolean,
+    lineStyle: TextStyle,
 ) {
     val readableAccent =
         remember(accentColor, isDark) {
@@ -194,24 +200,31 @@ private fun LyricLineRow(
         )
 
     val textStyle =
-        MaterialTheme.typography.titleMedium.copy(
-            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            textAlign = TextAlign.Center,
-        )
+        lineStyle.copy(fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal)
+    val scaleOrigin =
+        if (lineStyle.textAlign == TextAlign.Center) TransformOrigin.Center
+        else TransformOrigin(0f, 0.5f)
+    val clickModifier =
+        if (seekState.value != null) {
+            Modifier.clickable(
+                indication = tvFocusIndication(),
+                interactionSource = remember { MutableInteractionSource() },
+            ) {
+                line.startSeconds?.let { seekState.value?.invoke((it * 1000).toLong()) }
+            }
+        } else {
+            Modifier
+        }
 
     val rowModifier =
         Modifier.fillMaxWidth()
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-            ) {
-                line.startSeconds?.let { seekState.value((it * 1000).toLong()) }
-            }
+            .then(clickModifier)
             .padding(horizontal = 24.dp, vertical = 10.dp)
             .graphicsLayer {
                 alpha = lineAlpha.value
                 scaleX = lineScale.value
                 scaleY = lineScale.value
+                transformOrigin = scaleOrigin
             }
 
     if (isCurrent && line.cues.isNotEmpty()) {
@@ -249,7 +262,7 @@ private fun LyricLineRow(
 }
 
 @Composable
-private fun UnsyncedLabel(isDark: Boolean) {
+internal fun UnsyncedLabel(isDark: Boolean) {
     Text(
         text = stringResource(R.string.music_player_lyrics_unsynced),
         style = MaterialTheme.typography.labelMedium,
@@ -262,7 +275,7 @@ private fun UnsyncedLabel(isDark: Boolean) {
 }
 
 @Composable
-private fun PlainLyricLine(text: String, isDark: Boolean) {
+internal fun PlainLyricLine(text: String, isDark: Boolean) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),

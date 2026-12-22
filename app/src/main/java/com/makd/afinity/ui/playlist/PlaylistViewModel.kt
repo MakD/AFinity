@@ -306,6 +306,15 @@ constructor(
         }
     }
 
+    fun moveEntryBy(key: String, steps: Int) {
+        val entries = _uiState.value.entries
+        val from = entries.indexOfFirst { it.playlistItemId == key }
+        val neighbourKey = entries.getOrNull(from + steps)?.playlistItemId
+        if (from == -1 || neighbourKey == null) return
+        moveEntry(key, neighbourKey)
+        commitEntryMove(key)
+    }
+
     fun commitEntryMove(movedKey: String) {
         val newIndex = _uiState.value.entries.indexOfFirst { it.playlistItemId == movedKey }
         if (newIndex == -1) return

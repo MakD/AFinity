@@ -26,6 +26,7 @@ import androidx.core.net.toUri
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityExternalUrl
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.ui.utils.LocalLinksEnabled
 import kotlin.math.pow
 
 private const val LOGO_BASE_HEIGHT_DP = 16f
@@ -40,6 +41,7 @@ fun ExternalLinksSection(item: AfinityItem) {
 
 @Composable
 fun ExternalLinksSection(externalUrls: List<AfinityExternalUrl>?) {
+    if (!LocalLinksEnabled.current) return
     val context = LocalContext.current
     val defaultLinkName = stringResource(R.string.external_link_default_name)
     val externalLinks = remember(externalUrls) { getExternalLinks(externalUrls, defaultLinkName) }

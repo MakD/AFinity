@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.makd.afinity.ui.utils.moveFocusVerticallyOnTv
 
 object AfinitySliderDefaults {
 
@@ -50,7 +51,7 @@ fun AfinitySlider(
     Slider(
         state = state,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.moveFocusVerticallyOnTv(),
         enabled = enabled,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,

@@ -494,6 +494,55 @@ AFinity uses a custom `.afinityignore` file for Git ignore patterns. `setup-git.
 2. Sign in with your Jellyfin account or Quick Connect.
 3. The **Connect Services** screen offers Seerr, Audiobookshelf, API keys (TMDB, MDBList, OMDb, Last.fm), Wikidata and TheSubtitleDB. All of them are optional, and you can come back to them anytime under **Settings > Connect Services**.
 
+### AFinity as the home screen on Android TV
+
+On a TV, AFinity can open when you press Home. You find both ways under **Settings > AFinity as home screen**.
+
+**The easy way (recommended).** This needs AFinity Home Button, a separate small app, so AFinity itself installs on phones without Play Protect blocking it. Download `AFinity-Home-Button-<version>.apk` from the same [release](https://github.com/MakD/AFinity/releases/latest) as AFinity and open it with a file manager on your TV, or install it from a computer with [ADB](https://developer.android.com/tools/adb):
+
+```bash
+adb install AFinity-Home-Button-<version>.apk
+```
+
+Then turn AFinity Home Button on under Accessibility in the TV's settings, and switch it on in AFinity. The TV's own home stays installed and working, so the buttons on your remote keep working too. You may see it for a moment before AFinity opens. If the switch under Accessibility turns itself off again, run this once:
+
+```bash
+adb shell appops set com.makd.afinity.homebutton ACCESS_RESTRICTED_SETTINGS allow
+```
+
+Updates of AFinity don't touch AFinity Home Button, so it stays on.
+
+<details>
+<summary><b>For advanced users: replace the TV's own home</b></summary>
+
+This turns the TV's own home off, so it never shows up. You need a computer with ADB. First switch on **Replace the TV's own home** in AFinity. It shows the right commands for your TV. On Google TV they look like this:
+
+```bash
+# Choose AFinity, then press Home
+adb shell cmd package set-home-activity --user 0 com.makd.afinity/com.makd.afinity.homebutton.HomeScreenActivity
+
+# Only if the TV's own home still opens
+adb shell pm disable-user --user 0 com.google.android.apps.tv.launcherx
+adb shell pm disable-user --user 0 com.google.android.tungsten.setupwraith
+```
+
+The way back. Always run this before you uninstall AFinity, or your TV has no home screen left:
+
+```bash
+adb shell pm enable --user 0 com.google.android.apps.tv.launcherx
+adb shell pm enable --user 0 com.google.android.tungsten.setupwraith
+```
+
+While the TV's own home is off, some things can stop working:
+
+- **Buttons on the remote**, such as Netflix, YouTube, settings and inputs. You may need to remap them with an app such as [Button Mapper](https://play.google.com/store/apps/details?id=flar2.homebutton). HDMI inputs and the TV's settings are also in AFinity's top bar.
+- Casting to the TV, and switching between Google accounts.
+- On some Philips TVs the screen stays black and the TV restarts. Use the easy way there.
+
+You do this at your own risk.
+
+</details>
+
 ## Privacy
 
 - **No tracking or analytics.**
@@ -589,6 +638,8 @@ AFinity stands on the shoulders of giants. Special thanks to:
 
 - [Jellyfin](https://jellyfin.org/): the open source media server that makes it all possible
 - [MPV](https://mpv.io/) and [mpv-build](https://github.com/edde746/mpv-build) by edde746 (Plezy)
+- [Findroid](https://github.com/jarnedemeulemeester/findroid) and [libmpv-android](https://github.com/jarnedemeulemeester/libmpv-android) by Jarne Demeulemeester
+- [jellyfin-client](https://github.com/klinker41/jellyfin-client) by Jake Klinker: the AFinity fork that added Android TV support
 - [libass](https://github.com/libass/libass): subtitle rendering
 - [Seerr](https://github.com/seerr-team/seerr): media discovery and requests
 - [Audiobookshelf](https://github.com/advplyr/audiobookshelf): self-hosted audiobooks and podcasts

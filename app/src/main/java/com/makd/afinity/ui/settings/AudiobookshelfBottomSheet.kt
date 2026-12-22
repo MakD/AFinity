@@ -58,6 +58,8 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.DiscoveredServicesSection
 import com.makd.afinity.ui.components.LoadingButton
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
+import com.makd.afinity.ui.tv.login.TvAudiobookshelfSignIn
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.util.isInsecurePublicUrl
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -247,6 +249,10 @@ fun AudiobookshelfBottomSheet(
     modifier: Modifier = Modifier,
     viewModel: AudiobookshelfLoginViewModel = hiltViewModel(),
 ) {
+    if (LocalIsTelevision.current) {
+        TvAudiobookshelfSignIn(viewModel = viewModel, onDismiss = onDismiss)
+        return
+    }
     AfinityModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,

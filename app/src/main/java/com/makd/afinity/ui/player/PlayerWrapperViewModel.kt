@@ -19,7 +19,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +57,7 @@ constructor(
 
     private var liveChannelRequest: Pair<UUID, String>? = null
     private var liveDirectPlayFailed = false
+    private var liveChannelJob: Job? = null
 
     fun retryLiveChannelWithoutDirectPlay() {
         val (channelId, channelName) = liveChannelRequest ?: return
@@ -71,7 +75,9 @@ constructor(
     }
 
     fun loadLiveChannel(channelId: UUID, channelName: String) {
-        viewModelScope.launch {
+        val previousJob = liveChannelJob
+        liveChannelJob = viewModelScope.launch {
+            previousJob?.cancelAndJoin()
             val isSameChannel = liveChannelRequest?.first == channelId
             if (!isSameChannel) {
                 liveDirectPlayFailed = false
@@ -99,33 +105,35 @@ constructor(
                     liveTvRepository.closeLiveStream(staleLiveStreamId)
                 }
 
-                val channelDeferred = viewModelScope.async {
-                    try {
-                        liveTvRepository.getChannel(channelId)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.w(e, "Failed to load channel details, using placeholder")
-                        null
+                val playbackInfo = coroutineScope {
+                    val channelDeferred = async {
+                        try {
+                            liveTvRepository.getChannel(channelId)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Timber.w(e, "Failed to load channel details, using placeholder")
+                            null
+                        }
                     }
-                }
 
-                val playbackInfoDeferred = viewModelScope.async {
-                    liveTvRepository.getChannelPlaybackInfo(
-                        channelId = channelId,
-                        allowDirectPlay = !liveDirectPlayFailed,
-                    )
-                }
+                    val playbackInfoDeferred = async {
+                        liveTvRepository.getChannelPlaybackInfo(
+                            channelId = channelId,
+                            allowDirectPlay = !liveDirectPlayFailed,
+                        )
+                    }
 
-                val channel = channelDeferred.await()
-                if (channel != null) {
-                    Timber.d(
-                        "PlayerWrapperViewModel: Loaded live channel from API: ${channel.name}",
-                    )
-                    _item.value = channel
-                }
+                    val channel = channelDeferred.await()
+                    if (channel != null) {
+                        Timber.d(
+                            "PlayerWrapperViewModel: Loaded live channel from API: ${channel.name}",
+                        )
+                        _item.value = channel
+                    }
 
-                val playbackInfo = playbackInfoDeferred.await()
+                    playbackInfoDeferred.await()
+                }
                 if (playbackInfo != null) {
                     Timber.d(
                         "PlayerWrapperViewModel: Got stream URL: ${redactUrl(playbackInfo.streamUrl)}",

@@ -7,9 +7,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -85,9 +91,7 @@ fun LazyListScope.seasonDetailItems(
         if (lazyEpisodeItems != null) {
             episodesItems(
                 lazyEpisodeItems = lazyEpisodeItems,
-                skeletonCount =
-                    season.episodeCount?.coerceIn(1, MaxEpisodeSkeletons)
-                        ?: DefaultEpisodeSkeletons,
+                skeletonCount = season.episodeSkeletonCount(),
                 onEpisodeClick = onEpisodeClick,
                 layout = episodeLayout,
                 widthSizeClass = widthSizeClass,
@@ -101,13 +105,17 @@ private val EpisodesInnerGap = 12.dp
 private const val MaxEpisodeSkeletons = 10
 private const val DefaultEpisodeSkeletons = 6
 
-private fun LazyListScope.episodesItems(
+internal fun AfinitySeason.episodeSkeletonCount(): Int =
+    episodeCount?.coerceIn(1, MaxEpisodeSkeletons) ?: DefaultEpisodeSkeletons
+
+internal fun LazyListScope.episodesItems(
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>,
     skeletonCount: Int,
     onEpisodeClick: (AfinityEpisode) -> Unit,
     layout: EpisodeLayout,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
+    startEpisodeId: UUID? = null,
 ) {
     detailItem("episodes_header", horizontalPadding) {
         DetailSectionTitle(text = stringResource(R.string.season_episodes_title))
@@ -136,6 +144,7 @@ private fun LazyListScope.episodesItems(
                         lazyEpisodeItems = lazyEpisodeItems,
                         onEpisodeClick = onEpisodeClick,
                         cardWidth = cardWidth,
+                        startEpisodeId = startEpisodeId,
                     )
                 }
             }
@@ -196,10 +205,21 @@ private fun HorizontalEpisodesList(
     lazyEpisodeItems: LazyPagingItems<AfinityEpisode>,
     onEpisodeClick: (AfinityEpisode) -> Unit,
     cardWidth: Dp,
+    startEpisodeId: UUID?,
 ) {
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
+    val rowState = rememberLazyListState()
+    var isAtStartEpisode by rememberSaveable { mutableStateOf(false) }
 
-    CardRow(modifier = Modifier.height(fixedRowHeight)) {
+    LaunchedEffect(startEpisodeId, lazyEpisodeItems.itemCount) {
+        if (isAtStartEpisode || startEpisodeId == null) return@LaunchedEffect
+        val index = lazyEpisodeItems.itemSnapshotList.indexOfFirst { it?.id == startEpisodeId }
+        if (index < 0) return@LaunchedEffect
+        if (!rowState.canScrollBackward) rowState.scrollToItem(index)
+        isAtStartEpisode = true
+    }
+
+    CardRow(modifier = Modifier.height(fixedRowHeight), state = rowState) {
         items(
             count = lazyEpisodeItems.itemCount,
             key = lazyEpisodeItems.itemKey { it.id },

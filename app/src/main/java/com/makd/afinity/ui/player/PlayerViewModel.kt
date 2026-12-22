@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.Display
+import android.view.SurfaceView
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.net.toUri
@@ -25,15 +26,18 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
+import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -45,6 +49,7 @@ import com.makd.afinity.BuildConfig
 import com.makd.afinity.R
 import com.makd.afinity.cast.CastEvent
 import com.makd.afinity.cast.CastManager
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PlaybackStateManager
 import com.makd.afinity.data.manager.RemoteMessage
@@ -71,6 +76,7 @@ import com.makd.afinity.data.models.media.forSource
 import com.makd.afinity.data.models.media.toAfinityTrickplayInfoMap
 import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.GestureConfig
+import com.makd.afinity.data.models.player.MpvAudioOutput
 import com.makd.afinity.data.models.player.MpvHdrOutput
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.PlayerEvent
@@ -82,6 +88,7 @@ import com.makd.afinity.data.models.player.SleepTimerMode
 import com.makd.afinity.data.models.player.StreamDecision
 import com.makd.afinity.data.models.player.SubtitleOutlineStyle
 import com.makd.afinity.data.models.player.SubtitlePreferences
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.data.models.server.ConnectionType
@@ -110,8 +117,16 @@ import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
 import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.player.common.TrackSelection
 import com.makd.afinity.player.dovi.DolbyVisionStripExtractorsFactory
+import com.makd.afinity.player.exoHdrSignal
+import com.makd.afinity.player.exoMaxBufferMb
+import com.makd.afinity.player.isShowingHdr
 import com.makd.afinity.player.mpv.MPVPlayer
+import com.makd.afinity.player.mpv.MpvPassthroughRoute
+import com.makd.afinity.player.mpv.supportedMpvSpdifCodecs
+import com.makd.afinity.player.mpvHdrSignal
 import com.makd.afinity.player.profile.DeviceCodecs
+import com.makd.afinity.player.tv.TvFrameRateMatcher
+import com.makd.afinity.player.tv.tvRenderersFactory
 import com.makd.afinity.ui.player.components.TRICKPLAY_PREVIEW_FRACTION
 import com.makd.afinity.ui.player.components.TrickplayPreviewMaxSize
 import com.makd.afinity.ui.player.utils.VolumeManager
@@ -208,6 +223,7 @@ constructor(
     private val deviceSubtitleStore: DeviceSubtitleStore,
     private val userDataRepository: UserDataRepository,
     private val videoSleepTimer: VideoSleepTimerStore,
+    private val deviceFeatures: DeviceFeatures,
 ) : ViewModel(), Player.Listener {
 
     lateinit var player: Player
@@ -229,12 +245,17 @@ constructor(
     val isAssActive: Boolean
         get() = assHandler != null
 
+    private var frameRateMatcher: TvFrameRateMatcher? = null
+    private var mpvPassthroughRoute: MpvPassthroughRoute? = null
+
     private var videoMediaSession: androidx.media3.session.MediaSession? = null
 
     var syncPlayInterceptor: SyncPlayInterceptor? = null
 
     // Set by PlayerScreen while an in-window panel is open; keyboard shortcuts step aside then.
     var isOverlayPanelOpen = false
+
+    var isSeekBarFocused = false
 
     private var hasStoppedPlayback = false
     private var startedItemId: UUID? = null
@@ -246,6 +267,7 @@ constructor(
     private var currentSessionId: String? = null
     private var currentLivePlaybackInfo: LiveTvPlaybackInfo? = null
     private var liveFallbackRequested = false
+    private var isChangingLiveChannel = false
     private var currentStreamDecision: StreamDecision? = null
     private var sessionVideoQuality: VideoQuality? = null
     private var forceTranscodeFallback = false
@@ -385,6 +407,7 @@ constructor(
             }
             startPositionUpdateLoop()
             startProgressReporting()
+            startHdrWatch()
             initializeVideoZoomMode()
             initializeLogoAutoHide()
             initializePauseScreen()
@@ -814,16 +837,20 @@ constructor(
 
         val trackSelector = DefaultTrackSelector(context)
         trackSelector.setParameters(
-            trackSelector.buildUponParameters().setTunnelingEnabled(true).apply {
-                if (preferredAudioLang.isNotEmpty()) {
-                    setPreferredAudioLanguage(preferredAudioLang)
-                }
-                setIgnoredTextSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-            },
+            trackSelector
+                .buildUponParameters()
+                .setTunnelingEnabled(!deviceFeatures.tvPlayback)
+                .setAllowInvalidateSelectionsOnRendererCapabilitiesChange(deviceFeatures.tvPlayback)
+                .apply {
+                    if (preferredAudioLang.isNotEmpty()) {
+                        setPreferredAudioLanguage(preferredAudioLang)
+                    }
+                    setIgnoredTextSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                },
         )
 
         val bufferSizeMb = preferencesRepository.getBufferSizeMb()
-        val safeExoRamBufferMb = bufferSizeMb.coerceAtMost(128)
+        val safeExoRamBufferMb = bufferSizeMb.coerceAtMost(context.exoMaxBufferMb())
 
         val loadControl =
             DefaultLoadControl.Builder()
@@ -872,8 +899,17 @@ constructor(
         assHandler = handler
 
         val baseRenderersFactory =
-            DefaultRenderersFactory(context)
-                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+            if (deviceFeatures.tvPlayback) {
+                tvRenderersFactory(
+                    context,
+                    preferencesRepository.getSurroundPassthroughFlow().first(),
+                )
+            } else {
+                DefaultRenderersFactory(context)
+                    .setExtensionRendererMode(
+                        DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER,
+                    )
+            }
 
         val stripsDolbyVisionProfile7 =
             withContext(Dispatchers.Default) { DeviceCodecs.capabilities.stripsDolbyVisionProfile7 }
@@ -917,8 +953,27 @@ constructor(
             .build()
             .apply {
                 handler?.init(this)
+                if (deviceFeatures.tvPlayback) {
+                    frameRateMatcher = TvFrameRateMatcher(context, this)
+                }
                 addAnalyticsListener(
                     object : AnalyticsListener {
+                        override fun onAudioTrackInitialized(
+                            eventTime: AnalyticsListener.EventTime,
+                            audioTrackConfig: AudioSink.AudioTrackConfig,
+                        ) {
+                            onAudioPassthroughChanged(
+                                !Util.isEncodingLinearPcm(audioTrackConfig.encoding),
+                            )
+                        }
+
+                        override fun onAudioDisabled(
+                            eventTime: AnalyticsListener.EventTime,
+                            decoderCounters: DecoderCounters,
+                        ) {
+                            onAudioPassthroughChanged(false)
+                        }
+
                         override fun onVideoDecoderInitialized(
                             eventTime: AnalyticsListener.EventTime,
                             decoderName: String,
@@ -955,6 +1010,35 @@ constructor(
             }
     }
 
+    fun attachVideoSurface(surfaceView: SurfaceView) {
+        frameRateMatcher?.attach(surfaceView)
+    }
+
+    private fun onAudioPassthroughChanged(passthrough: Boolean) {
+        if (!deviceFeatures.tvPlayback || _uiState.value.isAudioPassthrough == passthrough) return
+        if (passthrough) applyPlaybackSpeed(1f)
+        updateUiState { it.copy(isAudioPassthrough = passthrough) }
+    }
+
+    private fun applyPlaybackSpeed(speed: Float) {
+        player.setPlaybackSpeed(speed)
+        frameRateMatcher?.onPlaybackSpeed(speed)
+        updateUiState { it.copy(playbackSpeed = speed) }
+    }
+
+    private fun matchFrameRate(tracks: Tracks) {
+        val matcher = frameRateMatcher ?: return
+        val videoGroup =
+            tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.isSelected } ?: return
+        val stream =
+            if (_uiState.value.isLiveChannel) null
+            else currentMediaStreams(MediaStreamType.VIDEO).firstOrNull()
+        val rate =
+            if (stream?.isInterlaced == true) 0f
+            else stream?.frameRate ?: videoGroup.mediaTrackGroup.getFormat(0).frameRate
+        matcher.onFrameRate(rate)
+    }
+
     var mpvVideoOutputValue: String = MPVPlayer.VIDEO_OUTPUT_PLANE
         private set
 
@@ -982,8 +1066,18 @@ constructor(
         updateUiState { it.copy(mpvHdrOutput = hdrOutput == MpvHdrOutput.AUTO) }
         val toneMapping = preferencesRepository.getMpvToneMapping()
         val hdrPeakDetection = preferencesRepository.getMpvHdrPeakDetection()
+        val passthroughCodecs =
+            if (
+                deviceFeatures.tvPlayback &&
+                    ao == MpvAudioOutput.AUDIOTRACK &&
+                    preferencesRepository.getSurroundPassthroughFlow().first() ==
+                        SurroundPassthrough.AUTO
+            ) {
+                withContext(Dispatchers.Default) { supportedMpvSpdifCodecs(context) }
+            } else null
 
         val initialOptions = buildList {
+            passthroughCodecs?.takeIf { it.isNotEmpty() }?.let { add("audio-spdif" to it) }
             add("sub-ass-override" to "no")
             add("sub-ass-force-margins" to "no")
             add("sub-use-margins" to "no")
@@ -1064,6 +1158,16 @@ constructor(
                 .setInitialOptions(initialOptions)
                 .build()
 
+        if (passthroughCodecs != null) {
+            mpvPlayer.onAudioPassthroughChanged = ::onAudioPassthroughChanged
+            mpvPassthroughRoute?.stop()
+            mpvPassthroughRoute =
+                MpvPassthroughRoute(context, viewModelScope, passthroughCodecs) { codecs ->
+                        mpvPlayer.setAudioSpdif(codecs)
+                    }
+                    .also { it.start() }
+        }
+
         return mpvPlayer
     }
 
@@ -1078,6 +1182,7 @@ constructor(
 
     override fun onPlayerError(error: PlaybackException) {
         Timber.e(error, "Player error")
+        if (isChangingLiveChannel) return
         val livePlayMethod = currentLivePlaybackInfo?.playMethod
         if (
             livePlayMethod != null &&
@@ -1088,9 +1193,14 @@ constructor(
             _liveStreamFailedEvent.tryEmit(Unit)
             return
         }
-        if (retryWithTranscodeFallback(error)) return
+        val isPassthroughFailure = isPassthroughFailure(error)
+        if (!isPassthroughFailure && retryWithTranscodeFallback(error)) return
         val isLive = _uiState.value.isLiveChannel
         retryResumesCurrentItem = !isLive
+        if (isPassthroughFailure) {
+            showPlaybackError(context.getString(R.string.player_error_surround_passthrough))
+            return
+        }
         val outputFailureMessage =
             when (error.errorCode) {
                 MPVPlayer.ERROR_CODE_VIDEO_OUTPUT_FAILED -> R.string.player_error_video_output
@@ -1258,6 +1368,17 @@ constructor(
             )
         }
         return true
+    }
+
+    private fun isPassthroughFailure(error: PlaybackException): Boolean {
+        if (!deviceFeatures.tvPlayback) return false
+        val format =
+            when (val cause = error.cause) {
+                is AudioSink.InitializationException -> cause.format
+                is AudioSink.WriteException -> cause.format
+                else -> return false
+            }
+        return format.sampleMimeType != MimeTypes.AUDIO_RAW
     }
 
     private fun isDecodeFailure(error: PlaybackException): Boolean =
@@ -1570,8 +1691,7 @@ constructor(
                 }
 
                 is PlayerEvent.SetPlaybackSpeed -> {
-                    player.setPlaybackSpeed(event.speed)
-                    updateUiState { it.copy(playbackSpeed = event.speed) }
+                    if (!_uiState.value.isAudioPassthrough) applyPlaybackSpeed(event.speed)
                 }
 
                 is PlayerEvent.SwitchToTrack -> {
@@ -1850,6 +1970,47 @@ constructor(
         }
     }
 
+    private fun startHdrWatch() {
+        viewModelScope.launch {
+            while (true) {
+                val isHdr = isPlayingInHdr()
+                if (isHdr != _uiState.value.isPlayingInHdr) {
+                    updateUiState { it.copy(isPlayingInHdr = isHdr) }
+                }
+                delay(1.seconds)
+            }
+        }
+    }
+
+    private suspend fun isPlayingInHdr(): Boolean {
+        val signal =
+            when (val currentPlayer = player) {
+                is ExoPlayer ->
+                    currentPlayer.videoFormat?.let { format ->
+                        exoHdrSignal(
+                            colorTransfer = format.colorInfo?.colorTransfer,
+                            fallbackRange = directPlayVideoRange(),
+                        )
+                    }
+                is MPVPlayer ->
+                    mpvHdrSignal(withContext(Dispatchers.IO) { currentPlayer.outputGamma() })
+                else -> null
+            } ?: return false
+        val displayManager = context.getSystemService(DisplayManager::class.java)
+        return displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.isShowingHdr(signal) == true
+    }
+
+    private fun directPlayVideoRange(): VideoRangeType? {
+        val state = _uiState.value
+        if (state.playMethod == PlayMethod.TRANSCODE) return null
+        return state.currentItem
+            ?.sources
+            ?.firstOrNull { it.id == state.currentMediaSourceId }
+            ?.mediaStreams
+            ?.firstOrNull { it.type == MediaStreamType.VIDEO }
+            ?.videoRangeType
+    }
+
     private fun gatherPlaybackStats(mpvStats: MPVPlayer.Stats?): PlaybackStats {
         val state = _uiState.value
         val currentSource =
@@ -1987,6 +2148,7 @@ constructor(
                     audioCodec = PlaybackStats.friendlyCodecName(audioFormat?.sampleMimeType),
                     audioChannels = audioFormat?.channelCount ?: 0,
                     audioSampleRate = audioFormat?.sampleRate ?: 0,
+                    audioOutput = audioOutputLabel(hasAudio = audioFormat != null),
                     droppedFrames = exoDroppedFrames,
                     hwDec = exoVideoDecoder,
                     bufferHealth =
@@ -2261,6 +2423,14 @@ constructor(
             throw e
         } catch (e: Exception) {
             null
+        }
+
+    private fun audioOutputLabel(hasAudio: Boolean): String =
+        when {
+            !deviceFeatures.tvPlayback || !hasAudio -> ""
+            _uiState.value.isAudioPassthrough ->
+                context.getString(R.string.playback_stats_value_audio_passthrough)
+            else -> context.getString(R.string.playback_stats_value_audio_decoded)
         }
 
     private fun displayRefreshLabel(): String =
@@ -3233,12 +3403,18 @@ constructor(
         updateCurrentTrackSelections()
     }
 
+    private fun showLiveControls(wasChannelChange: Boolean) {
+        if (wasChannelChange) hideControls() else showControls()
+    }
+
     private suspend fun loadLiveChannel(
         channelId: UUID,
         channelName: String,
         streamUrl: String,
         playbackInfo: LiveTvPlaybackInfo,
     ) {
+        val wasChannelChange = isChangingLiveChannel
+        isChangingLiveChannel = false
         stopAudiobookshelfIfPlaying()
         if (lastLiveAttempt?.channelId != channelId) {
             liveFallbackRequested = false
@@ -3249,10 +3425,7 @@ constructor(
         lastValidPositionMs = 0L
         retryResumesCurrentItem = false
         clearPlaybackError()
-        if (_uiState.value.playbackSpeed != 1f) {
-            player.setPlaybackSpeed(1f)
-            updateUiState { it.copy(playbackSpeed = 1f) }
-        }
+        if (_uiState.value.playbackSpeed != 1f) applyPlaybackSpeed(1f)
         mpvLiveAutoHideTriggered = false
         currentLivePlaybackInfo = playbackInfo
         currentSessionId = playbackInfo.playSessionId
@@ -3286,7 +3459,7 @@ constructor(
                     player.setMediaItem(mediaItem)
                     player.prepare()
                     player.play()
-                    showControls()
+                    showLiveControls(wasChannelChange)
                 }
             } else if (player is ExoPlayer) {
                 val dataSourceFactory =
@@ -3330,7 +3503,7 @@ constructor(
                     }
                     player.prepare()
                     player.play()
-                    showControls()
+                    showLiveControls(wasChannelChange)
                 }
             }
 
@@ -3461,6 +3634,7 @@ constructor(
     override fun onTracksChanged(tracks: Tracks) {
         super.onTracksChanged(tracks)
         if (retryWithoutPlayableVideo(tracks)) return
+        matchFrameRate(tracks)
         applyPendingTrackSelections()
         if (pendingAudioStreamIndex == null && pendingSubtitleStreamIndex == null) {
             updateCurrentTrackSelections()
@@ -4280,7 +4454,7 @@ constructor(
     }
 
     fun onLongPressStart() {
-        if (_uiState.value.isLiveChannel) return
+        if (_uiState.value.isLiveChannel || _uiState.value.isAudioPassthrough) return
         val currentSpeed = _uiState.value.playbackSpeed
         if (currentSpeed < 2.0f) {
             speedBeforeLongPress = currentSpeed
@@ -4358,6 +4532,14 @@ constructor(
 
     fun onNewPlaybackRequest() {
         reportCurrentItemStopped()
+    }
+
+    fun onLiveChannelChange() {
+        if (!::player.isInitialized) return
+        if (!isChangingLiveChannel) reportCurrentItemStopped()
+        isChangingLiveChannel = true
+        if (player is ExoPlayer) player.stop() else player.pause()
+        hideControls()
     }
 
     fun onNextEpisode() {
@@ -4594,6 +4776,10 @@ constructor(
     fun hideControls() {
         updateUiState { it.copy(showControls = false, showPlayButton = false) }
         controlsHideJob?.cancel()
+    }
+
+    fun keepControlsVisible() {
+        if (uiState.value.showControls) startControlsAutoHide()
     }
 
     private fun startControlsAutoHide() {
@@ -4856,6 +5042,10 @@ constructor(
         sleepTimerCloseJob?.cancel()
         videoMediaSession?.release()
         videoMediaSession = null
+        frameRateMatcher?.detach()
+        frameRateMatcher = null
+        mpvPassthroughRoute?.stop()
+        mpvPassthroughRoute = null
         if (::player.isInitialized) {
             player.removeListener(this)
             player.release()
@@ -4896,6 +5086,7 @@ constructor(
         val isSeekPreviewActive: Boolean = false,
         val seekPreviewPosition: Long = 0L,
         val playbackSpeed: Float = 1f,
+        val isAudioPassthrough: Boolean = false,
         val sideLoadedSubtitleUris: Map<Int, String> = emptyMap(),
         val localSubtitleTracks: Map<Int, LocalSubtitleTrack> = emptyMap(),
         val audioStreamIndex: Int? = null,
@@ -4910,6 +5101,7 @@ constructor(
         val isQualityLocked: Boolean = false,
         val outputVideoWidth: Int = 0,
         val outputVideoHeight: Int = 0,
+        val isPlayingInHdr: Boolean = false,
         val showPlayButton: Boolean = true,
         val showBuffering: Boolean = false,
         val showError: Boolean = false,

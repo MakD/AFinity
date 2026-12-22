@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.models.HeroContentSource
 import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DetailLayout
@@ -35,6 +36,7 @@ import com.makd.afinity.data.models.player.SubtitleHorizontalAlignment
 import com.makd.afinity.data.models.player.SubtitleOutlineStyle
 import com.makd.afinity.data.models.player.SubtitlePreferences
 import com.makd.afinity.data.models.player.SubtitleVerticalPosition
+import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.data.repository.PreferencesRepository
@@ -55,8 +57,10 @@ private const val DEFAULT_NEXT_UP_MAX_DAYS = 365
 @Singleton
 class PreferencesRepositoryImpl
 @Inject
-constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>) :
-    PreferencesRepository {
+constructor(
+    @param:AppPreferences private val dataStore: DataStore<Preferences>,
+    private val deviceFeatures: DeviceFeatures,
+) : PreferencesRepository {
 
     private val heroSourceCodec = Json { ignoreUnknownKeys = true }
 
@@ -178,6 +182,7 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         val GESTURE_VOLUME_ENABLED = booleanPreferencesKey("gesture_volume_enabled")
 
         val ASS_RENDER_MODE = stringPreferencesKey("ass_render_mode")
+        val SURROUND_PASSTHROUGH = stringPreferencesKey("surround_passthrough")
         val MPV_HW_DEC = stringPreferencesKey("mpv_hw_dec_v2")
         val MPV_HDR_OUTPUT = stringPreferencesKey("mpv_hdr_output")
         val MPV_TONE_MAPPING = stringPreferencesKey("mpv_tone_mapping")
@@ -935,7 +940,9 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
                     throw exception
                 }
             }
-            .map { preferences -> preferences[Keys.USE_EXO_PLAYER] ?: false }
+            .map { preferences ->
+                preferences[Keys.USE_EXO_PLAYER] ?: deviceFeatures.exoPlayerByDefault
+            }
 
     override suspend fun setUseExoPlayer(value: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.USE_EXO_PLAYER] = value }
@@ -1001,6 +1008,17 @@ constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>)
         return dataStore.data.map { preferences ->
             preferences[Keys.ASS_RENDER_MODE]?.let { AssRenderMode.fromValue(it) }
                 ?: AssRenderMode.default
+        }
+    }
+
+    override suspend fun setSurroundPassthrough(mode: SurroundPassthrough) {
+        dataStore.edit { preferences -> preferences[Keys.SURROUND_PASSTHROUGH] = mode.value }
+    }
+
+    override fun getSurroundPassthroughFlow(): Flow<SurroundPassthrough> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.SURROUND_PASSTHROUGH]?.let { SurroundPassthrough.fromValue(it) }
+                ?: SurroundPassthrough.default
         }
     }
 

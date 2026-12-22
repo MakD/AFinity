@@ -22,6 +22,7 @@ import com.makd.afinity.data.models.extensions.thumbImageUrl
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.ui.theme.AfinityMaterialTheme
 import com.makd.afinity.ui.theme.LocalDarkColorScheme
 import com.makd.afinity.ui.theme.isDarkSurface
 
@@ -59,7 +60,10 @@ val LocalDetailPageColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 @Composable
 fun LandscapeDetailTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDetailPageColorScheme provides MaterialTheme.colorScheme) {
-        MaterialTheme(colorScheme = rememberLandscapeDetailColorScheme(), content = content)
+        AfinityMaterialTheme(
+            colorScheme = rememberLandscapeDetailColorScheme(),
+            content = content,
+        )
     }
 }
 

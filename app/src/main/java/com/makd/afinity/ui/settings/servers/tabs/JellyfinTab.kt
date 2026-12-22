@@ -55,7 +55,7 @@ internal fun JellyfinTabContent(
     statsLoading: Boolean,
     serverStorage: ServerStorage?,
     isAdmin: Boolean?,
-    onControlPanelClick: () -> Unit,
+    onControlPanelClick: (() -> Unit)?,
 ) {
     val counts = jellyfinStats?.displayCounts().orEmpty()
 
@@ -118,7 +118,7 @@ internal fun JellyfinTabContent(
         ServerStorageSection(storage = serverStorage)
     }
 
-    if (isAdmin == true) {
+    if (isAdmin == true && onControlPanelClick != null) {
         val isActive = serverWithCount.isActiveServer
         val contentAlpha = if (isActive) 1f else 0.38f
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

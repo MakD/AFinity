@@ -2,7 +2,6 @@ package com.makd.afinity.ui.audiobookshelf.item.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -80,6 +78,7 @@ import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.tvFocusUnderline
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormat
 import java.util.Date
@@ -103,33 +102,6 @@ internal fun AbsSectionTitle(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.alignByBaseline(),
             )
-        }
-    }
-}
-
-@Composable
-internal fun ListExpandButton(
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        OutlinedButton(
-            onClick = onToggle,
-            shape = CircleShape,
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
-        ) {
-            Crossfade(targetState = expanded, label = "see_more_label") { isExpanded ->
-                Text(
-                    text =
-                        if (isExpanded) stringResource(R.string.action_see_less)
-                        else stringResource(R.string.action_see_more),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
         }
     }
 }
@@ -324,17 +296,19 @@ fun ListeningSection(summary: ListeningSummary, modifier: Modifier = Modifier) {
         }
         if (summary.recent.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
+            val interactionSource = remember { MutableInteractionSource() }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier.clickable(
                             indication = null,
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = interactionSource,
                             role = Role.Button,
                         ) {
                             showSessions = !showSessions
                         }
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 4.dp)
+                        .tvFocusUnderline(interactionSource),
             ) {
                 Text(
                     text =

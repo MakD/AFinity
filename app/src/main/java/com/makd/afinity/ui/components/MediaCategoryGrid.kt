@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +49,8 @@ fun MediaCategoryGrid(
         remember(items, sortBy, descending) { items.sortedForCategory(sortBy, descending) }
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
     val cellWidth = rememberGridCellWidth()
+    val gridState = rememberLazyGridState()
+    val tvFocus = rememberTvGridFocus(gridState)
 
     Box(modifier = modifier.fillMaxSize().nestedScroll(toolbarScroll)) {
         LazyVerticalGrid(
@@ -56,7 +59,8 @@ fun MediaCategoryGrid(
                     if (landscape) CardDimensions.landscapeGridCells()
                     else CardDimensions.gridCells(),
                 ),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
+            state = gridState,
             contentPadding =
                 PaddingValues(
                     start = 16.dp,
@@ -67,20 +71,22 @@ fun MediaCategoryGrid(
             horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
             verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
         ) {
-            items(items = sortedItems, key = { it.id }) { item ->
-                if (landscape) {
-                    ContinueWatchingCard(
-                        item = item,
-                        onClick = { onItemClick(item) },
-                        cardWidth = widthSizeClass.scaledLandscapeWidth,
-                        fillWidth = true,
-                    )
-                } else {
-                    MediaItemGridCard(
-                        item = item,
-                        onClick = { onItemClick(item) },
-                        artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
-                    )
+            itemsIndexed(items = sortedItems, key = { _, item -> item.id }) { index, item ->
+                TvGridCard(tvFocus, index) {
+                    if (landscape) {
+                        ContinueWatchingCard(
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            cardWidth = widthSizeClass.scaledLandscapeWidth,
+                            fillWidth = true,
+                        )
+                    } else {
+                        MediaItemGridCard(
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
+                        )
+                    }
                 }
             }
         }
@@ -90,6 +96,7 @@ fun MediaCategoryGrid(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp + playerClearance),
             onSortClick = { showSortDialog = true },
             scrollBehavior = toolbarScroll,
+            sortLabel = stringResource(categorySortLabel(sortBy)),
         )
     }
 

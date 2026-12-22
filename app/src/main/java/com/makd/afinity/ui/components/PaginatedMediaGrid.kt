@@ -38,17 +38,22 @@ fun PaginatedMediaGrid(
     placeholderContent: (@Composable () -> Unit)? = null,
     itemContent: @Composable (AfinityItem) -> Unit,
 ) {
+    val tvFocus = rememberTvGridFocus(state)
     LazyVerticalGrid(
         columns = cellWidth.track(columns),
         state = state,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-        modifier = modifier,
+        modifier = modifier.tvGridFocus(tvFocus),
     ) {
         items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
             val item = items[index]
-            if (item != null) itemContent(item) else placeholderContent?.invoke()
+            if (item != null) {
+                TvGridCard(tvFocus, index) { itemContent(item) }
+            } else {
+                placeholderContent?.invoke()
+            }
         }
 
         items.apply {

@@ -93,10 +93,12 @@ fun Modifier.horizontalBleed(amount: Dp) =
         }
     }
 
-fun Modifier.bottomOverlap(overlap: Dp) =
+fun Modifier.bottomOverlap(overlap: Dp): Modifier = bottomOverlap { overlap }
+
+fun Modifier.bottomOverlap(overlap: () -> Dp): Modifier =
     this.layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
-        val overlapPx = overlap.roundToPx()
+        val overlapPx = overlap().roundToPx()
 
         layout(placeable.width, (placeable.height - overlapPx).coerceAtLeast(0)) {
             placeable.place(0, 0)

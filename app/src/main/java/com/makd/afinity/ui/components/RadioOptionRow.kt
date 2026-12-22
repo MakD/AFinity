@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.makd.afinity.ui.utils.tvFocusIndication
 
 @Composable
 fun RadioOptionRow(
@@ -30,7 +31,7 @@ fun RadioOptionRow(
                 .selectable(
                     selected = selected,
                     interactionSource = null,
-                    indication = null,
+                    indication = tvFocusIndication(horizontalOutset = 8.dp),
                     role = Role.RadioButton,
                     onClick = onClick,
                 )

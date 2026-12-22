@@ -26,7 +26,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -88,11 +89,15 @@ import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
 import com.makd.afinity.ui.components.LibraryShortcutCard
 import com.makd.afinity.ui.components.LibraryShortcutsRow
 import com.makd.afinity.ui.components.SectionRowHeader
+import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.components.carouselItemClick
 import com.makd.afinity.ui.components.focalAlpha
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberGridCellWidth
+import com.makd.afinity.ui.components.rememberTvGridFocus
+import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.home.components.ArtistAlbumsCarousel
@@ -108,6 +113,7 @@ import com.makd.afinity.ui.music.components.TrackAdminActions
 import com.makd.afinity.ui.music.components.TracksHeaderPanel
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.shimmerEffect
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -318,6 +324,7 @@ internal fun AlbumsGrid(
 
     val playerClearance = playerClearance()
     val cellWidth = rememberGridCellWidth()
+    val tvFocus = rememberTvGridFocus(gridState)
     Row(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = cellWidth.track(CardDimensions.gridCells()),
@@ -331,15 +338,17 @@ internal fun AlbumsGrid(
                 ),
             horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
             verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
+            modifier = Modifier.weight(1f).fillMaxHeight().tvGridFocus(tvFocus),
         ) {
             items(count = albums.itemCount, key = albums.itemKey { it.id }) { index ->
                 val album = albums[index] ?: return@items
-                MusicAlbumCard(
-                    album = album,
-                    onClick = { onAlbumClick(album) },
-                    artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
-                )
+                TvGridCard(tvFocus, index) {
+                    MusicAlbumCard(
+                        album = album,
+                        onClick = { onAlbumClick(album) },
+                        artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
+                    )
+                }
             }
         }
         Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
@@ -375,6 +384,7 @@ internal fun ArtistsGrid(
     }
 
     val playerClearance = playerClearance()
+    val tvFocus = rememberTvGridFocus(gridState)
     Row(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = CardDimensions.gridCells(),
@@ -388,16 +398,18 @@ internal fun ArtistsGrid(
                 ),
             horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
             verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
+            modifier = Modifier.weight(1f).fillMaxHeight().tvGridFocus(tvFocus),
         ) {
             items(count = artists.itemCount, key = artists.itemKey { it.id }) { index ->
                 val artist = artists[index] ?: return@items
-                MusicArtistCard(
-                    name = artist.name,
-                    imageUrl = artist.images.primary?.toString(),
-                    blurHash = artist.images.primaryImageBlurHash,
-                    onClick = { onArtistClick(artist) },
-                )
+                TvGridCard(tvFocus, index) {
+                    MusicArtistCard(
+                        name = artist.name,
+                        imageUrl = artist.images.primary?.toString(),
+                        blurHash = artist.images.primaryImageBlurHash,
+                        onClick = { onArtistClick(artist) },
+                    )
+                }
             }
         }
         Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
@@ -418,6 +430,7 @@ internal fun PlaylistsGrid(
 ) {
     val playerClearance = playerClearance()
     val cellWidth = rememberGridCellWidth()
+    val tvFocus = rememberTvGridFocus(gridState)
     LazyVerticalGrid(
         columns = cellWidth.track(CardDimensions.gridCells()),
         state = gridState,
@@ -430,30 +443,32 @@ internal fun PlaylistsGrid(
             ),
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().tvGridFocus(tvFocus),
     ) {
-        items(playlists, key = { it.id }) { playlist ->
-            MusicAlbumCard(
-                album =
-                    AfinityAlbum(
-                        id = playlist.id,
-                        name = playlist.name,
-                        artistId = null,
-                        artist = null,
-                        artists = emptyList(),
-                        productionYear = null,
-                        songCount = playlist.songCount,
-                        runtimeTicks = playlist.runtimeTicks,
-                        genres = emptyList(),
-                        overview = playlist.overview,
-                        favorite = playlist.favorite,
-                        played = false,
-                        playCount = null,
-                        images = playlist.images,
-                    ),
-                onClick = { onPlaylistClick(playlist) },
-                artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
-            )
+        itemsIndexed(playlists, key = { _, playlist -> playlist.id }) { index, playlist ->
+            TvGridCard(tvFocus, index) {
+                MusicAlbumCard(
+                    album =
+                        AfinityAlbum(
+                            id = playlist.id,
+                            name = playlist.name,
+                            artistId = null,
+                            artist = null,
+                            artists = emptyList(),
+                            productionYear = null,
+                            songCount = playlist.songCount,
+                            runtimeTicks = playlist.runtimeTicks,
+                            genres = emptyList(),
+                            overview = playlist.overview,
+                            favorite = playlist.favorite,
+                            played = false,
+                            playCount = null,
+                            images = playlist.images,
+                        ),
+                    onClick = { onPlaylistClick(playlist) },
+                    artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
+                )
+            }
         }
     }
 }
@@ -473,6 +488,7 @@ internal fun GenresGrid(
         return
     }
     val playerClearance = playerClearance()
+    val tvFocus = rememberTvGridFocus(gridState)
     LazyVerticalGrid(
         columns = CardDimensions.gridCells(),
         state = gridState,
@@ -485,15 +501,17 @@ internal fun GenresGrid(
             ),
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().tvGridFocus(tvFocus),
     ) {
         items(count = genres.itemCount, key = genres.itemKey { it.id }) { index ->
             val genre = genres[index] ?: return@items
-            MusicGenreCard(
-                genre = genre,
-                index = index,
-                onClick = { onGenreClick(genre) },
-            )
+            TvGridCard(tvFocus, index) {
+                MusicGenreCard(
+                    genre = genre,
+                    index = index,
+                    onClick = { onGenreClick(genre) },
+                )
+            }
         }
     }
 }
@@ -935,14 +953,32 @@ private fun MadeForYouCarousel(
                 maxSmallItemWidth = CardDimensions.spotlightMaxSmallItemWidth,
             ) { index ->
                 val contentAlpha = { carouselItemDrawInfo.focalAlpha }
+                val slot = slots[index]
+                val onSlotClick: (() -> Unit)? =
+                    when (slot) {
+                        is MadeForYouSlot.Mix -> ({ onPlayMix(slot.tracks) })
+                        is MadeForYouSlot.Album -> ({ onAlbumClick(slot.album) })
+                        is MadeForYouSlot.Pending -> null
+                    }
+                val clickModifier =
+                    if (onSlotClick != null) {
+                        Modifier.carouselItemClick(
+                            drawInfo = carouselItemDrawInfo,
+                            shape = MaterialTheme.shapes.extraLarge,
+                            onClick = onSlotClick,
+                        )
+                    } else {
+                        Modifier
+                    }
 
                 Box(
                     modifier =
                         Modifier.height(itemSize.height)
                             .maskClip(MaterialTheme.shapes.extraLarge)
+                            .then(clickModifier)
                             .clip(MaterialTheme.shapes.extraLarge),
                 ) {
-                    when (val slot = slots[index]) {
+                    when (slot) {
                         is MadeForYouSlot.Mix -> {
                             MusicTracksCard(
                                 title = madeForYouTitle(slot),
@@ -958,7 +994,6 @@ private fun MadeForYouCarousel(
                         is MadeForYouSlot.Album -> {
                             HeroDiscoverCard(
                                 album = slot.album,
-                                onAlbumClick = { onAlbumClick(slot.album) },
                                 cardWidth = itemSize.width,
                                 cardHeight = itemSize.height,
                                 contentAlpha = contentAlpha,
@@ -988,7 +1023,7 @@ private fun MusicTracksCard(
 ) {
     val imageUrl = tracks.firstOrNull()?.images?.primary?.toString()
     val blurHash = tracks.firstOrNull()?.images?.primaryImageBlurHash
-    Box(modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onPlay)) {
+    Box(modifier = modifier.clip(RoundedCornerShape(16.dp))) {
         AsyncImage(
             imageUrl = imageUrl,
             contentDescription = title,
@@ -1041,19 +1076,21 @@ private fun MusicTracksCard(
                         color = Color.White.copy(alpha = 0.7f),
                     )
                 }
-                Box(
-                    modifier =
-                        Modifier.size(40.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
-                            .clickable(onClick = onPlay),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_player_play_filled),
-                        contentDescription = stringResource(R.string.cd_play),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
+                if (!LocalIsTelevision.current) {
+                    Box(
+                        modifier =
+                            Modifier.size(40.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .clickable(onClick = onPlay),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_player_play_filled),
+                            contentDescription = stringResource(R.string.cd_play),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
         }
@@ -1063,13 +1100,12 @@ private fun MusicTracksCard(
 @Composable
 private fun HeroDiscoverCard(
     album: AfinityAlbum,
-    onAlbumClick: (AfinityAlbum) -> Unit,
     cardWidth: Dp,
     cardHeight: Dp,
     contentAlpha: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable { onAlbumClick(album) }) {
+    Box(modifier = modifier.clip(RoundedCornerShape(16.dp))) {
         AsyncImage(
             imageUrl = album.images.primary?.toString(),
             contentDescription = album.name,
@@ -1165,6 +1201,8 @@ fun CompactTrackGridSection(
     val rowHeight = CardDimensions.compactTrackRowHeight(isLandscape)
     val itemWidth = if (isLandscape) 320.dp else 280.dp
     val gridHeight = rowHeight * rowsCount + 12.dp * (rowsCount - 1)
+    val gridState = rememberLazyGridState()
+    val tvFocus = rememberTvGridFocus(gridState, backScrollsToTop = false)
 
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         Text(
@@ -1174,48 +1212,58 @@ fun CompactTrackGridSection(
         )
         LazyHorizontalGrid(
             rows = GridCells.Fixed(rowsCount),
-            modifier = Modifier.height(gridHeight),
+            state = gridState,
+            modifier = Modifier.height(gridHeight).tvGridFocus(tvFocus),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(tracks, key = { it.id }) { track ->
-                Row(
-                    modifier =
-                        Modifier.width(itemWidth).clip(RoundedCornerShape(8.dp)).clickable {
-                            onTrackClick(track)
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AsyncImage(
-                        imageUrl = track.images.primary?.toString(),
-                        contentDescription = null,
-                        blurHash = track.images.primaryImageBlurHash,
-                        targetWidth = 56.dp,
-                        targetHeight = 56.dp,
-                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)),
-                        contentScale = ContentScale.Crop,
+            itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
+                TvGridCard(tvFocus, index) {
+                    CompactTrack(
+                        track = track,
+                        onClick = { onTrackClick(track) },
+                        modifier = Modifier.width(itemWidth),
                     )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = track.name,
-                            style =
-                                MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = track.artist ?: track.artists.firstOrNull() ?: "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CompactTrack(
+    track: AfinityTrack,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            imageUrl = track.images.primary?.toString(),
+            contentDescription = null,
+            blurHash = track.images.primaryImageBlurHash,
+            targetWidth = 56.dp,
+            targetHeight = 56.dp,
+            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)),
+            contentScale = ContentScale.Crop,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = track.name,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = track.artist ?: track.artists.firstOrNull() ?: "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

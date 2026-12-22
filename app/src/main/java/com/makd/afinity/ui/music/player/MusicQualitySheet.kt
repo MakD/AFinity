@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,20 +29,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.player.MusicQuality
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
-import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.player.components.PlayerSheet
 import com.makd.afinity.ui.player.components.musicQualityLabel
+import com.makd.afinity.ui.utils.takeFocusOnTv
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MusicQualitySheet(
     currentQuality: MusicQuality,
     onSelect: (MusicQuality) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberAfinitySheetState()
-
-    AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    PlayerSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.music_player_quality_title),
+        takesFocus = false,
+    ) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
@@ -73,6 +73,7 @@ fun MusicQualitySheet(
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
+                            .takeFocusOnTv(enabled = selected)
                             .clip(RoundedCornerShape(12.dp))
                             .background(
                                 if (selected) {

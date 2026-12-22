@@ -36,7 +36,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -71,12 +70,14 @@ import com.makd.afinity.data.models.audiobookshelf.PodcastEpisode
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.navigation.LocalSideSheetEnabled
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.ModalSideSheet
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.item.components.shared.MediaStreamBadges
 import com.makd.afinity.ui.item.components.shared.VideoMetadataChip
+import com.makd.afinity.ui.utils.tvFocusIndication
 import kotlinx.coroutines.delay
 
 @Composable
@@ -545,7 +546,7 @@ private fun EntryRow(
                 .heightIn(min = 56.dp)
                 .clickable(
                     interactionSource = null,
-                    indication = null,
+                    indication = tvFocusIndication(),
                     role = Role.Button,
                     onClick = onClick,
                 )

@@ -34,6 +34,7 @@ internal object PortablePreferences {
             "buffer_size_mb",
             "image_cache_size_mb",
             "ass_render_mode",
+            "surround_passthrough",
             "mpv_hw_dec",
             "mpv_hw_dec_v2",
             "mpv_gpu_api",

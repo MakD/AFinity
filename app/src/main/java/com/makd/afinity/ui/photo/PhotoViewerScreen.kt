@@ -89,6 +89,7 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.cachedImageKey
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
+import com.makd.afinity.ui.utils.LocalLinksEnabled
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -111,7 +112,7 @@ private const val MAX_SCALE = 5f
 private const val DOUBLE_TAP_SCALE = 2.5f
 private const val ZOOMED_FRACTION = 0.01f
 private const val DISMISS_FRACTION = 0.15f
-private const val SLIDESHOW_INTERVAL_MS = 5_000L
+internal const val SLIDESHOW_INTERVAL_MS = 5_000L
 private const val SCREEN_QUALITY = 80
 private const val DETAIL_CAP_PX = 2688
 private const val DETAIL_CAP_QUALITY = 85
@@ -121,23 +122,12 @@ private val SnackbarAboveChrome = 72.dp
 fun PhotoViewerScreen(onBack: () -> Unit, viewModel: PhotoViewerViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val canDownload by viewModel.canDownload.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     var chromeVisible by rememberSaveable { mutableStateOf(true) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     PlayerSystemBarsController(isControlsVisible = chromeVisible, restoreBarsWhenPaused = true)
 
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
-            val messageRes = event.messageRes()
-            if (messageRes != null) {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                launch { snackbarHostState.showSnackbar(context.getString(messageRes)) }
-            } else {
-                handleEvent(context, event)
-            }
-        }
-    }
+    PhotoViewerEvents(viewModel, snackbarHostState)
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         when {
@@ -168,6 +158,25 @@ fun PhotoViewerScreen(onBack: () -> Unit, viewModel: PhotoViewerViewModel) {
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(bottom = SnackbarAboveChrome),
         )
+    }
+}
+
+@Composable
+internal fun PhotoViewerEvents(
+    viewModel: PhotoViewerViewModel,
+    snackbarHostState: SnackbarHostState,
+) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            val messageRes = event.messageRes()
+            if (messageRes != null) {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                launch { snackbarHostState.showSnackbar(context.getString(messageRes)) }
+            } else {
+                handleEvent(context, event)
+            }
+        }
     }
 }
 
@@ -581,7 +590,7 @@ private fun BottomChrome(
 }
 
 @Composable
-private fun PhotoInfo(photo: AfinityPhoto) {
+internal fun PhotoInfo(photo: AfinityPhoto) {
     val context = LocalContext.current
     val exif = photo.exif
     val dateFormatter = remember {
@@ -621,24 +630,26 @@ private fun PhotoInfo(photo: AfinityPhoto) {
             var mapFailed by remember { mutableStateOf(false) }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 InfoLine(stringResource(R.string.photo_info_location), coordinates)
-                TextButton(
-                    onClick = {
-                        val geo = "geo:$lat,$lon?q=$lat,$lon".toUri()
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, geo))
-                            mapFailed = false
-                        } catch (_: ActivityNotFoundException) {
-                            mapFailed = true
-                        }
-                    },
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_map_pin),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(stringResource(R.string.photo_info_open_map))
+                if (LocalLinksEnabled.current) {
+                    TextButton(
+                        onClick = {
+                            val geo = "geo:$lat,$lon?q=$lat,$lon".toUri()
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, geo))
+                                mapFailed = false
+                            } catch (_: ActivityNotFoundException) {
+                                mapFailed = true
+                            }
+                        },
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_map_pin),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(stringResource(R.string.photo_info_open_map))
+                    }
                 }
                 if (mapFailed) {
                     Text(
@@ -682,7 +693,7 @@ private fun exposureLine(photo: AfinityPhoto): String? {
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
 
-private fun AfinityItem.screenUrl(widthPx: Int): String? {
+internal fun AfinityItem.screenUrl(widthPx: Int): String? {
     val base = images.primaryImageUrl ?: return null
     if (widthPx <= 0) return base
     return base

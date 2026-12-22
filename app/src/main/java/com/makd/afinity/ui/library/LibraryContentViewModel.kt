@@ -10,6 +10,7 @@ import androidx.paging.filter
 import com.makd.afinity.R
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.AdminChangeKind
+import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.manager.MediaChangeManager
 import com.makd.afinity.data.manager.putFrom
@@ -88,6 +89,7 @@ constructor(
     private val itemUserDataDelegate: ItemUserDataDelegate,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
+    private val deviceFeatures: DeviceFeatures,
     @param:Assisted private val navKey: LibraryContentSource,
 ) : ViewModel() {
 
@@ -507,6 +509,9 @@ constructor(
                         libraryName = section?.title ?: _uiState.value.libraryName,
                         libraryType = type,
                         bookComposition = bookComposition,
+                        booksUnsupported =
+                            !deviceFeatures.books &&
+                                bookComposition == BookLibraryComposition.BOOKS,
                         isGallery = isGallery(),
                         filtersLocked = sectionId != null || isFolderBrowse(),
                         currentSortBy = currentSortBy,
@@ -676,6 +681,7 @@ data class LibraryContentUiState(
     val libraryName: String,
     val libraryType: CollectionType? = null,
     val bookComposition: BookLibraryComposition? = null,
+    val booksUnsupported: Boolean = false,
     val isLoading: Boolean = false,
     val error: String? = null,
     val userProfileImageUrl: String? = null,

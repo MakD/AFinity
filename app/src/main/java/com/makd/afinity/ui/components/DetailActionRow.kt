@@ -14,7 +14,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,15 +22,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
+import com.makd.afinity.ui.item.components.shared.DetailPrimaryButton
 import com.makd.afinity.ui.preview.FontScalePreviews
 import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.WidthPreviews
+import com.makd.afinity.ui.tv.components.TvActionButton
+import com.makd.afinity.ui.tv.components.TvActionButtonSize
+import com.makd.afinity.ui.tv.components.TvActionRow
+import com.makd.afinity.ui.tv.components.TvActionSpacing
+import com.makd.afinity.ui.tv.components.TvMoreButton
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.ignoreHeldOkOnTv
 
 class DetailMenuAction(
     val label: String,
@@ -56,9 +66,39 @@ fun DetailActionRow(
     playContentDescription: String? = null,
     isPlaying: Boolean = false,
     onPause: (() -> Unit)? = null,
+    playFocusRequester: FocusRequester? = null,
     leadingActions: @Composable RowScope.() -> Unit,
 ) {
     val showPause = isPlaying && onPause != null
+    if (LocalIsTelevision.current) {
+        TvActionRow(spacing = TvActionSpacing, modifier = modifier) {
+            DetailPrimaryButton(
+                text = stringResource(if (showPause) R.string.cd_pause else R.string.action_play),
+                onClick = { if (showPause) onPause.invoke() else onPlay() },
+                modifier =
+                    if (playFocusRequester != null) Modifier.focusRequester(playFocusRequester)
+                    else Modifier,
+                icon =
+                    painterResource(
+                        if (showPause) R.drawable.ic_player_pause_filled else playIconRes,
+                    ),
+                enabled = playbackEnabled,
+                compactHeight = TvActionButtonSize,
+            )
+            if (onShuffle != null) {
+                TvActionButton(
+                    iconRes = R.drawable.ic_arrows_shuffle,
+                    label = stringResource(R.string.cd_music_shuffle),
+                    onClick = onShuffle,
+                    size = TvActionButtonSize,
+                    enabled = playbackEnabled,
+                )
+            }
+            leadingActions()
+            TvMoreButton(actions = moreActions, size = TvActionButtonSize)
+        }
+        return
+    }
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -123,11 +163,48 @@ fun DetailActionRow(
 }
 
 @Composable
+fun DetailActionIcon(
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledTint: Color = tint,
+    tvLabel: String = contentDescription,
+) {
+    if (LocalIsTelevision.current) {
+        val isPlainTint = tint == MaterialTheme.colorScheme.onSurfaceVariant
+        TvActionButton(
+            iconRes = iconRes,
+            label = tvLabel,
+            onClick = onClick,
+            size = TvActionButtonSize,
+            description = contentDescription,
+            iconTint = if (isPlainTint) MaterialTheme.colorScheme.onSurface else tint,
+            enabled = enabled,
+        )
+        return
+    }
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else disabledTint,
+            modifier = Modifier.size(26.dp),
+        )
+    }
+}
+
+@Composable
 fun DetailMoreMenu(
     actions: List<DetailMenuAction>,
     iconSize: Dp = 26.dp,
     contentDescription: String? = null,
 ) {
+    if (LocalIsTelevision.current) {
+        TvMoreButton(actions = actions, size = TvActionButtonSize)
+        return
+    }
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -153,7 +230,11 @@ fun AfinityActionMenu(
     onDismissRequest: () -> Unit,
     actions: List<DetailMenuAction>,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.ignoreHeldOkOnTv(expanded),
+    ) {
         actions.forEachIndexed { index, action ->
             val startsDestructive =
                 index > 0 && action.destructive && !actions[index - 1].destructive

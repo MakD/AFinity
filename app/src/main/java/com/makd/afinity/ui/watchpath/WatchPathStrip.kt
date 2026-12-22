@@ -115,8 +115,7 @@ private const val UNSELECTED_DIVIDER_ALPHA = 0.7f
 private val DividerNameMinSize = 12.sp
 
 @Composable
-private fun rememberStripMetrics(): StripMetrics {
-    val posterWidth = CardDimensions.posterCardWidth
+private fun rememberStripMetrics(posterWidth: Dp): StripMetrics {
     return remember(posterWidth) {
         StripMetrics(
             posterWidth = posterWidth,
@@ -127,8 +126,14 @@ private fun rememberStripMetrics(): StripMetrics {
 }
 
 @Composable
-internal fun WatchPathStrip(state: WatchPathUiState, onSelect: (Int) -> Unit) {
-    val metrics = rememberStripMetrics()
+internal fun WatchPathStrip(
+    state: WatchPathUiState,
+    onSelect: (Int) -> Unit,
+    posterWidth: Dp = CardDimensions.posterCardWidth,
+    isTouchable: Boolean = true,
+    selectionColor: Color = watchPathAccent(),
+) {
+    val metrics = rememberStripMetrics(posterWidth)
     val density = LocalDensity.current
     val slotPx = with(density) { metrics.slotWidth.toPx() }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = state.selectedEntry)
@@ -136,7 +141,8 @@ internal fun WatchPathStrip(state: WatchPathUiState, onSelect: (Int) -> Unit) {
     val currentOnSelect by rememberUpdatedState(onSelect)
     var programmaticScroll by remember { mutableStateOf(false) }
 
-    LaunchedEffect(listState) {
+    LaunchedEffect(listState, isTouchable) {
+        if (!isTouchable) return@LaunchedEffect
         snapshotFlow {
             val offset = listState.firstVisibleItemScrollOffset
             listState.firstVisibleItemIndex + if (offset > slotPx / 2) 1 else 0
@@ -146,6 +152,10 @@ internal fun WatchPathStrip(state: WatchPathUiState, onSelect: (Int) -> Unit) {
             }
     }
     LaunchedEffect(state.selectedEntry, state.entries.size, state.routeId) {
+        if (!isTouchable) {
+            listState.animateScrollToItem(state.selectedEntry)
+            return@LaunchedEffect
+        }
         if (listState.isScrollInProgress && !programmaticScroll) return@LaunchedEffect
         val offset = listState.firstVisibleItemScrollOffset
         val centered = listState.firstVisibleItemIndex + if (offset > slotPx / 2) 1 else 0
@@ -175,6 +185,7 @@ internal fun WatchPathStrip(state: WatchPathUiState, onSelect: (Int) -> Unit) {
             state = listState,
             flingBehavior = fling,
             contentPadding = PaddingValues(horizontal = sidePadding),
+            userScrollEnabled = isTouchable,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         ) {
             itemsIndexed(state.entries, key = { _, entry -> entry.key }) { index, entry ->
@@ -189,6 +200,8 @@ internal fun WatchPathStrip(state: WatchPathUiState, onSelect: (Int) -> Unit) {
                                 isNext = entry.index == state.nextIndex,
                                 lit = state.nextIndex?.let { entry.index <= it } ?: true,
                                 metrics = metrics,
+                                isTouchable = isTouchable,
+                                selectionColor = selectionColor,
                                 onClick = { onSelect(index) },
                             )
                         }
@@ -208,6 +221,8 @@ internal fun WatchPathStrip(state: WatchPathUiState, onSelect: (Int) -> Unit) {
                                 selected = selected,
                                 lit = state.nextIndex?.let { phase.start <= it } ?: true,
                                 metrics = metrics,
+                                isTouchable = isTouchable,
+                                selectionColor = selectionColor,
                                 onClick = { onSelect(index) },
                             )
                         }
@@ -225,6 +240,8 @@ private fun StripStop(
     isNext: Boolean,
     lit: Boolean,
     metrics: StripMetrics,
+    isTouchable: Boolean,
+    selectionColor: Color,
     onClick: () -> Unit,
 ) {
     val item = stop.item
@@ -273,7 +290,8 @@ private fun StripStop(
                         .then(
                             if (selected || isNext)
                                 Modifier.border(
-                                    BorderStroke(if (selected) 3.dp else 2.dp, primary),
+                                    if (selected) BorderStroke(3.dp, selectionColor)
+                                    else BorderStroke(2.dp, primary),
                                     RoundedCornerShape(12.dp),
                                 )
                             else Modifier,
@@ -281,7 +299,7 @@ private fun StripStop(
                         .padding(if (selected || isNext) 4.dp else 0.dp)
                         .clip(RoundedCornerShape(if (selected || isNext) 9.dp else 12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable(onClick = onClick),
+                        .then(if (isTouchable) Modifier.clickable(onClick = onClick) else Modifier),
             ) {
                 AsyncImage(
                     imageUrl = posterUrl,
@@ -426,6 +444,8 @@ private fun StripDivider(
     selected: Boolean,
     lit: Boolean,
     metrics: StripMetrics,
+    isTouchable: Boolean,
+    selectionColor: Color,
     onClick: () -> Unit,
 ) {
     val select = onClick
@@ -457,7 +477,7 @@ private fun StripDivider(
                         }
                         .size(metrics.posterWidth, metrics.posterHeight)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onClick)
+                        .then(if (isTouchable) Modifier.clickable(onClick = onClick) else Modifier)
                         .alpha(if (selected) 1f else UNSELECTED_DIVIDER_ALPHA),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -467,7 +487,8 @@ private fun StripDivider(
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(2.dp))
                             .background(
-                                if (selected) accent else MaterialTheme.colorScheme.outlineVariant,
+                                if (selected) selectionColor
+                                else MaterialTheme.colorScheme.outlineVariant,
                             ),
                 )
                 Column(

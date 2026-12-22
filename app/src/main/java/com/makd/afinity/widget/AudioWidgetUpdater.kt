@@ -411,18 +411,21 @@ constructor(
         }
     }
 
+    private fun widgetManager(): AppWidgetManager? =
+        context.getSystemService(AppWidgetManager::class.java)
+
     private fun placedWidgetIds(): IntArray =
-        AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, AudioWidgetProvider::class.java))
+        widgetManager()?.getAppWidgetIds(ComponentName(context, AudioWidgetProvider::class.java))
+            ?: IntArray(0)
 
     private suspend fun push(state: AudioWidgetState) {
         try {
+            val manager = widgetManager() ?: return
             val ids = placedWidgetIds()
             if (ids.isEmpty()) return
             val settingsById = ids.associateWith { settingsStore.get(it) }
             val cover =
                 if (settingsById.values.any { it.showCover }) loadCover(state.coverUrl) else null
-            val manager = AppWidgetManager.getInstance(context)
             ids.forEach { id ->
                 val settings = settingsById.getValue(id)
                 val lightText = AudioWidgetLook.isLightText(context, settings)

@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.makd.afinity.R
+import com.makd.afinity.ui.utils.takeFocusOnTv
 
 @Composable
 fun <T> SortOptionsDialog(
@@ -76,6 +77,7 @@ fun <T> SortOptionsDialog(
                         .fillMaxWidth()
                         .heightIn(max = maxDialogHeight)
                         .padding(16.dp)
+                        .takeFocusOnTv(enabled = true)
                         .pointerInput(Unit) { detectTapGestures {} },
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainer,

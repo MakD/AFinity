@@ -23,6 +23,7 @@ constructor(@param:ApplicationContext private val context: Context) {
     companion object {
         private const val CHANNEL_ID = "app_updates"
         private const val NOTIFICATION_ID = 1001
+        private const val INSTALLED_TIMEOUT_MS = 10 * 60 * 1000L
         const val EXTRA_AUTO_DOWNLOAD_UPDATE = "auto_download_update"
     }
 
@@ -89,6 +90,36 @@ constructor(@param:ApplicationContext private val context: Context) {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
+                .build()
+
+        notificationManager.notify(NOTIFICATION_ID, notification)
+    }
+
+    fun showUpdateInstalledNotification() {
+        if (
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        val pendingIntent =
+            PendingIntent.getActivity(
+                context,
+                1,
+                Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        val notification =
+            NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_system_update)
+                .setContentTitle(context.getString(R.string.notif_update_installed_title))
+                .setContentText(context.getString(R.string.notif_update_installed_text))
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .setTimeoutAfter(INSTALLED_TIMEOUT_MS)
                 .build()
 
         notificationManager.notify(NOTIFICATION_ID, notification)

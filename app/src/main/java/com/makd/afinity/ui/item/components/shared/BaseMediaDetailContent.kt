@@ -207,7 +207,7 @@ fun LazyListScope.baseMediaDetailItems(
 }
 
 @Composable
-private fun awardsHeadlineFor(omdbAwards: String?, wikidataAwards: WikidataAwards?): String? {
+internal fun awardsHeadlineFor(omdbAwards: String?, wikidataAwards: WikidataAwards?): String? {
     val omdbHeadline = omdbAwardsHeadline(omdbAwards)
     return if (omdbHeadline == null && wikidataAwards != null) {
         derivedAwardsHeadline(wikidataAwards)

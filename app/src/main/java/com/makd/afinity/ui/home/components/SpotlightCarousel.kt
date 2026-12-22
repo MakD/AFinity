@@ -50,12 +50,14 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.carouselItemClick
 import com.makd.afinity.ui.components.focalAlpha
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import java.util.Locale
 
 data class SpotlightSlideDetail(
@@ -111,7 +113,11 @@ fun SpotlightCarousel(
                     modifier =
                         Modifier.height(itemSize.height)
                             .maskClip(MaterialTheme.shapes.extraLarge)
-                            .clickable(role = Role.Button) { onItemClick(item) },
+                            .carouselItemClick(
+                                drawInfo = carouselItemDrawInfo,
+                                shape = MaterialTheme.shapes.extraLarge,
+                                onClick = { onItemClick(item) },
+                            ),
                 ) {
                     AsyncImage(
                         imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
@@ -248,19 +254,22 @@ fun SpotlightCarousel(
                             }
                         }
 
-                        Box(
-                            modifier =
-                                Modifier.size(40.dp)
-                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                    .clickable(role = Role.Button) { onPlayClick(item) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_player_play_filled),
-                                contentDescription = stringResource(R.string.hero_btn_play_media),
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(20.dp),
-                            )
+                        if (!LocalIsTelevision.current) {
+                            Box(
+                                modifier =
+                                    Modifier.size(40.dp)
+                                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                        .clickable(role = Role.Button) { onPlayClick(item) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_player_play_filled),
+                                    contentDescription =
+                                        stringResource(R.string.hero_btn_play_media),
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }

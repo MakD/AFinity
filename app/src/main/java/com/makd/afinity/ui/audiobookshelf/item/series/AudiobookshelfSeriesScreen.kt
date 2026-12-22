@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.audiobookshelf.item.series
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.ui.audiobookshelf.item.components.SeriesCoverGrid
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -53,6 +55,7 @@ import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 
 @Composable
@@ -206,10 +209,18 @@ private fun SeriesBookItem(
             stringResource(R.string.abs_book_sequence_fmt, bookNumber)
         }
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val isTelevision = LocalIsTelevision.current
+    val rowModifier =
+        if (isTelevision) {
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .clickable(role = Role.Button, onClick = onPlay)
+                .padding(8.dp)
+        } else {
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        }
+
+    Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
         if (coverUrl != null) {
             AsyncImage(
                 model = coverUrl,
@@ -268,13 +279,15 @@ private fun SeriesBookItem(
             }
         }
 
-        IconButton(onClick = onPlay, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_player_play_filled),
-                contentDescription = stringResource(R.string.cd_play),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp),
-            )
+        if (!isTelevision) {
+            IconButton(onClick = onPlay, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_player_play_filled),
+                    contentDescription = stringResource(R.string.cd_play),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
         }
     }
 }

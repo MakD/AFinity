@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.makd.afinity.ui.utils.skipFocusOnTv
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -103,6 +104,7 @@ fun ModalSideSheet(
                 modifier =
                     Modifier.fillMaxSize()
                         .background(MaterialTheme.colorScheme.scrim.copy(alpha = scrimAlpha))
+                        .skipFocusOnTv()
                         .clickable(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() },

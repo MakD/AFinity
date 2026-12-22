@@ -29,6 +29,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,10 +40,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.item.components.shared.LandscapeDetailTheme
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 sealed interface LandscapeDetailArrangement {
     data object Single : LandscapeDetailArrangement
@@ -61,6 +65,7 @@ fun LandscapeDetailLayout(
     modifier: Modifier = Modifier,
     backdropDescription: String? = null,
     listVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    contentTop: Dp = afinityTopAppBarHeight(),
     pane: @Composable ColumnScope.() -> Unit = {},
 ) {
     if (backdropStyle == BackdropStyle.BlurredCover) {
@@ -73,6 +78,7 @@ fun LandscapeDetailLayout(
             modifier,
             backdropDescription,
             listVerticalArrangement,
+            contentTop,
             pane,
         )
     } else {
@@ -86,6 +92,7 @@ fun LandscapeDetailLayout(
                 modifier,
                 backdropDescription,
                 listVerticalArrangement,
+                contentTop,
                 pane,
             )
         }
@@ -102,14 +109,17 @@ private fun LandscapeDetailBody(
     modifier: Modifier,
     backdropDescription: String?,
     listVerticalArrangement: Arrangement.Vertical,
+    contentTop: Dp,
     pane: @Composable ColumnScope.() -> Unit,
 ) {
     val bottom = detailListBottomPadding()
-    val top = afinityTopAppBarHeight()
+    val barHeight = afinityTopAppBarHeight()
     val viewport =
         Modifier.fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .statusBarsPadding()
+    val isTelevision = LocalIsTelevision.current
+    if (isTelevision) HideTvTopBarWhenScrolled(listState = listState, barHeight = barHeight)
 
     Box(modifier = modifier.fillMaxSize()) {
         DetailBackdrop(backdropStyle, backdrop, backdropDescription)
@@ -122,14 +132,16 @@ private fun LandscapeDetailBody(
                     contentPadding =
                         PaddingValues(
                             start = DetailGutter,
-                            top = top,
+                            top = contentTop,
                             end = DetailGutter,
                             bottom = bottom,
                         ),
                     verticalArrangement = listVerticalArrangement,
                     content = items,
                 )
-                ScrolledTopBarScrim(listState = listState, barHeight = top)
+                if (!isTelevision) {
+                    ScrolledTopBarScrim(listState = listState, barHeight = barHeight)
+                }
             }
 
             LandscapeDetailArrangement.Split -> {
@@ -144,7 +156,7 @@ private fun LandscapeDetailBody(
                                 .verticalScroll(rememberScrollState())
                                 .padding(
                                     start = DetailGutter,
-                                    top = top,
+                                    top = contentTop,
                                     end = DetailGutter,
                                     bottom = bottom,
                                 ),
@@ -157,7 +169,7 @@ private fun LandscapeDetailBody(
                             Modifier.weight(1f)
                                 .fillMaxHeight()
                                 .panelToEdges(panelColor, statusBars, endInsets),
-                        contentPadding = PaddingValues(top = top, bottom = bottom),
+                        contentPadding = PaddingValues(top = contentTop, bottom = bottom),
                         verticalArrangement = listVerticalArrangement,
                         content = items,
                     )
@@ -174,14 +186,14 @@ private fun LandscapeDetailBody(
                             Modifier.width(arrangement.width)
                                 .fillMaxHeight()
                                 .verticalScroll(rememberScrollState())
-                                .padding(top = top, bottom = bottom),
+                                .padding(top = contentTop, bottom = bottom),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         content = pane,
                     )
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(top = top, bottom = bottom),
+                        contentPadding = PaddingValues(top = contentTop, bottom = bottom),
                         verticalArrangement = listVerticalArrangement,
                         content = items,
                     )
@@ -199,6 +211,21 @@ private fun Modifier.panelToEdges(color: Color, top: WindowInsets, end: WindowIn
         topLeft = Offset(left, -topPx),
         size = Size(size.width + endPx, size.height + topPx),
     )
+}
+
+@Composable
+private fun HideTvTopBarWhenScrolled(listState: LazyListState, barHeight: Dp) {
+    val topBar = LocalTvTopBarActions.current ?: return
+    val hideAfterPx = with(LocalDensity.current) { (barHeight / 2).toPx() }
+    val scrolled by
+        remember(listState, hideAfterPx) {
+            derivedStateOf {
+                listState.firstVisibleItemIndex > 0 ||
+                    listState.firstVisibleItemScrollOffset > hideAfterPx
+            }
+        }
+    LaunchedEffect(topBar, scrolled) { topBar.isHidden = scrolled }
+    DisposableEffect(topBar) { onDispose { topBar.isHidden = false } }
 }
 
 @Composable

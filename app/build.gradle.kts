@@ -20,6 +20,7 @@ plugins {
 val appName = project.property("app.name") as String
 val appVersionName = project.property("app.versionName") as String
 val appVersionCode = project.property("app.versionCode") as String
+val homeButtonVersionName = project.property("homebutton.versionName") as String
 
 val appResourceLocales: List<String> =
     file("src/main/res")
@@ -89,14 +90,16 @@ configure<ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.makd.afinity"
-        minSdk = 35
+        minSdk = 34
         targetSdk = 37
         versionCode = appVersionCode.toInt()
         versionName = appVersionName
+        manifestPlaceholders["appLabel"] = "AFinity"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "APP_NAME", "\"${appName}\"")
         buildConfigField("String", "VERSION_NAME", "\"${appVersionName}\"")
         buildConfigField("int", "VERSION_CODE", appVersionCode)
+        buildConfigField("String", "HOME_BUTTON_VERSION", "\"${homeButtonVersionName}\"")
     }
 
     buildTypes {
@@ -126,6 +129,7 @@ configure<ApplicationExtension> {
             initWith(getByName("release"))
             applicationIdSuffix = ".nightly"
             resValue("string", "app_name", "AFinity Nightly")
+            manifestPlaceholders["appLabel"] = "AFinity Nightly"
             buildConfigField("boolean", "IS_NIGHTLY", "true")
             buildConfigField("String", "BUILD_TIME", "\"${System.currentTimeMillis()}\"")
         }
@@ -175,6 +179,8 @@ configure<ApplicationExtension> {
         localeFilters += "en"
         localeFilters += appResourceLocales
     }
+
+    lint { fatal += "NewApi" }
 
     dependenciesInfo {
         includeInApk = false
@@ -286,6 +292,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.androidx.profileinstaller)
+    implementation(project(":homebutton-shared"))
     implementation(libs.play.services.cast.framework)
     implementation(libs.readium.navigator)
     implementation(libs.readium.shared)

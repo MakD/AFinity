@@ -37,6 +37,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -86,6 +87,7 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
+import com.makd.afinity.ui.utils.rememberTvTextEditing
 import com.makd.afinity.util.logging.LogLevel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -96,6 +98,7 @@ fun LogViewerScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
+    allowExport: Boolean = true,
     viewModel: LogViewerViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -216,10 +219,13 @@ fun LogViewerScreen(
                                         showMenu = false
                                         viewModel.copyVisible()
                                     },
-                                    onSave = {
-                                        showMenu = false
-                                        showExport = true
-                                    },
+                                    onSave =
+                                        if (allowExport) {
+                                            {
+                                                showMenu = false
+                                                showExport = true
+                                            }
+                                        } else null,
                                     onTags = {
                                         showMenu = false
                                         showTags = true
@@ -274,7 +280,10 @@ fun LogViewerScreen(
                 report = openCrash,
                 isExporting = uiState.isExporting,
                 onCopyForIssue = { viewModel.copyCrashForIssue(openCrash) },
-                onShare = { viewModel.shareCrash(openCrash) },
+                onShare =
+                    if (allowExport) {
+                        { viewModel.shareCrash(openCrash) }
+                    } else null,
                 contentPadding =
                     PaddingValues(
                         top = padding.calculateTopPadding(),
@@ -592,6 +601,7 @@ internal fun SearchField(
             modifier = Modifier.size(19.dp),
         )
         val queryState = rememberSyncedTextFieldState(query, onQueryChange)
+        val tvEditing = rememberTvTextEditing()
         BasicTextField(
             state = queryState,
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -600,7 +610,8 @@ internal fun SearchField(
                     color = MaterialTheme.colorScheme.onSurface,
                 ),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            modifier = Modifier.weight(1f).focusRequester(focusRequester),
+            keyboardOptions = tvEditing.keyboardOptions(KeyboardOptions.Default),
+            modifier = Modifier.weight(1f).focusRequester(focusRequester).then(tvEditing.modifier),
             decorator = { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {
@@ -678,7 +689,7 @@ private fun OverflowMenu(
     paused: Boolean,
     onDismiss: () -> Unit,
     onCopyVisible: () -> Unit,
-    onSave: () -> Unit,
+    onSave: (() -> Unit)?,
     onTags: () -> Unit,
     onToggleGrouping: () -> Unit,
     onTogglePause: () -> Unit,
@@ -687,18 +698,20 @@ private fun OverflowMenu(
 ) {
     val actions =
         if (tab == LogTab.LOGS) {
-            listOf(
+            listOfNotNull(
                 DetailMenuAction(
                     label = stringResource(R.string.logs_copy_visible),
                     iconRes = R.drawable.ic_clipboard,
                     onClick = onCopyVisible,
                     trailingText = matchCount.toString(),
                 ),
-                DetailMenuAction(
-                    label = stringResource(R.string.logs_save_title),
-                    iconRes = R.drawable.ic_download,
-                    onClick = onSave,
-                ),
+                onSave?.let {
+                    DetailMenuAction(
+                        label = stringResource(R.string.logs_save_title),
+                        iconRes = R.drawable.ic_download,
+                        onClick = it,
+                    )
+                },
                 DetailMenuAction(
                     label = stringResource(R.string.logs_tags_action),
                     iconRes = R.drawable.ic_filter,

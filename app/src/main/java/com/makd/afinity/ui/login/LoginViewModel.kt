@@ -90,17 +90,7 @@ constructor(
         }
 
     init {
-        viewModelScope.launch {
-            try {
-                val servers = databaseRepository.getAllServers()
-                _savedServers.value = servers
-                Timber.d("Loaded ${servers.size} saved servers")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to load saved servers")
-            }
-        }
+        loadSavedServers()
 
         val passedServerUrl = navKey.serverUrl
 
@@ -132,6 +122,20 @@ constructor(
                             )
                     }
                 }
+            }
+        }
+    }
+
+    fun loadSavedServers() {
+        viewModelScope.launch {
+            try {
+                val servers = databaseRepository.getAllServers()
+                _savedServers.value = servers
+                Timber.d("Loaded ${servers.size} saved servers")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to load saved servers")
             }
         }
     }
@@ -213,7 +217,11 @@ constructor(
                         }
                         loadPublicUsers()
                         _uiState.value =
-                            _uiState.value.copy(isConnecting = false, isConnectedToServer = true)
+                            _uiState.value.copy(
+                                isConnecting = false,
+                                isConnectedToServer = true,
+                                connectedServerId = validationResult.server.id,
+                            )
                         Timber.d(
                             "Successfully connected to Jellyfin server: $workingUrl (${validationResult.server.name})",
                         )
@@ -263,7 +271,12 @@ constructor(
 
     private fun clearServerConnection() {
         _uiState.value =
-            _uiState.value.copy(isConnecting = false, isConnectedToServer = false, error = null)
+            _uiState.value.copy(
+                isConnecting = false,
+                isConnectedToServer = false,
+                connectedServerId = null,
+                error = null,
+            )
         _publicUsers.value = emptyList()
         _connectedServerUrl.value = ""
     }
@@ -299,6 +312,57 @@ constructor(
             )
     }
 
+    fun selectSavedServer(server: Server, nearbyAddress: String?) {
+        if (nearbyAddress == null) {
+            selectServer(server)
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isConnecting = true, error = null) }
+            val savedAddressWorks =
+                try {
+                    serverAddressResolver.resolveAddress(server.id) is
+                        AddressResolutionResult.Success
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Could not check the saved addresses of ${server.name}")
+                    false
+                }
+            if (savedAddressWorks) {
+                selectServer(server)
+            } else {
+                setServerUrl(nearbyAddress)
+                connectToServer()
+            }
+        }
+    }
+
+    suspend fun loadSavedAccounts() {
+        val serverId =
+            _uiState.value.connectedServerId ?: findServerId(_connectedServerUrl.value) ?: return
+        loadSavedUsers(serverId)
+        _uiState.update {
+            if (it.isConnectedToServer) it.copy(connectedServerId = serverId) else it
+        }
+    }
+
+    private suspend fun findServerId(url: String): String? =
+        try {
+            databaseRepository
+                .getAllServers()
+                .firstOrNull { server ->
+                    server.address.trimEnd('/') == url.trimEnd('/') ||
+                        databaseRepository.getServerAddressByUrl(server.id, url) != null
+                }
+                ?.id
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Could not match the current address to a saved server")
+            null
+        }
+
     fun selectServer(server: Server) {
         viewModelScope.launch {
             try {
@@ -331,7 +395,11 @@ constructor(
                 loadPublicUsers()
 
                 _uiState.value =
-                    _uiState.value.copy(isConnecting = false, isConnectedToServer = true)
+                    _uiState.value.copy(
+                        isConnecting = false,
+                        isConnectedToServer = true,
+                        connectedServerId = server.id,
+                    )
 
                 Timber.d("Successfully connected to saved server: ${server.name}")
             } catch (e: CancellationException) {
@@ -595,6 +663,128 @@ constructor(
         }
     }
 
+    fun keepQuickConnectReady() {
+        if (quickConnectJob?.isActive == true) return
+        quickConnectJob = viewModelScope.launch {
+            try {
+                renewQuickConnectUntilSignedIn()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Quick Connect stopped")
+            }
+            _uiState.update { it.copy(quickConnectCode = null, quickConnectSecret = null) }
+        }
+    }
+
+    private suspend fun renewQuickConnectUntilSignedIn() {
+        var failedAttempts = 0
+        while (failedAttempts < QUICK_CONNECT_ATTEMPTS) {
+            val request = authRepository.initiateQuickConnect(_connectedServerUrl.value)
+            if (request == null) {
+                failedAttempts++
+                delay(QUICK_CONNECT_CHECK_INTERVAL)
+                continue
+            }
+            failedAttempts = 0
+            _uiState.update {
+                it.copy(quickConnectCode = request.code, quickConnectSecret = request.secret)
+            }
+            if (
+                awaitQuickConnectApproval(request.secret) && signInWithQuickConnect(request.secret)
+            ) {
+                return
+            }
+        }
+    }
+
+    fun stopQuickConnect() {
+        quickConnectJob?.cancel()
+        _uiState.update { it.copy(quickConnectCode = null, quickConnectSecret = null) }
+    }
+
+    private suspend fun awaitQuickConnectApproval(secret: String): Boolean {
+        var missedChecks = 0
+        repeat(QUICK_CONNECT_CHECKS) {
+            delay(QUICK_CONNECT_CHECK_INTERVAL)
+            val state = authRepository.getQuickConnectState(_connectedServerUrl.value, secret)
+            if (state?.authenticated == true) return true
+            missedChecks = if (state == null) missedChecks + 1 else 0
+            if (missedChecks >= QUICK_CONNECT_ATTEMPTS) return false
+        }
+        return false
+    }
+
+    private suspend fun signInWithQuickConnect(secret: String): Boolean {
+        when (
+            val result =
+                authRepository.authenticateWithQuickConnect(_connectedServerUrl.value, secret)
+        ) {
+            is AuthRepository.AuthResult.Success -> {
+                val sdkAuthResult = result.authResult
+
+                val token = sdkAuthResult.accessToken
+                val userId = sdkAuthResult.user?.id
+                val serverId =
+                    sdkAuthResult.serverId
+                        ?: _savedServers.value.find { it.address == _serverUrl.value }?.id
+                        ?: ""
+
+                if (token == null || userId == null) {
+                    _uiState.value =
+                        _uiState.value.copy(
+                            isLoggingIn = false,
+                            error = "QuickConnect succeeded but user ID or token was missing.",
+                        )
+                    return false
+                }
+
+                val sessionResult =
+                    sessionManager.startSession(
+                        serverUrl = _connectedServerUrl.value,
+                        serverId = serverId,
+                        userId = userId,
+                        accessToken = token,
+                        urlPreValidated = true,
+                    )
+
+                if (sessionResult.isFailure) {
+                    _uiState.value =
+                        _uiState.value.copy(
+                            isLoggingIn = false,
+                            error =
+                                "Session start failed: ${sessionResult.exceptionOrNull()?.message}",
+                        )
+                    return false
+                }
+
+                discoveryJob?.cancel()
+                _uiState.value =
+                    _uiState.value.copy(
+                        isLoggingIn = false,
+                        isLoggedIn = true,
+                        password = "",
+                        quickConnectCode = null,
+                        quickConnectSecret = null,
+                    )
+                Timber.d("Successfully authenticated with QuickConnect")
+                return true
+            }
+
+            is AuthRepository.AuthResult.Error -> {
+                Timber.w("QuickConnect authentication failed: ${result.message}")
+                _uiState.value =
+                    _uiState.value.copy(
+                        isLoggingIn = false,
+                        error = context.getString(R.string.error_quick_connect_failed),
+                        quickConnectCode = null,
+                        quickConnectSecret = null,
+                    )
+                return false
+            }
+        }
+    }
+
     private suspend fun pollQuickConnectStatus(secret: String) {
         try {
             repeat(120) {
@@ -602,79 +792,8 @@ constructor(
 
                 val state = authRepository.getQuickConnectState(_connectedServerUrl.value, secret)
                 if (state?.authenticated == true) {
-                    when (
-                        val result =
-                            authRepository.authenticateWithQuickConnect(
-                                _connectedServerUrl.value,
-                                secret,
-                            )
-                    ) {
-                        is AuthRepository.AuthResult.Success -> {
-                            val sdkAuthResult = result.authResult
-
-                            val token = sdkAuthResult.accessToken
-                            val userId = sdkAuthResult.user?.id
-                            val serverId =
-                                sdkAuthResult.serverId
-                                    ?: _savedServers.value
-                                        .find { it.address == _serverUrl.value }
-                                        ?.id
-                                    ?: ""
-
-                            if (token != null && userId != null) {
-                                val sessionResult =
-                                    sessionManager.startSession(
-                                        serverUrl = _connectedServerUrl.value,
-                                        serverId = serverId,
-                                        userId = userId,
-                                        accessToken = token,
-                                        urlPreValidated = true,
-                                    )
-
-                                if (sessionResult.isSuccess) {
-                                    discoveryJob?.cancel()
-                                    _uiState.value =
-                                        _uiState.value.copy(
-                                            isLoggingIn = false,
-                                            isLoggedIn = true,
-                                            password = "",
-                                            quickConnectCode = null,
-                                            quickConnectSecret = null,
-                                        )
-                                    Timber.d("Successfully authenticated with QuickConnect")
-                                    return
-                                } else {
-                                    _uiState.value =
-                                        _uiState.value.copy(
-                                            isLoggingIn = false,
-                                            error =
-                                                "Session start failed: ${sessionResult.exceptionOrNull()?.message}",
-                                        )
-                                    return
-                                }
-                            } else {
-                                _uiState.value =
-                                    _uiState.value.copy(
-                                        isLoggingIn = false,
-                                        error =
-                                            "QuickConnect succeeded but user ID or token was missing.",
-                                    )
-                                return
-                            }
-                        }
-
-                        is AuthRepository.AuthResult.Error -> {
-                            Timber.w("QuickConnect authentication failed: ${result.message}")
-                            _uiState.value =
-                                _uiState.value.copy(
-                                    isLoggingIn = false,
-                                    error = context.getString(R.string.error_quick_connect_failed),
-                                    quickConnectCode = null,
-                                    quickConnectSecret = null,
-                                )
-                            return
-                        }
-                    }
+                    signInWithQuickConnect(secret)
+                    return
                 }
             }
 
@@ -777,6 +896,12 @@ constructor(
     fun clearError() {
         _uiState.value = _uiState.value.copy(error = null)
     }
+
+    private companion object {
+        const val QUICK_CONNECT_ATTEMPTS = 3
+        const val QUICK_CONNECT_CHECKS = 270
+        val QUICK_CONNECT_CHECK_INTERVAL = 2.seconds
+    }
 }
 
 data class LoginUiState(
@@ -784,6 +909,7 @@ data class LoginUiState(
     val password: String = "",
     val selectedUser: User? = null,
     val selectedServer: Server? = null,
+    val connectedServerId: String? = null,
     val showAddServerInput: Boolean = false,
     val isLoggingIn: Boolean = false,
     val isLoggedIn: Boolean = false,

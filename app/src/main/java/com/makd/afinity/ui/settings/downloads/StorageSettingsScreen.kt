@@ -10,12 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -48,6 +49,7 @@ import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -56,19 +58,62 @@ import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.downloads.DownloadsUiState
 import com.makd.afinity.ui.downloads.DownloadsViewModel
 import com.makd.afinity.ui.player.components.musicQualityLabel
 import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.ui.settings.player.SubtitleDropdownItem
+import com.makd.afinity.ui.utils.TvListScrolling
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StorageSettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     viewModel: DownloadsViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    StorageSettingsLayout(
+        title = stringResource(R.string.pref_downloads_and_storage),
+        onBackClick = onBackClick,
+        modifier = modifier,
+        showBackButton = showBackButton,
+        viewModel = viewModel,
+    ) {
+        item { DownloadOptionsGroup(uiState = uiState, viewModel = viewModel) }
+
+        if (uiState.volumeStorageStats.size > 1) {
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.section_storage_locations),
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+            }
+
+            item {
+                StorageLocationsCard(
+                    stats = uiState.volumeStorageStats,
+                    defaultVolumeId = uiState.defaultStorageVolumeId,
+                    onSetDefault = viewModel::setDefaultStorageVolume,
+                    formatSize = viewModel::formatStorageSize,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun StorageSettingsLayout(
+    title: String,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
+    viewModel: DownloadsViewModel = hiltViewModel(),
+    downloadItems: LazyListScope.() -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val cacheUsage by viewModel.cacheUsage.collectAsStateWithLifecycle()
@@ -152,9 +197,7 @@ fun StorageSettingsScreen(
     AfinityScreen(
         topBar = { backgroundOpacity ->
             AfinityTopBar(
-                title = {
-                    AfinityTopAppBarTitle(stringResource(R.string.pref_downloads_and_storage))
-                },
+                title = { AfinityTopAppBarTitle(title) },
                 navigationIcon = { if (showBackButton) AfinityBackButton(onClick = onBackClick) },
                 backgroundOpacity = backgroundOpacity,
             )
@@ -174,147 +217,133 @@ fun StorageSettingsScreen(
                 bottom = max(innerPadding.calculateBottomPadding(), playerOffset) + 32.dp,
             )
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = customPadding,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            item {
-                SettingsGroup(title = stringResource(R.string.section_downloads)) {
-                    SettingsSwitchItem(
-                        icon = painterResource(id = R.drawable.ic_wifi),
-                        title = stringResource(R.string.pref_download_wifi_only_title),
-                        checked = uiState.downloadOverWifiOnly,
-                        onCheckedChange = viewModel::setDownloadOverWifiOnly,
-                    )
-                    SettingsDivider()
-                    SettingsItem(
-                        icon = painterResource(id = R.drawable.ic_download_arrow),
-                        title = stringResource(R.string.pref_max_concurrent_downloads),
-                        trailing = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        viewModel.setMaxConcurrentDownloads(
-                                            uiState.maxConcurrentDownloads - 1,
-                                        )
-                                    },
-                                    enabled = uiState.maxConcurrentDownloads > 1,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_remove),
-                                        contentDescription =
-                                            stringResource(R.string.cd_decrease_limit),
-                                    )
-                                }
-                                Text(
-                                    text = "${uiState.maxConcurrentDownloads}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                IconButton(
-                                    onClick = {
-                                        viewModel.setMaxConcurrentDownloads(
-                                            uiState.maxConcurrentDownloads + 1,
-                                        )
-                                    },
-                                    enabled = uiState.maxConcurrentDownloads < 3,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_add),
-                                        contentDescription =
-                                            stringResource(R.string.cd_increase_limit),
-                                    )
-                                }
-                            }
-                        },
-                    )
-                    SettingsDivider()
-                    val videoQualityOptions = VideoQuality.settingsLadder().filterNot { it.isAuto }
-                    SubtitleDropdownItem(
-                        title = stringResource(R.string.pref_video_download_quality_title),
-                        selectedOption = uiState.videoDownloadQuality,
-                        options = videoQualityOptions.map { it.maxBitrate },
-                        onValueChange = viewModel::setVideoDownloadQuality,
-                        labelProvider = { bitrate ->
-                            settingsQualityLabel(VideoQuality.fromBitrate(bitrate))
-                        },
-                        icon = painterResource(id = R.drawable.ic_video),
-                        hint = stringResource(R.string.pref_download_quality_hint),
-                    )
-                    SettingsDivider()
-                    SubtitleDropdownItem(
-                        title = stringResource(R.string.pref_music_download_quality_title),
-                        selectedOption = uiState.musicDownloadQuality,
-                        options = MusicQuality.options().map { it.maxBitrate },
-                        onValueChange = viewModel::setMusicDownloadQuality,
-                        labelProvider = { bitrate ->
-                            musicQualityLabel(MusicQuality.fromBitrate(bitrate))
-                        },
-                        icon = painterResource(id = R.drawable.ic_music),
-                        hint = stringResource(R.string.pref_download_quality_hint),
-                    )
-                }
-            }
+        val listState = rememberLazyListState()
+        TvListScrolling(listState) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = customPadding,
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                downloadItems()
 
-            if (uiState.volumeStorageStats.size > 1) {
                 item {
                     SectionHeader(
-                        title = stringResource(R.string.section_storage_locations),
+                        title = stringResource(R.string.section_storage_cache),
                         modifier = Modifier.padding(horizontal = 24.dp),
                     )
                 }
 
                 item {
-                    StorageLocationsCard(
-                        stats = uiState.volumeStorageStats,
-                        defaultVolumeId = uiState.defaultStorageVolumeId,
-                        onSetDefault = viewModel::setDefaultStorageVolume,
-                        formatSize = viewModel::formatStorageSize,
+                    ImageCacheSettingsCard(
+                        isCacheEnabled = uiState.isImageCacheEnabled,
+                        cacheSizeMb = uiState.imageCacheSizeMb.toFloat(),
+                        onCacheEnabledChange = viewModel::setImageCacheEnabled,
+                        onCacheSizeChange = { viewModel.setImageCacheSizeMb(it.toInt()) },
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
-            }
 
-            item {
-                SectionHeader(
-                    title = stringResource(R.string.section_storage_cache),
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
-            }
-
-            item {
-                ImageCacheSettingsCard(
-                    isCacheEnabled = uiState.isImageCacheEnabled,
-                    cacheSizeMb = uiState.imageCacheSizeMb.toFloat(),
-                    onCacheEnabledChange = viewModel::setImageCacheEnabled,
-                    onCacheSizeChange = { viewModel.setImageCacheSizeMb(it.toInt()) },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-
-            item {
-                VideoCacheSettingsCard(
-                    cacheSizeMb = uiState.videoCacheSizeMb.toFloat(),
-                    onCacheSizeChange = { viewModel.setVideoCacheSizeMb(it.toInt()) },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-
-            item {
-                SettingsGroup(modifier = Modifier.fillMaxWidth()) {
-                    SettingsItem(
-                        icon = painterResource(id = R.drawable.ic_database_off),
-                        title = stringResource(R.string.pref_clear_cache),
-                        subtitle = cacheUsageSubtitle,
-                        onClick = { showClearCacheDialog = true },
+                item {
+                    VideoCacheSettingsCard(
+                        cacheSizeMb = uiState.videoCacheSizeMb.toFloat(),
+                        onCacheSizeChange = { viewModel.setVideoCacheSizeMb(it.toInt()) },
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
+                }
+
+                item {
+                    SettingsGroup(modifier = Modifier.fillMaxWidth()) {
+                        SettingsItem(
+                            icon = painterResource(id = R.drawable.ic_database_off),
+                            title = stringResource(R.string.pref_clear_cache),
+                            subtitle = cacheUsageSubtitle,
+                            onClick = { showClearCacheDialog = true },
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DownloadOptionsGroup(uiState: DownloadsUiState, viewModel: DownloadsViewModel) {
+    SettingsGroup(title = stringResource(R.string.section_downloads)) {
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_wifi),
+            title = stringResource(R.string.pref_download_wifi_only_title),
+            checked = uiState.downloadOverWifiOnly,
+            onCheckedChange = viewModel::setDownloadOverWifiOnly,
+        )
+        SettingsDivider()
+        SettingsItem(
+            icon = painterResource(id = R.drawable.ic_download_arrow),
+            title = stringResource(R.string.pref_max_concurrent_downloads),
+            trailing = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    IconButton(
+                        onClick = {
+                            viewModel.setMaxConcurrentDownloads(
+                                uiState.maxConcurrentDownloads - 1,
+                            )
+                        },
+                        enabled = uiState.maxConcurrentDownloads > 1,
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_remove),
+                            contentDescription = stringResource(R.string.cd_decrease_limit),
+                        )
+                    }
+                    Text(
+                        text = "${uiState.maxConcurrentDownloads}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    IconButton(
+                        onClick = {
+                            viewModel.setMaxConcurrentDownloads(
+                                uiState.maxConcurrentDownloads + 1,
+                            )
+                        },
+                        enabled = uiState.maxConcurrentDownloads < 3,
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_add),
+                            contentDescription = stringResource(R.string.cd_increase_limit),
+                        )
+                    }
+                }
+            },
+        )
+        SettingsDivider()
+        val videoQualityOptions = VideoQuality.settingsLadder().filterNot { it.isAuto }
+        SubtitleDropdownItem(
+            title = stringResource(R.string.pref_video_download_quality_title),
+            selectedOption = uiState.videoDownloadQuality,
+            options = videoQualityOptions.map { it.maxBitrate },
+            onValueChange = viewModel::setVideoDownloadQuality,
+            labelProvider = { bitrate ->
+                settingsQualityLabel(VideoQuality.fromBitrate(bitrate))
+            },
+            icon = painterResource(id = R.drawable.ic_video),
+            hint = stringResource(R.string.pref_download_quality_hint),
+        )
+        SettingsDivider()
+        SubtitleDropdownItem(
+            title = stringResource(R.string.pref_music_download_quality_title),
+            selectedOption = uiState.musicDownloadQuality,
+            options = MusicQuality.options().map { it.maxBitrate },
+            onValueChange = viewModel::setMusicDownloadQuality,
+            labelProvider = { bitrate ->
+                musicQualityLabel(MusicQuality.fromBitrate(bitrate))
+            },
+            icon = painterResource(id = R.drawable.ic_music),
+            hint = stringResource(R.string.pref_download_quality_hint),
+        )
     }
 }

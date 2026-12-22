@@ -68,6 +68,8 @@ import com.makd.afinity.data.models.jellyseerr.RootFolder
 import com.makd.afinity.data.models.jellyseerr.ServiceSettings
 import com.makd.afinity.data.models.jellyseerr.ServiceTag
 import com.makd.afinity.data.models.jellyseerr.SonarrSeries
+import com.makd.afinity.ui.requests.isAlreadyRequested
+import com.makd.afinity.ui.requests.isOverQuota
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
 import java.time.LocalDate
@@ -144,22 +146,10 @@ fun RequestConfirmationDialog(
     seasonNumbers: List<Int> = List(availableSeasons.coerceAtLeast(0)) { it + 1 },
     onRetry: () -> Unit = {},
 ) {
-    val alreadyRequested =
-        !isManagementMode &&
-            existingStatus != null &&
-            existingStatus != MediaStatus.UNKNOWN &&
-            existingStatus != MediaStatus.DELETED &&
-            (mediaType == MediaType.MOVIE ||
-                existingStatus == MediaStatus.AVAILABLE ||
-                existingStatus == MediaStatus.PROCESSING)
+    val alreadyRequested = !isManagementMode && isAlreadyRequested(mediaType, existingStatus)
 
     val quotaActive = quota != null && quota.hasLimit()
-    val overQuota =
-        quotaActive &&
-            when (mediaType) {
-                MediaType.MOVIE -> (quota.remaining ?: 0) <= 0
-                MediaType.TV -> selectedSeasons.size > (quota.remaining ?: 0)
-            }
+    val overQuota = isOverQuota(mediaType, quota, selectedSeasons.size)
 
     val headerImageUrl = mediaBackdropUrl?.takeIf { it.isNotBlank() } ?: mediaPosterUrl
     val headerTargetWidth = windowWidthDp()
@@ -929,7 +919,7 @@ fun RequestConfirmationDialog(
 }
 
 @Composable
-private fun QuotaIndicator(
+internal fun QuotaIndicator(
     mediaType: MediaType,
     quota: QuotaStatus,
     selectedSeasonCount: Int,
@@ -1006,7 +996,7 @@ private fun MetadataDot() {
 }
 
 @Composable
-private fun RootFolderTile(
+internal fun RootFolderTile(
     selectedRootFolder: String?,
     availableRootFolders: List<RootFolder>,
     onRootFolderSelected: (String) -> Unit,

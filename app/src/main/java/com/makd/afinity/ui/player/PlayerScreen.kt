@@ -2,13 +2,12 @@ package com.makd.afinity.ui.player
 
 import android.graphics.Typeface
 import android.view.Gravity
+import android.view.SurfaceView
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -58,11 +57,15 @@ import com.makd.afinity.ui.player.components.SyncPlayGroupSheet
 import com.makd.afinity.ui.player.components.SyncPlayWaitingOverlay
 import com.makd.afinity.ui.player.components.TrickplayPreview
 import com.makd.afinity.ui.player.components.VersionPickerSheet
+import com.makd.afinity.ui.player.components.panelBackdrop
 import com.makd.afinity.ui.player.components.playerOverlayInsets
 import com.makd.afinity.ui.player.components.rememberDoubleTapSeekFeedbackState
 import com.makd.afinity.ui.player.utils.KeepScreenOn
 import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
 import com.makd.afinity.ui.player.utils.ScreenBrightnessController
+import com.makd.afinity.ui.tv.player.TvPlaybackStats
+import com.makd.afinity.ui.tv.player.TvPlayerControls
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import io.github.peerless2012.ass.media.kt.withAssSupport
 import java.util.UUID
 import kotlinx.coroutines.flow.map
@@ -118,8 +121,8 @@ fun PlayerScreen(
     var showVersionPicker by remember { mutableStateOf(false) }
     var isControlsPanelOpen by remember { mutableStateOf(false) }
     val seekBarAnchor = remember { SeekBarAnchor() }
-    val isOverlayPanelOpen =
-        isControlsPanelOpen || (showVersionPicker && uiState.availableSources.size > 1)
+    val isVersionPickerOpen = showVersionPicker && uiState.availableSources.size > 1
+    val isOverlayPanelOpen = isControlsPanelOpen || isVersionPickerOpen
     DisposableEffect(isOverlayPanelOpen) {
         viewModel.isOverlayPanelOpen = isOverlayPanelOpen
         onDispose { viewModel.isOverlayPanelOpen = false }
@@ -241,7 +244,7 @@ fun PlayerScreen(
     val launchCastChooser = rememberCastChooserLauncher(viewModel.castManager)
     LaunchedEffect(uiState.showCastChooser) {
         if (uiState.showCastChooser) {
-            launchCastChooser()
+            launchCastChooser?.invoke()
             viewModel.dismissCastChooser()
         }
     }
@@ -353,6 +356,9 @@ fun PlayerScreen(
                                             }
                                         }
                                         this.player = player
+                                        (videoSurfaceView as? SurfaceView)?.let(
+                                            viewModel::attachVideoSurface,
+                                        )
                                         addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                                             (v as PlayerView).fitSubtitlesToScreen()
                                         }
@@ -379,29 +385,58 @@ fun PlayerScreen(
                 }
             }
 
-            PlayerControls(
-                uiState = uiState,
-                playbackProgress = playbackProgress,
-                player = viewModel.player,
-                onPlayerEvent = viewModel::handlePlayerEvent,
-                onBackClick = exitPlayer,
-                onNextClick = viewModel::onNextEpisode,
-                onPreviousClick = viewModel::onPreviousEpisode,
-                onPipToggle = { viewModel.handlePlayerEvent(PlayerEvent.EnterPictureInPicture) },
-                playlistQueue = playlistState.queue,
-                currentPlaylistIndex = playlistState.currentIndex,
-                playlistContentStartIndex = playlistState.contentStartIndex,
-                playlistCollectionName = playlistState.collectionName,
-                onJumpToEpisode = viewModel::jumpToEpisode,
-                onVersionToggleRequest = { showVersionPicker = !showVersionPicker },
-                isSyncPlay = syncPlayState.isInGroup,
-                onSyncPlayClick = { syncPlayViewModel.toggleGroupSheet() },
-                syncPlayMembers = syncPlayState.members,
-                syncPlayGroupName = syncPlayState.groupName,
-                syncPlayMemberInfo = syncPlayMemberInfo,
-                onPanelOpenChange = { isControlsPanelOpen = it },
-                seekBarAnchor = seekBarAnchor,
-            )
+            if (LocalIsTelevision.current) {
+                TvPlayerControls(
+                    uiState = uiState,
+                    playbackProgress = playbackProgress,
+                    player = viewModel.player,
+                    onPlayerEvent = viewModel::handlePlayerEvent,
+                    onHideControls = viewModel::hideControls,
+                    onNextClick = viewModel::onNextEpisode,
+                    onPreviousClick = viewModel::onPreviousEpisode,
+                    playlistQueue = playlistState.queue,
+                    currentPlaylistIndex = playlistState.currentIndex,
+                    playlistContentStartIndex = playlistState.contentStartIndex,
+                    playlistCollectionName = playlistState.collectionName,
+                    onJumpToEpisode = viewModel::jumpToEpisode,
+                    isVersionPickerOpen = isVersionPickerOpen,
+                    onVersionToggleRequest = { showVersionPicker = !showVersionPicker },
+                    isSyncPlay = syncPlayState.isInGroup,
+                    onSyncPlayClick = { syncPlayViewModel.toggleGroupSheet() },
+                    syncPlayMembers = syncPlayState.members,
+                    syncPlayGroupName = syncPlayState.groupName,
+                    syncPlayMemberInfo = syncPlayMemberInfo,
+                    onPanelOpenChange = { isControlsPanelOpen = it },
+                    onSeekBarFocusChange = { viewModel.isSeekBarFocused = it },
+                    seekBarAnchor = seekBarAnchor,
+                )
+            } else {
+                PlayerControls(
+                    uiState = uiState,
+                    playbackProgress = playbackProgress,
+                    player = viewModel.player,
+                    onPlayerEvent = viewModel::handlePlayerEvent,
+                    onBackClick = exitPlayer,
+                    onNextClick = viewModel::onNextEpisode,
+                    onPreviousClick = viewModel::onPreviousEpisode,
+                    onPipToggle = {
+                        viewModel.handlePlayerEvent(PlayerEvent.EnterPictureInPicture)
+                    },
+                    playlistQueue = playlistState.queue,
+                    currentPlaylistIndex = playlistState.currentIndex,
+                    playlistContentStartIndex = playlistState.contentStartIndex,
+                    playlistCollectionName = playlistState.collectionName,
+                    onJumpToEpisode = viewModel::jumpToEpisode,
+                    onVersionToggleRequest = { showVersionPicker = !showVersionPicker },
+                    isSyncPlay = syncPlayState.isInGroup,
+                    onSyncPlayClick = { syncPlayViewModel.toggleGroupSheet() },
+                    syncPlayMembers = syncPlayState.members,
+                    syncPlayGroupName = syncPlayState.groupName,
+                    syncPlayMemberInfo = syncPlayMemberInfo,
+                    onPanelOpenChange = { isControlsPanelOpen = it },
+                    seekBarAnchor = seekBarAnchor,
+                )
+            }
 
             if (syncPlayState.isInGroup && syncPlayState.groupState == GroupStateType.WAITING) {
                 SyncPlayWaitingOverlay(modifier = Modifier.fillMaxSize())
@@ -434,33 +469,21 @@ fun PlayerScreen(
             )
 
             if (uiState.showPlaybackStats) {
-                PlaybackStatsOverlay(
-                    stats = uiState.playbackStats,
-                    onClose = { viewModel.handlePlayerEvent(PlayerEvent.TogglePlaybackStats) },
-                )
+                val closeStats = { viewModel.handlePlayerEvent(PlayerEvent.TogglePlaybackStats) }
+                if (LocalIsTelevision.current) {
+                    TvPlaybackStats(stats = uiState.playbackStats, onClose = closeStats)
+                } else {
+                    PlaybackStatsOverlay(stats = uiState.playbackStats, onClose = closeStats)
+                }
             }
 
-            if (showVersionPicker && uiState.availableSources.size > 1) {
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize().clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            showVersionPicker = false
-                        },
-                ) {
+            if (isVersionPickerOpen) {
+                Box(modifier = Modifier.fillMaxSize().panelBackdrop { showVersionPicker = false }) {
                     Box(
                         modifier =
                             Modifier.align(Alignment.BottomEnd)
                                 .playerOverlayInsets()
-                                .padding(bottom = 100.dp, end = 16.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) {
-                                    /* consume */
-                                },
+                                .padding(bottom = 100.dp, end = 16.dp),
                     ) {
                         VersionPickerSheet(
                             sources = uiState.availableSources,

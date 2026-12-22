@@ -40,6 +40,8 @@ import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.horizontalBleed
+import com.makd.afinity.ui.utils.tvFocusIndication
+import com.makd.afinity.ui.utils.tvFocusRing
 import java.util.UUID
 import org.jellyfin.sdk.model.api.PersonKind
 
@@ -110,6 +112,7 @@ private fun RibbonFace(entry: RibbonEntry, onPersonClick: ((UUID) -> Unit)?) {
     val roleLabel =
         if (person.role.isNotEmpty()) stringResource(R.string.cast_role_format, person.role) else ""
 
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             Modifier.width(RibbonItemWidth)
@@ -117,7 +120,7 @@ private fun RibbonFace(entry: RibbonEntry, onPersonClick: ((UUID) -> Unit)?) {
                     if (onPersonClick != null)
                         Modifier.clickable(
                             indication = null,
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = interactionSource,
                             role = Role.Button,
                         ) {
                             onPersonClick(person.id)
@@ -135,6 +138,7 @@ private fun RibbonFace(entry: RibbonEntry, onPersonClick: ((UUID) -> Unit)?) {
             targetHeight = RibbonAvatarSize,
             modifier =
                 Modifier.size(RibbonAvatarSize)
+                    .tvFocusRing(interactionSource, CircleShape)
                     .border(2.dp, ringColor, CircleShape)
                     .padding(3.dp)
                     .clip(CircleShape),
@@ -171,7 +175,7 @@ private fun SeeAllChevron(onClick: () -> Unit) {
     Box(
         modifier =
             Modifier.height(RibbonAvatarSize).width(40.dp).clickable(
-                indication = null,
+                indication = tvFocusIndication(),
                 interactionSource = remember { MutableInteractionSource() },
                 role = Role.Button,
             ) {

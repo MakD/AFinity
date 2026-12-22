@@ -21,10 +21,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 private val GroupHeight = 56.dp
 private val OuterCorner = 28.dp
@@ -54,8 +57,13 @@ sealed interface GroupButton {
 }
 
 @Composable
-fun ConnectedButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
+fun ConnectedButtonGroup(
+    buttons: List<GroupButton>,
+    modifier: Modifier = Modifier,
+    firstButtonFocus: FocusRequester? = null,
+) {
     if (buttons.isEmpty()) return
+    val keepsFocusWhileBusy = LocalIsTelevision.current
 
     Row(
         modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = GroupHeight),
@@ -88,13 +96,23 @@ fun ConnectedButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifi
 
             Button(
                 onClick = { button.onClick?.invoke() },
-                enabled = button.onClick != null,
+                enabled = button.onClick != null || keepsFocusWhileBusy,
                 shape = shape,
                 colors = colors,
                 contentPadding =
                     if (button is GroupButton.Wide) PaddingValues(horizontal = 12.dp)
                     else PaddingValues(0.dp),
-                modifier = sizeModifier.fillMaxHeight().heightIn(min = GroupHeight),
+                modifier =
+                    sizeModifier
+                        .fillMaxHeight()
+                        .heightIn(min = GroupHeight)
+                        .then(
+                            if (index == 0 && firstButtonFocus != null) {
+                                Modifier.focusRequester(firstButtonFocus)
+                            } else {
+                                Modifier
+                            },
+                        ),
             ) {
                 when (button) {
                     is GroupButton.Wide -> {

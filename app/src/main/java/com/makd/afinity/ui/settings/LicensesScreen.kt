@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +43,9 @@ import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.utils.TvListScrolling
+import com.makd.afinity.ui.utils.scrollStopOnTv
+import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.ui.compose.LibraryDefaults
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
@@ -81,10 +85,16 @@ fun LicensesScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
+    showLinks: Boolean = true,
+    onLibraryClick: ((Library) -> Boolean)? = null,
 ) {
     val libraries by produceLibraries(R.raw.aboutlibraries)
     val playerOffset = LocalPlayerOffset.current
     val uriHandler = LocalUriHandler.current
+    val listState = rememberLazyListState()
+    val creditColor =
+        if (showLinks) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurfaceVariant
     val bannerRes =
         if (!isDarkSurface()) {
             R.drawable.afinity_banner_light
@@ -110,72 +120,144 @@ fun LicensesScreen(
                 end = innerPadding.calculateEndPadding(layoutDirection),
                 bottom = max(innerPadding.calculateBottomPadding(), playerOffset),
             )
-        LibrariesContainer(
-            libraries = libraries,
-            modifier = Modifier.fillMaxSize(),
-            detailMode = LibraryDetailMode.Sheet,
-            variant = LibrariesVariant.Refined,
-            density = LibrariesDensity.Compact,
-            actionMode = LibraryActionMode.Icons,
-            badges =
-                LibraryBadges(
-                    version = true,
-                    license = true,
-                    author = false,
-                    description = false,
-                    funding = false,
-                ),
-            contentPadding =
-                PaddingValues(
-                    top = customPadding.calculateTopPadding() + 16.dp,
-                    start = customPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                    end = customPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                    bottom = customPadding.calculateBottomPadding() + 16.dp,
-                ),
-            colors =
-                LibraryDefaults.libraryColors(
-                    libraryBackgroundColor = MaterialTheme.colorScheme.surface,
-                    libraryContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            variantColors =
-                LibraryDefaults.m3VariantColors(
-                    licenseHueResolver = accentDerivedLicenseHueResolver(),
-                ),
-            header = {
-                item {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
+        TvListScrolling(listState, keepsTopInView = true) {
+            LibrariesContainer(
+                libraries = libraries,
+                modifier = Modifier.fillMaxSize(),
+                lazyListState = listState,
+                detailMode = LibraryDetailMode.Sheet,
+                onLibraryClick = onLibraryClick,
+                variant = LibrariesVariant.Refined,
+                density = LibrariesDensity.Compact,
+                actionMode = LibraryActionMode.Icons,
+                badges =
+                    LibraryBadges(
+                        version = true,
+                        license = true,
+                        author = false,
+                        description = false,
+                        funding = false,
+                    ),
+                contentPadding =
+                    PaddingValues(
+                        top = customPadding.calculateTopPadding() + 16.dp,
+                        start = customPadding.calculateStartPadding(layoutDirection) + 16.dp,
+                        end = customPadding.calculateEndPadding(layoutDirection) + 16.dp,
+                        bottom = customPadding.calculateBottomPadding() + 16.dp,
+                    ),
+                colors =
+                    LibraryDefaults.libraryColors(
+                        libraryBackgroundColor = MaterialTheme.colorScheme.surface,
+                        libraryContentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                variantColors =
+                    LibraryDefaults.m3VariantColors(
+                        licenseHueResolver = accentDerivedLicenseHueResolver(),
+                    ),
+                header = {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Image(
+                                    painter = painterResource(bannerRes),
+                                    contentDescription = stringResource(R.string.app_name),
+                                    contentScale = ContentScale.Fit,
+                                    modifier =
+                                        Modifier.widthIn(max = 340.dp)
+                                            .fillMaxWidth()
+                                            .aspectRatio(1200f / 423f),
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                if (showLinks) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        aboutLinks.forEach { link ->
+                                            FilledTonalIconButton(
+                                                onClick = { uriHandler.openUri(link.url) },
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(link.iconRes),
+                                                    contentDescription =
+                                                        stringResource(link.labelRes),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
+                                Text(
+                                    text = stringResource(R.string.about_copyright),
+                                    style =
+                                        MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.Medium,
+                                        ),
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = stringResource(R.string.about_license_notice),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (showLinks) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.about_license_view),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        textAlign = TextAlign.Center,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier =
+                                            Modifier.clickable {
+                                                uriHandler.openUri(
+                                                    "https://github.com/MakD/AFinity/blob/master/LICENSE.md",
+                                                )
+                                            },
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(16.dp))
+                                HorizontalDivider()
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                Text(
+                                    text = stringResource(R.string.licenses_header_title),
+                                    style =
+                                        MaterialTheme.typography.titleLarge.copy(
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = stringResource(R.string.licenses_header_subtitle),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                HorizontalDivider()
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+                    }
+                },
+                divider = { Spacer(modifier = Modifier.height(12.dp)) },
+                footer = {
+                    item {
                         Column(
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.fillMaxWidth().scrollStopOnTv().padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Image(
-                                painter = painterResource(bannerRes),
-                                contentDescription = stringResource(R.string.app_name),
-                                contentScale = ContentScale.Fit,
-                                modifier =
-                                    Modifier.widthIn(max = 340.dp)
-                                        .fillMaxWidth()
-                                        .aspectRatio(1200f / 423f),
-                            )
                             Spacer(modifier = Modifier.height(16.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                aboutLinks.forEach { link ->
-                                    FilledTonalIconButton(
-                                        onClick = { uriHandler.openUri(link.url) },
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(link.iconRes),
-                                            contentDescription = stringResource(link.labelRes),
-                                        )
-                                    }
-                                }
-                            }
+                            HorizontalDivider()
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = stringResource(R.string.about_copyright),
+                                text = stringResource(R.string.licenses_footer_built_with),
                                 style =
                                     MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.Medium,
@@ -185,103 +267,88 @@ fun LicensesScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = stringResource(R.string.about_license_notice),
+                                text = stringResource(R.string.licenses_footer_terms),
                                 style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = stringResource(R.string.about_license_view),
+                                text = stringResource(R.string.licenses_watch_paths_credit),
                                 style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = creditColor,
                                 modifier =
-                                    Modifier.clickable {
+                                    Modifier.clickable(enabled = showLinks) {
                                         uriHandler.openUri(
-                                            "https://github.com/MakD/AFinity/blob/master/LICENSE.md",
+                                            "https://github.com/tjklint/jellyfin-doomsday",
                                         )
                                     },
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            HorizontalDivider()
-                            Spacer(modifier = Modifier.height(16.dp))
-
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = stringResource(R.string.licenses_header_title),
-                                style =
-                                    MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.Bold,
-                                    ),
+                                text = stringResource(R.string.licenses_watch_path_emblems_credit),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri("https://game-icons.net")
+                                    },
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = stringResource(R.string.licenses_header_subtitle),
-                                style = MaterialTheme.typography.bodyLarge,
+                                text = stringResource(R.string.licenses_home_button_credit),
+                                style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri(
+                                            "https://github.com/gathin23/cleanyourtv",
+                                        )
+                                    },
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            HorizontalDivider()
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.licenses_tv_fork_credit),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri(
+                                            "https://github.com/klinker41/jellyfin-client",
+                                        )
+                                    },
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.licenses_weather_credit),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri("https://open-meteo.com")
+                                    },
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.licenses_weather_icons_credit),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri("https://github.com/basmilius/meteocons")
+                                    },
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
-                }
-            },
-            divider = { Spacer(modifier = Modifier.height(12.dp)) },
-            footer = {
-                item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        HorizontalDivider()
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.licenses_footer_built_with),
-                            style =
-                                MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Medium,
-                                ),
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.licenses_footer_terms),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = stringResource(R.string.licenses_watch_paths_credit),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier =
-                                Modifier.clickable {
-                                    uriHandler.openUri(
-                                        "https://github.com/tjklint/jellyfin-doomsday",
-                                    )
-                                },
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.licenses_watch_path_emblems_credit),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier =
-                                Modifier.clickable {
-                                    uriHandler.openUri("https://game-icons.net")
-                                },
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                }
-            },
-        )
+                },
+            )
+        }
     }
 }

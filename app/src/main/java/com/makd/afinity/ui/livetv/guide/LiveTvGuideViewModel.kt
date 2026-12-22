@@ -1,7 +1,9 @@
 package com.makd.afinity.ui.livetv.guide
 
+import android.util.LruCache
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.data.models.livetv.AfinityProgram
 import com.makd.afinity.data.models.livetv.LiveTvViewOptions
@@ -9,6 +11,7 @@ import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
 import com.makd.afinity.ui.livetv.ChannelListQuery
+import com.makd.afinity.ui.livetv.ProgramRecorder
 import com.makd.afinity.ui.livetv.VisibleRefresh
 import com.makd.afinity.ui.livetv.cachedChannelsFor
 import com.makd.afinity.ui.livetv.channelListQuery
@@ -23,6 +26,7 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -31,6 +35,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -57,12 +62,14 @@ data class LiveTvGuideUiState(
 
 const val GUIDE_HOURS = 24
 
+@OptIn(FlowPreview::class)
 @HiltViewModel
 class LiveTvGuideViewModel
 @Inject
 constructor(
     private val liveTvRepository: LiveTvRepository,
     private val preferencesRepository: PreferencesRepository,
+    sessionManager: SessionManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LiveTvGuideUiState())
@@ -77,11 +84,29 @@ constructor(
                 initialValue = LiveTvViewOptions(),
             )
 
+    val canManageLiveTv: StateFlow<Boolean> =
+        sessionManager.currentSession
+            .map { it?.canManageLiveTv == true }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = false,
+            )
+
+    private val programDetails = LruCache<UUID, AfinityProgram>(DETAILS_CACHE_SIZE)
+
+    val recorder =
+        ProgramRecorder(viewModelScope, liveTvRepository) {
+            programDetails.evictAll()
+            refreshBlocks()
+        }
+
     private var requestedStart: LocalDateTime = _uiState.value.epgStartTime
     private var pendingScrollTo: LocalDateTime? = currentHalfHour()
     private var loadJob: Job? = null
     private var channelsQuery: ChannelListQuery? = null
     private var windowPending = true
+    private var timerChangesJob: Job? = null
     private var neededBlocks: IntRange = 0..0
     private val blockJobs = mutableMapOf<Int, Job>()
     private val loadedBlocks = mutableSetOf<Int>()
@@ -113,6 +138,21 @@ constructor(
     }
 
     fun setScreenVisible(visible: Boolean) = refresh.setVisible(visible)
+
+    fun refreshAfterTimerChanges() {
+        if (timerChangesJob?.isActive == true) return
+        timerChangesJob = viewModelScope.launch {
+            liveTvRepository.timerChanges.debounce(TIMER_CHANGE_DEBOUNCE).collect {
+                if (!windowPending) refreshBlocks()
+            }
+        }
+    }
+
+    suspend fun getProgramDetails(programId: UUID): AfinityProgram? =
+        programDetails[programId]
+            ?: liveTvRepository.getProgramResult(programId).getOrNull()?.also {
+                programDetails.put(programId, it)
+            }
 
     fun applyViewOptions(options: LiveTvViewOptions) {
         viewModelScope.launch { preferencesRepository.setLiveTvViewOptions(options) }
@@ -404,5 +444,7 @@ constructor(
         val REFRESH_INTERVAL = 60.seconds
         const val BLOCK_SIZE = 100
         const val PREFETCH_ROWS = 30
+        const val DETAILS_CACHE_SIZE = 100
+        val TIMER_CHANGE_DEBOUNCE = 1.seconds
     }
 }

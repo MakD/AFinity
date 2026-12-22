@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -39,8 +39,11 @@ import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.SortOptionsDialog
+import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
+import com.makd.afinity.ui.components.rememberTvGridFocus
+import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.theme.CardDimensions
 
@@ -169,11 +172,12 @@ fun AudiobookshelfLibraryScreen(
                 }
 
                 else -> {
+                    val tvFocus = rememberTvGridFocus(gridState)
                     Row(modifier = Modifier.fillMaxSize()) {
                         LazyVerticalGrid(
                             columns = CardDimensions.gridCells(),
                             state = gridState,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            modifier = Modifier.weight(1f).fillMaxHeight().tvGridFocus(tvFocus),
                             contentPadding =
                                 PaddingValues(
                                     start = 16.dp,
@@ -184,12 +188,15 @@ fun AudiobookshelfLibraryScreen(
                             horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
                             verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
                         ) {
-                            items(displayItems, key = { it.id }) { item ->
-                                AudiobookCard(
-                                    item = item,
-                                    imageBase = config?.imageBase,
-                                    onClick = { onNavigateToItem(item.id) },
-                                )
+                            itemsIndexed(displayItems, key = { _, item -> item.id }) { index, item
+                                ->
+                                TvGridCard(tvFocus, index) {
+                                    AudiobookCard(
+                                        item = item,
+                                        imageBase = config?.imageBase,
+                                        onClick = { onNavigateToItem(item.id) },
+                                    )
+                                }
                             }
                         }
 

@@ -13,6 +13,7 @@ import com.makd.afinity.data.network.JellyseerrApiService
 import com.makd.afinity.data.network.LastFmApiService
 import com.makd.afinity.data.network.MdbListApiService
 import com.makd.afinity.data.network.OmdbApiService
+import com.makd.afinity.data.network.OpenMeteoApiService
 import com.makd.afinity.data.network.SeerrCookieJar
 import com.makd.afinity.data.network.SubtitleDbApiService
 import com.makd.afinity.data.network.TmdbApiService
@@ -90,6 +91,8 @@ import timber.log.Timber
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class LastFmClient
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class SubtitleDbClient
+
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class OpenMeteoClient
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -224,6 +227,9 @@ object NetworkModule {
 
     private val lastFmUserAgent =
         "AFinity/${BuildConfig.VERSION_NAME} (https://github.com/MakD/AFinity; popular tracks, cached client-side)"
+
+    private val openMeteoUserAgent =
+        "AFinity/${BuildConfig.VERSION_NAME} (https://github.com/MakD/AFinity)"
 
     @Provides
     @Singleton
@@ -991,5 +997,44 @@ object NetworkModule {
     @Singleton
     fun provideLastFmApiService(@LastFmClient retrofit: Retrofit): LastFmApiService {
         return retrofit.create(LastFmApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    @OpenMeteoClient
+    fun provideOpenMeteoRetrofit(baseOkHttpClient: OkHttpClient): Retrofit {
+        val contentType = "application/json".toMediaType()
+        val json = Json { ignoreUnknownKeys = true }
+
+        val openMeteoClient =
+            baseOkHttpClient
+                .newBuilder()
+                .apply { interceptors().removeAll { it is HttpLoggingInterceptor } }
+                .cache(null)
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(10, TimeUnit.SECONDS)
+                .callTimeout(15, TimeUnit.SECONDS)
+                .addInterceptor { chain ->
+                    chain.proceed(
+                        chain
+                            .request()
+                            .newBuilder()
+                            .header("User-Agent", openMeteoUserAgent)
+                            .build(),
+                    )
+                }
+                .build()
+
+        return Retrofit.Builder()
+            .baseUrl(OpenMeteoApiService.BASE_URL)
+            .client(openMeteoClient)
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideOpenMeteoApiService(@OpenMeteoClient retrofit: Retrofit): OpenMeteoApiService {
+        return retrofit.create(OpenMeteoApiService::class.java)
     }
 }

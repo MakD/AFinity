@@ -395,6 +395,7 @@ class MPVPlayer(
                 Property("hwdec-current", PropertyFormat.String),
                 Property("current-vo", PropertyFormat.String),
                 Property("vo-format-rejected", PropertyFormat.Flag),
+                Property("audio-out-params/format", PropertyFormat.String),
             )
             .forEach { (name, format) -> session.observeProperty(name, format) }
     }
@@ -667,6 +668,13 @@ class MPVPlayer(
             }
             "current-vo" -> {
                 Timber.d("mpv current-vo=$value")
+                return
+            }
+            "audio-out-params/format" -> {
+                val passthrough = isMpvPassthroughFormat(value)
+                handler.post {
+                    if (!isReleased) onAudioPassthroughChanged?.invoke(passthrough)
+                }
                 return
             }
         }
@@ -1766,7 +1774,8 @@ class MPVPlayer(
     private var displayHeight = 0
     @Volatile private var hostVideoWidth = 0
     @Volatile private var hostVideoHeight = 0
-    private val frameRateVote = SurfaceFrameRateVote(displayRefreshRates = ::displayRefreshRates)
+    private val frameRateVote =
+        SurfaceFrameRateVote(displayRefreshRates = { displayRefreshRates(appContext) })
     private var operatingRatePinned = false
     private var decoderFps = 0.0
     private var decoderMaxFps: Int? = null
@@ -2173,22 +2182,6 @@ class MPVPlayer(
         }
     }
 
-    private fun displayRefreshRates(): FloatArray {
-        val display =
-            appContext
-                .getSystemService(DisplayManager::class.java)
-                ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return FloatArray(0)
-        if (Build.VERSION.SDK_INT >= 36 && display.hasArrSupport()) return FloatArray(0)
-        val current = display.mode
-        return display.supportedModes
-            .filter {
-                it.physicalWidth == current.physicalWidth &&
-                    it.physicalHeight == current.physicalHeight
-            }
-            .map { it.refreshRate }
-            .toFloatArray()
-    }
-
     private fun displayHdrTypes(): IntArray {
         val display =
             appContext
@@ -2276,6 +2269,17 @@ class MPVPlayer(
                 routeReasons = routeReasons,
                 displayFps = native.getDouble("display-fps")?.takeIf { it > 0.0 },
             )
+        }
+
+    var onAudioPassthroughChanged: ((Boolean) -> Unit)? = null
+
+    fun setAudioSpdif(codecs: String) = mpv.setPropertyString("audio-spdif", codecs)
+
+    fun outputGamma(): String? =
+        calls.read("output gamma") {
+            val native = lib ?: return@read null
+            if (native.getString("current-vo") == VIDEO_OUTPUT_PLANE) videoGamma
+            else native.getString("video-target-params/gamma")
         }
 
     private fun onBuildFailed() {

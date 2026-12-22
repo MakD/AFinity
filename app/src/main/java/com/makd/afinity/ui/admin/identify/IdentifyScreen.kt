@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,9 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -76,6 +78,8 @@ import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.utils.rememberHideKeyboard
+import com.makd.afinity.ui.utils.skipFocusOnTv
 
 private val SearchButtonSize = 56.dp
 private val FieldGap = 8.dp
@@ -111,14 +115,15 @@ fun IdentifyScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val focusManager = LocalFocusManager.current
+    val hideKeyboard = rememberHideKeyboard()
+    val searchButtonFocus = remember { FocusRequester() }
     val currentOnApplySuccess by rememberUpdatedState(onApplySuccess)
 
     var pendingResult by remember { mutableStateOf<IdentifyResult?>(null) }
     var idsExpanded by rememberSaveable { mutableStateOf(false) }
 
     val runSearch = {
-        focusManager.clearFocus()
+        hideKeyboard()
         viewModel.search()
     }
 
@@ -166,6 +171,7 @@ fun IdentifyScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { AFinitySnackbar(it) }) },
+        preferredFocus = { searchButtonFocus },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
@@ -189,6 +195,7 @@ fun IdentifyScreen(
                     onYearChange = viewModel::updateYear,
                     onAlbumArtistChange = viewModel::updateAlbumArtist,
                     onSearch = runSearch,
+                    searchButtonFocus = searchButtonFocus,
                 )
             }
 
@@ -230,10 +237,11 @@ fun IdentifyScreen(
                     MatchCard(
                         result = result,
                         square = uiState.squareArt,
-                        enabled = !uiState.applying,
                         onClick = {
-                            focusManager.clearFocus()
-                            pendingResult = result
+                            if (!uiState.applying) {
+                                hideKeyboard()
+                                pendingResult = result
+                            }
                         },
                     )
                 }
@@ -330,6 +338,7 @@ private fun SearchRow(
     onYearChange: (String) -> Unit,
     onAlbumArtistChange: (String) -> Unit,
     onSearch: () -> Unit,
+    searchButtonFocus: FocusRequester,
 ) {
     val searchActions = KeyboardActions(onSearch = { onSearch() })
     Column(verticalArrangement = Arrangement.spacedBy(FieldGap)) {
@@ -338,6 +347,7 @@ private fun SearchRow(
             onNameChange = onNameChange,
             onYearChange = onYearChange,
             onSearch = onSearch,
+            searchButtonFocus = searchButtonFocus,
         )
         if (uiState.showAlbumArtist) {
             AfinityTextField(
@@ -358,6 +368,7 @@ private fun SearchFieldsRow(
     onNameChange: (String) -> Unit,
     onYearChange: (String) -> Unit,
     onSearch: () -> Unit,
+    searchButtonFocus: FocusRequester,
 ) {
     val searchActions = KeyboardActions(onSearch = { onSearch() })
     Row(
@@ -387,12 +398,22 @@ private fun SearchFieldsRow(
                 keyboardActions = searchActions,
             )
         }
+        val buttonColors = ButtonDefaults.buttonColors()
         Button(
             onClick = onSearch,
-            enabled = uiState.canSearch && !uiState.applying,
+            enabled = (uiState.canSearch || uiState.searching) && !uiState.applying,
             shape = AdminCardShape,
+            colors =
+                if (uiState.searching) {
+                    buttonColors.copy(
+                        containerColor = buttonColors.disabledContainerColor,
+                        contentColor = buttonColors.disabledContentColor,
+                    )
+                } else {
+                    buttonColors
+                },
             contentPadding = PaddingValues(0.dp),
-            modifier = Modifier.size(SearchButtonSize),
+            modifier = Modifier.size(SearchButtonSize).focusRequester(searchButtonFocus),
         ) {
             if (uiState.searching) {
                 CircularProgressIndicator(
@@ -489,7 +510,6 @@ private fun ProviderIdsPanel(
 private fun MatchCard(
     result: IdentifyResult,
     square: Boolean,
-    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
@@ -497,7 +517,7 @@ private fun MatchCard(
             Modifier.fillMaxWidth()
                 .clip(AdminCardShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .clickable(enabled = enabled, onClick = onClick)
+                .clickable(onClick = onClick)
                 .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -673,6 +693,7 @@ private fun MatchSheet(
                 AfinitySwitch(
                     checked = replaceAllImages,
                     onCheckedChange = { onToggleReplaceImages() },
+                    modifier = Modifier.skipFocusOnTv(),
                     enabled = !applying,
                 )
             }

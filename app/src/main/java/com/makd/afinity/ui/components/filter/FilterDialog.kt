@@ -35,6 +35,8 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.windowHeightDp
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.takeFocusOnTv
 
 @Composable
 fun FilterDialog(
@@ -69,6 +71,7 @@ fun FilterDialog(
                         .fillMaxWidth()
                         .heightIn(max = maxDialogHeight)
                         .padding(16.dp)
+                        .takeFocusOnTv(enabled = true)
                         .pointerInput(Unit) { detectTapGestures {} },
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -101,7 +104,10 @@ fun FilterDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        TextButton(onClick = onClearAll, enabled = clearAllEnabled) {
+                        TextButton(
+                            onClick = onClearAll,
+                            enabled = clearAllEnabled || LocalIsTelevision.current,
+                        ) {
                             Text(stringResource(R.string.discover_filter_clear_all))
                         }
                         Button(onClick = onApply) { Text(stringResource(R.string.action_apply)) }

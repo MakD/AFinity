@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.manager.RemoteMessage
+import com.makd.afinity.ui.utils.tvFocusIndication
 
 @Composable
 fun RemoteMessagePill(
@@ -52,7 +53,7 @@ fun RemoteMessagePill(
                     .background(Color.Black.copy(alpha = 0.72f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
+                        indication = tvFocusIndication(RoundedCornerShape(percent = 50)),
                         role = Role.Button,
                         onClick = onDismiss,
                     )

@@ -190,7 +190,7 @@ fun CrashDetailContent(
     report: CrashReport,
     isExporting: Boolean,
     onCopyForIssue: () -> Unit,
-    onShare: () -> Unit,
+    onShare: (() -> Unit)?,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -342,13 +342,15 @@ fun CrashDetailContent(
                 Spacer(modifier = Modifier.width(9.dp))
                 Text(text = stringResource(R.string.logs_crash_copy_issue))
             }
-            OutlinedButton(
-                onClick = onShare,
-                enabled = !isExporting,
-                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp),
-                shape = RoundedCornerShape(26.dp),
-            ) {
-                Text(text = stringResource(R.string.logs_crash_share))
+            if (onShare != null) {
+                OutlinedButton(
+                    onClick = onShare,
+                    enabled = !isExporting,
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(26.dp),
+                ) {
+                    Text(text = stringResource(R.string.logs_crash_share))
+                }
             }
         }
     }

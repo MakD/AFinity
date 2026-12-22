@@ -12,11 +12,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.mediarouter.app.MediaRouteButton
 import com.google.android.gms.cast.framework.CastButtonFactory
 import com.makd.afinity.cast.CastManager
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
 @Composable
-fun rememberCastChooserLauncher(castManager: CastManager): () -> Unit {
+fun rememberCastChooserLauncher(castManager: CastManager): (() -> Unit)? {
+    if (LocalIsTelevision.current) return null
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val button = remember(context) { MediaRouteButton(context).apply { visibility = View.GONE } }

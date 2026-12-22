@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.player.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +47,7 @@ fun VersionPickerSheet(
 ) {
     Box(
         modifier =
-            Modifier.clickable(onClick = {}) // consume — do not propagate
+            Modifier.panelSurface()
                 .background(Color.Black.copy(alpha = 0.95f), RoundedCornerShape(8.dp))
                 .padding(12.dp)
                 .width(240.dp)

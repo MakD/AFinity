@@ -42,6 +42,7 @@ import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.utils.tvFocusUnderline
 
 @Composable
 fun MyRequestsSection(
@@ -157,6 +158,7 @@ private fun DiscoverSectionHeader(
     onViewAllClick: (() -> Unit)?,
     reserveViewAll: Boolean,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = if (reserveViewAll) 4.dp else 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -168,7 +170,7 @@ private fun DiscoverSectionHeader(
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).tvFocusUnderline(interactionSource),
         )
 
         if (reserveViewAll) {
@@ -178,7 +180,7 @@ private fun DiscoverSectionHeader(
                         .then(
                             if (onViewAllClick != null) {
                                 Modifier.clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
+                                    interactionSource = interactionSource,
                                     indication = null,
                                     onClick = onViewAllClick,
                                 )

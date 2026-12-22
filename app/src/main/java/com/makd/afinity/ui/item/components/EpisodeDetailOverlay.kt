@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +50,7 @@ import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.navigation.LocalSideSheetEnabled
+import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DetailMoreMenu
@@ -72,6 +72,10 @@ import com.makd.afinity.ui.item.components.shared.MediaStreamBadges
 import com.makd.afinity.ui.item.components.shared.PeopleDialog
 import com.makd.afinity.ui.item.components.shared.PlaybackSelection
 import com.makd.afinity.ui.item.components.shared.PlaybackSelectionButton
+import com.makd.afinity.ui.tv.item.TvEpisodeActions
+import com.makd.afinity.ui.utils.LocalFullEditingEnabled
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormat
 import com.makd.afinity.util.rememberStorageLocationProvider
@@ -130,6 +134,17 @@ fun EpisodeDetailOverlay(
                 info.storageVolumeId !in storageLocationProvider.mountedVolumeIds()
         }
 
+    val isTelevision = LocalIsTelevision.current
+    val hasManageItems = isAdmin || canDelete
+    val hasMediaInfo = episode.sources.isNotEmpty()
+    val menuActions =
+        episodeMenuActions(
+            onShowMediaInfo = if (hasMediaInfo) ({ showMediaInfo = true }) else null,
+            isAdmin = isAdmin,
+            canDelete = canDelete,
+            onAdminAction = onAdminAction,
+        )
+
     val sheetBody =
         @Composable { insets: Modifier, topPadding: Dp ->
             Column(
@@ -145,40 +160,57 @@ fun EpisodeDetailOverlay(
                         episode.premiereDate?.isAfter(java.time.LocalDateTime.now()) == true
                     }
 
-                EpisodeFrame(episode = episode, isUnaired = isUnaired)
+                Column(
+                    modifier = Modifier.bringIntoViewFromTopOnTv(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    EpisodeFrame(episode = episode, isUnaired = isUnaired)
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = episode.seriesName,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = episode.seriesName,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
 
-                    Text(
-                        text = episode.name,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                        Text(
+                            text = episode.name,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
 
-                if (!episode.missing) {
-                    PlaybackSelectionButton(
-                        item = episode,
-                        buttonText =
-                            if (episode.playbackPositionTicks > 0)
-                                stringResource(R.string.action_resume)
-                            else stringResource(R.string.action_play),
-                        buttonIcon = painterResource(id = R.drawable.ic_player_play_filled),
-                        onPlayClick = { selection -> onPlayClick(episode, selection) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (isTelevision) {
+                        TvEpisodeActions(
+                            episode = episode,
+                            isInWatchlist = isInWatchlist,
+                            showUserDataToggles = showUserDataToggles,
+                            menuActions = menuActions,
+                            onPlayClick = { selection -> onPlayClick(episode, selection) },
+                            onGoToSeries = onGoToSeries,
+                            onToggleWatchlist = onToggleWatchlist,
+                            onToggleFavorite = onToggleFavorite,
+                            onToggleWatched = onToggleWatched,
+                        )
+                    } else if (!episode.missing) {
+                        PlaybackSelectionButton(
+                            item = episode,
+                            buttonText =
+                                if (episode.playbackPositionTicks > 0)
+                                    stringResource(R.string.action_resume)
+                                else stringResource(R.string.action_play),
+                            buttonIcon = painterResource(id = R.drawable.ic_player_play_filled),
+                            onPlayClick = { selection -> onPlayClick(episode, selection) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
 
                 val showRatings = LocalShowRatings.current
@@ -324,7 +356,8 @@ fun EpisodeDetailOverlay(
                 if (metaItems.isNotEmpty()) {
                     Box(
                         modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
+                        contentAlignment =
+                            if (isTelevision) Alignment.CenterStart else Alignment.Center,
                     ) {
                         MetadataOverflowRow(
                             items = metaItems,
@@ -336,7 +369,10 @@ fun EpisodeDetailOverlay(
                 if (episode.sources.isNotEmpty()) {
                     FlowRow(
                         horizontalArrangement =
-                            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            Arrangement.spacedBy(
+                                8.dp,
+                                if (isTelevision) Alignment.Start else Alignment.CenterHorizontally,
+                            ),
                         verticalArrangement =
                             Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                         modifier = Modifier.fillMaxWidth(),
@@ -355,7 +391,7 @@ fun EpisodeDetailOverlay(
                             text = stringResource(R.string.meta_ends_at, endTimeStr),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                            textAlign = TextAlign.Center,
+                            textAlign = if (isTelevision) TextAlign.Start else TextAlign.Center,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -372,10 +408,7 @@ fun EpisodeDetailOverlay(
                     )
                 }
 
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                if (!isTelevision) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -423,8 +456,6 @@ fun EpisodeDetailOverlay(
                             )
                         }
 
-                        val hasManageItems = isAdmin || canDelete
-                        val hasMediaInfo = episode.sources.isNotEmpty()
                         if (hasMediaInfo && !hasManageItems) {
                             IconButton(onClick = { showMediaInfo = true }) {
                                 Icon(
@@ -436,58 +467,8 @@ fun EpisodeDetailOverlay(
                             }
                         }
                         if (hasManageItems) {
-                            val actions = buildList {
-                                if (hasMediaInfo) {
-                                    add(
-                                        DetailMenuAction(
-                                            label = stringResource(R.string.media_info_title),
-                                            iconRes = R.drawable.ic_info,
-                                            onClick = { showMediaInfo = true },
-                                        ),
-                                    )
-                                }
-                                if (isAdmin) {
-                                    add(
-                                        DetailMenuAction(
-                                            label =
-                                                stringResource(R.string.admin_action_edit_metadata),
-                                            iconRes = R.drawable.ic_edit_circle,
-                                            onClick = { onAdminAction(AdminAction.EditMetadata) },
-                                            dividerBefore = hasMediaInfo,
-                                        ),
-                                    )
-                                    add(
-                                        DetailMenuAction(
-                                            label =
-                                                stringResource(R.string.admin_action_edit_images),
-                                            iconRes = R.drawable.ic_photo_search,
-                                            onClick = { onAdminAction(AdminAction.EditImages) },
-                                        ),
-                                    )
-                                    add(
-                                        DetailMenuAction(
-                                            label =
-                                                stringResource(
-                                                    R.string.admin_action_refresh_metadata,
-                                                ),
-                                            iconRes = R.drawable.ic_refresh,
-                                            onClick = { onAdminAction(AdminAction.Refresh) },
-                                        ),
-                                    )
-                                }
-                                if (canDelete) {
-                                    add(
-                                        DetailMenuAction(
-                                            label = stringResource(R.string.admin_action_delete),
-                                            iconRes = R.drawable.ic_delete,
-                                            onClick = { onAdminAction(AdminAction.Delete) },
-                                            destructive = true,
-                                        ),
-                                    )
-                                }
-                            }
                             DetailMoreMenu(
-                                actions = actions,
+                                actions = menuActions,
                                 iconSize = 28.dp,
                                 contentDescription = stringResource(R.string.cd_admin_manage),
                             )
@@ -538,6 +519,64 @@ fun EpisodeDetailOverlay(
                 },
             onDismiss = { showPeopleDialog = false },
         )
+    }
+}
+
+@Composable
+private fun episodeMenuActions(
+    onShowMediaInfo: (() -> Unit)?,
+    isAdmin: Boolean,
+    canDelete: Boolean,
+    onAdminAction: (AdminAction) -> Unit,
+): List<DetailMenuAction> {
+    val fullEditing = LocalFullEditingEnabled.current
+    return buildList {
+        onShowMediaInfo?.let {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.media_info_title),
+                    iconRes = R.drawable.ic_info,
+                    onClick = it,
+                ),
+            )
+        }
+        if (isAdmin) {
+            if (fullEditing) {
+                add(
+                    DetailMenuAction(
+                        label = stringResource(R.string.admin_action_edit_metadata),
+                        iconRes = R.drawable.ic_edit_circle,
+                        onClick = { onAdminAction(AdminAction.EditMetadata) },
+                        dividerBefore = onShowMediaInfo != null,
+                    ),
+                )
+            }
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.admin_action_edit_images),
+                    iconRes = R.drawable.ic_photo_search,
+                    onClick = { onAdminAction(AdminAction.EditImages) },
+                    dividerBefore = !fullEditing,
+                ),
+            )
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.admin_action_refresh_metadata),
+                    iconRes = R.drawable.ic_refresh,
+                    onClick = { onAdminAction(AdminAction.Refresh) },
+                ),
+            )
+        }
+        if (canDelete) {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.admin_action_delete),
+                    iconRes = R.drawable.ic_delete,
+                    onClick = { onAdminAction(AdminAction.Delete) },
+                    destructive = true,
+                ),
+            )
+        }
     }
 }
 
