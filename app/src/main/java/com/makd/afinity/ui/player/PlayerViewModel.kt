@@ -2930,7 +2930,8 @@ constructor(
             }
             currentItem = fullItem
 
-            val chapters = fullItem.chapters
+            val chapters =
+                if (preferencesRepository.getShowChapters()) fullItem.chapters else emptyList()
             updateUiState {
                 it.copy(
                     chapters = chapters,

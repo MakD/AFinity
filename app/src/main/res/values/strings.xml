@@ -2133,6 +2133,9 @@
     <string name="wikidata_disconnect_action">Disconnect</string>
     <string name="pref_show_episode_counts_title">Show episode counts</string>
     <string name="pref_show_episode_counts_summary">Number of episodes on series and season posters</string>
+    <string name="pref_show_chapters_title">Show chapters</string>
+    <string name="pref_show_chapters_summary">Chapters on detail pages and in the video player</string>
+    <string name="pref_requires_show_chapters">Turn on Show chapters in Appearance to use this</string>
     <string name="pref_show_awards_title">Show awards</string>
     <string name="pref_show_awards_summary">Award banner and win history on detail screens</string>
     <string name="pref_original_images_title">Original image quality</string>

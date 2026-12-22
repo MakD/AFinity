@@ -99,6 +99,15 @@ constructor(
                 initialValue = true,
             )
 
+    val showChapters =
+        preferencesRepository
+            .getShowChaptersFlow()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = true,
+            )
+
     val blurUnwatchedEpisodes =
         preferencesRepository
             .getBlurUnwatchedEpisodesFlow()

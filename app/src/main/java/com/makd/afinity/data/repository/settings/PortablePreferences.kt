@@ -59,6 +59,7 @@ internal object PortablePreferences {
             spec("individual_libraries_in_drawer", PrefType.BOOLEAN, SettingsSection.APPEARANCE),
             spec("show_ratings", PrefType.BOOLEAN, SettingsSection.APPEARANCE),
             spec("show_episode_counts", PrefType.BOOLEAN, SettingsSection.APPEARANCE),
+            spec("show_chapters", PrefType.BOOLEAN, SettingsSection.APPEARANCE),
             spec("blur_unwatched_episodes", PrefType.BOOLEAN, SettingsSection.APPEARANCE),
             spec("combine_library_sections", PrefType.BOOLEAN, SettingsSection.APPEARANCE),
             spec("home_sort_by_date_added", PrefType.BOOLEAN, SettingsSection.APPEARANCE),

@@ -150,6 +150,7 @@ internal data class AppearanceSettings(
     val episodeLayout: EpisodeLayout,
     val blurUnwatchedEpisodes: Boolean,
     val showEpisodeCounts: Boolean,
+    val showChapters: Boolean,
     val showRatings: Boolean,
     val showAwards: Boolean,
     val originalImages: Boolean,
@@ -178,6 +179,7 @@ internal fun collectAppearanceSettings(viewModel: SettingsViewModel): Appearance
     val cardSize by viewModel.cardSize.collectAsStateWithLifecycle()
     val heroStyle by viewModel.heroStyle.collectAsStateWithLifecycle()
     val showEpisodeCounts by viewModel.showEpisodeCounts.collectAsStateWithLifecycle()
+    val showChapters by viewModel.showChapters.collectAsStateWithLifecycle()
     val showRatings by viewModel.showRatings.collectAsStateWithLifecycle()
     val showAwards by viewModel.showAwards.collectAsStateWithLifecycle()
     val originalImages by viewModel.originalImages.collectAsStateWithLifecycle()
@@ -206,6 +208,7 @@ internal fun collectAppearanceSettings(viewModel: SettingsViewModel): Appearance
         episodeLayout = episodeLayout,
         blurUnwatchedEpisodes = blurUnwatchedEpisodes,
         showEpisodeCounts = showEpisodeCounts,
+        showChapters = showChapters,
         showRatings = showRatings,
         showAwards = showAwards,
         originalImages = originalImages,
@@ -411,6 +414,14 @@ internal fun ContentLayoutGroup(
             subtitle = stringResource(R.string.pref_show_episode_counts_summary),
             checked = settings.showEpisodeCounts,
             onCheckedChange = viewModel::toggleShowEpisodeCounts,
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_bookmarks),
+            title = stringResource(R.string.pref_show_chapters_title),
+            subtitle = stringResource(R.string.pref_show_chapters_summary),
+            checked = settings.showChapters,
+            onCheckedChange = viewModel::toggleShowChapters,
         )
         SettingsDivider()
         SettingsSwitchItem(

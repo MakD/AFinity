@@ -20,6 +20,7 @@ import com.makd.afinity.cast.CastSessionState
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.forServerSource
+import com.makd.afinity.navigation.LocalShowChapters
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.formatClock
@@ -58,7 +59,7 @@ fun CastRemoteControllerScreen(
             label = "castAccent",
         )
 
-    val chapters = currentItem.chapters
+    val chapters = if (LocalShowChapters.current) currentItem.chapters else emptyList()
     val duration = castState.duration.toFloat().coerceAtLeast(1f)
     val position = castState.currentPosition
     val showEpisodes = currentItem is AfinityEpisode && playlistState.queue.size > 1

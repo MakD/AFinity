@@ -734,6 +734,8 @@ internal fun PlaybackBehaviorItems(
 
 @Composable
 private fun GestureItems(uiState: SettingsUiState, viewModel: SettingsViewModel) {
+    val showChapters by viewModel.showChapters.collectAsStateWithLifecycle()
+
     SettingsSwitchItem(
         icon = painterResource(id = R.drawable.ic_arrows_move_horizontal),
         title = stringResource(R.string.pref_seek_gesture_title),
@@ -761,9 +763,14 @@ private fun GestureItems(uiState: SettingsUiState, viewModel: SettingsViewModel)
     SettingsSwitchItem(
         icon = painterResource(id = R.drawable.ic_fast_forward),
         title = stringResource(R.string.pref_chapter_skip_gesture_title),
-        subtitle = stringResource(R.string.pref_chapter_skip_gesture_summary),
+        subtitle =
+            stringResource(
+                if (showChapters) R.string.pref_chapter_skip_gesture_summary
+                else R.string.pref_requires_show_chapters,
+            ),
         checked = uiState.chapterSkipGesture,
         onCheckedChange = viewModel::toggleChapterSkipGesture,
+        enabled = showChapters,
     )
     AnimatedVisibility(
         visible = uiState.brightnessGestureEnabled || uiState.volumeGestureEnabled,

@@ -47,6 +47,7 @@ import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.navigation.LocalShowAwards
+import com.makd.afinity.navigation.LocalShowChapters
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.player.theme.ThemeMusicPlayer
 import com.makd.afinity.ui.components.LocalOriginalImages
@@ -264,12 +265,14 @@ class PlayerActivity : AppCompatActivity() {
             val dynamicColorsFlow = remember { preferencesRepository.getDynamicColorsFlow() }
             val appFontFlow = remember { preferencesRepository.getAppFontFlow() }
             val showRatingsFlow = remember { preferencesRepository.getShowRatingsFlow() }
+            val showChaptersFlow = remember { preferencesRepository.getShowChaptersFlow() }
             val showAwardsFlow = remember { preferencesRepository.getShowAwardsFlow() }
             val originalImagesFlow = remember { preferencesRepository.getOriginalImagesFlow() }
             val themeMode by themeModeFlow.collectAsStateWithLifecycle(initialValue = "SYSTEM")
             val dynamicColors by dynamicColorsFlow.collectAsStateWithLifecycle(initialValue = true)
             val appFont by appFontFlow.collectAsStateWithLifecycle(initialValue = "DEFAULT")
             val showRatings by showRatingsFlow.collectAsStateWithLifecycle(initialValue = true)
+            val showChapters by showChaptersFlow.collectAsStateWithLifecycle(initialValue = true)
             val showAwards by showAwardsFlow.collectAsStateWithLifecycle(initialValue = true)
             val originalImages by
                 originalImagesFlow.collectAsStateWithLifecycle(initialValue = false)
@@ -303,6 +306,7 @@ class PlayerActivity : AppCompatActivity() {
             AFinityTheme(themeMode = themeMode, dynamicColor = dynamicColors, appFont = appFont) {
                 CompositionLocalProvider(
                     LocalShowRatings provides showRatings,
+                    LocalShowChapters provides showChapters,
                     LocalShowAwards provides showAwards,
                     LocalOriginalImages provides originalImages,
                 ) {

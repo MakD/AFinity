@@ -333,6 +333,15 @@ constructor(
                 initialValue = true,
             )
 
+    val showChapters: StateFlow<Boolean> =
+        preferencesRepository
+            .getShowChaptersFlow()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = true,
+            )
+
     val blurUnwatchedEpisodes: StateFlow<Boolean> =
         preferencesRepository
             .getBlurUnwatchedEpisodesFlow()
@@ -2044,6 +2053,10 @@ constructor(
 
     fun toggleShowEpisodeCounts(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setShowEpisodeCounts(enabled) }
+    }
+
+    fun toggleShowChapters(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setShowChapters(enabled) }
     }
 
     fun toggleBlurUnwatchedEpisodes(enabled: Boolean) {

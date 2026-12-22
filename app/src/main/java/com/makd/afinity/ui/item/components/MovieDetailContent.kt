@@ -46,6 +46,7 @@ import com.makd.afinity.data.models.media.getChapterImageUrl
 import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
 import com.makd.afinity.data.models.tmdb.TmdbReview
 import com.makd.afinity.data.models.wikidata.WikidataAwards
+import com.makd.afinity.navigation.LocalShowChapters
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.formatClock
@@ -279,6 +280,8 @@ internal fun ChaptersSection(
     onChapterClick: (Long) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
 ) {
+    if (!LocalShowChapters.current) return
+
     val cardWidth = widthSizeClass.landscapeWidth
     val fixedRowHeight =
         CardDimensions.rowHeight(
