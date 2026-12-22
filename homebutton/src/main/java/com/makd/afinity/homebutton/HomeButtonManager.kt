@@ -13,6 +13,7 @@ import com.makd.afinity.homebutton.shared.currentHomePackage
 import com.makd.afinity.homebutton.shared.helperUri
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,7 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     private var trialJob: Job? = null
     private var openedJob: Job? = null
     private var crashJob: Job? = null
+    private var lastUpdateDone = 0L
 
     private val _state =
         MutableStateFlow(HelperState(isKept = store.isKept, stoppedItself = store.stoppedItself))
@@ -130,6 +132,7 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     }
 
     fun mayStart(): Boolean {
+        if (isAfinityUpdating()) return true
         val previous = store.unfinishedStart
         val start = previous.next(processId, SystemClock.elapsedRealtime())
         if (start.hasFailedTooOften) {
@@ -180,7 +183,17 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
         confirmStart()
     }
 
+    private fun isAfinityUpdating(): Boolean {
+        val oldestStart = System.currentTimeMillis() - UPDATE_TIME.inWholeMilliseconds
+        return context.packageManager.packageInstaller.allSessions.any { session ->
+            session.isCommitted &&
+                session.appPackageName == afinityPackage &&
+                session.createdMillis > maxOf(oldestStart, lastUpdateDone)
+        }
+    }
+
     private fun onAfinityCrashed() {
+        if (isAfinityUpdating()) return
         val previous = store.unfinishedStart
         val start = previous.afterCrash()
         val isSecondInAMinute = crashes.isSecondInAMinute(SystemClock.elapsedRealtime())
@@ -192,6 +205,7 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     }
 
     fun onAfinityUpdated() {
+        lastUpdateDone = System.currentTimeMillis()
         crashJob?.cancel()
         crashes.forget()
         confirmStart()
@@ -205,5 +219,6 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
         val TRIAL_TIME = 60.seconds
         val STABLE_TIME = 5.seconds
         val LATE_HOME_PRESS_TIME = 1_500.milliseconds
+        val UPDATE_TIME = 10.minutes
     }
 }
