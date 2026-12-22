@@ -1,9 +1,15 @@
 package com.makd.afinity.ui.components
 
 import android.text.format.Formatter
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,11 +37,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -71,6 +79,7 @@ import com.makd.afinity.data.models.jellyseerr.SonarrSeries
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.requests.isAlreadyRequested
 import com.makd.afinity.ui.requests.isOverQuota
+import com.makd.afinity.ui.utils.tvFocusFill
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
 import java.time.LocalDate
@@ -156,6 +165,7 @@ fun RequestConfirmationDialog(
     val headerTargetWidth = windowWidthDp()
     val scrollState = rememberScrollState()
     LaunchedEffect(mediaTitle) { scrollState.scrollTo(0) }
+    var advancedExpanded by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         properties = afinityDialogProperties(),
@@ -703,16 +713,21 @@ fun RequestConfirmationDialog(
                         }
 
                         if (canAdvanced) {
+                            AdvancedOptionsToggle(
+                                expanded = advancedExpanded,
+                                onToggle = { advancedExpanded = !advancedExpanded },
+                            )
+                        }
+
+                        AnimatedVisibility(
+                            visible = canAdvanced && advancedExpanded,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically(),
+                        ) {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(
-                                    stringResource(R.string.request_advanced_options),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 4.dp),
-                                )
                                 val serverLabel =
                                     if (mediaType == MediaType.MOVIE)
                                         stringResource(R.string.request_radarr_server)
@@ -1067,6 +1082,43 @@ internal fun RootFolderTile(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@Composable
+internal fun AdvancedOptionsToggle(expanded: Boolean, onToggle: () -> Unit) {
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "advancedOptions")
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Row(
+        modifier =
+            Modifier.clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClickLabel =
+                        stringResource(if (expanded) R.string.cd_collapse else R.string.cd_expand),
+                    role = Role.Button,
+                    onClick = onToggle,
+                )
+                .padding(start = 4.dp, top = 12.dp, bottom = 12.dp)
+                .tvFocusFill(
+                    interactionSource = interactionSource,
+                    horizontalOutset = 10.dp,
+                    verticalOutset = 4.dp,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.request_advanced_options),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Icon(
+            painterResource(id = R.drawable.ic_keyboard_arrow_down),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp).rotate(rotation),
+        )
     }
 }
 

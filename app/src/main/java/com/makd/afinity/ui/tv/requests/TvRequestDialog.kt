@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import com.makd.afinity.data.models.jellyseerr.Permissions
 import com.makd.afinity.data.models.jellyseerr.PublicSettings
 import com.makd.afinity.data.models.jellyseerr.SonarrSeries
 import com.makd.afinity.data.models.jellyseerr.hasPermission
+import com.makd.afinity.ui.components.AdvancedOptionsToggle
 import com.makd.afinity.ui.components.MinimalMultiSelectTile
 import com.makd.afinity.ui.components.MinimalSelectionTile
 import com.makd.afinity.ui.components.MinimalSwitchTile
@@ -88,6 +90,7 @@ private fun TvRequestDialogContent(
     val seasonFocus = remember { FocusRequester() }
     var isConfirmFocused by remember { mutableStateOf(false) }
     var hasStarted by remember { mutableStateOf(false) }
+    var advancedExpanded by rememberSaveable { mutableStateOf(false) }
     val startsOnSeasons =
         isSeries &&
             canSelectSeasons &&
@@ -188,8 +191,13 @@ private fun TvRequestDialogContent(
                 (currentUser.hasPermission(Permissions.REQUEST_ADVANCED) ||
                     currentUser.hasPermission(Permissions.MANAGE_REQUESTS))
         ) {
-            TvOptionsLabel(text = stringResource(R.string.request_advanced_options))
-            TvTileGrid(tiles = advancedOptionTiles(pending, uiState, viewModel))
+            AdvancedOptionsToggle(
+                expanded = advancedExpanded,
+                onToggle = { advancedExpanded = !advancedExpanded },
+            )
+            if (advancedExpanded) {
+                TvTileGrid(tiles = advancedOptionTiles(pending, uiState, viewModel))
+            }
         }
     }
 }
