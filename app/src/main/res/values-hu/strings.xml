@@ -1236,7 +1236,6 @@
     <string name="unknown_author">Ismeretlen szerző</string>
     <string name="unknown_episode">Ismeretlen epizód</string>
     <string name="unknown_device">Ismeretlen eszköz</string>
-    <string name="cd_rotten_tomatoes_rating">Rotten Tomatoes értékelés</string>
     <string name="error_no_trailer">Nincs elérhető előzetes</string>
     <string name="error_unable_open_trailer">A trailer nem nyitható meg</string>
     <string name="notif_update_available_fmt">%1$s verzió elérhető</string>

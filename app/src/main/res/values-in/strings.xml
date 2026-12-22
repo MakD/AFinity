@@ -694,7 +694,6 @@
     <string name="unknown_author">Penulis Tidak Diketahui</string>
     <string name="unknown_episode">Episode Tidak Diketahui</string>
     <string name="unknown_device">Perangkat Tidak Diketahui</string>
-    <string name="cd_rotten_tomatoes_rating">Rating Rotten Tomatoes</string>
     <string name="action_read_more">Baca selengkapnya</string>
     <string name="error_no_trailer">Tidak ada trailer yang tersedia</string>
     <string name="error_unable_open_trailer">Tidak dapat membuka trailer</string>

@@ -1165,7 +1165,6 @@
     <string name="unknown_author">Onbekende auteur</string>
     <string name="unknown_episode">Onbekende aflevering</string>
     <string name="unknown_device">Onbekend apparaat</string>
-    <string name="cd_rotten_tomatoes_rating">Rotten Tomatoes-beoordeling</string>
     <string name="action_read_more">Meer lezen</string>
     <string name="error_no_trailer">Geen trailer beschikbaar</string>
     <string name="error_unable_open_trailer">Kan trailer niet openen</string>
