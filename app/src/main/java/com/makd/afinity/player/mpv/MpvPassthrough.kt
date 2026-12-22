@@ -193,6 +193,8 @@ fun supportedMpvSpdifCodecs(context: Context): String {
     val capabilities =
         try {
             AudioCapabilities.getCapabilities(context, movieAttributes, null)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.w(e, "Audio route unknown, mpv decodes all audio")
             return ""
@@ -242,6 +244,8 @@ private fun routeTakesRawTrack(encoding: Int): Boolean {
 private fun canSizeBuffer(sampleRate: Int, channelMask: Int, encoding: Int): Boolean =
     try {
         AudioTrack.getMinBufferSize(sampleRate, channelMask, encoding) > 0
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         false
     }
@@ -249,6 +253,8 @@ private fun canSizeBuffer(sampleRate: Int, channelMask: Int, encoding: Int): Boo
 private fun directPlaybackSupport(format: AudioFormat): Int =
     try {
         AudioManager.getDirectPlaybackSupport(format, movieAttributes.platformAudioAttributes)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Timber.w(e, "Direct playback check failed")
         AudioManager.DIRECT_PLAYBACK_NOT_SUPPORTED
@@ -272,6 +278,8 @@ private fun hdmiSinkDecodesDts(manager: AudioManager): Boolean =
                 AudioOutputRef(it.type, it.address)
             }
         sinkAdvertisesDts(movieSinkEncodings(outputs, activeRoute))
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Timber.w(e, "HDMI sink check failed, the route checks decide DTS")
         true
