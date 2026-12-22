@@ -39,10 +39,7 @@ class TvHomeApp(private val activities: List<ComponentName>) {
 
 fun currentHomePackage(context: Context): String? =
     context.packageManager
-        .resolveActivity(
-            homeIntent(Intent.CATEGORY_HOME),
-            PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
-        )
+        .resolveActivityCompat(homeIntent(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
         ?.activityInfo
         ?.packageName
 
@@ -51,10 +48,10 @@ fun findTvHomeApp(
     ignoredPackages: Set<String> = setOf(context.packageName),
 ): TvHomeApp? {
     val packageManager = context.packageManager
-    val flags = PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
+    val flags = PackageManager.MATCH_DEFAULT_ONLY
     val currentHome = currentHomePackage(context)
     val activities =
-        HomeCategories.flatMap { packageManager.queryIntentActivities(homeIntent(it), flags) }
+        HomeCategories.flatMap { packageManager.queryActivitiesCompat(homeIntent(it), flags) }
             .mapNotNull { it.activityInfo }
             .filter { it.packageName !in ignoredPackages && it.packageName !in NotARealHome }
             .filter { it.packageName == currentHome || it.isPartOfTheTv() }

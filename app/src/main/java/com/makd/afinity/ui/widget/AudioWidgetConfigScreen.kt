@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.widget
 
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -247,20 +248,24 @@ private fun SettingsSections(
                     viewModel.update { it.copy(textColour = WidgetTextColour.entries[index]) }
                 },
             )
-            SettingsDivider(startPadding = 16.dp)
-            SegmentedSetting(
-                title = stringResource(R.string.widget_setting_badge),
-                subtitle = null,
-                options =
-                    listOf(
-                        stringResource(R.string.widget_badge_status),
-                        stringResource(R.string.widget_badge_you),
-                    ),
-                selectedIndex = current.badgeColours.ordinal,
-                onSelect = { index ->
-                    viewModel.update { it.copy(badgeColours = WidgetBadgeColours.entries[index]) }
-                },
-            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                SettingsDivider(startPadding = 16.dp)
+                SegmentedSetting(
+                    title = stringResource(R.string.widget_setting_badge),
+                    subtitle = null,
+                    options =
+                        listOf(
+                            stringResource(R.string.widget_badge_status),
+                            stringResource(R.string.widget_badge_you),
+                        ),
+                    selectedIndex = current.badgeColours.ordinal,
+                    onSelect = { index ->
+                        viewModel.update {
+                            it.copy(badgeColours = WidgetBadgeColours.entries[index])
+                        }
+                    },
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -336,7 +341,9 @@ private fun WidgetPreview(
     val shadow = if (settings.textShadow) Shadow(Color(0xB3000000), Offset(0f, 2f), 8f) else null
     val status = state?.status ?: AudioWidgetStatus.STOPPED
     val isAbs = state?.engine == AudioWidgetEngine.ABS
-    val materialYou = settings.badgeColours == WidgetBadgeColours.MATERIAL_YOU
+    val materialYou =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            settings.badgeColours == WidgetBadgeColours.MATERIAL_YOU
     val direction =
         if (settings.alignment == WidgetAlignment.RIGHT) LayoutDirection.Ltr
         else LayoutDirection.Rtl

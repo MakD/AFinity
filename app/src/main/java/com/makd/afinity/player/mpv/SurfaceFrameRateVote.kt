@@ -102,11 +102,15 @@ internal class SurfaceFrameRateVote(
             val compatibility =
                 if (frameRate == 0f) Surface.FRAME_RATE_COMPATIBILITY_DEFAULT
                 else Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
-            val strategy =
-                if (switchMode && frameRate > 0f) Surface.CHANGE_FRAME_RATE_ALWAYS
-                else Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
             try {
-                surface.setFrameRate(frameRate, compatibility, strategy)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val strategy =
+                        if (switchMode && frameRate > 0f) Surface.CHANGE_FRAME_RATE_ALWAYS
+                        else Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
+                    surface.setFrameRate(frameRate, compatibility, strategy)
+                } else {
+                    surface.setFrameRate(frameRate, compatibility)
+                }
             } catch (e: IllegalStateException) {
                 Timber.w(e, "Surface.setFrameRate($frameRate) failed")
             }

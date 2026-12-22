@@ -3,6 +3,7 @@ package com.makd.afinity.ui.player
 import android.graphics.Bitmap
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
 import android.util.LruCache
 import com.makd.afinity.data.models.media.AfinityTrickplayInfo
@@ -204,9 +205,7 @@ class TrickplayThumbnailLoader(
         try {
             val decoder =
                 decoders[bytes]?.takeUnless { it.isRecycled }
-                    ?: BitmapRegionDecoder.newInstance(bytes, 0, bytes.size).also {
-                        decoders[bytes] = it
-                    }
+                    ?: newRegionDecoder(bytes).also { decoders[bytes] = it }
             val info = s.info
             val inTile = index % s.thumbnailsPerTile
             val left = (inTile % info.tileWidth) * info.width
@@ -298,3 +297,11 @@ class TrickplayThumbnailLoader(
         val FILL_DELAY = 10.seconds
     }
 }
+
+private fun newRegionDecoder(bytes: ByteArray): BitmapRegionDecoder =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        BitmapRegionDecoder.newInstance(bytes, 0, bytes.size)
+    } else {
+        @Suppress("DEPRECATION")
+        checkNotNull(BitmapRegionDecoder.newInstance(bytes, 0, bytes.size, false))
+    }

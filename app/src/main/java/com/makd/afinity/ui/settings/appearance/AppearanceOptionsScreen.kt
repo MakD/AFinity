@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.settings.appearance
 
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -282,14 +283,16 @@ internal fun ThemeGroup(settings: AppearanceSettings, viewModel: SettingsViewMod
             currentFont = settings.appFont,
             onFontChange = viewModel::setAppFont,
         )
-        SettingsDivider()
-        SettingsSwitchItem(
-            icon = painterResource(id = R.drawable.ic_colorize),
-            title = stringResource(R.string.pref_dynamic_colors_title),
-            subtitle = stringResource(R.string.pref_dynamic_colors_summary),
-            checked = settings.dynamicColors,
-            onCheckedChange = viewModel::toggleDynamicColors,
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            SettingsDivider()
+            SettingsSwitchItem(
+                icon = painterResource(id = R.drawable.ic_colorize),
+                title = stringResource(R.string.pref_dynamic_colors_title),
+                subtitle = stringResource(R.string.pref_dynamic_colors_summary),
+                checked = settings.dynamicColors,
+                onCheckedChange = viewModel::toggleDynamicColors,
+            )
+        }
     }
 }
 

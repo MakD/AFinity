@@ -61,6 +61,7 @@ import com.edde746.mpv.PropertyFormat
 import com.edde746.mpv.VideoRectPolicy
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.data.repository.playback.PlaybackCompletion
+import com.makd.afinity.player.hdrTypes
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -2187,11 +2188,16 @@ class MPVPlayer(
             appContext
                 .getSystemService(DisplayManager::class.java)
                 ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return IntArray(0)
-        return display.mode.supportedHdrTypes
+        return display.hdrTypes()
     }
 
     private fun osdPlaneOptions(): Map<String, String> {
-        val soc = Build.SOC_MANUFACTURER.takeUnless { it == Build.UNKNOWN }
+        val soc =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Build.SOC_MANUFACTURER.takeUnless { it == Build.UNKNOWN }
+            } else {
+                null
+            }
         val hardware = Build.HARDWARE.lowercase()
         val vendor =
             soc?.lowercase()

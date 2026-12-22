@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import com.makd.afinity.di.ApplicationScope
+import com.makd.afinity.homebutton.shared.queryActivitiesCompat
 import com.makd.afinity.util.tryToStart
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -136,12 +137,7 @@ constructor(
             }
         val tvPlayer =
             context.packageManager
-                .queryIntentActivities(
-                    view,
-                    PackageManager.ResolveInfoFlags.of(
-                        PackageManager.MATCH_DEFAULT_ONLY.toLong(),
-                    ),
-                )
+                .queryActivitiesCompat(view, PackageManager.MATCH_DEFAULT_ONLY)
                 .mapNotNull { it.activityInfo }
                 .firstOrNull { it.applicationInfo.isPartOfTheTv() }
                 ?.packageName

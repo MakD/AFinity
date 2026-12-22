@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.SizeF
 import androidx.core.graphics.drawable.toBitmap
 import coil3.SingletonImageLoader
 import coil3.asDrawable
@@ -429,13 +430,24 @@ constructor(
             ids.forEach { id ->
                 val settings = settingsById.getValue(id)
                 val lightText = AudioWidgetLook.isLightText(context, settings)
-                manager.updateAppWidget(id, renderer.render(state, settings, lightText, cover))
+                manager.updateAppWidget(
+                    id,
+                    renderer.render(state, settings, lightText, cover, manager.widgetSize(id)),
+                )
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.w(e, "Widget: update failed")
         }
+    }
+
+    private fun AppWidgetManager.widgetSize(id: Int): SizeF {
+        val options = getAppWidgetOptions(id)
+        return SizeF(
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat(),
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat(),
+        )
     }
 
     private suspend fun loadCover(url: String?): Bitmap? {

@@ -67,6 +67,7 @@ import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.shimmerEffect
+import com.makd.afinity.ui.utils.softwareBlurFraction
 import java.util.Locale
 
 enum class AudiobookCardFrame {
@@ -415,6 +416,8 @@ private fun LetterboxedCover(
             targetHeight = artworkWidth,
             modifier = Modifier.fillMaxSize().blur(24.dp),
             contentScale = ContentScale.Crop,
+            softwareBlurFraction =
+                softwareBlurFraction(24.dp, artworkWidth / CardDimensions.ASPECT_RATIO_PORTRAIT),
         )
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
         AsyncImage(

@@ -6,6 +6,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
@@ -250,9 +251,18 @@ private fun canSizeBuffer(sampleRate: Int, channelMask: Int, encoding: Int): Boo
         false
     }
 
+@Suppress("DEPRECATION")
 private fun directPlaybackSupport(format: AudioFormat): Int =
     try {
-        AudioManager.getDirectPlaybackSupport(format, movieAttributes.platformAudioAttributes)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            AudioManager.getDirectPlaybackSupport(format, movieAttributes.platformAudioAttributes)
+        } else if (
+            AudioTrack.isDirectPlaybackSupported(format, movieAttributes.platformAudioAttributes)
+        ) {
+            AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED
+        } else {
+            AudioManager.DIRECT_PLAYBACK_NOT_SUPPORTED
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -274,8 +284,12 @@ private fun hdmiSinkDecodesDts(manager: AudioManager): Boolean =
                 AudioOutputRef(it.type, it.address, it.encodings)
             }
         val activeRoute =
-            manager.getAudioDevicesForAttributes(movieAttributes.platformAudioAttributes).map {
-                AudioOutputRef(it.type, it.address)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                manager.getAudioDevicesForAttributes(movieAttributes.platformAudioAttributes).map {
+                    AudioOutputRef(it.type, it.address)
+                }
+            } else {
+                null
             }
         sinkAdvertisesDts(movieSinkEncodings(outputs, activeRoute))
     } catch (e: CancellationException) {

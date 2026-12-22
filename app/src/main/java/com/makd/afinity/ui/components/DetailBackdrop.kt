@@ -24,6 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.utils.blurSupported
+import com.makd.afinity.ui.utils.softwareBlurFraction
 
 enum class BackdropStyle {
     Cinematic,
@@ -142,6 +144,7 @@ private fun BlurredCoverBackdrop(
                 modifier = Modifier.fillMaxSize().blur(radius = 30.dp).background(Color.Black),
                 alpha = 0.6f,
                 contentScale = ContentScale.Crop,
+                softwareBlurFraction = softwareBlurFraction(30.dp, windowWidthDp()),
             )
             val surfaceColor = MaterialTheme.colorScheme.surface
             val surfaceHalfAlpha = surfaceColor.copy(alpha = 0.5f)
@@ -188,6 +191,8 @@ private fun BlurredPhotoBackdrop(
                 modifier = Modifier.fillMaxSize().blur(radius = 20.dp).alpha(0.6f),
                 targetWidth = backdropWidth,
                 targetHeight = backdropWidth,
+                scaleFactor = if (blurSupported) 1f else BLURRED_COVER_SCALE,
+                softwareBlurFraction = softwareBlurFraction(20.dp, backdropWidth),
             )
         }
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))

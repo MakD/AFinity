@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
 import com.makd.afinity.di.ApplicationScope
+import com.makd.afinity.homebutton.shared.getActivityInfoCompat
+import com.makd.afinity.homebutton.shared.getPackageInfoCompat
+import com.makd.afinity.homebutton.shared.queryActivitiesCompat
 import com.makd.afinity.util.tryToStart
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -109,19 +112,14 @@ constructor(
 
     private fun findActivities(category: String): List<ActivityInfo> =
         context.packageManager
-            .queryIntentActivities(
-                Intent(Intent.ACTION_MAIN).addCategory(category),
-                PackageManager.ResolveInfoFlags.of(0L),
-            )
+            .queryActivitiesCompat(Intent(Intent.ACTION_MAIN).addCategory(category))
             .mapNotNull { it.activityInfo }
 
     private fun ActivityInfo.toTvApp(isMadeForTv: Boolean): TvApp {
         val packageManager = context.packageManager
         val updatedAt =
             try {
-                packageManager
-                    .getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
-                    .lastUpdateTime
+                packageManager.getPackageInfoCompat(packageName).lastUpdateTime
             } catch (_: PackageManager.NameNotFoundException) {
                 0L
             }
@@ -145,9 +143,8 @@ constructor(
         try {
             val packageManager = context.packageManager
             val activity =
-                packageManager.getActivityInfo(
+                packageManager.getActivityInfoCompat(
                     ComponentName(app.packageName, app.activityName),
-                    PackageManager.ComponentInfoFlags.of(0L),
                 )
             val banner = activity.loadBanner(packageManager)
             if (banner != null) {

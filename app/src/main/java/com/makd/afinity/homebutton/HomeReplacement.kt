@@ -7,6 +7,8 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.compose.runtime.Immutable
 import com.makd.afinity.homebutton.shared.NotARealHome
+import com.makd.afinity.homebutton.shared.queryActivitiesCompat
+import com.makd.afinity.homebutton.shared.resolveActivityCompat
 
 private const val SETUP_PACKAGE = "com.google.android.tungsten.setupwraith"
 
@@ -59,20 +61,14 @@ internal fun findHomeReplacement(context: Context): HomeReplacement {
     val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
     val currentHome =
         packageManager
-            .resolveActivity(
-                home,
-                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
-            )
+            .resolveActivityCompat(home, PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo
             ?.packageName
     val others =
         packageManager
-            .queryIntentActivities(
+            .queryActivitiesCompat(
                 home,
-                PackageManager.ResolveInfoFlags.of(
-                    (PackageManager.MATCH_DEFAULT_ONLY or PackageManager.MATCH_DISABLED_COMPONENTS)
-                        .toLong(),
-                ),
+                PackageManager.MATCH_DEFAULT_ONLY or PackageManager.MATCH_DISABLED_COMPONENTS,
             )
             .mapNotNull { it.activityInfo?.applicationInfo }
             .filter { it.packageName != context.packageName }

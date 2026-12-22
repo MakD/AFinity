@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.os.Build
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -100,6 +101,18 @@ internal class AudioWidgetRenderer(private val context: Context) {
         val secondaryTextColor = AudioWidgetLook.secondaryTextColor(lightText)
     }
 
+    private val sizedLayouts =
+        listOf(
+            SizeF(250f, 48f) to Layout.SMALL,
+            SizeF(250f, 64f) to Layout.SMALL_TALL,
+            SizeF(110f, 110f) to Layout.SQUARE,
+            SizeF(110f, 150f) to Layout.SQUARE_TALL,
+            SizeF(250f, 110f) to Layout.MEDIUM,
+            SizeF(250f, 140f) to Layout.MEDIUM_TALL,
+            SizeF(250f, 240f) to Layout.LARGE,
+            SizeF(250f, 330f) to Layout.LARGE_TALL,
+        )
+
     private class ContinueSlot(val row: Int, val title: Int, val subtitle: Int)
 
     fun render(
@@ -107,21 +120,22 @@ internal class AudioWidgetRenderer(private val context: Context) {
         settings: AudioWidgetSettings,
         lightText: Boolean,
         cover: Bitmap?,
+        currentSize: SizeF,
     ): RemoteViews {
         val style = Style(settings, lightText, cover)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return build(state, layoutFor(currentSize), style)
+        }
         return RemoteViews(
-            mapOf(
-                SizeF(250f, 48f) to build(state, Layout.SMALL, style),
-                SizeF(250f, 64f) to build(state, Layout.SMALL_TALL, style),
-                SizeF(110f, 110f) to build(state, Layout.SQUARE, style),
-                SizeF(110f, 150f) to build(state, Layout.SQUARE_TALL, style),
-                SizeF(250f, 110f) to build(state, Layout.MEDIUM, style),
-                SizeF(250f, 140f) to build(state, Layout.MEDIUM_TALL, style),
-                SizeF(250f, 240f) to build(state, Layout.LARGE, style),
-                SizeF(250f, 330f) to build(state, Layout.LARGE_TALL, style),
-            ),
+            sizedLayouts.associate { (size, layout) -> size to build(state, layout, style) },
         )
     }
+
+    private fun layoutFor(size: SizeF): Layout =
+        sizedLayouts
+            .filter { (min, _) -> min.width <= size.width && min.height <= size.height }
+            .maxByOrNull { (min, _) -> min.width * min.height }
+            ?.second ?: Layout.SMALL
 
     private fun build(state: AudioWidgetState, layout: Layout, style: Style): RemoteViews {
         val settings = style.settings
@@ -131,13 +145,16 @@ internal class AudioWidgetRenderer(private val context: Context) {
                 if (settings.textShadow) layout.shadowResId else layout.plainResId,
             )
 
-        views.setColorStateList(
-            R.id.widget_card,
-            "setBackgroundTintList",
-            ColorStateList.valueOf(
-                AudioWidgetLook.backgroundColor(style.lightText, settings.backgroundOpacity),
-            ),
-        )
+        val cardColor = AudioWidgetLook.backgroundColor(style.lightText, settings.backgroundOpacity)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorStateList(
+                R.id.widget_card,
+                "setBackgroundTintList",
+                ColorStateList.valueOf(cardColor),
+            )
+        } else {
+            views.setInt(R.id.widget_card, "setBackgroundColor", cardColor)
+        }
         views.setInt(
             R.id.widget_root,
             "setLayoutDirection",
@@ -181,7 +198,9 @@ internal class AudioWidgetRenderer(private val context: Context) {
             R.id.widget_status_row,
             if (style.settings.showStatus) View.VISIBLE else View.GONE,
         )
-        val materialYou = style.settings.badgeColours == WidgetBadgeColours.MATERIAL_YOU
+        val materialYou =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                style.settings.badgeColours == WidgetBadgeColours.MATERIAL_YOU
         val (statusText, badge) =
             when (state.status) {
                 AudioWidgetStatus.PLAYING ->
@@ -360,11 +379,15 @@ internal class AudioWidgetRenderer(private val context: Context) {
         style: Style,
     ) {
         views.setImageViewResource(viewId, icon)
-        views.setColorStateList(
-            viewId,
-            "setImageTintList",
-            ColorStateList.valueOf(style.textColor),
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorStateList(
+                viewId,
+                "setImageTintList",
+                ColorStateList.valueOf(style.textColor),
+            )
+        } else {
+            views.setInt(viewId, "setColorFilter", style.textColor)
+        }
         views.setContentDescription(viewId, description)
         views.setOnClickPendingIntent(viewId, intent)
     }

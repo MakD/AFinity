@@ -34,6 +34,7 @@ import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.request.transformations
 import coil3.size.Precision
 import coil3.size.Size
 import com.vanniktech.blurhash.BlurHash
@@ -271,6 +272,7 @@ fun AsyncImage(
     useLowResPlaceholder: Boolean = false,
     crossfadeMillis: Int = IMAGE_CROSSFADE_MILLIS,
     animationRepeatCount: Int? = null,
+    softwareBlurFraction: Float? = null,
 ) {
     val urlRewriter = LocalImageUrlRewriter.current
     if (urlRewriter == null || imageUrl == null) {
@@ -295,6 +297,7 @@ fun AsyncImage(
             useLowResPlaceholder = useLowResPlaceholder,
             crossfadeMillis = crossfadeMillis,
             animationRepeatCount = animationRepeatCount,
+            softwareBlurFraction = softwareBlurFraction,
         )
         return
     }
@@ -324,6 +327,7 @@ fun AsyncImage(
         useLowResPlaceholder = useLowResPlaceholder,
         crossfadeMillis = crossfadeMillis,
         animationRepeatCount = animationRepeatCount,
+        softwareBlurFraction = softwareBlurFraction,
     )
 }
 
@@ -349,6 +353,7 @@ private fun AsyncImageContent(
     useLowResPlaceholder: Boolean,
     crossfadeMillis: Int,
     animationRepeatCount: Int?,
+    softwareBlurFraction: Float?,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -410,6 +415,9 @@ private fun AsyncImageContent(
                 )
                 .crossfade(crossfadeMillis)
                 .apply { animationRepeatCount?.let { repeatCount(it) } }
+                .apply {
+                    softwareBlurFraction?.let { transformations(SoftwareBlurTransformation(it)) }
+                }
                 .placeholderMemoryCacheKey(lowResPlaceholder?.memoryCacheKey)
                 .listener(
                     onStart = { onLoading?.invoke(true) },

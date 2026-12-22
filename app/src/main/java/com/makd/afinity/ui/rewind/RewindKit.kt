@@ -1,6 +1,8 @@
 package com.makd.afinity.ui.rewind
 
+import android.os.Build
 import androidx.annotation.DrawableRes
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -50,6 +52,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -582,7 +585,8 @@ internal fun MixColumn(
     }
 }
 
-private val FadedSideEffect by lazy {
+@RequiresApi(Build.VERSION_CODES.S)
+private fun fadedSideEffect(): RenderEffect {
     val matrix =
         android.graphics.ColorMatrix().apply {
             setSaturation(0f)
@@ -590,11 +594,13 @@ private val FadedSideEffect by lazy {
                 android.graphics.ColorMatrix().apply { setScale(0.75f, 0.75f, 0.75f, 1f) },
             )
         }
-    android.graphics.RenderEffect.createColorFilterEffect(
+    return android.graphics.RenderEffect.createColorFilterEffect(
             android.graphics.ColorMatrixColorFilter(matrix),
         )
         .asComposeRenderEffect()
 }
+
+private const val FADED_SIDE_ALPHA = 0.55f
 
 private data class FanSlot(val x: Float, val y: Float, val rotation: Float, val scale: Float)
 
@@ -614,7 +620,12 @@ internal fun CoverFan(
     fadedSides: Boolean = false,
     frontOverlay: @Composable BoxScope.() -> Unit = {},
 ) {
-    val sideEffect = if (fadedSides) FadedSideEffect else null
+    val sideEffect =
+        remember(fadedSides) {
+            if (fadedSides && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) fadedSideEffect()
+            else null
+        }
+    val sideAlpha = if (fadedSides && sideEffect == null) FADED_SIDE_ALPHA else 1f
     val fan by rememberEntrance(delayMillis = 200L)
     val center = height * 0.8f
     val sides = urls.drop(1).take(FanSlots.size).let { it.take(it.size / 2 * 2) }
@@ -637,7 +648,7 @@ internal fun CoverFan(
                             translationX = slot.x * center.toPx() * 0.62f * fan
                             translationY = slot.y * center.toPx() * fan
                             rotationZ = slot.rotation * fan
-                            alpha = fan
+                            alpha = fan * sideAlpha
                             renderEffect = sideEffect
                         }
                         .shadow(12.dp, RoundedCornerShape(12.dp)),

@@ -13,6 +13,7 @@ import com.makd.afinity.BuildConfig
 import com.makd.afinity.homebutton.shared.HelperState
 import com.makd.afinity.homebutton.shared.HomeButtonProtocol
 import com.makd.afinity.homebutton.shared.findTvHomeApp
+import com.makd.afinity.homebutton.shared.getPackageInfoCompat
 import com.makd.afinity.homebutton.shared.helperService
 import com.makd.afinity.homebutton.shared.helperUri
 import com.makd.afinity.homebutton.shared.toHelperState
@@ -133,10 +134,7 @@ constructor(
 
     private fun isHelperInstalled(): Boolean =
         try {
-            context.packageManager.getPackageInfo(
-                HomeButtonProtocol.HELPER_PACKAGE,
-                PackageManager.PackageInfoFlags.of(0L),
-            )
+            context.packageManager.getPackageInfoCompat(HomeButtonProtocol.HELPER_PACKAGE)
             true
         } catch (_: PackageManager.NameNotFoundException) {
             false
@@ -195,10 +193,14 @@ constructor(
     fun installCommand(): String = "adb install ${helperFileName()}"
 
     fun allowCommands(): List<String> =
-        listOf(
-            "adb shell appops set ${HomeButtonProtocol.HELPER_PACKAGE} " +
-                "ACCESS_RESTRICTED_SETTINGS allow",
-        )
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            emptyList()
+        } else {
+            listOf(
+                "adb shell appops set ${HomeButtonProtocol.HELPER_PACKAGE} " +
+                    "ACCESS_RESTRICTED_SETTINGS allow",
+            )
+        }
 
     fun autoStartCommands(): List<String> {
         val isTcl = listOf(Build.MANUFACTURER, Build.BRAND).any { it.contains(TCL, true) }

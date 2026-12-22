@@ -53,6 +53,7 @@ import com.makd.afinity.ui.components.LogoCleanupTransformation
 import com.makd.afinity.ui.components.MediaCountBadge
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
+import com.makd.afinity.ui.utils.blurSupported
 
 @Composable
 fun FranchisesSection(
@@ -204,12 +205,14 @@ private fun LogoWithShadow(
     logo: @Composable (layerModifier: Modifier, colorFilter: ColorFilter?) -> Unit,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        logo(
-            Modifier.matchParentSize()
-                .blur(LOGO_SHADOW_BLUR, BlurredEdgeTreatment.Unbounded)
-                .alpha(LOGO_SHADOW_ALPHA),
-            ColorFilter.tint(Color.Black),
-        )
+        if (blurSupported) {
+            logo(
+                Modifier.matchParentSize()
+                    .blur(LOGO_SHADOW_BLUR, BlurredEdgeTreatment.Unbounded)
+                    .alpha(LOGO_SHADOW_ALPHA),
+                ColorFilter.tint(Color.Black),
+            )
+        }
         logo(Modifier.matchParentSize(), null)
     }
 }

@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +67,7 @@ fun AFinityTheme(
 
     val colorScheme =
         when {
-            dynamicColor -> {
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 val baseDynamicScheme =
                     if (darkTheme) dynamicDarkColorScheme(context)
                     else dynamicLightColorScheme(context)
@@ -89,7 +90,8 @@ fun AFinityTheme(
     val darkScheme =
         when {
             darkTheme -> colorScheme
-            dynamicColor -> dynamicDarkColorScheme(context)
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                dynamicDarkColorScheme(context)
             else -> DarkColorScheme
         }
 

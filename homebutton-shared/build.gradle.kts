@@ -7,7 +7,7 @@ configure<LibraryExtension> {
     compileSdk = 37
     compileSdkMinor = 2
 
-    defaultConfig { minSdk = 34 }
+    defaultConfig { minSdk = 30 }
 
     buildTypes { create("nightly") { initWith(getByName("release")) } }
 

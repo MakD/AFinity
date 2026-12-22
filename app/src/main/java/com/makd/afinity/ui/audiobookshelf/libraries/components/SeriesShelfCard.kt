@@ -33,6 +33,7 @@ import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfSeries
 import com.makd.afinity.data.models.audiobookshelf.coverUrl
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.MediaCountBadge
+import com.makd.afinity.ui.utils.softwareBlurFraction
 
 private const val MAX_FANNED_COVERS = 5
 
@@ -71,13 +72,14 @@ fun SeriesShelfCard(
                 }
 
                 coverUrls.size == 1 -> {
-                    AsyncImage(
-                        imageUrl = coverUrls[0],
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize().blur(12.dp),
-                        contentScale = ContentScale.Crop,
-                    )
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        AsyncImage(
+                            imageUrl = coverUrls[0],
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize().blur(12.dp),
+                            contentScale = ContentScale.Crop,
+                            softwareBlurFraction = softwareBlurFraction(12.dp, maxWidth),
+                        )
                         FannedCover(
                             imageUrl = coverUrls[0],
                             contentDescription = series.name,

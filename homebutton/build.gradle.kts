@@ -30,7 +30,7 @@ configure<ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.makd.afinity.homebutton"
-        minSdk = 34
+        minSdk = 30
         targetSdk = 37
         versionCode = helperVersionCode.toInt()
         versionName = helperVersionName

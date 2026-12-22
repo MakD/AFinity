@@ -2,7 +2,9 @@ package com.makd.afinity.ui.settings
 
 import android.app.LocaleConfig
 import android.app.LocaleManager
+import android.os.Build
 import android.os.LocaleList
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -434,6 +436,21 @@ internal fun SettingsListLayout(
 
 @Composable
 internal fun AppearanceAndLanguageItems(onSectionClick: (SettingsPaneDestination) -> Unit) {
+    SettingsItem(
+        icon = painterResource(id = R.drawable.ic_color_swatch),
+        title = stringResource(R.string.pref_appearance),
+        subtitle = stringResource(R.string.pref_appearance_summary),
+        onClick = { onSectionClick(SettingsPaneDestination.Appearance) },
+    )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        SettingsDivider()
+        AppLanguageItem(onSectionClick)
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun AppLanguageItem(onSectionClick: (SettingsPaneDestination) -> Unit) {
     val context = LocalContext.current
     val defaultLangString = stringResource(R.string.lang_system_default)
     val appLanguageSubtitle =
@@ -445,13 +462,6 @@ internal fun AppearanceAndLanguageItems(onSectionClick: (SettingsPaneDestination
             else appLocales.get(0).let { it.getDisplayName(it).replaceFirstChar(Char::uppercase) }
         }
 
-    SettingsItem(
-        icon = painterResource(id = R.drawable.ic_color_swatch),
-        title = stringResource(R.string.pref_appearance),
-        subtitle = stringResource(R.string.pref_appearance_summary),
-        onClick = { onSectionClick(SettingsPaneDestination.Appearance) },
-    )
-    SettingsDivider()
     SettingsItem(
         icon = painterResource(id = R.drawable.ic_language),
         title = stringResource(R.string.pref_app_language),
@@ -700,7 +710,9 @@ fun SettingsSectionScreen(
                     }
                 }
             SettingsPaneDestination.Language ->
-                LanguagePickerPane(showBackButton = !isDualPane, onBackClick = onBackClick)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    LanguagePickerPane(showBackButton = !isDualPane, onBackClick = onBackClick)
+                }
             SettingsPaneDestination.QuickConnect -> {
                 val quickConnectViewModel: SettingsViewModel = hiltViewModel()
                 val quickConnectState by quickConnectViewModel.uiState.collectAsStateWithLifecycle()
@@ -892,6 +904,7 @@ private fun LocaleList?.sortedByName(): LocaleList? {
     return LocaleList(*sorted.toTypedArray())
 }
 
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
 private fun LanguagePickerPane(onBackClick: () -> Unit, showBackButton: Boolean) {
     val context = LocalContext.current

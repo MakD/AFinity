@@ -1,5 +1,6 @@
 package com.makd.afinity.player
 
+import android.os.Build
 import android.view.Display
 import androidx.media3.common.C
 import org.jellyfin.sdk.model.api.VideoRangeType
@@ -52,7 +53,15 @@ private val PqDisplayTypes =
         Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION,
     )
 
+internal fun Display.hdrTypes(): IntArray =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        mode.supportedHdrTypes
+    } else {
+        @Suppress("DEPRECATION") hdrCapabilities?.supportedHdrTypes ?: IntArray(0)
+    }
+
 internal fun Display.isShowingHdr(signal: HdrSignal): Boolean {
-    if (!isHdr || !supportsHdr(signal, mode.supportedHdrTypes)) return false
+    if (!isHdr || !supportsHdr(signal, hdrTypes())) return false
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
     return !isHdrSdrRatioAvailable || hdrSdrRatio > 1f
 }

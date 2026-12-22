@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.util.Rational
@@ -689,15 +690,19 @@ class PlayerActivity : AppCompatActivity() {
 
         val actions = buildPipActions()
 
-        return PictureInPictureParams.Builder()
-            .setAspectRatio(aspectRatio)
-            .setSourceRectHint(sourceRectHint)
-            .setActions(actions)
-            .setAutoEnterEnabled(
-                viewModel.uiState.value.pipGestureEnabled && viewModel.player.isPlaying,
-            )
-            .build()
+        val builder =
+            PictureInPictureParams.Builder()
+                .setAspectRatio(aspectRatio)
+                .setSourceRectHint(sourceRectHint)
+                .setActions(actions)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(shouldAutoEnterPip())
+        }
+        return builder.build()
     }
+
+    private fun shouldAutoEnterPip(): Boolean =
+        viewModel.uiState.value.pipGestureEnabled && viewModel.player.isPlaying
 
     override fun onPictureInPictureModeChanged(
         isInPictureInPictureMode: Boolean,
@@ -736,8 +741,11 @@ class PlayerActivity : AppCompatActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
 
-        if (isPipSupported) {
+        if (!isPipSupported) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             setPictureInPictureParams(buildPipParams())
+        } else if (shouldAutoEnterPip()) {
+            enterPictureInPicture()
         }
     }
 

@@ -4,9 +4,14 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.RequiresApi
 import com.makd.afinity.util.LocalNetworkPermission
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 import javax.inject.Inject
@@ -87,7 +92,6 @@ constructor(
 
         return callbackFlow {
             val found = ConcurrentHashMap<String, DiscoveredService>()
-            val infoCallbacks = ConcurrentHashMap<String, NsdManager.ServiceInfoCallback>()
 
             val multicastLock = runCatching {
                 wifiManager?.createMulticastLock(MULTICAST_LOCK_TAG)?.apply {
@@ -111,6 +115,24 @@ constructor(
                 close()
             }
 
+            fun onResolved(key: String, serviceInfo: NsdServiceInfo) {
+                val service = serviceInfo.toDiscoveredService(key) ?: return
+                found[key] = service
+                publish()
+            }
+
+            fun onLost(key: String) {
+                found.remove(key)
+                publish()
+            }
+
+            val resolver =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    WatchingResolver(manager, callbackExecutor, ::onResolved, ::onLost)
+                } else {
+                    QueuedResolver(manager, ::onResolved)
+                }
+
             val discoveryListener =
                 object : NsdManager.DiscoveryListener {
                     override fun onDiscoveryStarted(type: String) {
@@ -132,48 +154,13 @@ constructor(
 
                     override fun onServiceFound(serviceInfo: NsdServiceInfo) {
                         val key = serviceInfo.serviceName ?: return
-                        if (infoCallbacks.containsKey(key)) return
-
-                        val callback =
-                            object : NsdManager.ServiceInfoCallback {
-                                override fun onServiceInfoCallbackRegistrationFailed(
-                                    errorCode: Int,
-                                ) {
-                                    Timber.w("mDNS: resolve failed for $key (error $errorCode)")
-                                }
-
-                                override fun onServiceUpdated(serviceInfo: NsdServiceInfo) {
-                                    val service = serviceInfo.toDiscoveredService(key) ?: return
-                                    found[key] = service
-                                    publish()
-                                }
-
-                                override fun onServiceLost() {
-                                    found.remove(key)
-                                    publish()
-                                }
-
-                                override fun onServiceInfoCallbackUnregistered() = Unit
-                            }
-
-                        infoCallbacks[key] = callback
-                        runCatching {
-                            manager.registerServiceInfoCallback(
-                                serviceInfo,
-                                callbackExecutor,
-                                callback,
-                            )
-                        }
-                            .onFailure {
-                                infoCallbacks.remove(key)
-                                Timber.w(it, "mDNS: could not resolve $key")
-                            }
+                        resolver.resolve(key, serviceInfo)
                     }
 
                     override fun onServiceLost(serviceInfo: NsdServiceInfo) {
                         val key = serviceInfo.serviceName ?: return
-                        found.remove(key)
-                        publish()
+                        resolver.forget(key)
+                        onLost(key)
                     }
                 }
 
@@ -195,10 +182,7 @@ constructor(
             }
 
             awaitClose {
-                infoCallbacks.values.forEach { callback ->
-                    runCatching { manager.unregisterServiceInfoCallback(callback) }
-                }
-                infoCallbacks.clear()
+                resolver.close()
                 runCatching { manager.stopServiceDiscovery(discoveryListener) }
                 runCatching { multicastLock?.takeIf { it.isHeld }?.release() }
             }
@@ -208,8 +192,9 @@ constructor(
     private fun NsdServiceInfo.toDiscoveredService(fallbackName: String): DiscoveredService? {
         if (port <= 0) return null
 
+        val addresses = addressesCompat()
         val address =
-            (hostAddresses.firstOrNull { it is Inet4Address } ?: hostAddresses.firstOrNull())
+            (addresses.firstOrNull { it is Inet4Address } ?: addresses.firstOrNull())
                 ?.hostAddress
                 ?.substringBefore('%')
                 ?.takeIf { it.isNotBlank() } ?: return null
@@ -239,5 +224,153 @@ constructor(
     private companion object {
         const val DEFAULT_TIMEOUT_MS = 4000L
         const val MULTICAST_LOCK_TAG = "afinity-mdns"
+    }
+}
+
+private fun NsdServiceInfo.addressesCompat(): List<InetAddress> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        hostAddresses
+    } else {
+        listOfNotNull(@Suppress("DEPRECATION") host)
+    }
+
+private interface ServiceResolver {
+    fun resolve(key: String, serviceInfo: NsdServiceInfo)
+
+    fun forget(key: String) = Unit
+
+    fun close()
+}
+
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+private class WatchingResolver(
+    private val manager: NsdManager,
+    private val executor: Executor,
+    private val onUpdated: (String, NsdServiceInfo) -> Unit,
+    private val onLost: (String) -> Unit,
+) : ServiceResolver {
+    private val callbacks = ConcurrentHashMap<String, NsdManager.ServiceInfoCallback>()
+
+    override fun resolve(key: String, serviceInfo: NsdServiceInfo) {
+        if (callbacks.containsKey(key)) return
+
+        val callback =
+            object : NsdManager.ServiceInfoCallback {
+                override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
+                    Timber.w("mDNS: resolve failed for $key (error $errorCode)")
+                }
+
+                override fun onServiceUpdated(serviceInfo: NsdServiceInfo) {
+                    onUpdated(key, serviceInfo)
+                }
+
+                override fun onServiceLost() {
+                    onLost(key)
+                }
+
+                override fun onServiceInfoCallbackUnregistered() = Unit
+            }
+
+        callbacks[key] = callback
+        runCatching { manager.registerServiceInfoCallback(serviceInfo, executor, callback) }
+            .onFailure {
+                callbacks.remove(key)
+                Timber.w(it, "mDNS: could not resolve $key")
+            }
+    }
+
+    override fun close() {
+        callbacks.values.forEach { callback ->
+            runCatching { manager.unregisterServiceInfoCallback(callback) }
+        }
+        callbacks.clear()
+    }
+}
+
+private class QueuedResolver(
+    private val manager: NsdManager,
+    private val onResolved: (String, NsdServiceInfo) -> Unit,
+) : ServiceResolver {
+    private class Pending(val key: String, val serviceInfo: NsdServiceInfo, val attempt: Int)
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val waiting = ArrayDeque<Pending>()
+    private val queued = HashSet<String>()
+    private var busy = false
+    private var closed = false
+
+    override fun resolve(key: String, serviceInfo: NsdServiceInfo) {
+        synchronized(this) {
+            if (closed || !queued.add(key)) return
+            waiting.addLast(Pending(key, serviceInfo, attempt = 1))
+        }
+        next()
+    }
+
+    override fun forget(key: String) {
+        synchronized(this) { queued.remove(key) }
+    }
+
+    override fun close() {
+        synchronized(this) {
+            closed = true
+            waiting.clear()
+        }
+        handler.removeCallbacksAndMessages(null)
+    }
+
+    private fun next() {
+        val pending =
+            synchronized(this) {
+                if (closed || busy) return
+                waiting.removeFirstOrNull()?.also { busy = true }
+            } ?: return
+
+        val listener =
+            object : NsdManager.ResolveListener {
+                override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
+                    finish()
+                    onResolved(pending.key, serviceInfo)
+                }
+
+                override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                    Timber.w("mDNS: resolve failed for ${pending.key} (error $errorCode)")
+                    if (
+                        errorCode == NsdManager.FAILURE_ALREADY_ACTIVE &&
+                            pending.attempt < MAX_ATTEMPTS
+                    ) {
+                        retryLater(pending)
+                    } else {
+                        finish()
+                    }
+                }
+            }
+
+        runCatching {
+            @Suppress("DEPRECATION") manager.resolveService(pending.serviceInfo, listener)
+        }
+            .onFailure {
+                Timber.w(it, "mDNS: could not resolve ${pending.key}")
+                finish()
+            }
+    }
+
+    private fun retryLater(pending: Pending) {
+        synchronized(this) {
+            if (closed) return
+            waiting.addFirst(Pending(pending.key, pending.serviceInfo, pending.attempt + 1))
+            busy = false
+        }
+        handler.postDelayed(::next, RETRY_DELAY_MS)
+    }
+
+    private fun finish() {
+        synchronized(this) { busy = false }
+        next()
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 3
+        const val RETRY_DELAY_MS = 300L
     }
 }

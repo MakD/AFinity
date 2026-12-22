@@ -16,6 +16,7 @@ import com.makd.afinity.homebutton.shared.HomeButtonProtocol
 import com.makd.afinity.homebutton.shared.TvHomeApp
 import com.makd.afinity.homebutton.shared.WindowReaction
 import com.makd.afinity.homebutton.shared.findTvHomeApp
+import com.makd.afinity.homebutton.shared.getActivityInfoCompat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
@@ -176,10 +177,7 @@ class HomeButtonService : AccessibilityService() {
 
     private fun isActivity(packageName: String, className: String): Boolean =
         try {
-            packageManager.getActivityInfo(
-                ComponentName(packageName, className),
-                PackageManager.ComponentInfoFlags.of(0L),
-            )
+            packageManager.getActivityInfoCompat(ComponentName(packageName, className))
             true
         } catch (_: PackageManager.NameNotFoundException) {
             false

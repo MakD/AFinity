@@ -242,11 +242,13 @@ private fun AllowGroup(commands: List<String>) {
             subtitleMaxLines = LONG_SUBTITLE_LINES,
             onClick = { openAccessibilitySettings(context) },
         )
-        SettingsDivider()
-        CommandList(
-            text = stringResource(R.string.home_button_allow_with_computer),
-            commands = commands,
-        )
+        if (commands.isNotEmpty()) {
+            SettingsDivider()
+            CommandList(
+                text = stringResource(R.string.home_button_allow_with_computer),
+                commands = commands,
+            )
+        }
     }
 }
 

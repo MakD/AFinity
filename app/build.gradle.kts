@@ -90,7 +90,7 @@ configure<ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.makd.afinity"
-        minSdk = 34
+        minSdk = 30
         targetSdk = 37
         versionCode = appVersionCode.toInt()
         versionName = appVersionName
