@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Environment
 import android.provider.Settings
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.data.repository.PreferencesRepository
@@ -42,6 +41,7 @@ constructor(
     @param:ApplicationContext private val context: Context,
     private val gitHubApiService: GitHubApiService,
     private val preferencesRepository: PreferencesRepository,
+    private val updateInstaller: UpdateInstaller,
     @ApplicationScope private val coroutineScope: CoroutineScope,
 ) {
     private companion object {
@@ -285,20 +285,11 @@ constructor(
                 return
             }
 
-            val intent =
-                Intent(Intent.ACTION_VIEW).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    val uri =
-                        FileProvider.getUriForFile(
-                            context,
-                            "${context.packageName}.fileprovider",
-                            file,
-                        )
-                    setDataAndType(uri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-
-            context.startActivity(intent)
+            val release = (_updateState.value as? UpdateState.Downloaded)?.release ?: currentRelease
+            val profileAsset = release?.let { found ->
+                findApkAsset(found)?.let { findProfileAsset(found.assets, it.name) }
+            }
+            updateInstaller.install(file, profileAsset)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

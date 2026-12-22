@@ -9,7 +9,6 @@ import com.makd.afinity.R
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.updater.UpdateManager
 import com.makd.afinity.data.updater.UpdateScheduler
-import com.makd.afinity.data.updater.models.GitHubRelease
 import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.data.updater.models.UpdateState
 import com.makd.afinity.util.DateSkeleton
@@ -85,26 +84,6 @@ constructor(
             _uiState.value = _uiState.value.copy(checkFrequency = frequency)
             Timber.d("Update check frequency set to: ${frequency.displayName}")
         }
-    }
-
-    fun downloadUpdate(release: GitHubRelease) {
-        updateManager.downloadUpdate(release)
-    }
-
-    fun verifyDownload() {
-        updateManager.verifyDownload()
-    }
-
-    fun revalidateDownloadedFile() {
-        updateManager.revalidateDownloadedFile()
-    }
-
-    fun installUpdate(file: java.io.File) {
-        updateManager.installUpdate(file)
-    }
-
-    fun dismissUpdate() {
-        updateManager.resetState()
     }
 
     private fun formatTimestamp(timestamp: Long): String {

@@ -216,6 +216,10 @@
         <receiver
             android:name=".data.workers.DownloadActionReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".data.updater.UpdateInstallReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

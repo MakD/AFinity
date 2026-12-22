@@ -1923,6 +1923,10 @@
     <string name="update_console_status_match">MATCH: authentic build, safe to install</string>
     <string name="update_console_status_mismatch">MISMATCH: file deleted, download again</string>
     <string name="update_console_status_error">ERROR: could not read file, download again</string>
+    <string name="update_install_preparing">Preparing the update…</string>
+    <string name="update_install_cancelled">Update cancelled. You can install it again from Check for Updates.</string>
+    <string name="update_install_no_space">Not enough free storage to install the update.</string>
+    <string name="update_install_failed">Couldn\'t install the update. Try again from Check for Updates.</string>
     <string name="action_not_now">Not Now</string>
 
     <string name="pref_group_updates">Updates</string>
@@ -3696,6 +3700,8 @@
     <string name="notif_action_pause">Pause</string>
     <string name="notif_update_available_title">Update Available</string>
     <string name="notif_update_available_fmt">Version %1$s is now available</string>
+    <string name="notif_update_installed_title">AFinity was updated</string>
+    <string name="notif_update_installed_text">Tap to open it.</string>
     <string name="notif_update_tap_to_download_fmt">Version %1$s is now available. Tap to download.</string>
 
     <!--ViewModel Error Strings-->
