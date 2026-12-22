@@ -28,6 +28,7 @@ import com.makd.afinity.ui.components.rememberTvGridFocus
 import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.home.components.HomeSectionHeader
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.tv.weather.TvWeather
 
 private const val COLUMNS = 5
 
@@ -49,7 +50,10 @@ fun TvAllAppsScreen(
                 onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 backgroundOpacity = backgroundOpacity,
-                actions = { TvClock(modifier = Modifier.padding(end = CardDimensions.RowGutter)) },
+                actions = {
+                    TvWeather(modifier = Modifier.padding(end = 12.dp))
+                    TvClock(modifier = Modifier.padding(end = CardDimensions.RowGutter))
+                },
             )
         },
         modifier = modifier,

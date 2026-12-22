@@ -17,6 +17,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,17 +40,47 @@ import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.settings.appearance.AppearanceSettingsLayout
+import com.makd.afinity.ui.tv.weather.TvWeatherCityScreen
+import com.makd.afinity.ui.tv.weather.TvWeatherSettingsGroup
 import com.makd.afinity.ui.utils.requestFocusWhenReady
 import com.makd.afinity.ui.utils.scrollStopOnTv
 import com.makd.afinity.util.tryToStart
 
 private const val LONG_SUBTITLE_LINES = 4
+private const val HOME_BUTTON_PAGE = "home_button"
+private const val WEATHER_CITY_PAGE = "weather_city"
 
 @Composable
 fun TvHomeButtonSettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
+) {
+    var showsWeatherCity by rememberSaveable { mutableStateOf(false) }
+    val pages = rememberSaveableStateHolder()
+
+    if (showsWeatherCity) {
+        pages.SaveableStateProvider(WEATHER_CITY_PAGE) {
+            TvWeatherCityScreen(onBackClick = { showsWeatherCity = false }, modifier = modifier)
+        }
+    } else {
+        pages.SaveableStateProvider(HOME_BUTTON_PAGE) {
+            HomeButtonPage(
+                onBackClick = onBackClick,
+                onChooseWeatherCity = { showsWeatherCity = true },
+                modifier = modifier,
+                showBackButton = showBackButton,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeButtonPage(
+    onBackClick: () -> Unit,
+    onChooseWeatherCity: () -> Unit,
+    modifier: Modifier,
+    showBackButton: Boolean,
     viewModel: TvHomeButtonViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -102,6 +134,11 @@ fun TvHomeButtonSettingsScreen(
                     onOpenTvHome = { viewModel.openTvHome() },
                 )
             }
+        }
+        if (state.isHomeScreen) {
+            item(key = "weather") { TvWeatherSettingsGroup(onChooseCity = onChooseWeatherCity) }
+        }
+        if (!state.replacement.isRealHome) {
             if (state.isInstalled && viewModel.autoStartCommands.isNotEmpty()) {
                 item(key = "auto_start") { AutoStartGroup(commands = viewModel.autoStartCommands) }
             }

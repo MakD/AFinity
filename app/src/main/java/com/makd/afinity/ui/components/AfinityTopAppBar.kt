@@ -61,6 +61,7 @@ import com.makd.afinity.ui.tv.apps.TvClock
 import com.makd.afinity.ui.tv.apps.TvSystemButton
 import com.makd.afinity.ui.tv.audio.LocalTvNowPlaying
 import com.makd.afinity.ui.tv.audio.TvNowPlayingButton
+import com.makd.afinity.ui.tv.weather.TvWeather
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.tvFocusFill
 import com.makd.afinity.ui.utils.tvFocusOuterRing
@@ -357,6 +358,7 @@ fun AfinityTopAppBar(
                 Spacer(modifier = Modifier.width(TopBarEdgeInset))
             }
             if (showsTvControls) {
+                TvWeather(modifier = Modifier.padding(end = 12.dp))
                 TvClock()
                 Spacer(modifier = Modifier.width(TopBarEdgeInset))
             }

@@ -323,6 +323,28 @@ fun LicensesScreen(
                                     },
                             )
                             Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.licenses_weather_credit),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri("https://open-meteo.com")
+                                    },
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.licenses_weather_icons_credit),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri("https://github.com/basmilius/meteocons")
+                                    },
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                 },

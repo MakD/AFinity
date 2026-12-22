@@ -33,6 +33,8 @@ import com.makd.afinity.data.repository.syncplay.JellyfinSyncPlayRepository
 import com.makd.afinity.data.repository.syncplay.SyncPlayRepository
 import com.makd.afinity.data.repository.userdata.JellyfinUserDataRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
+import com.makd.afinity.data.repository.weather.OpenMeteoWeatherRepository
+import com.makd.afinity.data.repository.weather.WeatherRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -129,6 +131,12 @@ abstract class RepositoryModule {
     abstract fun bindBookAnnotationRepository(
         bookAnnotationRepositoryImpl: BookAnnotationRepositoryImpl,
     ): BookAnnotationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWeatherRepository(
+        openMeteoWeatherRepository: OpenMeteoWeatherRepository,
+    ): WeatherRepository
 
     companion object {
         @Provides
