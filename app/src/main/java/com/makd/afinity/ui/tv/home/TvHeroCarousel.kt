@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
@@ -80,6 +81,7 @@ import com.makd.afinity.ui.components.heroButtonScale
 import com.makd.afinity.ui.components.heroFullBleedHeight
 import com.makd.afinity.ui.components.heroGenres
 import com.makd.afinity.ui.components.heroLogoUrl
+import com.makd.afinity.ui.components.heroSplitArtworkWidth
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
@@ -160,6 +162,8 @@ internal fun TvHeroCarousel(
         slideSeconds = if (hasFocus) 0 else slideSeconds,
         logoWidth = detailsWidth,
         logoHeight = logoHeight,
+        artworkWidth = heroSplitArtworkWidth(screenWidth),
+        artworkHeight = heroHeight,
     )
 
     val isLightTheme = MaterialTheme.colorScheme.background.luminance() > LIGHT_BACKGROUND_LUMINANCE
@@ -186,6 +190,7 @@ internal fun TvHeroCarousel(
                 screenWidthDp = screenWidth,
                 height = heroHeight,
                 isLandscape = true,
+                pagesKeptReady = 0,
             )
         }
         Spacer(
@@ -254,6 +259,8 @@ private fun TvHeroAutoAdvance(
     slideSeconds: Int,
     logoWidth: Dp,
     logoHeight: Dp,
+    artworkWidth: Dp,
+    artworkHeight: Dp,
 ) {
     val density = LocalDensity.current
     HeroCarouselAutoScrollAndPrefetch(
@@ -263,6 +270,10 @@ private fun TvHeroAutoAdvance(
         slideSeconds = slideSeconds,
         logoWidthPx = with(density) { logoWidth.toPx().toInt() },
         logoHeightPx = with(density) { logoHeight.toPx().toInt() },
+        artworkSize =
+            with(density) {
+                IntSize(artworkWidth.toPx().toInt(), artworkHeight.toPx().toInt())
+            },
     )
 }
 

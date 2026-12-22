@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.makd.afinity.ui.utils.LocalFullEditingEnabled
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.LocalLinksEnabled
+import com.makd.afinity.ui.utils.SkipHelperAccessibilityWork
 import com.makd.afinity.ui.utils.TvFocusTheme
 import com.makd.afinity.ui.utils.isTelevision
 
@@ -95,6 +96,7 @@ fun AFinityTheme(
     val currentTypography = getAppTypography(AppFont.fromString(appFont))
 
     val onTelevision = remember(context) { context.isTelevision() }
+    if (onTelevision) SkipHelperAccessibilityWork()
 
     CompositionLocalProvider(
         LocalDarkColorScheme provides darkScheme,

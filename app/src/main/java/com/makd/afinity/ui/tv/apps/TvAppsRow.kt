@@ -45,7 +45,8 @@ fun TvAppsRow(
     modifier: Modifier = Modifier,
     viewModel: TvAppsViewModel = hiltViewModel(),
 ) {
-    val apps by viewModel.homeApps.collectAsStateWithLifecycle()
+    val loadedApps by viewModel.homeApps.collectAsStateWithLifecycle()
+    val apps = loadedApps.orEmpty()
     val tileWidth = CardDimensions.landscapeCardWidth
     val rowHeight = CardDimensions.rowHeight(tileWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
     val listState = rememberLazyListState()
@@ -100,13 +101,15 @@ fun TvAppsRow(
                     onMove = if (move.order.size > 1) ({ move.start(app) }) else null,
                 )
             }
-            item(key = "all_apps") {
-                TvIconTile(
-                    text = stringResource(R.string.tv_apps_all),
-                    iconRes = R.drawable.ic_layout_grid,
-                    onClick = onAllAppsClick,
-                    modifier = Modifier.width(tileWidth),
-                )
+            if (loadedApps != null) {
+                item(key = "all_apps") {
+                    TvIconTile(
+                        text = stringResource(R.string.tv_apps_all),
+                        iconRes = R.drawable.ic_layout_grid,
+                        onClick = onAllAppsClick,
+                        modifier = Modifier.width(tileWidth),
+                    )
+                }
             }
         }
     }

@@ -1,26 +1,20 @@
 package com.makd.afinity.ui.home.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,15 +30,13 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.CardMetadataLine
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.MediaCountBadge
-import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.PlayedBadge
 import com.makd.afinity.ui.components.RankedCardFrame
-import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
-import java.util.Locale
 
 @Composable
 fun HighestRatedSection(
@@ -102,7 +94,10 @@ fun HighestRatedCard(item: AfinityItem, ranking: Int, onClick: () -> Unit, cardW
 
                 when {
                     item.played -> {
-                        PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
+                        PlayedBadge(
+                            modifier = Modifier.align(Alignment.TopEnd),
+                            cardWidth = cardWidth,
+                        )
                     }
 
                     item is AfinityShow -> {
@@ -119,6 +114,7 @@ fun HighestRatedCard(item: AfinityItem, ranking: Int, onClick: () -> Unit, cardW
                                                 count,
                                             ),
                                     modifier = Modifier.align(Alignment.TopEnd),
+                                    cardWidth = cardWidth,
                                 )
                             }
                         }
@@ -131,10 +127,6 @@ fun HighestRatedCard(item: AfinityItem, ranking: Int, onClick: () -> Unit, cardW
 
 @Composable
 private fun HighestRatedDetails(item: AfinityItem) {
-    val ratingScale = rememberRatingMetadataScale()
-    val metadataFontSize = MaterialTheme.typography.bodySmall.fontSize * ratingScale.textScale
-    val rtIconSize = ratingScale.rtIconSize
-
     Column {
         Text(
             text = item.name,
@@ -144,86 +136,21 @@ private fun HighestRatedDetails(item: AfinityItem) {
             overflow = TextOverflow.Ellipsis,
         )
 
-        val metadataItems = mutableListOf<@Composable () -> Unit>()
-
+        val showRatings = LocalShowRatings.current
         when (item) {
-            is AfinityMovie -> item.productionYear
-            is AfinityShow -> item.productionYear
-            else -> null
-        }?.let { year ->
-            metadataItems.add {
-                Text(
-                    text = year.toString(),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = metadataFontSize),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            is AfinityMovie ->
+                CardMetadataLine(
+                    year = item.productionYear,
+                    communityRating = item.communityRating.takeIf { showRatings },
+                    criticRating = item.criticRating.takeIf { showRatings },
                 )
-            }
+            is AfinityShow ->
+                CardMetadataLine(
+                    year = item.productionYear,
+                    communityRating = item.communityRating.takeIf { showRatings },
+                    criticRating = null,
+                )
+            else -> Unit
         }
-
-        if (LocalShowRatings.current) {
-            when (item) {
-                is AfinityMovie -> item.communityRating
-                is AfinityShow -> item.communityRating
-                else -> null
-            }?.let { rating ->
-                metadataItems.add {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_community_rating),
-                            contentDescription = stringResource(R.string.cd_imdb),
-                            tint = Color.Unspecified,
-                            modifier = Modifier.size(rtIconSize),
-                        )
-                        Text(
-                            text = String.format(Locale.US, "%.1f", rating),
-                            style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = metadataFontSize,
-                                ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            if (item is AfinityMovie) {
-                item.criticRating?.let { rtRating ->
-                    metadataItems.add {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        id =
-                                            if (rtRating > 60) {
-                                                R.drawable.ic_rotten_tomato_fresh
-                                            } else {
-                                                R.drawable.ic_rotten_tomato_rotten
-                                            },
-                                    ),
-                                contentDescription = stringResource(R.string.cd_rotten_tomatoes),
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(rtIconSize),
-                            )
-                            Text(
-                                text = "${rtRating.toInt()}%",
-                                style =
-                                    MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = metadataFontSize,
-                                    ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        MetadataOverflowRow(items = metadataItems)
     }
 }

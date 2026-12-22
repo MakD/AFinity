@@ -64,7 +64,6 @@ import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
 import com.makd.afinity.ui.utils.tvFocusIndication
-import java.util.Locale
 
 @Composable
 fun ContinueWatchingCard(
@@ -75,7 +74,7 @@ fun ContinueWatchingCard(
     fillWidth: Boolean = false,
     onMoreClick: (() -> Unit)? = null,
 ) {
-    val ratingScale = rememberRatingMetadataScale()
+    val badgeWidth = cardWidth.takeIf { !fillWidth && modifier === Modifier }
 
     Column(
         modifier =
@@ -158,15 +157,20 @@ fun ContinueWatchingCard(
                         text = stringResource(R.string.episode_missing),
                         containerColor = Color.Red.copy(alpha = 0.8f),
                         modifier = Modifier.align(Alignment.TopEnd),
+                        cardWidth = badgeWidth,
                     )
                 } else if (isUpcoming) {
                     MediaStatusBadge(
                         text = stringResource(R.string.episode_upcoming),
                         containerColor = Color(0xFF2E7D32).copy(alpha = 0.9f),
                         modifier = Modifier.align(Alignment.TopEnd),
+                        cardWidth = badgeWidth,
                     )
                 } else if (item.played) {
-                    PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
+                    PlayedBadge(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        cardWidth = badgeWidth,
+                    )
                 }
             }
         }
@@ -191,89 +195,23 @@ fun ContinueWatchingCard(
 
                 when (item) {
                     is AfinityMovie -> {
-                        val metadataItems = mutableListOf<@Composable () -> Unit>()
                         val showRatings = LocalShowRatings.current
+                        CardMetadataLine(
+                            year = item.productionYear,
+                            communityRating = item.communityRating.takeIf { showRatings },
+                            criticRating = item.criticRating.takeIf { showRatings },
+                            spacing = 6.dp,
+                        )
+                    }
 
-                        item.productionYear?.let { year ->
-                            metadataItems.add {
-                                Text(
-                                    text = year.toString(),
-                                    style =
-                                        MaterialTheme.typography.bodySmall.copy(
-                                            fontSize =
-                                                MaterialTheme.typography.bodySmall.fontSize *
-                                                    ratingScale.textScale,
-                                        ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                    is AfinityShow -> {
+                        if (LocalShowRatings.current) {
+                            CardMetadataLine(
+                                year = null,
+                                communityRating = item.communityRating,
+                                criticRating = null,
+                            )
                         }
-
-                        if (showRatings) {
-                            item.communityRating?.let { imdbRating ->
-                                metadataItems.add {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    ) {
-                                        Icon(
-                                            painter =
-                                                painterResource(
-                                                    id = R.drawable.ic_community_rating,
-                                                ),
-                                            contentDescription = stringResource(R.string.cd_imdb),
-                                            tint = Color.Unspecified,
-                                            modifier = Modifier.size(ratingScale.rtIconSize),
-                                        )
-                                        Text(
-                                            text = String.format(Locale.US, "%.1f", imdbRating),
-                                            style =
-                                                MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize =
-                                                        MaterialTheme.typography.bodySmall
-                                                            .fontSize * ratingScale.textScale,
-                                                ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-
-                            item.criticRating?.let { rtRating ->
-                                metadataItems.add {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            painter =
-                                                painterResource(
-                                                    id =
-                                                        if (rtRating > 60) {
-                                                            R.drawable.ic_rotten_tomato_fresh
-                                                        } else {
-                                                            R.drawable.ic_rotten_tomato_rotten
-                                                        },
-                                                ),
-                                            contentDescription =
-                                                stringResource(R.string.cd_rotten_tomatoes_rating),
-                                            modifier = Modifier.size(ratingScale.rtIconSize),
-                                            tint = Color.Unspecified,
-                                        )
-                                        Spacer(modifier = Modifier.width(2.dp))
-                                        Text(
-                                            text = "${rtRating.toInt()}%",
-                                            style =
-                                                MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize =
-                                                        MaterialTheme.typography.bodySmall
-                                                            .fontSize * ratingScale.textScale,
-                                                ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        MetadataOverflowRow(items = metadataItems, spacing = 6.dp)
                     }
 
                     is AfinityEpisode -> {
@@ -293,37 +231,12 @@ fun ContinueWatchingCard(
                             )
 
                             if (showRatings) {
-                                item.communityRating?.let { imdbRating ->
-                                    Text(
-                                        text = "•",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    ) {
-                                        Icon(
-                                            painter =
-                                                painterResource(
-                                                    id = R.drawable.ic_community_rating,
-                                                ),
-                                            contentDescription = stringResource(R.string.cd_imdb),
-                                            tint = Color.Unspecified,
-                                            modifier = Modifier.size(ratingScale.rtIconSize),
-                                        )
-                                        Text(
-                                            text = String.format(Locale.US, "%.1f", imdbRating),
-                                            style =
-                                                MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize =
-                                                        MaterialTheme.typography.bodySmall
-                                                            .fontSize * ratingScale.textScale,
-                                                ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
+                                CardMetadataLine(
+                                    year = null,
+                                    communityRating = item.communityRating,
+                                    criticRating = null,
+                                    startsWithSeparator = true,
+                                )
                             }
                         }
                     }
@@ -341,35 +254,6 @@ fun ContinueWatchingCard(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                    }
-
-                    is AfinityShow -> {
-                        if (LocalShowRatings.current) {
-                            item.communityRating?.let { rating ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Icon(
-                                        painter =
-                                            painterResource(id = R.drawable.ic_community_rating),
-                                        contentDescription = stringResource(R.string.cd_imdb),
-                                        tint = Color.Unspecified,
-                                        modifier = Modifier.size(ratingScale.rtIconSize),
-                                    )
-                                    Text(
-                                        text = String.format(Locale.US, "%.1f", rating),
-                                        style =
-                                            MaterialTheme.typography.bodySmall.copy(
-                                                fontSize =
-                                                    MaterialTheme.typography.bodySmall.fontSize *
-                                                        ratingScale.textScale,
-                                            ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
             }

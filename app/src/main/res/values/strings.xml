@@ -3670,7 +3670,6 @@
     <string name="unknown_author">Unknown Author</string>
     <string name="unknown_episode">Unknown Episode</string>
     <string name="unknown_device">Unknown Device</string>
-    <string name="cd_rotten_tomatoes_rating">Rotten Tomatoes Rating</string>
     <string name="action_read_more">Read more</string>
 
     <!--Trailer Errors (Toast)-->

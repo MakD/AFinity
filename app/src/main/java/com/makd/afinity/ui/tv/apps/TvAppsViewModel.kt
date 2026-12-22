@@ -23,7 +23,7 @@ constructor(
 
     val apps: StateFlow<List<TvApp>> = appsRepository.apps
 
-    val homeApps: StateFlow<List<TvApp>> = appsRepository.homeApps
+    val homeApps: StateFlow<List<TvApp>?> = appsRepository.homeApps
 
     val inputs: StateFlow<List<TvInput>> = systemRepository.inputs
 

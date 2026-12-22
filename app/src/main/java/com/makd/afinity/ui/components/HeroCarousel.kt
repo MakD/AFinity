@@ -82,6 +82,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import coil3.asDrawable
@@ -89,6 +90,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
+import coil3.size.Precision
 import com.makd.afinity.R
 import com.makd.afinity.data.models.HeroContentSource
 import com.makd.afinity.data.models.HeroIndicator
@@ -241,6 +243,11 @@ private data class HeroPeekMetrics(val top: Dp, val cardHeight: Dp, val indicato
 }
 
 internal fun heroLogoUrl(item: AfinityItem): String? = item.images.logoImageUrlWithTransparency()
+
+private fun heroArtworkUrl(item: AfinityItem): String? =
+    item.images.backdropImageUrl ?: item.images.primaryImageUrl
+
+internal fun heroSplitArtworkWidth(screenWidth: Dp): Dp = screenWidth * HeroSplitArtworkFraction
 
 internal fun heroGenres(item: AfinityItem): List<String> =
     when (item) {
@@ -609,6 +616,7 @@ internal fun HeroCarouselAutoScrollAndPrefetch(
     slideSeconds: Int,
     logoWidthPx: Int,
     logoHeightPx: Int,
+    artworkSize: IntSize? = null,
 ) {
     val context = LocalContext.current
     val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
@@ -642,7 +650,14 @@ internal fun HeroCarouselAutoScrollAndPrefetch(
     }
 
     val originalImages = LocalOriginalImages.current
-    LaunchedEffect(pagerState.currentPage, logoWidthPx, logoHeightPx, originalImages) {
+    LaunchedEffect(
+        pagerState.currentPage,
+        items,
+        logoWidthPx,
+        logoHeightPx,
+        artworkSize,
+        originalImages,
+    ) {
         if (items.size < 2) return@LaunchedEffect
         val current = pagerState.currentPage
         val neighbours = listOf(current + 1, current - 1).map { it.mod(items.size) }.distinct()
@@ -660,6 +675,24 @@ internal fun HeroCarouselAutoScrollAndPrefetch(
                         .build()
                 context.imageLoader.enqueue(logoRequest)
             }
+            val artworkUrl = heroArtworkUrl(item)
+            if (artworkSize != null && artworkUrl != null) {
+                val artworkData =
+                    if (originalImages) originalImageUrl(artworkUrl)
+                    else
+                        optimizedImageUrl(
+                            artworkUrl,
+                            artworkSize.width,
+                            heightPx = artworkSize.height,
+                        )
+                val artworkRequest =
+                    ImageRequest.Builder(context)
+                        .data(artworkData)
+                        .size(artworkSize.width, artworkSize.height)
+                        .precision(Precision.INEXACT)
+                        .build()
+                context.imageLoader.enqueue(artworkRequest)
+            }
         }
     }
 }
@@ -671,11 +704,12 @@ internal fun HeroBackdrop(
     screenWidthDp: Dp,
     height: Dp,
     isLandscape: Boolean,
+    pagesKeptReady: Int = 1,
 ) {
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 1,
+        beyondViewportPageCount = pagesKeptReady,
         key = { page -> "hero_page_$page" },
     ) { page ->
         val actualIndex = page % items.size
@@ -683,7 +717,7 @@ internal fun HeroBackdrop(
         if (isLandscape) {
             HeroSplitArtwork(
                 item = item,
-                width = screenWidthDp * HeroSplitArtworkFraction,
+                width = heroSplitArtworkWidth(screenWidthDp),
                 height = height,
                 modifier = Modifier.fillMaxSize().wrapContentWidth(Alignment.End),
             )
@@ -728,7 +762,7 @@ private fun HeroSplitArtwork(
     modifier: Modifier = Modifier,
 ) {
     AsyncImage(
-        imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
+        imageUrl = heroArtworkUrl(item),
         contentDescription = item.name,
         blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
         targetWidth = width,

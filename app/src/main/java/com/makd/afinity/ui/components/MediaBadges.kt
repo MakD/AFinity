@@ -62,7 +62,16 @@ private class CardBadgeMetrics(cardWidth: Dp) {
 }
 
 @Composable
-private fun CardBadgeSlot(modifier: Modifier, content: @Composable (CardBadgeMetrics) -> Unit) {
+private fun CardBadgeSlot(
+    modifier: Modifier,
+    cardWidth: Dp? = null,
+    content: @Composable (CardBadgeMetrics) -> Unit,
+) {
+    if (cardWidth != null) {
+        val metrics = CardBadgeMetrics(with(LocalDensity.current) { cardWidth.roundToPx().toDp() })
+        Box(modifier = modifier.padding(metrics.inset)) { content(metrics) }
+        return
+    }
     BoxWithConstraints(modifier = modifier) {
         val metrics = CardBadgeMetrics(maxWidth)
         Box(modifier = Modifier.padding(metrics.inset)) { content(metrics) }
@@ -104,8 +113,9 @@ fun PlayedBadge(
     color: Color = MaterialTheme.colorScheme.primary,
     onColor: Color = MaterialTheme.colorScheme.onPrimary,
     outlined: Boolean = false,
+    cardWidth: Dp? = null,
 ) {
-    CardBadgeSlot(modifier = modifier) { metrics ->
+    CardBadgeSlot(modifier = modifier, cardWidth = cardWidth) { metrics ->
         CardIconBadge(
             painter = painterResource(id = R.drawable.ic_check),
             contentDescription = contentDescription,
@@ -146,8 +156,8 @@ fun FourKBadge(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun UnavailableBadge(modifier: Modifier = Modifier) {
-    CardBadgeSlot(modifier = modifier) { metrics ->
+fun UnavailableBadge(modifier: Modifier = Modifier, cardWidth: Dp? = null) {
+    CardBadgeSlot(modifier = modifier, cardWidth = cardWidth) { metrics ->
         CardIconBadge(
             painter = painterResource(id = R.drawable.ic_cloud_off),
             contentDescription = stringResource(R.string.download_unavailable_indicator),
@@ -159,23 +169,30 @@ fun UnavailableBadge(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun MediaCountBadge(text: String, modifier: Modifier = Modifier) {
+fun MediaCountBadge(text: String, modifier: Modifier = Modifier, cardWidth: Dp? = null) {
     CardPill(
         text = text,
         containerColor = MaterialTheme.colorScheme.primary.copy(alpha = COUNT_CONTAINER_ALPHA),
         contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = modifier,
+        cardWidth = cardWidth,
     )
 }
 
 @Composable
-fun MediaStatusBadge(text: String, containerColor: Color, modifier: Modifier = Modifier) {
+fun MediaStatusBadge(
+    text: String,
+    containerColor: Color,
+    modifier: Modifier = Modifier,
+    cardWidth: Dp? = null,
+) {
     CardPill(
         text = text,
         containerColor = containerColor,
         contentColor = Color.White,
         modifier = modifier,
         letterSpacing = STATUS_LETTER_SPACING.sp,
+        cardWidth = cardWidth,
     )
 }
 
@@ -186,8 +203,9 @@ fun CardPill(
     contentColor: Color,
     modifier: Modifier = Modifier,
     letterSpacing: TextUnit = TextUnit.Unspecified,
+    cardWidth: Dp? = null,
 ) {
-    CardBadgeSlot(modifier = modifier) { metrics ->
+    CardBadgeSlot(modifier = modifier, cardWidth = cardWidth) { metrics ->
         if (metrics.showCount) {
             val textSize = max(metrics.size * COUNT_TEXT_FRACTION, CountMinTextSize)
             val density = LocalDensity.current

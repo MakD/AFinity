@@ -61,7 +61,7 @@ fun TvAllAppsScreen(
         TvAppsGrid(
             inputs = inputs,
             apps = apps,
-            homeApps = homeApps,
+            homeApps = homeApps.orEmpty(),
             viewModel = viewModel,
         )
     }

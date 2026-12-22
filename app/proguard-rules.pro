@@ -30,3 +30,7 @@
 -keep class androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer {
     <init>(android.os.Handler, androidx.media3.exoplayer.audio.AudioRendererEventListener, androidx.media3.exoplayer.audio.AudioSink);
 }
+
+-keepclassmembers class androidx.compose.ui.platform.ComposeViewContext {
+    java.util.List _enabledServices;
+}

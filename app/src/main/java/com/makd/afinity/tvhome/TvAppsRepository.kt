@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -58,9 +59,11 @@ constructor(
             .flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.WhileSubscribed(KEEP_WATCHING_MILLIS), emptyList())
 
-    val homeApps: StateFlow<List<TvApp>> =
-        combine(apps, chosen) { installed, packages -> appsOnHome(installed, packages) }
-            .stateIn(scope, SharingStarted.WhileSubscribed(KEEP_WATCHING_MILLIS), emptyList())
+    val homeApps: StateFlow<List<TvApp>?> =
+        combine(apps.filter { it.isNotEmpty() }, chosen) { installed, packages ->
+                appsOnHome(installed, packages)
+            }
+            .stateIn(scope, SharingStarted.WhileSubscribed(KEEP_WATCHING_MILLIS), null)
 
     private fun packageChanges(): Flow<Unit> = callbackFlow {
         val launcherApps = context.getSystemService(LauncherApps::class.java)
@@ -170,7 +173,7 @@ constructor(
         }
 
     fun setOnHome(app: TvApp, onHome: Boolean) {
-        val current = chosen.value ?: homeApps.value.map { it.packageName }
+        val current = chosen.value ?: homeApps.value.orEmpty().map { it.packageName }
         val others = current - app.packageName
         choose(if (onHome) others + app.packageName else others)
     }
