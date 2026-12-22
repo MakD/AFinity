@@ -25,11 +25,19 @@ data class WatchPathNode(
     val tvdb: Int? = null,
     val type: WatchPathNodeType,
     val seasons: List<Int>? = null,
+    val episodeRange: WatchPathEpisodeRange? = null,
     val title: String,
     val year: Int,
     val group: String? = null,
     val introduces: List<WatchPathCharacter> = emptyList(),
 )
+
+@Serializable
+data class WatchPathEpisodeRange(val from: Int, val to: Int? = null) {
+    operator fun contains(episode: Int): Boolean = episode >= from && (to == null || episode <= to)
+}
+
+@Serializable data class WatchPathPart(val season: Int, val episodes: WatchPathEpisodeRange? = null)
 
 @Serializable
 enum class WatchPathNodeType {

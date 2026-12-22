@@ -32,6 +32,7 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.toItemFilterCriteria
+import com.makd.afinity.data.models.watchpath.WatchPathPart
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.GenreRepository
 import com.makd.afinity.data.repository.PeopleRepository
@@ -3403,6 +3404,7 @@ private data class CachedWatchPathCard(
     val backdropItemId: String? = null,
     val accent: String? = null,
     val emblem: String? = null,
+    val nextPart: WatchPathPart? = null,
 ) {
     fun toCard(backdropItem: AfinityItem?): WatchPathCard =
         WatchPathCard(
@@ -3415,6 +3417,7 @@ private data class CachedWatchPathCard(
             backdropItem = backdropItem,
             accent = accent,
             emblem = emblem,
+            nextPart = nextPart,
         )
 
     companion object {
@@ -3429,6 +3432,7 @@ private data class CachedWatchPathCard(
                 backdropItemId = card.backdropItem?.id?.toString(),
                 accent = card.accent,
                 emblem = card.emblem,
+                nextPart = card.nextPart,
             )
     }
 }

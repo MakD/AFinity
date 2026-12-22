@@ -247,15 +247,22 @@ private fun StripStop(
     val item = stop.item
     val locked = !stop.inLibrary && !stop.markedElsewhere
     val posterUrl =
-        if (stop.inLibrary) item?.images?.primaryImageUrl
-        else art?.posterUrl ?: item?.images?.primaryImageUrl
+        stop.seasonImages?.primaryImageUrl
+            ?: if (stop.inLibrary) item?.images?.primaryImageUrl
+            else art?.posterUrl ?: item?.images?.primaryImageUrl
     val blurHash =
-        if (stop.inLibrary || art?.posterUrl == null) item?.images?.primaryBlurHash else null
+        when {
+            stop.seasonImages != null -> stop.seasonImages.primaryBlurHash
+            stop.inLibrary || art?.posterUrl == null -> item?.images?.primaryBlurHash
+            else -> null
+        }
     val primary = watchPathAccent()
     val select = onClick
+    val partLabel = stop.part?.let { watchPathPartLabel(it) }
     val description =
         listOfNotNull(
                 stop.node.title,
+                partLabel,
                 stop.node.year.toString(),
                 watchPathStatusText(stop),
                 stringResource(R.string.watch_path_up_next).takeIf { isNext },
@@ -380,7 +387,9 @@ private fun StripStop(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            text = stop.node.year.toString(),
+            text = partLabel ?: stop.node.year.toString(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color =

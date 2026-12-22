@@ -1,9 +1,11 @@
 package com.makd.afinity.data.repository.watchpath
 
 import com.makd.afinity.data.models.media.LibraryIndexEntry
+import com.makd.afinity.data.models.watchpath.WatchPathEpisodeRange
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.models.watchpath.WatchPathPack
+import com.makd.afinity.data.models.watchpath.WatchPathPart
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
 import java.util.UUID
 
@@ -14,6 +16,8 @@ data class WatchPathSeasonCount(
     val played: Boolean,
     val missing: Boolean = false,
 )
+
+data class WatchPathEpisodeState(val index: Int, val played: Boolean)
 
 data class WatchPathProgress(
     val status: WatchPathStatus,
@@ -67,6 +71,18 @@ object WatchPathRules {
             if (season.played) episodes
             else (episodes - (season.unplayed ?: episodes)).coerceIn(0, episodes)
         }
+        return episodeProgress(owned, watched)
+    }
+
+    fun rangeProgress(
+        range: WatchPathEpisodeRange,
+        episodes: List<WatchPathEpisodeState>,
+    ): WatchPathProgress {
+        val picked = episodes.filter { it.index in range }
+        return episodeProgress(picked.size, picked.count { it.played })
+    }
+
+    private fun episodeProgress(owned: Int, watched: Int): WatchPathProgress {
         val status =
             when {
                 owned == 0 -> WatchPathStatus.MISSING
@@ -77,10 +93,26 @@ object WatchPathRules {
         return WatchPathProgress(status, owned, watched)
     }
 
+    fun coversEpisode(node: WatchPathNode, season: Int, episode: Int): Boolean {
+        val seasons = node.seasons ?: return season != 0
+        return season in seasons && node.episodeRange?.contains(episode) != false
+    }
+
+    fun part(node: WatchPathNode, repeatedTitles: Set<String>): WatchPathPart? {
+        val season = node.seasons?.singleOrNull() ?: return null
+        if (node.episodeRange == null && node.title !in repeatedTitles) return null
+        return WatchPathPart(season, node.episodeRange)
+    }
+
+    fun repeatedTitles(nodes: List<WatchPathNode>): Set<String> =
+        nodes.groupingBy { it.title }.eachCount().filterValues { it > 1 }.keys
+
     fun markKey(node: WatchPathNode): String {
         val id = (if (node.type == WatchPathNodeType.TV) "tv:" else "movie:") + node.tmdb
         val seasons = node.seasons?.takeIf { it.isNotEmpty() } ?: return id
-        return id + ":" + seasons.sorted().joinToString(",")
+        val key = id + ":" + seasons.sorted().joinToString(",")
+        val range = node.episodeRange ?: return key
+        return "$key:e${range.from}-${range.to ?: ""}"
     }
 
     val SHELVES = listOf("superheroes", "sci-fi", "fantasy", "horror", "other")

@@ -2,6 +2,7 @@ package com.makd.afinity.ui.watchpath
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityPersonImage
@@ -40,6 +41,7 @@ data class WatchPathCharactersUiState(
     val items: List<AfinityItem> = emptyList(),
     val seasons: List<AfinitySeason> = emptyList(),
     val seasonFacts: WatchPathSeasonFacts = WatchPathSeasonFacts(),
+    val episodes: List<AfinityEpisode> = emptyList(),
     val marks: Set<String> = emptySet(),
     val view: WatchPathView? = null,
     val groups: List<WatchPathCharacterGroup> = emptyList(),
@@ -78,8 +80,10 @@ constructor(
         itemStore.project(viewModelScope, _uiState) { state ->
             val items = live(state.items)
             val seasons = live(state.seasons)
-            if (items === state.items && seasons === state.seasons) state
-            else state.copy(items = items, seasons = seasons).derived()
+            val episodes = live(state.episodes)
+            if (items === state.items && seasons === state.seasons && episodes === state.episodes)
+                state
+            else state.copy(items = items, seasons = seasons, episodes = episodes).derived()
         }
 
     val seerrAvailable: StateFlow<Boolean> = jellyseerrRepository.isAuthenticated
@@ -116,6 +120,7 @@ constructor(
                         items = snapshot.items,
                         seasons = snapshot.seasons,
                         seasonFacts = snapshot.seasonFacts,
+                        episodes = snapshot.episodes,
                         marks = watchPathRepository.marks(),
                         isLoading = false,
                     )
@@ -152,7 +157,7 @@ constructor(
 
 private fun WatchPathCharactersUiState.derived(): WatchPathCharactersUiState {
     val pack = pack ?: return this
-    val view = deriveWatchPath(pack, routeId, matches, items, seasons, marks, seasonFacts)
+    val view = deriveWatchPath(pack, routeId, matches, items, seasons, marks, seasonFacts, episodes)
     val groupOf = { stopIndex: Int -> view.stops.getOrNull(stopIndex)?.node?.group }
     val groups =
         view.characters

@@ -130,6 +130,7 @@ constructor(
                                 snapshot.seasons,
                                 marks,
                                 snapshot.seasonFacts,
+                                snapshot.episodes,
                             )
                             .count { it.inLibrary }
                     } else {
@@ -258,9 +259,59 @@ constructor(
                 .mapNotNull { matches[it.key] }
                 .distinct()
         val (seasons, seasonFacts) = loadSeasons(seriesIds)
+        val episodesBySeries = loadSplitSeasonEpisodes(pack, matches)
+        val seriesByEpisode = buildMap {
+            episodesBySeries.forEach { (id, episodes) -> episodes.forEach { put(it.id, id) } }
+        }
         return Result.success(
-            WatchPathSnapshot(pack, matches, items, seasons, lastPlayed, seasonFacts),
+            WatchPathSnapshot(
+                pack,
+                matches,
+                items,
+                seasons,
+                lastPlayed,
+                seasonFacts.copy(seriesByEpisode = seriesByEpisode),
+                episodesBySeries.values.flatten(),
+            ),
         )
+    }
+
+    private suspend fun loadSplitSeasonEpisodes(
+        pack: WatchPathPack,
+        matches: Map<String, UUID>,
+    ): Map<UUID, List<AfinityEpisode>> {
+        val splitSeasons =
+            pack.nodes
+                .filter { it.episodeRange != null }
+                .mapNotNull { node ->
+                    val id = matches[node.key] ?: return@mapNotNull null
+                    node.seasons?.singleOrNull()?.let { id to it }
+                }
+                .groupBy({ it.first }, { it.second })
+                .mapValues { it.value.toSet() }
+        if (splitSeasons.isEmpty()) return emptyMap()
+        return loadSeriesEpisodes(splitSeasons.keys).mapValues { (id, episodes) ->
+            episodes.filter {
+                !it.missing && it.parentIndexNumber in splitSeasons[id].orEmpty()
+            }
+        }
+    }
+
+    private suspend fun loadSeriesEpisodes(
+        seriesIds: Collection<UUID>,
+    ): Map<UUID, List<AfinityEpisode>> = coroutineScope {
+        val permits = Semaphore(SEASON_CONCURRENCY)
+        seriesIds
+            .map { id ->
+                async {
+                    id to
+                        permits.withPermit {
+                            mediaRepository.getSeriesEpisodes(id, fields = emptyList())
+                        }
+                }
+            }
+            .awaitAll()
+            .toMap()
     }
 
     suspend fun packIdsWithChangedSeries(): Set<String> {
@@ -338,6 +389,7 @@ constructor(
                     snapshot.seasons,
                     marks,
                     snapshot.seasonFacts,
+                    snapshot.episodes,
                 )
             if (stops.none { it.isOwned() }) return@mapNotNull null
             Triple(pack, snapshot, stops)
@@ -390,6 +442,7 @@ constructor(
                             ?: stops.firstNotNullOfOrNull { it.item },
                     accent = pack.theme?.accent,
                     emblem = pack.theme?.emblem,
+                    nextPart = next?.part,
                 )
             }
     }
@@ -483,12 +536,32 @@ constructor(
         stop: WatchPathStop,
         seasons: List<AfinitySeason>,
         seasonFacts: WatchPathSeasonFacts,
+        episodes: List<AfinityEpisode>,
     ): AfinityItem? {
         val item = stop.item ?: return null
         if (stop.node.type == WatchPathNodeType.MOVIE) {
             return mediaRepository
                 .getItemsByIds(listOf(item.id), FieldSets.PLAYABLE_EPISODE)
                 .firstOrNull()
+        }
+        if (stop.node.episodeRange != null) {
+            val covered =
+                episodes
+                    .filter {
+                        seasonFacts.seriesOf(it) == item.id &&
+                            WatchPathRules.coversEpisode(
+                                stop.node,
+                                it.parentIndexNumber,
+                                it.indexNumber,
+                            )
+                    }
+                    .sortedBy { it.indexNumber }
+            val episode = covered.firstOrNull { !it.played } ?: covered.firstOrNull()
+            if (episode != null) {
+                return mediaRepository
+                    .getItemsByIds(listOf(episode.id), FieldSets.PLAYABLE_EPISODE)
+                    .firstOrNull()
+            }
         }
         val candidates =
             seasons
@@ -562,20 +635,7 @@ constructor(
                 .filter { it.type == WatchPathNodeType.TV }
                 .mapNotNull { matches[it.key] }
                 .distinct()
-        val episodesBySeries: Map<UUID, List<AfinityEpisode>> = coroutineScope {
-            val permits = Semaphore(SEASON_CONCURRENCY)
-            seriesIds
-                .map { id ->
-                    async {
-                        id to
-                            permits.withPermit {
-                                mediaRepository.getSeriesEpisodes(id, fields = emptyList())
-                            }
-                    }
-                }
-                .awaitAll()
-                .toMap()
-        }
+        val episodesBySeries = loadSeriesEpisodes(seriesIds)
         val ids = LinkedHashSet<UUID>()
         for (node in nodes) {
             val id = matches[node.key] ?: continue
@@ -587,8 +647,11 @@ constructor(
             episodes
                 .filter { episode ->
                     !episode.missing &&
-                        (node.seasons?.contains(episode.parentIndexNumber)
-                            ?: (episode.parentIndexNumber != 0))
+                        WatchPathRules.coversEpisode(
+                            node,
+                            episode.parentIndexNumber,
+                            episode.indexNumber,
+                        )
                 }
                 .sortedWith(compareBy({ it.parentIndexNumber }, { it.indexNumber }))
                 .forEach { ids += it.id }

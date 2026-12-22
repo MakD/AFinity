@@ -46,6 +46,7 @@ import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.watchpath.watchPathAccentColor
 import com.makd.afinity.ui.watchpath.watchPathEmblemRes
+import com.makd.afinity.ui.watchpath.watchPathTitle
 
 @Composable
 fun WatchPathsSection(
@@ -162,8 +163,12 @@ private fun WatchPathCardItem(card: WatchPathCard, onClick: () -> Unit, cardWidt
         Spacer(modifier = Modifier.height(CardDimensions.CardTextSpacing))
         Text(
             text =
-                card.nextTitle?.let { stringResource(R.string.watch_path_up_next_title, it) }
-                    ?: stringResource(R.string.watch_path_caught_up),
+                card.nextTitle?.let {
+                    stringResource(
+                        R.string.watch_path_up_next_title,
+                        watchPathTitle(it, card.nextPart),
+                    )
+                } ?: stringResource(R.string.watch_path_caught_up),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,

@@ -88,7 +88,10 @@ internal fun WatchPathMiniMap(state: WatchPathUiState, onSelectStop: (Int) -> Un
             R.string.watch_path_map_position,
             position + 1,
             count,
-            state.stops.getOrNull(position)?.node?.title.orEmpty(),
+            state.stops
+                .getOrNull(position)
+                ?.let { watchPathTitle(it.node.title, it.part) }
+                .orEmpty(),
         )
     val nextIndex = state.nextIndex
 

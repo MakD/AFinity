@@ -51,6 +51,7 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
+import com.makd.afinity.data.models.watchpath.WatchPathPart
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
 import com.makd.afinity.data.repository.watchpath.WatchPathPhase
 import com.makd.afinity.data.repository.watchpath.WatchPathStop
@@ -349,6 +350,7 @@ internal fun StopHeroText(
         }
     val facts =
         listOfNotNull(
+                stop.part?.let { watchPathPartLabel(it) },
                 stop.node.year.toString(),
                 item
                     ?.takeIf { stop.node.type == WatchPathNodeType.MOVIE && it.runtimeTicks > 0 }
@@ -437,6 +439,22 @@ private fun HeroSecondaryButton(
 internal fun watchPathYears(firstYear: Int, lastYear: Int): String =
     if (firstYear == lastYear) firstYear.toString()
     else stringResource(R.string.watch_path_years, firstYear, lastYear)
+
+@Composable
+internal fun watchPathPartLabel(part: WatchPathPart): String {
+    val range = part.episodes ?: return stringResource(R.string.watch_path_part_season, part.season)
+    val to = range.to
+    return when (to) {
+        null -> stringResource(R.string.watch_path_part_from, part.season, range.from)
+        range.from -> stringResource(R.string.seerr_download_episode_fmt, part.season, range.from)
+        else ->
+            stringResource(R.string.seerr_download_episode_range_fmt, part.season, range.from, to)
+    }
+}
+
+@Composable
+internal fun watchPathTitle(title: String, part: WatchPathPart?): String =
+    if (part == null) title else "$title · ${watchPathPartLabel(part)}"
 
 @Composable
 internal fun watchPathStatusText(stop: WatchPathStop): String {

@@ -113,9 +113,11 @@ private fun WatchPathUiState.selectedCharacters(): List<WatchPathCharacterState>
     return characters.filter { it.stopIndex in stopIndices }
 }
 
+@Composable
 private fun WatchPathUiState.selectedSourceTitle(): String? =
     when (val entry = selected) {
-        is WatchPathEntry.Stop -> stops.getOrNull(entry.index)?.node?.title
+        is WatchPathEntry.Stop ->
+            stops.getOrNull(entry.index)?.let { watchPathTitle(it.node.title, it.part) }
         is WatchPathEntry.Divider -> phases.getOrNull(entry.phaseIndex)?.name
         null -> null
     }

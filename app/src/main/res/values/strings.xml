@@ -346,6 +346,8 @@
     <string name="watch_path_status_ready">Ready</string>
     <string name="watch_path_status_missing">Not in your library</string>
     <string name="watch_path_episodes">%1$d of %2$d episodes watched</string>
+    <string name="watch_path_part_season">S%1$d</string>
+    <string name="watch_path_part_from">S%1$d E%2$d+</string>
     <string name="watch_path_details">Details</string>
     <string name="watch_path_request">Request</string>
     <string name="watch_path_save_playlist">Save as playlist</string>

@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.watchpath
 
+import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityPersonImage
@@ -36,9 +37,10 @@ fun deriveWatchPath(
     seasons: List<AfinitySeason>,
     marks: Set<String> = emptySet(),
     seasonFacts: WatchPathSeasonFacts = WatchPathSeasonFacts(),
+    episodes: List<AfinityEpisode> = emptyList(),
 ): WatchPathView {
     val nodes = WatchPathRules.routeNodes(pack, routeId)
-    val stops = buildWatchPathStops(nodes, matches, items, seasons, marks, seasonFacts)
+    val stops = buildWatchPathStops(nodes, matches, items, seasons, marks, seasonFacts, episodes)
     val characters = stops.flatMapIndexed { index, stop ->
         stop.node.introduces.map { character ->
             WatchPathCharacterState(
