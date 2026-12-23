@@ -10,9 +10,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.data.models.curated.CuratedList
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.MediaItemCard
+import com.makd.afinity.ui.curated.CuratedListCard
+import com.makd.afinity.ui.curated.CuratedListCardState
+import com.makd.afinity.ui.curated.style
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 
@@ -21,20 +25,42 @@ fun InCollectionsSection(
     boxSets: List<AfinityBoxSet>,
     onBoxSetClick: (AfinityBoxSet) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
+    curatedLists: List<CuratedListCardState> = emptyList(),
+    onCuratedListClick: (CuratedList) -> Unit = {},
 ) {
-    if (boxSets.isEmpty()) return
+    val lists = curatedLists.filter { state ->
+        val name = state.placement.list.style.name
+        boxSets.none { it.name.equals(name, ignoreCase = true) }
+    }
+    if (boxSets.isEmpty() && lists.isEmpty()) return
 
     val cardWidth = widthSizeClass.portraitWidth
-    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
+    val fixedRowHeight =
+        CardDimensions.rowHeight(
+            cardWidth,
+            CardDimensions.ASPECT_RATIO_PORTRAIT,
+            metadataHeight = 0.dp,
+        )
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DetailSectionTitle(text = stringResource(R.string.collections_included_in))
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
-            items(boxSets, key = { it.id.toString() }) { boxSet ->
+            items(boxSets, key = { it.id.toString() }, contentType = { "box_set" }) { boxSet ->
                 MediaItemCard(
                     item = boxSet,
                     onClick = { onBoxSetClick(boxSet) },
+                    cardWidth = cardWidth,
+                )
+            }
+            items(
+                items = lists,
+                key = { it.placement.list.id },
+                contentType = { "curated_list" },
+            ) { state ->
+                CuratedListCard(
+                    state = state,
+                    onClick = { onCuratedListClick(state.placement.list) },
                     cardWidth = cardWidth,
                 )
             }

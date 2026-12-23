@@ -215,13 +215,27 @@ private fun Modifier.panelToEdges(color: Color, top: WindowInsets, end: WindowIn
 
 @Composable
 private fun HideTvTopBarWhenScrolled(listState: LazyListState, barHeight: Dp) {
+    HideTvTopBarWhenScrolled(
+        key = listState,
+        barHeight = barHeight,
+        firstVisibleItemIndex = { listState.firstVisibleItemIndex },
+        firstVisibleItemScrollOffset = { listState.firstVisibleItemScrollOffset },
+    )
+}
+
+@Composable
+internal fun HideTvTopBarWhenScrolled(
+    key: Any,
+    barHeight: Dp,
+    firstVisibleItemIndex: () -> Int,
+    firstVisibleItemScrollOffset: () -> Int,
+) {
     val topBar = LocalTvTopBarActions.current ?: return
     val hideAfterPx = with(LocalDensity.current) { (barHeight / 2).toPx() }
     val scrolled by
-        remember(listState, hideAfterPx) {
+        remember(key, hideAfterPx) {
             derivedStateOf {
-                listState.firstVisibleItemIndex > 0 ||
-                    listState.firstVisibleItemScrollOffset > hideAfterPx
+                firstVisibleItemIndex() > 0 || firstVisibleItemScrollOffset() > hideAfterPx
             }
         }
     LaunchedEffect(topBar, scrolled) { topBar.isHidden = scrolled }

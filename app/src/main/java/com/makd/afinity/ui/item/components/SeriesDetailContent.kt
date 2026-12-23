@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.DetailLayout
+import com.makd.afinity.data.models.curated.CuratedList
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.extensions.showPrimaryImageUrl
@@ -46,6 +47,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.MediaCountBadge
 import com.makd.afinity.ui.components.PlayedBadge
+import com.makd.afinity.ui.curated.CuratedListCardState
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.NextUpSection
 import com.makd.afinity.ui.item.components.shared.baseMediaDetailItems
@@ -60,6 +62,8 @@ fun LazyListScope.seriesDetailItems(
     nextEpisode: AfinityEpisode?,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
+    curatedLists: List<CuratedListCardState>,
+    onCuratedListClick: (CuratedList) -> Unit,
     tmdbReviews: List<TmdbReview> = emptyList(),
     mdbRatings: List<MdbListRating> = emptyList(),
     mdbRatingBadges: MdbListRatingBadges = MdbListRatingBadges(),
@@ -84,6 +88,8 @@ fun LazyListScope.seriesDetailItems(
         showExternalLinks = showExternalLinks,
         specialFeatures = specialFeatures,
         containingBoxSets = containingBoxSets,
+        curatedLists = curatedLists,
+        onCuratedListClick = onCuratedListClick,
         tmdbReviews = tmdbReviews,
         mdbRatings = mdbRatings,
         mdbRatingBadges = mdbRatingBadges,

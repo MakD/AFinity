@@ -763,6 +763,8 @@ If you've spent hours enjoying your library through AFinity and want to show som
 *AFinity is an independent project and is not affiliated with Jellyfin, Audiobookshelf, Seerr, TMDB, MDBList, OMDb, Wikidata, Last.fm, Audnexus or TheSubtitleDB.*  
 *Jellyfin is a trademark of the Jellyfin project.*
 
+*AI usage: the poster art for the curated lists, such as Top Rated Movies and Oscar Winners, was generated with Gemini Nano Banana 3.*
+
 ---
 
 **[Back to Top](#afinity---yet-another-jellyfin-client)**

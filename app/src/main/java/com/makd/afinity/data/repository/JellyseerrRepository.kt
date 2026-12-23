@@ -200,7 +200,12 @@ interface JellyseerrRepository {
         mediaType: MediaType? = null,
     ): Result<List<SearchResultItem>>
 
-    suspend fun getTrending(page: Int = 1, limit: Int? = null): Result<JellyseerrSearchResult>
+    suspend fun getTrending(
+        page: Int = 1,
+        limit: Int? = null,
+        mediaType: String? = null,
+        timeWindow: String? = null,
+    ): Result<JellyseerrSearchResult>
 
     suspend fun getDiscoverSliders(): Result<List<DiscoverSlider>>
 

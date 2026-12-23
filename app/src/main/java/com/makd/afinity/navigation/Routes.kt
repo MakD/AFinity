@@ -42,6 +42,8 @@ data class FolderContentKey(
 
 @Serializable data class FranchiseKey(val franchiseId: String) : NavKey
 
+@Serializable data class CuratedListKey(val listId: String) : NavKey
+
 @Serializable data class WatchPathKey(val packId: String) : NavKey
 
 @Serializable data class WatchPathCharactersKey(val packId: String, val routeId: String) : NavKey

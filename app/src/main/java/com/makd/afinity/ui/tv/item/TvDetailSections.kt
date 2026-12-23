@@ -208,6 +208,8 @@ internal fun LazyListScope.tvDetailSections(
         InCollectionsSection(
             boxSets = uiState.containingBoxSets,
             onBoxSetClick = { actions.onItemClick(it) },
+            curatedLists = if (isOffline) emptyList() else uiState.curatedLists,
+            onCuratedListClick = actions.onCuratedListClick,
             widthSizeClass = widthSizeClass,
         )
     }

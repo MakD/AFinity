@@ -23,6 +23,9 @@ import com.makd.afinity.data.models.PersonFromMovieSection
 import com.makd.afinity.data.models.PersonSectionType
 import com.makd.afinity.data.models.PersonWithCount
 import com.makd.afinity.data.models.common.SortBy
+import com.makd.afinity.data.models.curated.CuratedList
+import com.makd.afinity.data.models.curated.CuratedListFormat
+import com.makd.afinity.data.models.curated.CuratedListSource
 import com.makd.afinity.data.models.extensions.toAfinityItem
 import com.makd.afinity.data.models.franchise.FranchiseCard
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -37,6 +40,8 @@ import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.GenreRepository
 import com.makd.afinity.data.repository.PeopleRepository
 import com.makd.afinity.data.repository.PreferencesRepository
+import com.makd.afinity.data.repository.curated.CuratedListParser
+import com.makd.afinity.data.repository.curated.CuratedListRepository
 import com.makd.afinity.data.repository.franchise.FranchiseRepository
 import com.makd.afinity.data.repository.media.LibraryIndexRepository
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -44,7 +49,6 @@ import com.makd.afinity.data.repository.watchpath.WatchPathCard
 import com.makd.afinity.data.repository.watchpath.WatchPathRepository
 import com.makd.afinity.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -56,8 +60,6 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
 import kotlin.random.Random
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -95,11 +97,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.PersonKind
@@ -124,7 +123,7 @@ constructor(
     private val mediaChangeManager: MediaChangeManager,
     private val libraryIndexRepository: LibraryIndexRepository,
     private val preferencesRepository: PreferencesRepository,
-    private val okHttpClient: OkHttpClient,
+    private val curatedListRepository: CuratedListRepository,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val layoutTTL = 24.hours.inWholeMilliseconds
@@ -2517,7 +2516,8 @@ constructor(
                 return HomeSectionContent.RankedItems(it)
             }
 
-        val rankedImdbIds = rankedIds(list)
+        val rankedImdbIds =
+            curatedListRepository.entries(list.source)?.mapNotNull { entry -> entry.imdbId }
         val index = imdbIndex(list.itemType, bypassCache)
         if (rankedImdbIds == null || index == null) return staleRankedList(cacheKey)
 
@@ -2553,83 +2553,11 @@ constructor(
             }
         val byImdbId = HashMap<String, UUID>(entries.size)
         entries.forEach { entry ->
-            entry.imdbId?.let { byImdbId.putIfAbsent(normalizeImdbId(it), entry.id) }
+            entry.imdbId?.let {
+                byImdbId.putIfAbsent(CuratedListParser.normalizeImdbId(it), entry.id)
+            }
         }
         return byImdbId
-    }
-
-    private suspend fun rankedIds(list: RankedList): List<String>? {
-        homeCacheRepository
-            .getRaw(list.idsCacheKey, list.ttl.inWholeMilliseconds)
-            ?.let(::decodeIdList)
-            ?.let {
-                return it
-            }
-        val downloaded = downloadRankedIds(list)
-        if (!downloaded.isNullOrEmpty()) {
-            homeCacheRepository.putRaw(list.idsCacheKey, json.encodeToString(downloaded))
-            return downloaded
-        }
-        return homeCacheRepository.getRaw(list.idsCacheKey)?.let(::decodeIdList)
-    }
-
-    private fun decodeIdList(raw: String): List<String>? = runCatching {
-        json.decodeFromString<List<String>>(raw)
-    }
-        .getOrNull()
-        ?.takeIf { it.isNotEmpty() }
-
-    private suspend fun downloadRankedIds(list: RankedList): List<String>? =
-        withContext(Dispatchers.IO) {
-            try {
-                okHttpClient.newCall(Request.Builder().url(list.url).build()).execute().use {
-                    response ->
-                    if (response.isSuccessful) {
-                        val body = response.body.string()
-                        when (list.format) {
-                            RankedListFormat.MDBLIST -> parseMdbListTopIds(body)
-                            RankedListFormat.CINEMETA -> parseCinemetaIds(body)
-                        }
-                    } else {
-                        Timber.w("Ranked list ${list.name} returned HTTP ${response.code}")
-                        null
-                    }
-                }
-            } catch (e: IOException) {
-                Timber.w(e, "Failed to download ranked list ${list.name}")
-                null
-            }
-        }
-
-    private fun parseCinemetaIds(rawJson: String): List<String>? =
-        try {
-            json
-                .decodeFromString<CinemetaCatalog>(rawJson)
-                .metas
-                .mapNotNull { meta -> meta.id?.trim()?.lowercase()?.takeIf { it.startsWith("tt") } }
-                .distinct()
-        } catch (e: IllegalArgumentException) {
-            Timber.w(e, "Failed to parse Cinemeta catalog")
-            null
-        }
-
-    private fun parseMdbListTopIds(rawJson: String): List<String>? =
-        try {
-            json
-                .decodeFromString<List<MdbListTopItem>>(rawJson)
-                .sortedBy { it.rank ?: Int.MAX_VALUE }
-                .mapNotNull { item ->
-                    item.imdbId?.takeIf { it.isNotBlank() }?.let(::normalizeImdbId)
-                }
-                .distinct()
-        } catch (e: IllegalArgumentException) {
-            Timber.w(e, "Failed to parse IMDb top list")
-            null
-        }
-
-    private fun normalizeImdbId(rawId: String): String {
-        val trimmed = rawId.trim().lowercase()
-        return if (trimmed.startsWith("tt")) trimmed else "tt$trimmed"
     }
 
     private suspend fun hydrateCustomSection(
@@ -3506,56 +3434,26 @@ private const val CRITICS_ROW_SIZE = 10
 private const val SIMILAR_POOL = 50
 private const val PERSON_POOL = 50
 
-@Serializable
-private data class MdbListTopItem(
-    val rank: Int? = null,
-    @SerialName("imdb_id") val imdbId: String? = null,
-    val title: String? = null,
-)
-
-@Serializable private data class CinemetaCatalog(val metas: List<CinemetaMeta> = emptyList())
-
-@Serializable private data class CinemetaMeta(val id: String? = null)
-
-private enum class RankedListFormat {
-    MDBLIST,
-    CINEMETA,
-}
-
-private enum class RankedList(
-    val url: String,
-    val idsCacheKey: String,
-    val itemType: BaseItemKind,
-    val ttl: Duration,
-    val format: RankedListFormat,
-) {
-    IMDB_TOP_MOVIES(
-        "https://mdblist.com/lists/snoak/imdb-top-250-movies/json",
-        "imdb_top_movies_ids",
-        BaseItemKind.MOVIE,
-        7.days,
-        RankedListFormat.MDBLIST,
-    ),
-    IMDB_TOP_SHOWS(
-        "https://mdblist.com/lists/snoak/imdb-top-250-shows/json",
-        "imdb_top_shows_ids",
-        BaseItemKind.SERIES,
-        7.days,
-        RankedListFormat.MDBLIST,
-    ),
+private enum class RankedList(val source: CuratedListSource, val itemType: BaseItemKind) {
+    IMDB_TOP_MOVIES(CuratedList.IMDB_TOP_MOVIES.source, BaseItemKind.MOVIE),
+    IMDB_TOP_SHOWS(CuratedList.IMDB_TOP_SHOWS.source, BaseItemKind.SERIES),
     TRENDING_MOVIES(
-        "https://cinemeta-catalogs.strem.io/top/catalog/movie/top.json",
-        "trending_movies_ids",
+        CuratedListSource.Web(
+            key = "trending_movies",
+            url = "https://cinemeta-catalogs.strem.io/top/catalog/movie/top.json",
+            format = CuratedListFormat.CINEMETA,
+            ttl = 12.hours,
+        ),
         BaseItemKind.MOVIE,
-        12.hours,
-        RankedListFormat.CINEMETA,
     ),
     TRENDING_SHOWS(
-        "https://cinemeta-catalogs.strem.io/top/catalog/series/top.json",
-        "trending_shows_ids",
+        CuratedListSource.Web(
+            key = "trending_shows",
+            url = "https://cinemeta-catalogs.strem.io/top/catalog/series/top.json",
+            format = CuratedListFormat.CINEMETA,
+            ttl = 12.hours,
+        ),
         BaseItemKind.SERIES,
-        12.hours,
-        RankedListFormat.CINEMETA,
     ),
 }
 

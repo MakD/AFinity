@@ -23,6 +23,7 @@ import com.makd.afinity.data.manager.putFrom
 import com.makd.afinity.data.manager.resolveTargetItem
 import com.makd.afinity.data.models.admin.AdminPermissionDeniedException
 import com.makd.afinity.data.models.admin.AdminRequestStillRunningException
+import com.makd.afinity.data.models.curated.CuratedPlacement
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadQuality
 import com.makd.afinity.data.models.download.DownloadStatus
@@ -69,6 +70,7 @@ import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
+import com.makd.afinity.data.repository.curated.CuratedListRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.metadata.ItemMetadataFetcher
@@ -88,6 +90,7 @@ import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmKind
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.components.singleDownloadConfirm
+import com.makd.afinity.ui.curated.CuratedListCardState
 import com.makd.afinity.ui.item.components.shared.MediaSourceOption
 import com.makd.afinity.ui.item.components.shared.peopleOfKind
 import com.makd.afinity.ui.item.delegates.ItemDownloadDelegate
@@ -113,12 +116,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -163,6 +168,7 @@ constructor(
     private val musicRepository: MusicRepository,
     val themeMusicPlayer: ThemeMusicPlayer,
     private val playlistManager: PlaylistManager,
+    private val curatedListRepository: CuratedListRepository,
     @param:Assisted private val navKey: ItemDetailKey,
 ) : ViewModel() {
 
@@ -287,6 +293,24 @@ constructor(
 
     private val showKeys = MutableStateFlow<Map<UUID, UUID>>(emptyMap())
 
+    private suspend fun showCuratedLists(placements: List<CuratedPlacement>) {
+        _uiState.update { state ->
+            state.copy(curatedLists = placements.map { CuratedListCardState(it) })
+        }
+        val lists = placements.map { it.list }
+        val counts =
+            lists.filterNot { it.isRanked }.associateWith { curatedListRepository.ownedCount(it) }
+        if (counts.isNotEmpty()) {
+            _uiState.update { state ->
+                state.copy(
+                    curatedLists =
+                        placements.map { CuratedListCardState(it, ownedCount = counts[it.list]) },
+                )
+            }
+        }
+        curatedListRepository.preparePages(lists)
+    }
+
     fun selectMediaSource(source: MediaSourceOption) {
         _selectedMediaSource.value = source
     }
@@ -308,6 +332,27 @@ constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load containing BoxSets in init")
             }
+        }
+
+        viewModelScope.launch {
+            _uiState
+                .mapNotNull { state ->
+                    state.item?.takeIf { it is AfinityMovie || it is AfinityShow }
+                }
+                .map { item ->
+                    Triple(
+                        item.providerIds?.get("Imdb"),
+                        item.providerIds?.get("Tmdb"),
+                        item is AfinityShow,
+                    )
+                }
+                .distinctUntilChanged()
+                .collectLatest { (imdbId, tmdbId, isSeries) ->
+                    curatedListRepository.placements(imdbId, tmdbId, isSeries).collectLatest {
+                        placements ->
+                        showCuratedLists(placements)
+                    }
+                }
         }
 
         loadItem()
@@ -2328,6 +2373,7 @@ data class ItemDetailUiState(
     val boxSetTracks: List<AfinityTrack> = emptyList(),
     val boxSetLoad: BoxSetLoad = BoxSetLoad.LOADING,
     val containingBoxSets: List<AfinityBoxSet> = emptyList(),
+    val curatedLists: List<CuratedListCardState> = emptyList(),
     val similarItems: List<AfinityItem> = emptyList(),
     val relatedRows: List<RelatedRow> = emptyList(),
     val collectionParts: ExternalTitles? = null,

@@ -360,6 +360,15 @@ constructor(
                 initialValue = true,
             )
 
+    val showCuratedLists: StateFlow<Boolean> =
+        preferencesRepository
+            .getShowCuratedListsFlow()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = true,
+            )
+
     val showAwards: StateFlow<Boolean> =
         preferencesRepository
             .getShowAwardsFlow()
@@ -1964,6 +1973,10 @@ constructor(
 
     fun toggleShowAwards(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setShowAwards(enabled) }
+    }
+
+    fun toggleShowCuratedLists(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setShowCuratedLists(enabled) }
     }
 
     fun toggleOriginalImages(enabled: Boolean) {

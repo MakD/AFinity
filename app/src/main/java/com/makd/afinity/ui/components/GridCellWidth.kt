@@ -15,6 +15,9 @@ import androidx.compose.ui.unit.Dp
 class GridCellWidth internal constructor() {
     internal var px by mutableIntStateOf(0)
 
+    var columnCount by mutableIntStateOf(0)
+        internal set
+
     @Composable
     fun orElse(fallback: Dp): Dp {
         val current = px
@@ -30,5 +33,8 @@ class GridCellWidth internal constructor() {
 private data class TrackedGridCells(val columns: GridCells, val sink: GridCellWidth) : GridCells {
     override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> =
         with(columns) { calculateCrossAxisCellSizes(availableSize, spacing) }
-            .also { sizes -> sink.px = sizes.maxOrNull() ?: 0 }
+            .also { sizes ->
+                sink.px = sizes.maxOrNull() ?: 0
+                sink.columnCount = sizes.size
+            }
 }

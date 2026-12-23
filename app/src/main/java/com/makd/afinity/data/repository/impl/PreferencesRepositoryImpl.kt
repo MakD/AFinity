@@ -207,6 +207,7 @@ constructor(
         val SHOW_CHAPTERS = booleanPreferencesKey("show_chapters")
         val BLUR_UNWATCHED_EPISODES = booleanPreferencesKey("blur_unwatched_episodes")
         val SHOW_AWARDS = booleanPreferencesKey("show_awards")
+        val SHOW_CURATED_LISTS = booleanPreferencesKey("show_curated_lists")
         val ORIGINAL_IMAGES = booleanPreferencesKey("original_images")
         val THEME_MUSIC_ENABLED = booleanPreferencesKey("theme_music_enabled")
         val THEME_MUSIC_VOLUME = intPreferencesKey("theme_music_volume")
@@ -1490,6 +1491,18 @@ constructor(
 
     override fun getShowAwardsFlow(): Flow<Boolean> {
         return dataStore.data.map { preferences -> preferences[Keys.SHOW_AWARDS] ?: true }
+    }
+
+    override suspend fun setShowCuratedLists(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SHOW_CURATED_LISTS] = enabled }
+    }
+
+    override suspend fun getShowCuratedLists(): Boolean {
+        return dataStore.data.first()[Keys.SHOW_CURATED_LISTS] ?: true
+    }
+
+    override fun getShowCuratedListsFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences -> preferences[Keys.SHOW_CURATED_LISTS] ?: true }
     }
 
     override suspend fun setOriginalImages(enabled: Boolean) {

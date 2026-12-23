@@ -54,6 +54,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.EpisodeLayout
+import com.makd.afinity.data.models.curated.CuratedList
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.external.ExternalTitles
 import com.makd.afinity.data.models.jellyseerr.MediaStatus
@@ -94,6 +95,7 @@ import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberDismissWhenCovered
+import com.makd.afinity.ui.curated.CuratedListCardState
 import com.makd.afinity.ui.item.collections.CollectionDialog
 import com.makd.afinity.ui.item.collections.CollectionDialogHost
 import com.makd.afinity.ui.item.collections.collectionMenuActions
@@ -212,6 +214,7 @@ fun ItemDetailScreen(
                         onSeasonClick = actions.onSeasonClick,
                         onPersonClick = actions.onPersonClick,
                         onNavigateToSeerrMedia = actions.onNavigateToSeerrMedia,
+                        onCuratedListClick = actions.onCuratedListClick,
                         onMusicArtistClick = actions.onMusicArtistClick,
                         onMusicAlbumClick = actions.onMusicAlbumClick,
                         onEditMetadataClick = actions.onEditMetadataClick,
@@ -595,6 +598,7 @@ private fun ItemDetailContent(
     onSeasonClick: (AfinitySeason) -> Unit,
     onPersonClick: (String) -> Unit,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
+    onCuratedListClick: (CuratedList) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
@@ -642,6 +646,7 @@ private fun ItemDetailContent(
                 onSeasonClick = onSeasonClick,
                 onPersonClick = onPersonClick,
                 onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                onCuratedListClick = onCuratedListClick,
                 onMusicArtistClick = onMusicArtistClick,
                 onMusicAlbumClick = onMusicAlbumClick,
                 onEditMetadataClick = onEditMetadataClick,
@@ -687,6 +692,7 @@ private fun ItemDetailContent(
                 onSeasonClick = onSeasonClick,
                 onPersonClick = onPersonClick,
                 onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                onCuratedListClick = onCuratedListClick,
                 onMusicArtistClick = onMusicArtistClick,
                 onMusicAlbumClick = onMusicAlbumClick,
                 onEditMetadataClick = onEditMetadataClick,
@@ -736,6 +742,7 @@ private fun LandscapeItemDetailContent(
     onSeasonClick: (AfinitySeason) -> Unit,
     onPersonClick: (String) -> Unit,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
+    onCuratedListClick: (CuratedList) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
@@ -997,6 +1004,7 @@ private fun LandscapeItemDetailContent(
                 boxSetTracks = uiState.boxSetTracks,
                 boxSetLoad = uiState.boxSetLoad,
                 containingBoxSets = containingBoxSets,
+                curatedLists = if (isOffline) emptyList() else uiState.curatedLists,
                 similarItems = similarItems,
                 relatedRows = relatedRows,
                 missingCollectionParts = missingCollectionParts,
@@ -1020,6 +1028,7 @@ private fun LandscapeItemDetailContent(
                 onSeasonClick = onSeasonClick,
                 onPersonClick = if (isOffline) null else onPersonClick,
                 onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                onCuratedListClick = onCuratedListClick,
                 onMusicArtistClick = if (isOffline) null else onMusicArtistClick,
                 onMusicAlbumClick = if (isOffline) null else onMusicAlbumClick,
                 viewModel = viewModel,
@@ -1065,6 +1074,7 @@ private fun PortraitItemDetailContent(
     onSeasonClick: (AfinitySeason) -> Unit,
     onPersonClick: (String) -> Unit,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
+    onCuratedListClick: (CuratedList) -> Unit,
     onMusicArtistClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
@@ -1299,6 +1309,7 @@ private fun PortraitItemDetailContent(
                 boxSetTracks = uiState.boxSetTracks,
                 boxSetLoad = uiState.boxSetLoad,
                 containingBoxSets = containingBoxSets,
+                curatedLists = if (isOffline) emptyList() else uiState.curatedLists,
                 similarItems = similarItems,
                 relatedRows = relatedRows,
                 missingCollectionParts = missingCollectionParts,
@@ -1322,6 +1333,7 @@ private fun PortraitItemDetailContent(
                 onSeasonClick = onSeasonClick,
                 onPersonClick = if (isOffline) null else onPersonClick,
                 onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                onCuratedListClick = onCuratedListClick,
                 onMusicArtistClick = if (isOffline) null else onMusicArtistClick,
                 onMusicAlbumClick = if (isOffline) null else onMusicAlbumClick,
                 viewModel = viewModel,
@@ -1387,6 +1399,7 @@ internal fun LazyListScope.typeSpecificItems(
     boxSetTracks: List<AfinityTrack>,
     boxSetLoad: BoxSetLoad,
     containingBoxSets: List<AfinityBoxSet>,
+    curatedLists: List<CuratedListCardState>,
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
     missingCollectionParts: ExternalTitles?,
@@ -1410,6 +1423,7 @@ internal fun LazyListScope.typeSpecificItems(
     onSeasonClick: (AfinitySeason) -> Unit,
     onPersonClick: ((String) -> Unit)?,
     onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
+    onCuratedListClick: (CuratedList) -> Unit,
     onMusicArtistClick: ((String) -> Unit)?,
     onMusicAlbumClick: ((String) -> Unit)?,
     viewModel: ItemDetailViewModel,
@@ -1429,6 +1443,8 @@ internal fun LazyListScope.typeSpecificItems(
                 nextEpisode = nextEpisode,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
+                curatedLists = curatedLists,
+                onCuratedListClick = onCuratedListClick,
                 tmdbReviews = tmdbReviews,
                 mdbRatings = mdbRatings,
                 mdbRatingBadges = mdbRatingBadges,
@@ -1505,6 +1521,8 @@ internal fun LazyListScope.typeSpecificItems(
                 imageBase = imageBase,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
+                curatedLists = curatedLists,
+                onCuratedListClick = onCuratedListClick,
                 tmdbReviews = tmdbReviews,
                 mdbRatings = mdbRatings,
                 mdbRatingBadges = mdbRatingBadges,
