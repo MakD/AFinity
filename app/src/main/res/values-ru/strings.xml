@@ -4516,4 +4516,16 @@
     <string name="tv_abs_sign_in_message">Войдите в свой аккаунт Audiobookshelf для прослушивания аудиокниг и подкастов.</string>
     <string name="tv_stats_back_closes">Закрывается кнопкой «Назад»</string>
     <string name="tv_guide_no_program">Нет информации о передаче</string>
+    <string name="tv_guide_program_page">Подробнее о передаче</string>
+    <string name="tv_guide_channel_page">Канал и расписание</string>
+    <string name="tv_seerr_use_password">Использовать пароль</string>
+    <string name="tv_seerr_change_address">Изменить адрес</string>
+    <string name="tv_seerr_use_seerr_account">Использовать аккаунт Seerr</string>
+    <string name="tv_seerr_use_jellyfin_account">Использовать аккаунт Jellyfin</string>
+    <string name="tv_custom_sections_yours_caption">Создаются на вашем телефоне. Откройте AFinity там, чтобы добавить или изменить ряд.</string>
+    <string name="tv_custom_sections_none_title">Ваших рядов пока нет</string>
+    <string name="tv_custom_sections_none_body">Создайте их в AFinity на вашем телефоне в разделе Внешний вид › Разделы на главном экране. Они отобразятся здесь через ваш сервер Jellyfin.</string>
+    <string name="watch_path_part_season">S%1$d</string>
+    <string name="watch_path_part_from">S%1$d E%2$d+</string>
+    <string name="curated_rank_of_fmt">#%1$d из %2$d</string>
 </resources>
