@@ -4511,4 +4511,8 @@
     <string name="home_button_stopped_message">AFinity не открылся 2 раза подряд, и кнопка «Домой» вернула вас на домашний экран телевизора. Вы можете еще раз включить его в настройках.</string>
     <string name="tv_now_playing_stop">Остановить</string>
     <string name="tv_podcast_show_description">Показать описание</string>
+    <string name="tv_podcast_mark_finished">Отметить как прослушанный</string>
+    <string name="tv_podcast_mark_unfinished">Отметить как непрослушанный</string>
+    <string name="tv_abs_sign_in_message">Войдите в свой аккаунт Audiobookshelf для прослушивания аудиокниг и подкастов.</string>
+    <string name="tv_stats_back_closes">Закрывается кнопкой «Назад»</string>
 </resources>
