@@ -116,7 +116,7 @@ fun TvSearchScreen(
 
     BackHandler(enabled = areResultsFocused) {
         scope.launch {
-            listState.scrollToItem(0)
+            if (listState.layoutInfo.totalItemsCount > 0) listState.scrollToItem(0)
             fieldFocus.requestFocusWhenReady()
         }
     }
