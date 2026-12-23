@@ -4420,8 +4420,8 @@
     <string name="tv_system_own_home">Домашний экран телевизора</string>
     <string name="home_button_title">AFinity в качестве домашнего экрана</string>
     <string name="home_button_group">Кнопка «Домой»</string>
-    <string name="home_button_summary_on">Кнопка «Домой» будет открывать AFinity</string>
-    <string name="home_button_summary_off">Кнопка «Домой» будет открывать домашний экран телевизора</string>
+    <string name="home_button_summary_on">Кнопка «Домой» открывает AFinity</string>
+    <string name="home_button_summary_off">Кнопка «Домой» открывает домашний экран телевизора</string>
     <string name="home_button_summary_not_allowed">На данный момент неактивно</string>
     <string name="home_button_summary_no_helper">Требуется приложение AFinity Home Button</string>
     <string name="home_button_helper_group">Первый шаг</string>
