@@ -108,6 +108,7 @@ fun PlaybackSpeedPanel(
             PlayerPanelHeader(
                 title = stringResource(R.string.player_speed_title_fmt, sliderSpeed),
                 onClose = onDismiss,
+                showsCloseOnTv = !enabled,
             )
 
             if (!enabled) {

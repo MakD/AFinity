@@ -71,6 +71,47 @@ private val SecondaryTint = Color.White.copy(alpha = 0.72f)
 private val FocusFill = Color.White.copy(alpha = 0.28f)
 private val SmallButtonSize = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)
 
+private enum class PanelButton {
+    MEMBERS,
+    TRACKS,
+    SPEED,
+    SLEEP_TIMER,
+    QUALITY,
+    VERSIONS,
+    CHAPTERS,
+    EPISODES,
+    PLAYBACK_INFO,
+}
+
+private class PanelButtonFocus {
+    private val requesters = PanelButton.entries.associateWith { FocusRequester() }
+    private var opener: PanelButton? = null
+
+    val hasOpener: Boolean
+        get() = opener != null
+
+    fun requesterFor(button: PanelButton): FocusRequester = requesters.getValue(button)
+
+    fun openFrom(button: PanelButton, open: () -> Unit) {
+        rememberOpener(button)
+        open()
+    }
+
+    fun rememberOpener(button: PanelButton) {
+        opener = button
+    }
+
+    fun forgetOpener() {
+        opener = null
+    }
+
+    suspend fun returnToOpener(): Boolean {
+        val button = opener ?: return false
+        opener = null
+        return requesterFor(button).requestFocusWhenReady()
+    }
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 internal fun TvPlayerControls(
@@ -78,6 +119,7 @@ internal fun TvPlayerControls(
     playbackProgress: State<PlayerViewModel.PlaybackProgress>,
     player: Player,
     onPlayerEvent: (PlayerEvent) -> Unit,
+    onShowControls: () -> Unit,
     onHideControls: () -> Unit,
     onNextClick: () -> Unit,
     onPreviousClick: () -> Unit,
@@ -89,6 +131,7 @@ internal fun TvPlayerControls(
     isVersionPickerOpen: Boolean,
     onVersionToggleRequest: () -> Unit,
     isSyncPlay: Boolean,
+    isSyncPlayWindowOpen: Boolean,
     onSyncPlayClick: () -> Unit,
     syncPlayMembers: List<String>,
     syncPlayGroupName: String,
@@ -116,10 +159,22 @@ internal fun TvPlayerControls(
     BackHandler(enabled = showControls && !isCoveredByOverlay, onBack = onHideControls)
     BackHandler(enabled = showPauseDetails && !isCoveredByOverlay) { showPauseDetails = false }
 
+    val panelButtons = remember { PanelButtonFocus() }
+    LaunchedEffect(isSyncPlayWindowOpen) {
+        if (isSyncPlayWindowOpen) panelButtons.rememberOpener(PanelButton.MEMBERS)
+    }
+    val isCovered = isPanelOpen || isCoveredByOverlay || isSyncPlayWindowOpen
+    LaunchedEffect(isCovered) {
+        if (isCovered || !panelButtons.hasOpener) return@LaunchedEffect
+        if (uiState.sleepTimerExpired) panelButtons.forgetOpener() else onShowControls()
+    }
+
     val playFocusRequester = remember { FocusRequester() }
-    val playTakesFocus = showControls && !takesOverRemote && !isVersionPickerOpen
-    LaunchedEffect(playTakesFocus) {
-        if (playTakesFocus) playFocusRequester.requestFocusWhenReady()
+    val controlsTakeFocus = showControls && !isCovered && !showPauseDetails
+    LaunchedEffect(controlsTakeFocus) {
+        if (controlsTakeFocus && !panelButtons.returnToOpener()) {
+            playFocusRequester.requestFocusWhenReady()
+        }
     }
 
     val promptBottomPadding =
@@ -177,8 +232,13 @@ internal fun TvPlayerControls(
                     onPlayerEvent = onPlayerEvent,
                     isSyncPlay = isSyncPlay,
                     onSyncPlayClick = {
-                        if (isSyncPlay) panels.members = true else onSyncPlayClick()
+                        if (isSyncPlay) {
+                            panelButtons.openFrom(PanelButton.MEMBERS) { panels.members = true }
+                        } else {
+                            onSyncPlayClick()
+                        }
                     },
+                    syncPlayFocus = panelButtons.requesterFor(PanelButton.MEMBERS),
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
                 TransportRow(
@@ -211,6 +271,7 @@ internal fun TvPlayerControls(
                                 uiState = uiState,
                                 onPlayerEvent = onPlayerEvent,
                                 panels = panels,
+                                panelButtons = panelButtons,
                                 hasEpisodes = playlistQueue.size - playlistContentStartIndex > 1,
                                 onVersionToggleRequest = onVersionToggleRequest,
                                 modifier = Modifier.padding(top = 6.dp),
@@ -268,6 +329,7 @@ private fun TopActions(
     onPlayerEvent: (PlayerEvent) -> Unit,
     isSyncPlay: Boolean,
     onSyncPlayClick: () -> Unit,
+    syncPlayFocus: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -275,6 +337,7 @@ private fun TopActions(
             painter = painterResource(id = R.drawable.ic_users_group),
             label = stringResource(R.string.cd_watch_party),
             onClick = onSyncPlayClick,
+            modifier = Modifier.focusRequester(syncPlayFocus),
             size = 40.dp,
             iconSize = 20.dp,
             tint = if (isSyncPlay) MaterialTheme.colorScheme.primary else SecondaryTint,
@@ -383,10 +446,14 @@ private fun BottomActions(
     uiState: PlayerViewModel.PlayerUiState,
     onPlayerEvent: (PlayerEvent) -> Unit,
     panels: PlayerPanelState,
+    panelButtons: PanelButtonFocus,
     hasEpisodes: Boolean,
     onVersionToggleRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    fun buttonModifier(button: PanelButton): Modifier =
+        SmallButtonSize.focusRequester(panelButtons.requesterFor(button))
+
     val sleepTimerArmed = uiState.isSleepTimerArmed
     val canChangeQuality =
         uiState.availableQualities.size > 1 && !uiState.isLiveChannel && !uiState.isQualityLocked
@@ -398,17 +465,17 @@ private fun BottomActions(
         LabeledControl(
             painter = painterResource(id = R.drawable.ic_subtitles),
             label = stringResource(R.string.player_tracks_label),
-            modifier = SmallButtonSize,
+            modifier = buttonModifier(PanelButton.TRACKS),
             showLabel = false,
-            onClick = { panels.tracks = true },
+            onClick = { panelButtons.openFrom(PanelButton.TRACKS) { panels.tracks = true } },
         )
         if (!uiState.isLiveChannel) {
             LabeledControl(
                 painter = painterResource(id = R.drawable.ic_speed),
                 label = stringResource(R.string.cd_speed),
-                modifier = SmallButtonSize,
+                modifier = buttonModifier(PanelButton.SPEED),
                 showLabel = false,
-                onClick = { panels.speed = true },
+                onClick = { panelButtons.openFrom(PanelButton.SPEED) { panels.speed = true } },
             )
         }
         LabeledControl(
@@ -419,54 +486,67 @@ private fun BottomActions(
             label =
                 if (sleepTimerArmed) formatClock(uiState.sleepTimerRemainingMs)
                 else stringResource(R.string.player_sleep_timer_title),
-            modifier = SmallButtonSize,
+            modifier = buttonModifier(PanelButton.SLEEP_TIMER),
             tint = if (sleepTimerArmed) MaterialTheme.colorScheme.primary else SecondaryTint,
             showLabel = sleepTimerArmed,
-            onClick = { panels.sleepTimer = true },
+            onClick = {
+                panelButtons.openFrom(PanelButton.SLEEP_TIMER) { panels.sleepTimer = true }
+            },
         )
         Spacer(modifier = Modifier.weight(1f))
         PlaybackBadges(
             uiState = uiState,
             onClick =
                 if (canChangeQuality) {
-                    { panels.quality = true }
+                    { panelButtons.openFrom(PanelButton.QUALITY) { panels.quality = true } }
                 } else {
                     null
                 },
+            modifier = Modifier.focusRequester(panelButtons.requesterFor(PanelButton.QUALITY)),
         )
         if (uiState.availableSources.size > 1) {
             LabeledControl(
                 painter = painterResource(id = R.drawable.ic_versions),
                 label = stringResource(R.string.cd_version_selector),
-                modifier = SmallButtonSize,
+                modifier = buttonModifier(PanelButton.VERSIONS),
                 showLabel = false,
-                onClick = onVersionToggleRequest,
+                onClick = {
+                    panelButtons.openFrom(PanelButton.VERSIONS, onVersionToggleRequest)
+                },
             )
         }
         if (uiState.chapters.isNotEmpty()) {
             LabeledControl(
                 painter = painterResource(id = R.drawable.ic_bookmarks),
                 label = stringResource(R.string.chapters_title),
-                modifier = SmallButtonSize,
+                modifier = buttonModifier(PanelButton.CHAPTERS),
                 showLabel = false,
-                onClick = { panels.chapters = true },
+                onClick = {
+                    panelButtons.openFrom(PanelButton.CHAPTERS) { panels.chapters = true }
+                },
             )
         }
         if (hasEpisodes) {
             LabeledControl(
                 painter = painterResource(id = R.drawable.ic_episodes_list),
                 label = stringResource(R.string.cd_episodes),
-                modifier = SmallButtonSize,
+                modifier = buttonModifier(PanelButton.EPISODES),
                 showLabel = false,
-                onClick = { panels.episodes = true },
+                onClick = {
+                    panelButtons.openFrom(PanelButton.EPISODES) { panels.episodes = true }
+                },
             )
         }
         LabeledControl(
             painter = painterResource(id = R.drawable.ic_info),
             label = stringResource(R.string.cd_playback_info),
-            modifier = SmallButtonSize,
+            modifier = buttonModifier(PanelButton.PLAYBACK_INFO),
             showLabel = false,
-            onClick = { onPlayerEvent(PlayerEvent.TogglePlaybackStats) },
+            onClick = {
+                panelButtons.openFrom(PanelButton.PLAYBACK_INFO) {
+                    onPlayerEvent(PlayerEvent.TogglePlaybackStats)
+                }
+            },
         )
     }
 }

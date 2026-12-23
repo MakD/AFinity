@@ -1764,7 +1764,11 @@ private fun BottomControls(
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun PlaybackBadges(uiState: PlayerViewModel.PlayerUiState, onClick: (() -> Unit)?) {
+internal fun PlaybackBadges(
+    uiState: PlayerViewModel.PlayerUiState,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val resolution = resolutionLabelFor(uiState.outputVideoWidth, uiState.outputVideoHeight)
     val playMethod = uiState.playMethod
     if (resolution == null && playMethod == null) return
@@ -1776,7 +1780,8 @@ internal fun PlaybackBadges(uiState: PlayerViewModel.PlayerUiState, onClick: (()
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             if (onClick != null) {
-                Modifier.padding(end = 2.dp)
+                modifier
+                    .padding(end = 2.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(
                         onClickLabel = stringResource(R.string.cd_quality),
@@ -1785,7 +1790,7 @@ internal fun PlaybackBadges(uiState: PlayerViewModel.PlayerUiState, onClick: (()
                     )
                     .padding(horizontal = 8.dp, vertical = 6.dp)
             } else {
-                Modifier.padding(end = 10.dp)
+                modifier.padding(end = 10.dp)
             },
     ) {
         resolution?.let { ResolutionLabel(label = it) }
