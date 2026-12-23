@@ -43,18 +43,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.DetailBackdrop
 import com.makd.afinity.ui.components.optimizedImageUrl
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
+import com.makd.afinity.ui.utils.blurSupported
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
@@ -68,7 +72,7 @@ private const val TILT_DEGREES = 14f
 private const val FEW_COVERS = 6
 private const val FEW_COVERS_SCALE = 1.4f
 private const val COVER_WINDOW_FRACTION = 0.1f
-private const val FADE_IN_MILLIS = 300
+internal const val COVER_WALL_FADE_IN_MILLIS = 300
 private const val COVERS_WAIT_MILLIS = 3000L
 private val CoverBaseSize = 80.dp
 private val CoverGap = 12.dp
@@ -107,6 +111,7 @@ fun rememberCoverWallState(coverUrls: List<String>): CoverWallState {
                         .data(optimizedImageUrl(url, coverPx))
                         .size(coverPx, coverPx)
                         .crossfade(false)
+                        .allowHardware(blurSupported)
                         .build()
                 }
             rememberAsyncImagePainter(model = request)
@@ -156,17 +161,30 @@ fun CoverWallBackdrop(state: CoverWallState, modifier: Modifier = Modifier) {
                         clip = true
                     },
         )
-        CoverWall(
-            state = state,
-            alpha = 0.75f,
-            wallSize = wallSize,
-            wallOffset = if (isLtr) middle.toFloat() else 0f,
-            modifier =
-                Modifier.align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .width(with(density) { (width - startWidth).toDp() })
-                    .blur(radius = 30.dp),
-        )
+        val endOffset = if (isLtr) middle.toFloat() else 0f
+        val endModifier =
+            Modifier.align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .width(with(density) { (width - startWidth).toDp() })
+        if (blurSupported) {
+            CoverWall(
+                state = state,
+                alpha = 0.75f,
+                wallSize = wallSize,
+                wallOffset = endOffset,
+                modifier = endModifier.blur(radius = 30.dp),
+            )
+        } else {
+            SoftwareBlurredCoverWall(
+                state = state,
+                alpha = 0.75f,
+                blurRadius = 30.dp,
+                panelSize = IntSize(width - startWidth, constraints.maxHeight),
+                wallSize = wallSize,
+                wallOffset = endOffset,
+                modifier = endModifier,
+            )
+        }
         Box(
             modifier =
                 Modifier.fillMaxSize().topScrim(surface).drawWithCache {
@@ -224,51 +242,62 @@ private fun CoverWall(
     val visibility =
         animateFloatAsState(
             targetValue = if (state.isReady) alpha else 0f,
-            animationSpec = tween(FADE_IN_MILLIS),
+            animationSpec = tween(COVER_WALL_FADE_IN_MILLIS),
             label = "coverWall",
         )
     Box(
         modifier =
             modifier.drawWithCache {
-                val fullSize = wallSize ?: size
-                val side = state.coverSize.toPx()
-                val tiles =
-                    coverTiles(
-                        size = fullSize,
-                        side = side,
-                        gap = CoverGap.toPx(),
-                        coverCount = state.covers.size,
-                        visibleX = wallOffset..wallOffset + size.width,
-                    )
-                val outline =
-                    Path().apply {
-                        addRoundRect(
-                            RoundRect(
-                                left = 0f,
-                                top = 0f,
-                                right = side,
-                                bottom = side,
-                                cornerRadius = CornerRadius(CoverCorner.toPx()),
-                            ),
-                        )
-                    }
+                val drawWall = coverWallDrawing(state, size.width, wallSize ?: size, wallOffset)
                 onDrawBehind {
                     val coverAlpha = visibility.value
                     if (coverAlpha == 0f) return@onDrawBehind
-                    translate(left = -wallOffset) {
-                        rotate(-TILT_DEGREES, pivot = fullSize.center) {
-                            tiles.forEach { tile ->
-                                translate(tile.position.x, tile.position.y) {
-                                    clipPath(outline) {
-                                        drawCover(state.covers[tile.coverIndex], side, coverAlpha)
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    drawWall(coverAlpha)
                 }
             },
     )
+}
+
+internal fun Density.coverWallDrawing(
+    state: CoverWallState,
+    panelWidth: Float,
+    fullSize: Size,
+    wallOffset: Float,
+): DrawScope.(Float) -> Unit {
+    val side = state.coverSize.toPx()
+    val tiles =
+        coverTiles(
+            size = fullSize,
+            side = side,
+            gap = CoverGap.toPx(),
+            coverCount = state.covers.size,
+            visibleX = wallOffset..wallOffset + panelWidth,
+        )
+    val outline =
+        Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = 0f,
+                    top = 0f,
+                    right = side,
+                    bottom = side,
+                    cornerRadius = CornerRadius(CoverCorner.toPx()),
+                ),
+            )
+        }
+    return { coverAlpha ->
+        translate(left = -wallOffset) {
+            rotate(-TILT_DEGREES, pivot = fullSize.center) {
+                tiles.forEach { tile ->
+                    translate(tile.position.x, tile.position.y) {
+                        clipPath(outline) {
+                            drawCover(state.covers[tile.coverIndex], side, coverAlpha)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 private class CoverTile(val position: Offset, val coverIndex: Int)
