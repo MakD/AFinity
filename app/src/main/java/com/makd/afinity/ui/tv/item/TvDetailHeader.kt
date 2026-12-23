@@ -40,12 +40,14 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
+import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.formatRuntimeTicks
+import com.makd.afinity.ui.components.ratings.MdbListRatingDisplay
 import com.makd.afinity.ui.components.ratings.toDisplay
 import com.makd.afinity.ui.item.ItemDetailUiState
 import com.makd.afinity.ui.item.components.shared.MediaLogoHeader
@@ -116,6 +118,19 @@ internal fun TvDetailHeader(
 
 @Composable
 private fun ItemDetails(item: AfinityItem, uiState: ItemDetailUiState, selectedSourceId: String?) {
+    val source =
+        if (item is AfinityBoxSet) {
+            null
+        } else {
+            item.sources.find { it.id == selectedSourceId } ?: item.sources.firstOrNull()
+        }
+    val ratings =
+        remember(item, uiState.mdbRatings) {
+            orderedRatingsFor(item, uiState.mdbRatings).mapNotNull { it.toDisplay() }
+        }
+    val badges = uiState.mdbRatingBadges
+    val hasRatings = LocalShowRatings.current && (ratings.isNotEmpty() || badges.hasAny)
+
     MetadataRow(
         item = item,
         boxSetItems = uiState.boxSetItems,
@@ -124,9 +139,20 @@ private fun ItemDetails(item: AfinityItem, uiState: ItemDetailUiState, selectedS
         resumeEpisode = uiState.nextEpisode,
         showStreamBadges = false,
         endsAtInline = true,
+        inlineRatings =
+            if (hasRatings && source == null) {
+                { Ratings(ratings = ratings, badges = badges) }
+            } else {
+                null
+            },
     )
 
-    RatingsAndBadges(item = item, uiState = uiState, selectedSourceId = selectedSourceId)
+    if (source != null) {
+        MetadataFlowRow {
+            if (hasRatings) Ratings(ratings = ratings, badges = badges)
+            MediaStreamBadges(source = source)
+        }
+    }
 
     TaglineSection(item = item)
 
@@ -253,51 +279,27 @@ private fun EpisodeMetadata(episode: AfinityEpisode) {
 }
 
 @Composable
-private fun RatingsAndBadges(
-    item: AfinityItem,
-    uiState: ItemDetailUiState,
-    selectedSourceId: String?,
-) {
-    val showsRatings = LocalShowRatings.current
-    val ratings =
-        remember(item, uiState.mdbRatings) {
-            orderedRatingsFor(item, uiState.mdbRatings).mapNotNull { it.toDisplay() }
-        }
-    val awardBadges = uiState.mdbRatingBadges
-    val source =
-        if (item is AfinityBoxSet) {
-            null
-        } else {
-            item.sources.find { it.id == selectedSourceId } ?: item.sources.firstOrNull()
-        }
-    val hasRatings = showsRatings && (ratings.isNotEmpty() || awardBadges.hasAny)
-    if (!hasRatings && source == null) return
-
-    MetadataFlowRow {
-        if (hasRatings) {
-            if (awardBadges.certifiedFresh) {
-                TvRating(
-                    iconRes = R.drawable.ic_certified_fresh,
-                    sourceName = stringResource(R.string.rating_tomatometer),
-                    score = stringResource(R.string.rt_certified_fresh),
-                )
-            }
-            if (awardBadges.verifiedHot) {
-                TvRating(
-                    iconRes = R.drawable.ic_verified_hot,
-                    sourceName = stringResource(R.string.rating_popcornmeter),
-                    score = stringResource(R.string.rt_verified_hot),
-                )
-            }
-            ratings.forEach { rating ->
-                TvRating(
-                    iconRes = rating.iconRes,
-                    sourceName = rating.sourceName,
-                    score = rating.score,
-                )
-            }
-        }
-        if (source != null) MediaStreamBadges(source = source)
+private fun Ratings(ratings: List<MdbListRatingDisplay>, badges: MdbListRatingBadges) {
+    if (badges.certifiedFresh) {
+        TvRating(
+            iconRes = R.drawable.ic_certified_fresh,
+            sourceName = stringResource(R.string.rating_tomatometer),
+            score = stringResource(R.string.rt_certified_fresh),
+        )
+    }
+    if (badges.verifiedHot) {
+        TvRating(
+            iconRes = R.drawable.ic_verified_hot,
+            sourceName = stringResource(R.string.rating_popcornmeter),
+            score = stringResource(R.string.rt_verified_hot),
+        )
+    }
+    ratings.forEach { rating ->
+        TvRating(
+            iconRes = rating.iconRes,
+            sourceName = rating.sourceName,
+            score = rating.score,
+        )
     }
 }
 

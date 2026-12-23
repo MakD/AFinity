@@ -1817,7 +1817,7 @@ internal fun PlaybackBadges(
 }
 
 @Composable
-internal fun LabeledControl(
+private fun LabeledControl(
     painter: Painter,
     label: String,
     modifier: Modifier = Modifier,
