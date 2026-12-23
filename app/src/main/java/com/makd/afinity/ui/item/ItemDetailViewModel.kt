@@ -54,6 +54,7 @@ import com.makd.afinity.data.models.media.toAfinityEpisode
 import com.makd.afinity.data.models.media.toAfinityMovie
 import com.makd.afinity.data.models.media.toAfinityShow
 import com.makd.afinity.data.models.media.withUserDataFrom
+import com.makd.afinity.data.models.media.withUserDataPatch
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -428,8 +429,20 @@ constructor(
 
         viewModelScope.launch {
             playbackStateManager.playbackEvents.collect { event ->
-                if (event is PlaybackEvent.Stopped && event.itemId == itemId) {
-                    Timber.d("Playback stopped. Waiting for WebSocket to patch UI.")
+                if (_uiState.value.item == null) return@collect
+                when (event) {
+                    is PlaybackEvent.Stopped -> {
+                        if (offlineModeManager.isCurrentlyOffline()) {
+                            applyLocalPlayback(
+                                event.itemId,
+                                UserDataPatch(
+                                    played = if (event.played) true else null,
+                                    playbackPositionTicks = event.positionTicks,
+                                ),
+                            )
+                        }
+                    }
+                    is PlaybackEvent.SavedLocally -> applyStoredPlayback(event.itemId)
                 }
             }
         }
@@ -2262,6 +2275,67 @@ constructor(
     }
 
     fun getImageBase(): String = mediaRepository.getImageBase()
+
+    private fun applyLocalPlayback(playedItemId: UUID, patch: UserDataPatch) {
+        itemStore.applyPatch(playedItemId, patch)
+        _uiState.update { state ->
+            val item = state.item
+            val nextEpisode = state.nextEpisode
+            state.copy(
+                item = if (item?.id == playedItemId) item.withUserDataPatch(patch) else item,
+                nextEpisode =
+                    if (nextEpisode?.id == playedItemId) {
+                        nextEpisode.withUserDataPatch(patch) as AfinityEpisode
+                    } else {
+                        nextEpisode
+                    },
+            )
+        }
+        val selected = episodeSelection.selected.value ?: return
+        if (selected.id == playedItemId) {
+            episodeSelection.refresh(selected.withUserDataPatch(patch) as AfinityEpisode)
+        }
+    }
+
+    private suspend fun applyStoredPlayback(playedItemId: UUID) {
+        try {
+            val userId = getCurrentUserId() ?: return
+            val stored = databaseRepository.getUserData(userId, playedItemId) ?: return
+            applyLocalPlayback(
+                playedItemId,
+                UserDataPatch(
+                    played = stored.played,
+                    playbackPositionTicks = stored.playbackPositionTicks,
+                ),
+            )
+            if (offlineModeManager.isCurrentlyOffline()) refreshNextEpisodeOffline(playedItemId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to apply stored playback state for $playedItemId")
+        }
+    }
+
+    private suspend fun refreshNextEpisodeOffline(playedItemId: UUID) {
+        val pageItem = _uiState.value.item
+        if (pageItem !is AfinityShow && pageItem !is AfinitySeason) return
+        val nextEpisode =
+            when (val stored = loadItemFromDatabase()) {
+                is AfinityShow -> {
+                    val isInShow = stored.seasons.any { season ->
+                        season.episodes.any { it.id == playedItemId }
+                    }
+                    if (!isInShow) return
+                    getNextEpisodeOffline(stored)
+                }
+                is AfinitySeason -> {
+                    if (stored.episodes.none { it.id == playedItemId }) return
+                    getNextEpisodeForSeasonOffline(stored)
+                }
+                else -> return
+            }
+        _uiState.update { it.copy(nextEpisode = nextEpisode) }
+    }
 
     private fun getNextEpisodeOffline(show: AfinityShow): AfinityEpisode? {
         val allEpisodes =
