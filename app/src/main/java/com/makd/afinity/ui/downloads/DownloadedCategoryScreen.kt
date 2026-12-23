@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -44,6 +45,7 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MusicFilterOptions
 import com.makd.afinity.data.models.music.MusicFilters
 import com.makd.afinity.ui.components.AfinityScreen
+import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AppBarProfile
@@ -71,6 +73,7 @@ import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.gridMinSize
+import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.flowOf
 
@@ -580,7 +583,15 @@ fun DownloadedCategoryScreen(
             bottom = FAB_CONTENT_BOTTOM_PADDING + playerClearance,
         )
 
+    val tracksListState = rememberLazyListState()
+    val playFocus = remember { FocusRequester() }
+    val showsTracks = category == DownloadedCategory.TRACKS && tracks.isNotEmpty()
+    val tracksBarOpacity by rememberTopBarOpacity(tracksListState)
+
     AfinityScreen(
+        mode = if (showsTracks) AfinityScreenMode.Hero else AfinityScreenMode.Standard,
+        scrollOpacity = { if (showsTracks) tracksBarOpacity else 0f },
+        preferredFocus = { playFocus.takeIf { showsTracks } },
         topBar = { backgroundOpacity ->
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(stringResource(category.titleRes)) },
@@ -715,7 +726,7 @@ fun DownloadedCategoryScreen(
                         .joinToString(" · ")
 
                 TracksList(
-                    listState = rememberLazyListState(),
+                    listState = tracksListState,
                     tracks = lazyTracks,
                     favoriteOverrides = emptyMap(),
                     currentTrackId = currentTrackId?.toString(),
@@ -752,7 +763,8 @@ fun DownloadedCategoryScreen(
                     onAddLast = { track -> playerViewModel.addLast(listOf(track)) },
                     onFavorite = null,
                     onAddToPlaylist = null,
-                    modifier = contentModifier,
+                    playFocusRequester = playFocus,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }

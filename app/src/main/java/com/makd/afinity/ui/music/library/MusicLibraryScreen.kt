@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -49,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -83,15 +85,23 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AlphabetScroller
 import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.DetailActionRow
+import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
+import com.makd.afinity.ui.components.LandscapeDetailArrangement
+import com.makd.afinity.ui.components.LandscapeDetailLayout
 import com.makd.afinity.ui.components.LibraryShortcutCard
 import com.makd.afinity.ui.components.LibraryShortcutsRow
+import com.makd.afinity.ui.components.PortraitDetailLayout
+import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.SectionRowHeader
 import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.carouselItemClick
 import com.makd.afinity.ui.components.focalAlpha
 import com.makd.afinity.ui.components.isLandscapeWindow
@@ -106,12 +116,16 @@ import com.makd.afinity.ui.home.components.LatestAlbumsSection
 import com.makd.afinity.ui.home.components.MostPlayedAlbumsSection
 import com.makd.afinity.ui.home.components.MusicAlbumRowSection
 import com.makd.afinity.ui.home.components.MusicGenreHomeSection
+import com.makd.afinity.ui.music.components.COVER_WALL_MAX_COVERS
+import com.makd.afinity.ui.music.components.CoverBoardBackdrop
+import com.makd.afinity.ui.music.components.CoverWallBackdrop
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicArtistCard
 import com.makd.afinity.ui.music.components.MusicGenreCard
 import com.makd.afinity.ui.music.components.MusicTrackRow
 import com.makd.afinity.ui.music.components.TrackAdminActions
-import com.makd.afinity.ui.music.components.TracksHeaderPanel
+import com.makd.afinity.ui.music.components.TracksHeaderTitle
+import com.makd.afinity.ui.music.components.rememberCoverWallState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.LocalIsTelevision
@@ -235,6 +249,8 @@ internal fun TracksList(
     headerSubtitle: String? = null,
     headerActions: @Composable RowScope.() -> Unit = {},
     adminActions: TrackAdminActions? = null,
+    wallCoverUrls: List<String>? = emptyList(),
+    playFocusRequester: FocusRequester? = null,
 ) {
     val isInitialLoading = tracks.loadState.refresh is LoadState.Loading && tracks.itemCount == 0
     if (isInitialLoading) {
@@ -242,32 +258,39 @@ internal fun TracksList(
         return
     }
 
-    val playerClearance = playerClearance()
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = playerClearance),
-    ) {
-        item(key = "tracks_header") {
-            val snapshot = tracks.itemSnapshotList
-            val coverUrls =
-                remember(snapshot) {
-                    snapshot.items
+    val isLandscape = isLandscapeWindow()
+    val coverUrls =
+        remember(wallCoverUrls, tracks.itemCount > 0) {
+            when {
+                wallCoverUrls == null -> emptyList()
+                wallCoverUrls.isNotEmpty() -> wallCoverUrls
+                else ->
+                    tracks.itemSnapshotList.items
                         .asSequence()
                         .distinctBy { it.albumId ?: it.id }
                         .mapNotNull { it.images.primary?.toString() }
                         .distinct()
-                        .take(5)
+                        .take(COVER_WALL_MAX_COVERS)
                         .toList()
-                }
-            TracksHeaderPanel(
-                coverUrls = coverUrls,
-                title = headerTitle,
-                subtitle = headerSubtitle,
-                onPlayAll = onPlayAll,
-                onShuffleAll = onShuffleAll,
-                leadingActions = headerActions,
-            )
+            }
+        }
+    val wallState = rememberCoverWallState(coverUrls)
+    val actionRow: @Composable () -> Unit = {
+        DetailActionRow(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            playbackEnabled = tracks.itemCount > 0,
+            playFocusRequester = playFocusRequester,
+            onShuffle = onShuffleAll,
+            onPlay = onPlayAll,
+            leadingActions = headerActions,
+        )
+    }
+
+    val trackItems: LazyListScope.() -> Unit = {
+        if (isLandscape) {
+            item(key = "actions") {
+                Box(modifier = Modifier.padding(horizontal = DetailGutter)) { actionRow() }
+            }
         }
         items(count = tracks.itemCount, key = tracks.itemKey { it.id }) { index ->
             val track = tracks[index] ?: return@items
@@ -298,6 +321,48 @@ internal fun TracksList(
                 adminActions = adminActions,
             )
         }
+    }
+
+    if (isLandscape) {
+        LandscapeDetailLayout(
+            backdropStyle = BackdropStyle.BlurredCover,
+            backdrop = emptyList(),
+            listState = listState,
+            arrangement = LandscapeDetailArrangement.Split,
+            items = trackItems,
+            modifier = modifier,
+            paneVerticalArrangement = Arrangement.Bottom,
+            customBackdrop = { CoverWallBackdrop(state = wallState) },
+        ) {
+            TracksHeaderTitle(
+                title = headerTitle,
+                subtitle = headerSubtitle,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+        }
+    } else {
+        PortraitDetailLayout(
+            hero =
+                PortraitHero.Cover(
+                    backdrop = emptyList(),
+                    customBackdrop = {
+                        CoverBoardBackdrop(
+                            state = wallState,
+                            backdrop = backdropChainOf(coverUrls.firstOrNull()),
+                        )
+                    },
+                ),
+            listState = listState,
+            header = {
+                Spacer(
+                    modifier = Modifier.height((windowWidthDp() * 0.27f).coerceIn(110.dp, 220.dp)),
+                )
+                TracksHeaderTitle(title = headerTitle, subtitle = headerSubtitle)
+                actionRow()
+            },
+            modifier = modifier,
+            items = trackItems,
+        )
     }
 }
 

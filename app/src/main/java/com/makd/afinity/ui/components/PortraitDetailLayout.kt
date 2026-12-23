@@ -59,7 +59,10 @@ sealed interface PortraitHero {
         val contentDescription: String? = null,
     ) : PortraitHero
 
-    data class Cover(val backdrop: List<Pair<String, String?>>) : PortraitHero
+    data class Cover(
+        val backdrop: List<Pair<String, String?>>,
+        val customBackdrop: (@Composable () -> Unit)? = null,
+    ) : PortraitHero
 }
 
 @Composable
@@ -212,7 +215,8 @@ fun DetailCoverTitle(title: String, subtitle: String? = null) {
 private fun CoverHero(hero: PortraitHero.Cover, content: @Composable ColumnScope.() -> Unit) {
     Box(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.matchParentSize()) {
-            DetailBackdrop(BackdropStyle.BlurredCover, hero.backdrop)
+            if (hero.customBackdrop != null) hero.customBackdrop.invoke()
+            else DetailBackdrop(BackdropStyle.BlurredCover, hero.backdrop)
         }
         Column(
             modifier =
