@@ -41,7 +41,11 @@ enum class AbsSeriesSort(@StringRes val labelRes: Int) {
     RANDOM(R.string.sort_option_random),
 }
 
-data class AbsDisplay<T>(val items: List<T> = emptyList(), val orderVersion: Int = 0)
+data class AbsDisplay<T>(
+    val items: List<T> = emptyList(),
+    val orderVersion: Int = 0,
+    val letter: String? = null,
+)
 
 data class AbsSortState<T : Enum<T>>(
     val sort: T,

@@ -171,11 +171,18 @@ fun LibraryContentScreen(
                 uiState.error != null ||
                 uiState.booksUnsupported ||
                 (isEmpty && refreshState is LoadState.Error)
+        var isChangingLetter by remember { mutableStateOf(false) }
+        LaunchedEffect(isEmpty) { if (!isEmpty) isChangingLetter = false }
+        val keepsLettersWhileLoading =
+            isTelevision &&
+                isChangingLetter &&
+                refreshState is LoadState.Loading &&
+                uiState.currentSortBy == SortBy.NAME
         val showLetters =
             when {
                 listUnavailable -> false
                 isEmpty && (isTelevision || refreshState !is LoadState.Loading) ->
-                    selectedLetter != null
+                    selectedLetter != null || keepsLettersWhileLoading
                 else -> !uiState.isGallery && uiState.currentSortBy == SortBy.NAME
             }
 
@@ -346,7 +353,10 @@ fun LibraryContentScreen(
             if (showLetters) {
                 Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
                     AlphabetScroller(
-                        onLetterSelected = { viewModel.scrollToLetter(it) },
+                        onLetterSelected = {
+                            isChangingLetter = true
+                            viewModel.scrollToLetter(it)
+                        },
                         selectedLetter = selectedLetter,
                         modifier =
                             Modifier.background(

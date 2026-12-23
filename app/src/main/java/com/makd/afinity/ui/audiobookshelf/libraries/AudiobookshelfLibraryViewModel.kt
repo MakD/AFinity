@@ -128,6 +128,7 @@ constructor(
                             .filteredForAbs(query.filters, startedPodcastIds(progress))
                             .sortedForAbs(sort, query.ignorePrefix),
                     orderVersion = query.orderVersion,
+                    letter = letter,
                 )
             }
             .flowOn(Dispatchers.Default)

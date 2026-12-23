@@ -84,6 +84,7 @@ import com.makd.afinity.ui.components.AlphabetScroller
 import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
 import com.makd.afinity.ui.components.LibraryShortcutCard
@@ -309,24 +310,16 @@ internal fun AlbumsGrid(
     onAlbumClick: (AfinityAlbum) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isInitialLoading = albums.loadState.refresh is LoadState.Loading && albums.itemCount == 0
-    if (isInitialLoading) {
-        FullScreenLoading()
-        return
-    }
-
-    var previousLetterFilter by rememberSaveable { mutableStateOf(letterFilter) }
-    LaunchedEffect(letterFilter) {
-        if (letterFilter != previousLetterFilter) {
-            gridState.scrollToItem(0)
-            previousLetterFilter = letterFilter
-        }
-    }
-
-    val playerClearance = playerClearance()
-    val cellWidth = rememberGridCellWidth()
-    val tvFocus = rememberTvGridFocus(gridState)
-    Row(modifier = modifier.fillMaxSize()) {
+    LetterFilteredGrid(
+        gridState = gridState,
+        items = albums,
+        letterFilter = letterFilter,
+        onLetterSelected = onLetterSelected,
+        modifier = modifier,
+    ) {
+        val playerClearance = playerClearance()
+        val cellWidth = rememberGridCellWidth()
+        val tvFocus = rememberTvGridFocus(gridState)
         LazyVerticalGrid(
             columns = cellWidth.track(CardDimensions.gridCells()),
             state = gridState,
@@ -339,7 +332,7 @@ internal fun AlbumsGrid(
                 ),
             horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
             verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-            modifier = Modifier.weight(1f).fillMaxHeight().tvGridFocus(tvFocus),
+            modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
         ) {
             items(count = albums.itemCount, key = albums.itemKey { it.id }) { index ->
                 val album = albums[index] ?: return@items
@@ -352,10 +345,57 @@ internal fun AlbumsGrid(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun <T : Any> LetterFilteredGrid(
+    gridState: LazyGridState,
+    items: LazyPagingItems<T>,
+    letterFilter: String?,
+    onLetterSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    grid: @Composable () -> Unit,
+) {
+    val isTelevision = LocalIsTelevision.current
+    val refreshState = items.loadState.refresh
+    val isEmpty = items.itemCount == 0
+    val isLoading = isEmpty && refreshState is LoadState.Loading
+    var hasUsedLetters by remember { mutableStateOf(false) }
+    if (isLoading && !(isTelevision && hasUsedLetters)) {
+        FullScreenLoading()
+        return
+    }
+
+    var previousLetterFilter by rememberSaveable { mutableStateOf(letterFilter) }
+    LaunchedEffect(letterFilter) {
+        if (letterFilter != previousLetterFilter) {
+            gridState.scrollToItem(0)
+            previousLetterFilter = letterFilter
+        }
+    }
+
+    Row(modifier = modifier.fillMaxSize()) {
+        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            when {
+                isLoading -> FullScreenLoading()
+                isEmpty && letterFilter != null && refreshState is LoadState.NotLoading ->
+                    FullScreenEmpty(
+                        title = stringResource(R.string.library_empty_title),
+                        message = stringResource(R.string.library_empty_letter_fmt, letterFilter),
+                        actionText = stringResource(R.string.action_show_all),
+                        onActionClick = { onLetterSelected(letterFilter) },
+                    )
+                else -> grid()
+            }
+        }
         Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
             AlphabetScroller(
                 selectedLetter = letterFilter,
-                onLetterSelected = onLetterSelected,
+                onLetterSelected = {
+                    hasUsedLetters = true
+                    onLetterSelected(it)
+                },
             )
         }
     }
@@ -370,23 +410,15 @@ internal fun ArtistsGrid(
     onArtistClick: (AfinityArtist) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isInitialLoading = artists.loadState.refresh is LoadState.Loading && artists.itemCount == 0
-    if (isInitialLoading) {
-        FullScreenLoading()
-        return
-    }
-
-    var previousLetterFilter by rememberSaveable { mutableStateOf(letterFilter) }
-    LaunchedEffect(letterFilter) {
-        if (letterFilter != previousLetterFilter) {
-            gridState.scrollToItem(0)
-            previousLetterFilter = letterFilter
-        }
-    }
-
-    val playerClearance = playerClearance()
-    val tvFocus = rememberTvGridFocus(gridState)
-    Row(modifier = modifier.fillMaxSize()) {
+    LetterFilteredGrid(
+        gridState = gridState,
+        items = artists,
+        letterFilter = letterFilter,
+        onLetterSelected = onLetterSelected,
+        modifier = modifier,
+    ) {
+        val playerClearance = playerClearance()
+        val tvFocus = rememberTvGridFocus(gridState)
         LazyVerticalGrid(
             columns = CardDimensions.gridCells(),
             state = gridState,
@@ -399,7 +431,7 @@ internal fun ArtistsGrid(
                 ),
             horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
             verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-            modifier = Modifier.weight(1f).fillMaxHeight().tvGridFocus(tvFocus),
+            modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
         ) {
             items(count = artists.itemCount, key = artists.itemKey { it.id }) { index ->
                 val artist = artists[index] ?: return@items
@@ -412,12 +444,6 @@ internal fun ArtistsGrid(
                     )
                 }
             }
-        }
-        Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-            AlphabetScroller(
-                selectedLetter = letterFilter,
-                onLetterSelected = onLetterSelected,
-            )
         }
     }
 }

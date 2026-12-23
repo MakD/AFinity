@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,16 +21,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.makd.afinity.R
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.tvFocusIndication
 
 private val TvScrollerWidth = 44.dp
-private val TvLetterHeight = 17.sp
+private val TvLetterHeight = 16.sp
+private val TvAllMinTextSize = 7.sp
+
+private const val ALL_KEY = "all"
 
 @Composable
 fun AlphabetScroller(
@@ -37,12 +45,6 @@ fun AlphabetScroller(
 ) {
     val letters = remember { listOf("#") + ('A'..'Z').map { it.toString() } }
     val isTelevision = LocalIsTelevision.current
-    val letterStyle =
-        if (isTelevision) {
-            MaterialTheme.typography.labelMedium.copy(lineHeight = TvLetterHeight)
-        } else {
-            MaterialTheme.typography.labelSmall
-        }
 
     val selectedFocus = remember { FocusRequester() }
     val hasSelection = selectedLetter != null
@@ -65,30 +67,80 @@ fun AlphabetScroller(
         verticalArrangement = Arrangement.spacedBy(if (isTelevision) 0.dp else 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (isTelevision) {
+            item(key = ALL_KEY) {
+                ScrollerEntry(
+                    text = stringResource(R.string.filter_all),
+                    isSelected = !hasSelection,
+                    onClick = { selectedLetter?.let(onLetterSelected) },
+                    shrinksToFit = true,
+                )
+            }
+        }
         items(items = letters, key = { it }) { letter ->
             val isSelected = selectedLetter == letter
-            Text(
+            ScrollerEntry(
                 text = letter,
-                style =
-                    letterStyle.copy(
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    ),
-                color =
-                    if (isSelected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier =
-                    (if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier)
-                        .clickable(
-                            indication = tvFocusIndication(verticalOutset = 2.dp),
-                            interactionSource = remember { MutableInteractionSource() },
-                            role = Role.Button,
-                        ) {
-                            onLetterSelected(letter)
-                        }
-                        .padding(horizontal = 4.dp, vertical = if (isTelevision) 0.dp else 2.dp)
-                        .fillMaxWidth(),
+                isSelected = isSelected,
+                onClick = { onLetterSelected(letter) },
+                modifier = if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
             )
         }
     }
+}
+
+@Composable
+private fun ScrollerEntry(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shrinksToFit: Boolean = false,
+) {
+    val isTelevision = LocalIsTelevision.current
+    val hasPill = isTelevision && isSelected
+    val style =
+        if (isTelevision) {
+            MaterialTheme.typography.labelMedium.copy(lineHeight = TvLetterHeight)
+        } else {
+            MaterialTheme.typography.labelSmall
+        }
+    Text(
+        text = text,
+        style = style.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium),
+        color =
+            when {
+                hasPill -> MaterialTheme.colorScheme.onPrimary
+                isSelected -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        autoSize =
+            if (shrinksToFit) {
+                TextAutoSize.StepBased(
+                    minFontSize = TvAllMinTextSize,
+                    maxFontSize = style.fontSize,
+                )
+            } else {
+                null
+            },
+        modifier =
+            modifier
+                .clickable(
+                    indication = tvFocusIndication(verticalOutset = 2.dp),
+                    interactionSource = remember { MutableInteractionSource() },
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .then(
+                    if (hasPill) {
+                        Modifier.background(MaterialTheme.colorScheme.primary, CircleShape)
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 4.dp, vertical = if (isTelevision) 0.dp else 2.dp)
+                .fillMaxWidth(),
+    )
 }
