@@ -224,4 +224,10 @@ constructor(
     suspend fun invalidate(key: String) = dao.delete(key)
 
     suspend fun invalidateAll() = dao.deleteAll()
+
+    suspend fun invalidateLibraryContent() = dao.deleteAllExceptPrefix(PUBLIC_LIST_PREFIX)
+
+    companion object {
+        const val PUBLIC_LIST_PREFIX = "curated_list_"
+    }
 }

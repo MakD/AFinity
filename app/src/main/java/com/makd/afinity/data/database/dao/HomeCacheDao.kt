@@ -24,5 +24,8 @@ interface HomeCacheDao {
 
     @Query("DELETE FROM home_cache") suspend fun deleteAll()
 
+    @Query("DELETE FROM home_cache WHERE `key` NOT LIKE :prefix || '%'")
+    suspend fun deleteAllExceptPrefix(prefix: String)
+
     @Query("SELECT (SELECT COUNT(*) FROM home_cache)") suspend fun cachedEntryCount(): Int
 }
