@@ -26,7 +26,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +63,8 @@ import com.makd.afinity.ui.tv.apps.TvClock
 import com.makd.afinity.ui.tv.apps.TvSystemButton
 import com.makd.afinity.ui.tv.audio.LocalTvNowPlaying
 import com.makd.afinity.ui.tv.audio.TvNowPlayingButton
+import com.makd.afinity.ui.tv.navigation.LocalTvProfileMenuHost
+import com.makd.afinity.ui.tv.navigation.TvProfileMenu
 import com.makd.afinity.ui.tv.weather.TvWeather
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.tvFocusFill
@@ -333,16 +337,34 @@ fun AfinityTopAppBar(
                             },
                 ) {
                     if (isTelevision) {
+                        val menuHost = LocalTvProfileMenuHost.current
+                        var isMenuOpen by remember { mutableStateOf(false) }
                         Box(
                             modifier =
                                 Modifier.clickable(
                                     interactionSource = profileInteraction,
                                     indication = null,
                                     role = Role.Button,
-                                    onClick = profile.onClick,
+                                    onClick = {
+                                        if (menuHost != null) {
+                                            menuHost.use()
+                                            isMenuOpen = true
+                                        } else {
+                                            profile.onClick()
+                                        }
+                                    },
                                 ),
                         ) {
                             avatar()
+                        }
+                        if (menuHost != null) {
+                            TvProfileMenu(
+                                host = menuHost,
+                                expanded = isMenuOpen,
+                                isOffline = connectionType == ConnectionType.OFFLINE,
+                                onDismissRequest = { isMenuOpen = false },
+                                onSettingsClick = profile.onClick,
+                            )
                         }
                     } else {
                         IconButton(onClick = profile.onClick, modifier = Modifier.size(40.dp)) {
