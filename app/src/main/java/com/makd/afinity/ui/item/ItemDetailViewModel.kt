@@ -2322,9 +2322,10 @@ constructor(
         val nextEpisode =
             when (val stored = loadItemFromDatabase()) {
                 is AfinityShow -> {
-                    val isInShow = stored.seasons.any { season ->
-                        season.episodes.any { it.id == playedItemId }
-                    }
+                    val isInShow =
+                        stored.seasons.any { season ->
+                            season.episodes.any { it.id == playedItemId }
+                        }
                     if (!isInShow) return
                     getNextEpisodeOffline(stored)
                 }
