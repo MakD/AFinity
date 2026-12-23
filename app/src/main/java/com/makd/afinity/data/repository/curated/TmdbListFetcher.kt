@@ -13,6 +13,11 @@ import com.makd.afinity.data.repository.SecurePreferencesRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import timber.log.Timber
 
 data class TmdbListAccess(
@@ -33,6 +38,8 @@ constructor(
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val sessionManager: SessionManager,
 ) {
+    private val tmdbPermits = Semaphore(PARALLEL_PAGES)
+    private val seerrPermits = Semaphore(PARALLEL_PAGES)
 
     suspend fun access(): TmdbListAccess {
         val session = sessionManager.currentSession.value
@@ -46,20 +53,26 @@ constructor(
     suspend fun fetch(query: TmdbListQuery): List<CuratedListEntry>? {
         val fromTmdb =
             apiKey()?.let { key ->
-                collect(query) { page -> tmdbPage(query, key, page) }
+                collect(query) { page ->
+                    tmdbPermits.withPermit { tmdbPage(query, key, page) }
+                }
             }
         if (fromTmdb != null) return fromTmdb
         if (!jellyseerrRepository.isAuthenticated.value) return null
-        return collect(query) { page -> seerrPage(query, page) }
+        return collect(query) { page -> seerrPermits.withPermit { seerrPage(query, page) } }
     }
 
     private suspend fun collect(
         query: TmdbListQuery,
         loadPage: suspend (Int) -> TitlePage?,
     ): List<CuratedListEntry>? {
+        val firstPages = coroutineScope {
+            (1..FIRST_PAGES).map { page -> async { loadPage(page) } }.awaitAll()
+        }
         val entries = LinkedHashMap<Int, CuratedListEntry>()
         for (page in 1..MAX_PAGES) {
-            val loaded = loadPage(page) ?: return null
+            val result = if (page <= FIRST_PAGES) firstPages[page - 1] else loadPage(page)
+            val loaded = result ?: return null
             loaded.titles.forEach { title ->
                 if (title.id !in entries) entries[title.id] = title.toEntry(query.isSeries)
             }
@@ -177,6 +190,8 @@ constructor(
 
     private companion object {
         const val LIST_SIZE = 100
+        const val FIRST_PAGES = 5
+        const val PARALLEL_PAGES = 8
         const val MAX_PAGES = 7
         const val GENRE_MINIMUM_VOTES = 1000
         const val MOVIES_MINIMUM_VOTES = 300

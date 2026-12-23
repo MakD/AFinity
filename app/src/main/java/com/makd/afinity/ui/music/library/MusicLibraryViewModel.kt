@@ -35,11 +35,13 @@ import com.makd.afinity.data.paging.MusicTracksPagingSource
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
+import com.makd.afinity.data.repository.music.CoverWallCache
 import com.makd.afinity.data.repository.music.MadeForYouCache
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemProjection
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.navigation.MusicLibrarySource
+import com.makd.afinity.ui.music.components.COVER_WALL_MAX_COVERS
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -61,6 +63,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -203,6 +206,7 @@ constructor(
     private val preferencesRepository: PreferencesRepository,
     private val adminChangeBroadcaster: AdminChangeBroadcaster,
     private val madeForYouCache: MadeForYouCache,
+    private val coverWallCache: CoverWallCache,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
     @param:Assisted private val navKey: MusicLibrarySource,
@@ -420,6 +424,22 @@ constructor(
                 }
             }
             .stateIn(viewModelScope, SharingStarted.Lazily, TrackTotals())
+
+    val wallCoverUrls: StateFlow<List<String>?> = flow {
+        val coverUrls =
+            coverWallCache.getOrLoad(libraryId) {
+                musicRepository
+                    .getAlbums(
+                        libraryId = libraryId,
+                        sortBy = ItemSortBy.RANDOM,
+                        limit = COVER_WALL_MAX_COVERS,
+                    )
+                    .mapNotNull { it.images.primary?.toString() }
+                    .distinct()
+            }
+        emit(coverUrls)
+    }
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     private suspend fun loadLibraryRuntimeTicks(refresh: Int): Long? {
         val cached = cachedLibraryRuntime

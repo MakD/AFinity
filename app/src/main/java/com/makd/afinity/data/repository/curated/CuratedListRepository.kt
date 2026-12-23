@@ -34,16 +34,19 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -98,7 +101,8 @@ constructor(
             .getShowCuratedListsFlow()
             .distinctUntilChanged()
             .flatMapLatest { isShown ->
-                if (isShown) placementIndex.onStart { prepare() } else flowOf(null)
+                if (isShown) placementIndex.filterNotNull().take(1).onStart { prepare() }
+                else flowOf(null)
             }
             .map { it?.find(imdbId, tmdbId, isSeries).orEmpty() }
             .distinctUntilChanged()
@@ -331,37 +335,29 @@ constructor(
                         is CuratedListSource.Wikidata -> access.hasWikidata
                     }
                 }
-            val loaded = LinkedHashMap<CuratedList, List<CuratedListEntry>>()
+            val loaded = ConcurrentHashMap<CuratedList, List<CuratedListEntry>>()
             val expired = mutableListOf<CuratedList>()
             available.forEach { list ->
                 val stored = readStored(list.source)
                 if (stored != null) loaded[list] = stored.entries
                 if (stored?.isFresh != true) expired += list
             }
-            publish(loaded)
+            val (slow, fast) = expired.partition { it.source is CuratedListSource.Wikidata }
+            if (fast.all { loaded.containsKey(it) }) publish(loaded)
 
-            val (web, others) = expired.partition { it.source is CuratedListSource.Web }
-            listOf(web, others)
-                .filter { it.isNotEmpty() }
-                .forEach { group ->
-                    val permits = Semaphore(PARALLEL_DOWNLOADS)
-                    val downloaded =
-                        backgroundWorkQueue.run("curated lists") {
-                            coroutineScope {
-                                group
-                                    .map { list ->
-                                        async {
-                                            permits.withPermit { list to entries(list.source) }
-                                        }
-                                    }
-                                    .awaitAll()
-                            }
-                        }
-                    downloaded.forEach { (list, entries) ->
-                        if (entries != null) loaded[list] = entries
-                    }
+            coroutineScope {
+                val downloads = launch { downloadInto(loaded, fast) }
+                if (withTimeoutOrNull(FIRST_SHOW_WAIT_MS) { downloads.join() } == null) {
                     publish(loaded)
                 }
+                downloads.join()
+            }
+            publish(loaded)
+
+            if (slow.isNotEmpty()) {
+                downloadInto(loaded, slow)
+                publish(loaded)
+            }
 
             val complete = expired.all { readStored(it.source)?.isFresh == true }
             refreshedAccess = access
@@ -370,10 +366,31 @@ constructor(
         }
     }
 
+    private suspend fun downloadInto(
+        loaded: ConcurrentHashMap<CuratedList, List<CuratedListEntry>>,
+        lists: List<CuratedList>,
+    ) {
+        val webPermits = Semaphore(PARALLEL_WEB_DOWNLOADS)
+        coroutineScope {
+            lists.forEach { list ->
+                launch {
+                    val titles =
+                        if (list.source is CuratedListSource.Web) {
+                            webPermits.withPermit { entries(list.source) }
+                        } else {
+                            entries(list.source)
+                        }
+                    if (titles != null) loaded[list] = titles
+                }
+            }
+        }
+    }
+
     private suspend fun publish(loaded: Map<CuratedList, List<CuratedListEntry>>) {
         if (loaded.isEmpty()) return
         val shown =
-            if (CuratedList.TOP_RATED_HORROR in loaded) loaded - CuratedList.TOP_HORROR else loaded
+            if (CuratedList.TOP_RATED_HORROR in loaded) loaded - CuratedList.TOP_HORROR
+            else loaded.toMap()
         placementIndex.value = withContext(Dispatchers.Default) { PlacementIndex.build(shown) }
     }
 
@@ -445,7 +462,8 @@ constructor(
         return Result.success(withContext(Dispatchers.Default) { LibraryLookup.build(owned) })
     }
 
-    private fun cacheKey(source: CuratedListSource) = "curated_list_${source.key}"
+    private fun cacheKey(source: CuratedListSource) =
+        "${HomeCacheRepository.PUBLIC_LIST_PREFIX}${source.key}"
 
     private data class ListAccess(val tmdb: TmdbListAccess, val hasWikidata: Boolean)
 
@@ -524,7 +542,8 @@ constructor(
     }
 
     private companion object {
-        const val PARALLEL_DOWNLOADS = 3
+        const val PARALLEL_WEB_DOWNLOADS = 6
+        const val FIRST_SHOW_WAIT_MS = 10_000L
         const val PARALLEL_PAGES = 3
         const val PAGE_SIZE = 100
         val CHECK_INTERVAL_MS = 6.hours.inWholeMilliseconds

@@ -69,6 +69,8 @@
     <string name="tv_system_network_none">Not connected</string>
     <string name="tv_system_settings">TV settings</string>
     <string name="tv_system_own_home">The TV\'s own home</string>
+    <string name="tv_profile_switch_offline">You can switch when the server is back.</string>
+    <string name="tv_profile_switch_failed_fmt">Couldn\'t switch to %1$s. Try again, or sign in to that account again.</string>
     <string name="home_button_title">AFinity as home screen</string>
     <string name="home_button_group">Home button</string>
     <string name="home_button_summary_on">The Home button opens AFinity</string>

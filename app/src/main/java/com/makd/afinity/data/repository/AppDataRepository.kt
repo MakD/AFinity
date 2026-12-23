@@ -294,7 +294,7 @@ constructor(
                     sessionManager.currentSession.value?.serverId.orEmpty(),
                 )
 
-                homeCacheRepository.invalidateAll()
+                homeCacheRepository.invalidateLibraryContent()
 
                 val normalized = itemIds.mapNotNull { ItemIds.normalize(it) }.toSet()
                 val matches: (UUID) -> Boolean = { id ->

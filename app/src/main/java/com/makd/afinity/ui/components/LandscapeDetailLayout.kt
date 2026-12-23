@@ -66,6 +66,8 @@ fun LandscapeDetailLayout(
     backdropDescription: String? = null,
     listVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     contentTop: Dp = afinityTopAppBarHeight(),
+    paneVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    customBackdrop: (@Composable () -> Unit)? = null,
     pane: @Composable ColumnScope.() -> Unit = {},
 ) {
     if (backdropStyle == BackdropStyle.BlurredCover) {
@@ -79,6 +81,8 @@ fun LandscapeDetailLayout(
             backdropDescription,
             listVerticalArrangement,
             contentTop,
+            paneVerticalArrangement,
+            customBackdrop,
             pane,
         )
     } else {
@@ -93,6 +97,8 @@ fun LandscapeDetailLayout(
                 backdropDescription,
                 listVerticalArrangement,
                 contentTop,
+                paneVerticalArrangement,
+                customBackdrop,
                 pane,
             )
         }
@@ -110,6 +116,8 @@ private fun LandscapeDetailBody(
     backdropDescription: String?,
     listVerticalArrangement: Arrangement.Vertical,
     contentTop: Dp,
+    paneVerticalArrangement: Arrangement.Vertical,
+    customBackdrop: (@Composable () -> Unit)?,
     pane: @Composable ColumnScope.() -> Unit,
 ) {
     val bottom = detailListBottomPadding()
@@ -122,7 +130,8 @@ private fun LandscapeDetailBody(
     if (isTelevision) HideTvTopBarWhenScrolled(listState = listState, barHeight = barHeight)
 
     Box(modifier = modifier.fillMaxSize()) {
-        DetailBackdrop(backdropStyle, backdrop, backdropDescription)
+        if (customBackdrop != null) customBackdrop()
+        else DetailBackdrop(backdropStyle, backdrop, backdropDescription)
 
         when (arrangement) {
             LandscapeDetailArrangement.Single -> {
@@ -160,6 +169,7 @@ private fun LandscapeDetailBody(
                                     end = DetailGutter,
                                     bottom = bottom,
                                 ),
+                        verticalArrangement = paneVerticalArrangement,
                         horizontalAlignment = Alignment.CenterHorizontally,
                         content = pane,
                     )
