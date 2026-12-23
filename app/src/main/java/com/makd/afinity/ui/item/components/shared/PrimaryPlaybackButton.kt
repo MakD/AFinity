@@ -10,6 +10,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import timber.log.Timber
 
 @Composable
@@ -29,69 +30,51 @@ fun PrimaryPlaybackButton(
             else -> item
         }
 
-    val isUnplayable = targetItem == null || (targetItem as? AfinityEpisode)?.missing == true
-
-    if (isUnplayable) {
-        if (isLoading && targetItem == null) {
-            DetailPrimaryButton(
-                text = stringResource(R.string.status_loading),
-                onClick = {},
-                enabled = false,
-                isLoading = true,
-                compactHeight = compactHeight,
-            )
-        } else {
-            DetailPrimaryButton(
-                text = stringResource(R.string.play_error_missing_source),
-                onClick = {},
-                icon = painterResource(id = R.drawable.ic_alert_triangle),
-                enabled = false,
-                compactHeight = compactHeight,
-            )
-        }
-        return
-    }
-
+    val playableItem = targetItem?.takeUnless { (it as? AfinityEpisode)?.missing == true }
+    val isWaiting = isLoading && targetItem == null
+    val sources = playableItem?.sources.orEmpty()
     val mediaSourceId =
         selectedMediaSource?.id
-            ?: targetItem.sources.firstOrNull { it.type == AfinitySourceType.LOCAL }?.id
-            ?: targetItem.sources.firstOrNull()?.id
+            ?: sources.firstOrNull { it.type == AfinitySourceType.LOCAL }?.id
+            ?: sources.firstOrNull()?.id
             ?: ""
-    val positionTicks = versionPositions[mediaSourceId] ?: targetItem.playbackPositionTicks
+    val runtimeTicks = playableItem?.runtimeTicks ?: 0L
+    val positionTicks = versionPositions[mediaSourceId] ?: playableItem?.playbackPositionTicks ?: 0L
 
-    val (buttonText, buttonIcon) =
+    val (textRes, iconRes) =
         when {
-            positionTicks > 0 && positionTicks >= targetItem.runtimeTicks -> {
-                stringResource(R.string.action_rewatch) to
-                    painterResource(id = R.drawable.ic_replay)
-            }
-            positionTicks > 0 && targetItem.runtimeTicks > 0 -> {
-                stringResource(R.string.action_resume) to
-                    painterResource(id = R.drawable.ic_player_play_filled)
-            }
-            else -> {
-                stringResource(R.string.action_play) to
-                    painterResource(id = R.drawable.ic_player_play_filled)
-            }
+            isWaiting -> R.string.status_loading to null
+            playableItem == null ->
+                R.string.play_error_missing_source to R.drawable.ic_alert_triangle
+            positionTicks > 0 && positionTicks >= runtimeTicks ->
+                R.string.action_rewatch to R.drawable.ic_replay
+            positionTicks > 0 && runtimeTicks > 0 ->
+                R.string.action_resume to R.drawable.ic_player_play_filled
+            else -> R.string.action_play to R.drawable.ic_player_play_filled
         }
 
-    PlaybackSelectionButton(
-        item = targetItem,
-        buttonText = buttonText,
-        buttonIcon = buttonIcon,
-        onPlayClick = { selection ->
-            if (targetItem.sources.isEmpty()) {
-                Timber.w("Item ${targetItem.name} has no media sources")
-                return@PlaybackSelectionButton
-            }
-
-            val startPositionMs = if (positionTicks > 0) positionTicks / 10000 else 0L
-
-            val finalSelection =
-                selection.copy(mediaSourceId = mediaSourceId, startPositionMs = startPositionMs)
-
-            onPlayRequested(targetItem, finalSelection)
-        },
+    DetailPrimaryButton(
+        text = stringResource(textRes),
+        icon = iconRes?.let { painterResource(id = it) },
+        enabled = playableItem != null || LocalIsTelevision.current,
+        isLoading = isWaiting,
         compactHeight = compactHeight,
+        onClick = {
+            when {
+                playableItem == null -> Unit
+                sources.isEmpty() -> Timber.w("Item ${playableItem.name} has no media sources")
+                else ->
+                    onPlayRequested(
+                        playableItem,
+                        PlaybackSelection(
+                            mediaSourceId = mediaSourceId,
+                            audioStreamIndex = null,
+                            subtitleStreamIndex = null,
+                            videoStreamIndex = null,
+                            startPositionMs = if (positionTicks > 0) positionTicks / 10000 else 0L,
+                        ),
+                    )
+            }
+        },
     )
 }
