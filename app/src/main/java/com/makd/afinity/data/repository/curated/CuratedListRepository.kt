@@ -343,7 +343,7 @@ constructor(
                 if (stored?.isFresh != true) expired += list
             }
             val (slow, fast) = expired.partition { it.source is CuratedListSource.Wikidata }
-            if (fast.all { it in loaded }) publish(loaded)
+            if (fast.all { loaded.containsKey(it) }) publish(loaded)
 
             coroutineScope {
                 val downloads = launch { downloadInto(loaded, fast) }
