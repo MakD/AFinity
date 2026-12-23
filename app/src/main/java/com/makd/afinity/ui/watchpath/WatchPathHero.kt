@@ -442,6 +442,12 @@ internal fun watchPathYears(firstYear: Int, lastYear: Int): String =
 
 @Composable
 internal fun watchPathPartLabel(part: WatchPathPart): String {
+    if (part.season == 0) {
+        val isSingle = part.episodes != null && part.episodes.to == part.episodes.from
+        return stringResource(
+            if (isSingle) R.string.watch_path_part_special else R.string.watch_path_part_specials,
+        )
+    }
     val range = part.episodes ?: return stringResource(R.string.watch_path_part_season, part.season)
     val to = range.to
     return when (to) {
