@@ -1,7 +1,9 @@
 package com.makd.afinity.player
 
 import android.view.Display
+import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
 import org.jellyfin.sdk.model.api.VideoRangeType
 
 internal enum class HdrSignal {
@@ -9,6 +11,7 @@ internal enum class HdrSignal {
     HLG,
 }
 
+@OptIn(UnstableApi::class)
 internal fun exoHdrSignal(colorTransfer: Int?, fallbackRange: VideoRangeType?): HdrSignal? =
     when (colorTransfer) {
         C.COLOR_TRANSFER_ST2084 -> HdrSignal.PQ
