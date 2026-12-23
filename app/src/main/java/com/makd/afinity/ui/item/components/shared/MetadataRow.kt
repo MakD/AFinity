@@ -53,6 +53,7 @@ fun MetadataRow(
     resumeEpisode: AfinityEpisode? = null,
     showStreamBadges: Boolean = true,
     endsAtInline: Boolean = false,
+    inlineRatings: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val isLandscape = isLandscapeWindow()
@@ -145,7 +146,10 @@ fun MetadataRow(
             Spacer(modifier = Modifier.height(2.dp))
         }
 
-        MetadataFlowRow {
+        MetadataFlowRow(
+            itemVerticalAlignment =
+                if (inlineRatings != null) Alignment.CenterVertically else Alignment.Top,
+        ) {
             var needsSeparator = false
             if (isSingleMedia && positionTicks > 0 && stableRuntimeTicks > 0) {
                 MetadataTimeLeft(
@@ -265,6 +269,12 @@ fun MetadataRow(
                 needsSeparator = true
             }
 
+            if (inlineRatings != null) {
+                if (needsSeparator) MetadataDot()
+                inlineRatings()
+                needsSeparator = true
+            }
+
             if (endsAtInline && endsAtText != null) {
                 if (needsSeparator) MetadataDot()
                 MetadataText(endsAtText)
@@ -285,13 +295,18 @@ fun MetadataRow(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MetadataFlowRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) {
+fun MetadataFlowRow(
+    modifier: Modifier = Modifier,
+    itemVerticalAlignment: Alignment.Vertical = Alignment.Top,
+    content: @Composable FlowRowScope.() -> Unit,
+) {
     val horizontalAlignment =
         if (isLandscapeWindow()) Alignment.Start else Alignment.CenterHorizontally
 
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp, horizontalAlignment),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        itemVerticalAlignment = itemVerticalAlignment,
         modifier = modifier.fillMaxWidth(),
         content = content,
     )

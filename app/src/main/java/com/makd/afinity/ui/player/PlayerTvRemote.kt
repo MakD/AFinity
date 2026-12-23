@@ -105,7 +105,8 @@ class PlayerTvRemote(
                     state.undoSkipPositionMs != null -> {
                         { viewModel.handlePlayerEvent(PlayerEvent.UndoSkip) }
                     }
-                    else -> viewModel::showControls
+                    state.isLiveChannel -> viewModel::showControls
+                    else -> ::togglePlayback
                 }
             KeyEvent.KEYCODE_DPAD_LEFT ->
                 if (canSeek) {

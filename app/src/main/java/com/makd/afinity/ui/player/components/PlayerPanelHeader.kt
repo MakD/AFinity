@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 @Composable
 fun PlayerPanelHeader(
@@ -24,6 +25,7 @@ fun PlayerPanelHeader(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    showsCloseOnTv: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -50,12 +52,14 @@ fun PlayerPanelHeader(
             }
         }
         trailing?.invoke()
-        IconButton(onClick = onClose) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_close),
-                contentDescription = stringResource(R.string.cd_close),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (!LocalIsTelevision.current || showsCloseOnTv) {
+            IconButton(onClick = onClose) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_close),
+                    contentDescription = stringResource(R.string.cd_close),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

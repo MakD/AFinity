@@ -117,41 +117,7 @@ fun AudiobookshelfLibraryScreen(
             when {
                 isLoading -> FullScreenLoading()
 
-                displayItems.isEmpty() && selectedLetter != null -> {
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier.weight(1f).fillMaxSize().padding(top = 16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            FullScreenEmpty(
-                                title = stringResource(R.string.library_empty_title),
-                                message =
-                                    stringResource(
-                                        R.string.library_empty_letter_fmt,
-                                        selectedLetter.orEmpty(),
-                                    ),
-                                actionText = stringResource(R.string.action_show_all),
-                                onActionClick = viewModel::clearLetterFilter,
-                            )
-                        }
-                        Box(
-                            modifier = Modifier.fillMaxHeight(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AlphabetScroller(
-                                selectedLetter = selectedLetter,
-                                onLetterSelected = viewModel::onLetterSelected,
-                                modifier =
-                                    Modifier.background(
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                                        shape = MaterialTheme.shapes.small,
-                                    ),
-                            )
-                        }
-                    }
-                }
-
-                displayItems.isEmpty() && filters.isActive -> {
+                displayItems.isEmpty() && display.letter == null && filters.isActive -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         FullScreenEmpty(
                             title = stringResource(R.string.library_empty_title),
@@ -162,7 +128,7 @@ fun AudiobookshelfLibraryScreen(
                     }
                 }
 
-                displayItems.isEmpty() -> {
+                displayItems.isEmpty() && display.letter == null -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         FullScreenEmpty(
                             title = stringResource(R.string.library_empty_title),
@@ -172,30 +138,50 @@ fun AudiobookshelfLibraryScreen(
                 }
 
                 else -> {
-                    val tvFocus = rememberTvGridFocus(gridState)
                     Row(modifier = Modifier.fillMaxSize()) {
-                        LazyVerticalGrid(
-                            columns = CardDimensions.gridCells(),
-                            state = gridState,
-                            modifier = Modifier.weight(1f).fillMaxHeight().tvGridFocus(tvFocus),
-                            contentPadding =
-                                PaddingValues(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    top = 16.dp,
-                                    bottom = FAB_CONTENT_BOTTOM_PADDING + playerClearance,
-                                ),
-                            horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
-                            verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-                        ) {
-                            itemsIndexed(displayItems, key = { _, item -> item.id }) { index, item
-                                ->
-                                TvGridCard(tvFocus, index) {
-                                    AudiobookCard(
-                                        item = item,
-                                        imageBase = config?.imageBase,
-                                        onClick = { onNavigateToItem(item.id) },
-                                    )
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            if (displayItems.isEmpty()) {
+                                FullScreenEmpty(
+                                    title = stringResource(R.string.library_empty_title),
+                                    message =
+                                        stringResource(
+                                            R.string.library_empty_letter_fmt,
+                                            display.letter.orEmpty(),
+                                        ),
+                                    modifier = Modifier.padding(top = 16.dp),
+                                    actionText = stringResource(R.string.action_show_all),
+                                    onActionClick = viewModel::clearLetterFilter,
+                                )
+                            } else {
+                                val tvFocus = rememberTvGridFocus(gridState)
+                                LazyVerticalGrid(
+                                    columns = CardDimensions.gridCells(),
+                                    state = gridState,
+                                    modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
+                                    contentPadding =
+                                        PaddingValues(
+                                            start = 16.dp,
+                                            end = 16.dp,
+                                            top = 16.dp,
+                                            bottom = FAB_CONTENT_BOTTOM_PADDING + playerClearance,
+                                        ),
+                                    horizontalArrangement =
+                                        Arrangement.spacedBy(CardDimensions.RowGap),
+                                    verticalArrangement =
+                                        Arrangement.spacedBy(CardDimensions.GridRowGap),
+                                ) {
+                                    itemsIndexed(
+                                        displayItems,
+                                        key = { _, item -> item.id },
+                                    ) { index, item ->
+                                        TvGridCard(tvFocus, index) {
+                                            AudiobookCard(
+                                                item = item,
+                                                imageBase = config?.imageBase,
+                                                onClick = { onNavigateToItem(item.id) },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

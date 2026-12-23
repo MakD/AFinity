@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.tvFocusFill
 
@@ -20,7 +19,6 @@ fun AfinityIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: IconButtonColors = IconButtonDefaults.iconButtonColors(),
-    tvFill: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
     if (!LocalIsTelevision.current) {
@@ -41,7 +39,6 @@ fun AfinityIconButton(
                 modifier.tvFocusFill(
                     interactionSource = interactionSource,
                     shape = CircleShape,
-                    fill = tvFill,
                     isOnTop = colors.containerColor.alpha > 0f,
                 ),
             enabled = enabled,

@@ -28,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,8 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.syncplay.SyncPlayState
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.player.SyncPlayUiState
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.skipFocusOnTv
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import org.jellyfin.sdk.model.UUID
@@ -60,6 +63,12 @@ fun SyncPlayGroupSheet(
     onRefreshGroups: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val openedOutsideGroup = remember { !syncPlayState.isInGroup }
+    val closesAfterJoining = LocalIsTelevision.current && openedOutsideGroup
+    LaunchedEffect(syncPlayState.isInGroup) {
+        if (closesAfterJoining && syncPlayState.isInGroup) onDismiss()
+    }
+
     Dialog(
         onDismissRequest = { if (!uiState.isJoining) onDismiss() },
         properties =
@@ -78,7 +87,7 @@ fun SyncPlayGroupSheet(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            if (syncPlayState.isInGroup) {
+            if (syncPlayState.isInGroup && !closesAfterJoining) {
                 InGroupContent(
                     syncPlayState = syncPlayState,
                     onLeaveGroup = {
@@ -271,15 +280,17 @@ private fun NotInGroupContent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        TextButton(
-            onClick = onDismiss,
-            enabled = !isJoining,
-            modifier = Modifier.align(Alignment.End),
-        ) {
-            Text(text = stringResource(R.string.action_cancel))
-        }
+        if (!LocalIsTelevision.current) {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isJoining,
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text(text = stringResource(R.string.action_cancel))
+            }
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+        }
     }
 }
 
@@ -367,6 +378,7 @@ private fun GroupStateChip(state: GroupStateType) {
     SuggestionChip(
         onClick = {},
         label = { Text(text = label, style = MaterialTheme.typography.labelSmall) },
+        modifier = Modifier.skipFocusOnTv(),
         colors =
             SuggestionChipDefaults.suggestionChipColors(
                 containerColor = color.copy(alpha = 0.15f),

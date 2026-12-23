@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -31,19 +34,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
+import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.livetv.components.LiveBadge
 import com.makd.afinity.ui.player.PlayerViewModel
 import com.makd.afinity.ui.player.components.SeekBarAnchor
-import com.makd.afinity.ui.player.components.SeekTimeLabel
 
 private val TrackHeight = 6.dp
 private val BarHeight = 22.dp
+private val Digit = Regex("\\d")
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -80,14 +87,37 @@ internal fun TvSeekBar(
                 onFocusChange = onFocusChange,
                 modifier = Modifier.weight(1f),
             )
-            SeekTimeLabel(
-                position = position,
-                duration = uiState.duration,
-                showRemainingTime = uiState.showRemainingTime,
-                style = LocalTextStyle.current.copy(fontSize = 14.sp, fontFeatureSettings = "tnum"),
-            )
+            TimeLabel(position = position, duration = uiState.duration)
         }
     }
+}
+
+@Composable
+private fun TimeLabel(position: () -> Long, duration: Long) {
+    val currentPosition by rememberUpdatedState(position)
+    val text by
+        remember(duration) {
+            derivedStateOf {
+                val elapsed = formatClock(currentPosition())
+                if (duration > 0L) "$elapsed / ${formatClock(duration)}" else elapsed
+            }
+        }
+    val style = LocalTextStyle.current.copy(fontSize = 14.sp, fontFeatureSettings = "tnum")
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val widestText =
+        remember(duration, style, textMeasurer, density) {
+            val total = formatClock(duration).replace(Digit, "0")
+            with(density) { textMeasurer.measure("$total / $total", style).size.width.toDp() }
+        }
+    Text(
+        text = text,
+        color = Color.White,
+        style = style,
+        textAlign = TextAlign.End,
+        maxLines = 1,
+        modifier = Modifier.widthIn(min = if (duration > 0L) widestText else 0.dp),
+    )
 }
 
 @OptIn(UnstableApi::class)
