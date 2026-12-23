@@ -14,10 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,7 @@ import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.scaledLandscapeWidth
+import com.makd.afinity.ui.utils.bringIntoViewWithContentAboveOnTv
 import java.util.UUID
 
 fun LazyListScope.seasonDetailItems(
@@ -116,6 +119,7 @@ internal fun LazyListScope.episodesItems(
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
     startEpisodeId: UUID? = null,
+    onEpisodeFocusChange: ((AfinityEpisode?) -> Unit)? = null,
 ) {
     detailItem("episodes_header", horizontalPadding) {
         DetailSectionTitle(text = stringResource(R.string.season_episodes_title))
@@ -145,6 +149,7 @@ internal fun LazyListScope.episodesItems(
                         onEpisodeClick = onEpisodeClick,
                         cardWidth = cardWidth,
                         startEpisodeId = startEpisodeId,
+                        onEpisodeFocusChange = onEpisodeFocusChange,
                     )
                 }
             }
@@ -206,6 +211,7 @@ private fun HorizontalEpisodesList(
     onEpisodeClick: (AfinityEpisode) -> Unit,
     cardWidth: Dp,
     startEpisodeId: UUID?,
+    onEpisodeFocusChange: ((AfinityEpisode?) -> Unit)?,
 ) {
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
     val rowState = rememberLazyListState()
@@ -219,7 +225,16 @@ private fun HorizontalEpisodesList(
         isAtStartEpisode = true
     }
 
-    CardRow(modifier = Modifier.height(fixedRowHeight), state = rowState) {
+    val rowModifier =
+        if (onEpisodeFocusChange == null) {
+            Modifier
+        } else {
+            Modifier.bringIntoViewWithContentAboveOnTv().onFocusChanged {
+                if (!it.hasFocus) onEpisodeFocusChange(null)
+            }
+        }
+
+    CardRow(modifier = rowModifier.height(fixedRowHeight), state = rowState) {
         items(
             count = lazyEpisodeItems.itemCount,
             key = lazyEpisodeItems.itemKey { it.id },
@@ -228,10 +243,25 @@ private fun HorizontalEpisodesList(
                 ContinueWatchingCard(
                     item = episode,
                     onClick = { onEpisodeClick(episode) },
-                    modifier = Modifier.width(cardWidth),
+                    modifier =
+                        if (onEpisodeFocusChange == null) {
+                            Modifier.width(cardWidth)
+                        } else {
+                            Modifier.width(cardWidth).reportFocus(episode, onEpisodeFocusChange)
+                        },
                     cardWidth = cardWidth,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun Modifier.reportFocus(
+    episode: AfinityEpisode,
+    onEpisodeFocusChange: (AfinityEpisode?) -> Unit,
+): Modifier {
+    var hasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(hasFocus, episode) { if (hasFocus) onEpisodeFocusChange(episode) }
+    return onFocusChanged { hasFocus = it.hasFocus }
 }

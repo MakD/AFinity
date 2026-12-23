@@ -5,6 +5,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -21,8 +23,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.unit.dp
 
 private const val FOCUS_ATTEMPTS = 30
+private const val QUIET_STOP_ALPHA = 0.08f
+private val QuietStopShape = RoundedCornerShape(12.dp)
 
 suspend fun FocusRequester.requestFocusWhenReady(): Boolean {
     repeat(FOCUS_ATTEMPTS) {
@@ -69,6 +74,19 @@ fun Modifier.scrollStopOnTv(): Modifier {
     if (!LocalIsTelevision.current) return this
     val interactionSource = remember { MutableInteractionSource() }
     return indication(interactionSource, LocalIndication.current)
+        .focusable(interactionSource = interactionSource)
+}
+
+@Composable
+fun Modifier.quietScrollStopOnTv(): Modifier {
+    if (!LocalIsTelevision.current) return this
+    val interactionSource = remember { MutableInteractionSource() }
+    return tvFocusFill(
+            interactionSource = interactionSource,
+            shape = QuietStopShape,
+            fill = MaterialTheme.colorScheme.onSurface.copy(alpha = QUIET_STOP_ALPHA),
+            isOnTop = true,
+        )
         .focusable(interactionSource = interactionSource)
 }
 

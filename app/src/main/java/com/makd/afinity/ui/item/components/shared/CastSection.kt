@@ -40,6 +40,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.tvFocusRing
 import java.util.UUID
 import org.jellyfin.sdk.model.api.PersonKind
@@ -182,24 +183,30 @@ private fun CastMemberCard(
             error = painterResource(id = R.drawable.ic_person_placeholder),
         )
 
-        Text(
-            text = person.name,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement =
+                Arrangement.spacedBy(if (LocalIsTelevision.current) 0.dp else 4.dp),
+        ) {
+            Text(
+                text = person.name,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
 
-        Text(
-            text = roleText,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier =
-                Modifier.height(CardDimensions.textHeight(MaterialTheme.typography.bodySmall)),
-        )
+            Text(
+                text = roleText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier =
+                    Modifier.height(CardDimensions.textHeight(MaterialTheme.typography.bodySmall)),
+            )
+        }
     }
 }

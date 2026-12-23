@@ -99,6 +99,8 @@ import com.makd.afinity.ui.settings.servers.lastFmColor
 import com.makd.afinity.ui.settings.servers.mdblistColor
 import com.makd.afinity.ui.settings.servers.omdbColor
 import com.makd.afinity.ui.settings.servers.tmdbColor
+import com.makd.afinity.ui.tv.components.TvButton
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.takeFocusOnTv
 import com.makd.afinity.util.isLocalAddress
 import com.makd.afinity.util.isTailscaleAddress
@@ -810,14 +812,17 @@ private fun HubList(
             }
 
             Spacer(Modifier.height(24.dp))
-            TextButton(
-                onClick = {
-                    markDone()
-                    onServerManagement()
-                },
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                Text(stringResource(R.string.services_hub_more_servers))
+            val moreServersLabel = stringResource(R.string.services_hub_more_servers)
+            val onMoreServersClick = {
+                markDone()
+                onServerManagement()
+            }
+            if (LocalIsTelevision.current) {
+                TvButton(text = moreServersLabel, onClick = onMoreServersClick)
+            } else {
+                TextButton(onClick = onMoreServersClick, contentPadding = PaddingValues(0.dp)) {
+                    Text(moreServersLabel)
+                }
             }
             Spacer(Modifier.height(24.dp))
         }

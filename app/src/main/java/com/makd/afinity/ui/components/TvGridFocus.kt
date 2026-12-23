@@ -46,9 +46,13 @@ internal constructor(
     }
 
     internal fun enter(scope: FocusEnterExitScope) {
+        val lastCard = cardRequesters[lastIndex.intValue]
+        if (scope.requestedFocusDirection == FocusDirection.Down) {
+            lastCard?.requestFocus()
+            return
+        }
         val returning = screenFocus.lastRow == gridId
         if (!returning || scope.requestedFocusDirection != FocusDirection.Enter) return
-        val lastCard = cardRequesters[lastIndex.intValue]
         if (lastCard != null) {
             lastCard.requestFocus()
         } else if (waits < MAX_WAITS_FOR_LAST_CARD) {

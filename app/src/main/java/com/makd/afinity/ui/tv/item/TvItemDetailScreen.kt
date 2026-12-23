@@ -172,6 +172,7 @@ private fun TvItemDetailContent(
     val relatedRows = rememberRelatedRows(uiState)
     val missingCollectionParts = rememberMissingCollectionParts(uiState)
     val episodes = uiState.episodesPagingData?.collectAsLazyPagingItems()
+    val focusedEpisode = remember(item.id) { mutableStateOf<AfinityEpisode?>(null) }
 
     LaunchedEffect(mediaSourceOptions) {
         if (selectedMediaSource == null && mediaSourceOptions.isNotEmpty()) {
@@ -192,9 +193,14 @@ private fun TvItemDetailContent(
                     item = item,
                     uiState = uiState,
                     selectedSourceId = selectedMediaSource?.id,
+                    focusedEpisode = { focusedEpisode.value },
                     modifier = Modifier.forgetRowOnTvFocus().bringIntoViewFromTopOnTv(),
                 ) {
-                    TvActionRow(spacing = TvActionSpacing, modifier = Modifier.fillMaxWidth()) {
+                    TvActionRow(
+                        spacing = TvActionSpacing,
+                        modifier = Modifier.fillMaxWidth(),
+                        mainFocus = playFocusRequester,
+                    ) {
                         if (uiState.hasPlayButton(item)) {
                             Box(modifier = Modifier.focusRequester(playFocusRequester)) {
                                 if (item is AfinityBoxSet) {
@@ -252,6 +258,7 @@ private fun TvItemDetailContent(
                 viewModel = viewModel,
                 context = context,
                 widthSizeClass = widthSizeClass,
+                onEpisodeFocusChange = { focusedEpisode.value = it },
             )
         },
     )

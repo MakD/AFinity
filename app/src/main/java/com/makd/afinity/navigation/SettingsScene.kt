@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -32,6 +35,8 @@ import com.makd.afinity.ui.components.listDetailPaneDirective
 import com.makd.afinity.ui.utils.LocalIsTelevision
 
 val LocalSettingsTwoPane = compositionLocalOf { false }
+
+val LocalSettingsListReturns = compositionLocalOf { 0 }
 
 private const val SETTINGS_LIST_PANE = "com.makd.afinity.settings.listPane"
 private const val SETTINGS_DETAIL_PANE = "com.makd.afinity.settings.detailPane"
@@ -48,8 +53,14 @@ fun Modifier.settingsDetailInsets(): Modifier =
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
     )
 
+class SettingsListFocus {
+    var hasFocus = false
+}
+
 class SettingsSceneStrategy(val twoPane: Boolean, private val listWidth: Dp) :
     SceneStrategy<NavKey> {
+
+    val listFocus = SettingsListFocus()
 
     override fun SceneStrategyScope<NavKey>.calculateScene(
         entries: List<NavEntry<NavKey>>,
@@ -63,10 +74,11 @@ class SettingsSceneStrategy(val twoPane: Boolean, private val listWidth: Dp) :
         return SettingsTwoPaneScene(
             key = listEntry.contentKey,
             previousEntries =
-                if (details.size > 1) entries.dropLast(1) else entries.subList(0, listIndex),
+                if (details.isNotEmpty()) entries.dropLast(1) else entries.subList(0, listIndex),
             listEntry = listEntry,
             detailEntry = details.lastOrNull(),
             listWidth = listWidth,
+            listFocus = listFocus,
         )
     }
 }
@@ -85,15 +97,30 @@ private data class SettingsTwoPaneScene(
     val listEntry: NavEntry<NavKey>,
     val detailEntry: NavEntry<NavKey>?,
     val listWidth: Dp,
+    val listFocus: SettingsListFocus,
 ) : Scene<NavKey> {
 
     override val entries: List<NavEntry<NavKey>> = listOfNotNull(listEntry, detailEntry)
 
     override val content: @Composable () -> Unit = {
         val isTelevision = LocalIsTelevision.current
-        CompositionLocalProvider(LocalSettingsTwoPane provides true) {
+        val returnsToList = remember { mutableIntStateOf(0) }
+        if (detailEntry != null) {
+            DisposableEffect(Unit) { onDispose { returnsToList.intValue++ } }
+        }
+        CompositionLocalProvider(
+            LocalSettingsTwoPane provides true,
+            LocalSettingsListReturns provides returnsToList.intValue,
+        ) {
             Row(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.width(listWidth).fillMaxHeight()) { listEntry.Content() }
+                Box(
+                    modifier =
+                        Modifier.width(listWidth).fillMaxHeight().onFocusChanged {
+                            listFocus.hasFocus = it.hasFocus
+                        },
+                ) {
+                    listEntry.Content()
+                }
                 AnimatedContent(
                     targetState = detailEntry,
                     contentKey = { entry -> entry?.contentKey },

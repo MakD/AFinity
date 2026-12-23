@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardMetadataLine
 import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.ItemCard
 import com.makd.afinity.ui.components.MediaCountBadge
 import com.makd.afinity.ui.components.PlayedBadge
 import com.makd.afinity.ui.components.RankedCardFrame
@@ -75,7 +75,8 @@ fun HighestRatedCard(item: AfinityItem, ranking: Int, onClick: () -> Unit, cardW
         aspectRatio = CardDimensions.ASPECT_RATIO_PORTRAIT,
         details = { HighestRatedDetails(item = item) },
     ) {
-        Card(
+        ItemCard(
+            item = item,
             onClick = onClick,
             modifier = Modifier.fillMaxSize(),
             colors =

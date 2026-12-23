@@ -23,11 +23,20 @@ private val WatchlistLight = Color(0xFFC66900)
 private val WatchlistDark = Color(0xFFFFB74D)
 private val WatchedLight = Color(0xFF2E7D32)
 private val WatchedDark = Color(0xFF81C784)
+private val FavoriteLight = Color(0xFFB3261E)
+private val FavoriteDark = Color(0xFFF2B8B5)
 
 @Composable
-internal fun inWatchlistColor(): Color = if (isDarkSurface()) WatchlistDark else WatchlistLight
+internal fun inWatchlistColor(isOnFocusFill: Boolean = false): Color =
+    if (isDarkSurface() != isOnFocusFill) WatchlistDark else WatchlistLight
 
-@Composable internal fun watchedColor(): Color = if (isDarkSurface()) WatchedDark else WatchedLight
+@Composable
+internal fun watchedColor(isOnFocusFill: Boolean = false): Color =
+    if (isDarkSurface() != isOnFocusFill) WatchedDark else WatchedLight
+
+@Composable
+internal fun favoriteOnFocusFillColor(): Color =
+    if (isDarkSurface()) FavoriteLight else FavoriteDark
 
 @Composable
 fun FavoriteToggleButton(

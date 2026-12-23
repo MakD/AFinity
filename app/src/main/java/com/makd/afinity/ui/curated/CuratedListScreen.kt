@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,9 +47,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.curated.CuratedList
@@ -85,6 +89,7 @@ import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.item.components.shared.LandscapeDetailTheme
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.theme.IBMPlexSansCondensed
 import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlinx.coroutines.delay
@@ -548,24 +553,39 @@ private fun CuratedListSummary(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = stringResource(R.string.watch_path_in_library_of, ownedCount, totalCount),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            text = libraryCountText(ownedCount, totalCount, list.style.accent),
+            style =
+                MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = CountLineHeight,
+                ),
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        LinearProgressIndicator(
-            progress = { ownedCount.toFloat() / totalCount.coerceAtLeast(1) },
-            color = list.style.accent,
-            trackColor = Color.White.copy(alpha = 0.18f),
-            drawStopIndicator = {},
-            modifier = Modifier.fillMaxWidth().height(4.dp),
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = stringResource(list.sourceRes),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun libraryCountText(ownedCount: Int, totalCount: Int, accent: Color): AnnotatedString {
+    val template =
+        stringResource(R.string.watch_path_in_library_of)
+            .replace(TOTAL_PLACEHOLDER, totalCount.toString())
+    val countStyle =
+        SpanStyle(
+            color = accent,
+            fontSize = CountSize,
+            fontWeight = FontWeight.Bold,
+            fontFamily = IBMPlexSansCondensed,
+        )
+    return buildAnnotatedString {
+        append(template.substringBefore(OWNED_PLACEHOLDER))
+        withStyle(countStyle) { append(ownedCount.toString()) }
+        append(template.substringAfter(OWNED_PLACEHOLDER))
     }
 }
 
@@ -676,6 +696,10 @@ private const val HEADER_FADE_LENGTH = 0.25f
 private const val PANE_WIDTH_FRACTION = 0.35f
 private const val PANE_TITLE_FRACTION = 0.21f
 private const val SMALL_TITLE_FRACTION = 0.36f
+private const val OWNED_PLACEHOLDER = "%1\$d"
+private const val TOTAL_PLACEHOLDER = "%2\$d"
+private val CountSize = 36.sp
+private val CountLineHeight = 40.sp
 private val HeroTitleSize = 72.dp
 private val PaneMin = 240.dp
 private val PaneMax = 420.dp

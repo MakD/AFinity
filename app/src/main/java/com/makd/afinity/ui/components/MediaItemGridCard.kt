@@ -108,7 +108,8 @@ fun MediaItemGridCard(
         }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Card(
+        ItemCard(
+            item = item,
             onClick = onClick,
             modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
             shape = RoundedCornerShape(12.dp),

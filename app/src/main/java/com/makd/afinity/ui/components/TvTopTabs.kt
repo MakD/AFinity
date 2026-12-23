@@ -63,6 +63,7 @@ private val TabPadding = 14.dp
 private val TabUnderlineHeight = 3.dp
 private val EdgeFade = 36.dp
 private const val TAB_FOCUS_ATTEMPTS = 30
+private const val UNFOCUSED_UNDERLINE_ALPHA = 0.4f
 
 val LocalTvTopTabs = compositionLocalOf<TvTopTabs?> { null }
 
@@ -241,7 +242,11 @@ private fun TvTopTab(
                     modifier =
                         Modifier.fillMaxWidth()
                             .height(TabUnderlineHeight)
-                            .background(colors.primary, CircleShape),
+                            .background(
+                                if (focused) colors.primary
+                                else colors.primary.copy(alpha = UNFOCUSED_UNDERLINE_ALPHA),
+                                CircleShape,
+                            ),
                 )
             }
         }

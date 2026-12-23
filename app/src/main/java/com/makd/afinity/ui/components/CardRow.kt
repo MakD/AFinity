@@ -3,6 +3,7 @@ package com.makd.afinity.ui.components
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -26,6 +27,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.LocalTvRowFocus
 import com.makd.afinity.ui.utils.TvRowFocusMemory
+import com.makd.afinity.ui.utils.horizontalBleed
 import java.util.UUID
 
 @Composable
@@ -76,8 +78,10 @@ private fun TvCardRow(
                         }
                     }
                 }
-                .focusGroup(),
+                .focusGroup()
+                .horizontalBleed(CardDimensions.RowGutter),
         state = state,
+        contentPadding = PaddingValues(horizontal = CardDimensions.RowGutter),
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         content = { TvCardRowScope(this, lastIndex, cardRequesters).content() },
     )

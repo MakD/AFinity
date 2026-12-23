@@ -4,9 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -21,10 +23,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
@@ -33,29 +38,44 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityBoxSet
+import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.navigation.LocalShowRatings
+import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.ratings.toDisplay
 import com.makd.afinity.ui.item.ItemDetailUiState
 import com.makd.afinity.ui.item.components.shared.MediaLogoHeader
 import com.makd.afinity.ui.item.components.shared.MediaStreamBadges
+import com.makd.afinity.ui.item.components.shared.MetadataDot
 import com.makd.afinity.ui.item.components.shared.MetadataFlowRow
 import com.makd.afinity.ui.item.components.shared.MetadataRow
+import com.makd.afinity.ui.item.components.shared.MetadataText
+import com.makd.afinity.ui.item.components.shared.MetadataTimeLeft
 import com.makd.afinity.ui.item.components.shared.TaglineSection
+import com.makd.afinity.ui.item.components.shared.getFormattedEndTime
 import com.makd.afinity.ui.item.components.shared.orderedRatingsFor
+import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
 import com.makd.afinity.ui.utils.htmlToAnnotatedString
 import com.makd.afinity.ui.utils.tvFocusFill
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 internal val TvDetailHeaderTop = 24.dp
 
 internal val TvDetailHeaderSpacing = 10.dp
-internal val TvDetailLogoSize = DpSize(width = 300.dp, height = 72.dp)
+internal val TvDetailLogoSize = DpSize(width = 460.dp, height = 110.dp)
+private val SeasonLogoSize = DpSize(width = 300.dp, height = 72.dp)
 private val OverviewMaxWidth = 560.dp
 private val OverviewShape = RoundedCornerShape(8.dp)
+private val EpisodeMetadataHeight = 24.dp
 private const val OVERVIEW_LINES = 3
+private const val TICKS_PER_MILLISECOND = 10_000L
 private const val ELLIPSIS = "… "
 private val HtmlTag = Regex("<(a |/a>|br|p|i>|b>)", RegexOption.IGNORE_CASE)
 
@@ -64,6 +84,7 @@ internal fun TvDetailHeader(
     item: AfinityItem,
     uiState: ItemDetailUiState,
     selectedSourceId: String?,
+    focusedEpisode: () -> AfinityEpisode?,
     modifier: Modifier = Modifier,
     actions: @Composable () -> Unit,
 ) {
@@ -75,37 +96,159 @@ internal fun TvDetailHeader(
             item = item,
             isLandscape = true,
             showSeasonName = false,
-            landscapeLogoSize = TvDetailLogoSize,
+            landscapeLogoSize = if (item is AfinitySeason) SeasonLogoSize else TvDetailLogoSize,
         )
 
         if (item is AfinitySeason) {
-            Text(
-                text = item.name,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            SeasonOrEpisodeDetails(
+                season = item,
+                uiState = uiState,
+                selectedSourceId = selectedSourceId,
+                focusedEpisode = focusedEpisode,
             )
+        } else {
+            ItemDetails(item = item, uiState = uiState, selectedSourceId = selectedSourceId)
         }
 
-        MetadataRow(
-            item = item,
-            boxSetItems = uiState.boxSetItems,
-            selectedSourceId = selectedSourceId,
-            positionTicks =
-                uiState.versionPositions[selectedSourceId] ?: item.playbackPositionTicks,
-            resumeEpisode = uiState.nextEpisode,
-            showStreamBadges = false,
-            endsAtInline = true,
-        )
-
-        RatingsAndBadges(item = item, uiState = uiState, selectedSourceId = selectedSourceId)
-
-        TaglineSection(item = item)
-
-        if (item.overview.isNotBlank()) TvOverview(overview = item.overview)
-
         actions()
+    }
+}
+
+@Composable
+private fun ItemDetails(item: AfinityItem, uiState: ItemDetailUiState, selectedSourceId: String?) {
+    MetadataRow(
+        item = item,
+        boxSetItems = uiState.boxSetItems,
+        selectedSourceId = selectedSourceId,
+        positionTicks = uiState.versionPositions[selectedSourceId] ?: item.playbackPositionTicks,
+        resumeEpisode = uiState.nextEpisode,
+        showStreamBadges = false,
+        endsAtInline = true,
+    )
+
+    RatingsAndBadges(item = item, uiState = uiState, selectedSourceId = selectedSourceId)
+
+    TaglineSection(item = item)
+
+    if (item.overview.isNotBlank()) TvOverview(overview = item.overview)
+}
+
+@Composable
+private fun SeasonOrEpisodeDetails(
+    season: AfinitySeason,
+    uiState: ItemDetailUiState,
+    selectedSourceId: String?,
+    focusedEpisode: () -> AfinityEpisode?,
+) {
+    val episode = focusedEpisode()
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().shownIf(episode == null),
+            verticalArrangement = Arrangement.spacedBy(TvDetailHeaderSpacing),
+        ) {
+            HeaderTitle(text = season.name)
+            ItemDetails(item = season, uiState = uiState, selectedSourceId = selectedSourceId)
+        }
+        EpisodeDetails(episode = episode, modifier = Modifier.shownIf(episode != null))
+    }
+}
+
+private fun Modifier.shownIf(isShown: Boolean): Modifier =
+    if (isShown) this else alpha(0f).clearAndSetSemantics {}
+
+@Composable
+private fun HeaderTitle(text: String) {
+    Text(
+        text = text,
+        style =
+            MaterialTheme.typography.titleLarge.copy(
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+        color = MaterialTheme.colorScheme.onBackground,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun EpisodeDetails(episode: AfinityEpisode?, modifier: Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(TvDetailHeaderSpacing),
+    ) {
+        HeaderTitle(
+            text = if (episode == null) "" else episodeDesignatorWithTitle(episode, episode.name),
+        )
+        Row(
+            modifier = Modifier.heightIn(min = EpisodeMetadataHeight),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (episode != null) EpisodeMetadata(episode)
+        }
+        Text(
+            text = plainOverview(episode?.overview.orEmpty()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+            minLines = OVERVIEW_LINES,
+            maxLines = OVERVIEW_LINES,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = OverviewMaxWidth),
+        )
+    }
+}
+
+@Composable
+private fun EpisodeMetadata(episode: AfinityEpisode) {
+    val context = LocalContext.current
+    val runtimeTicks = episode.runtimeTicks
+    val positionTicks = episode.playbackPositionTicks
+    val isUnaired = episode.premiereDate?.isAfter(LocalDateTime.now()) == true
+    val rating = episode.communityRating.takeIf { LocalShowRatings.current }
+    val date = episode.premiereDate?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    var needsDot = false
+
+    if (date != null) {
+        MetadataText(
+            if (isUnaired) stringResource(R.string.episode_airs_on_fmt, date) else date,
+        )
+        needsDot = true
+    }
+    if (episode.missing && !isUnaired) {
+        if (needsDot) MetadataDot()
+        MetadataText(stringResource(R.string.episode_missing))
+        needsDot = true
+    }
+    if (runtimeTicks > 0) {
+        if (needsDot) MetadataDot()
+        MetadataText(formatRuntimeTicks(runtimeTicks))
+        needsDot = true
+    }
+    if (rating != null) {
+        if (needsDot) MetadataDot()
+        TvRating(
+            iconRes = R.drawable.ic_community_rating,
+            sourceName = stringResource(R.string.cd_imdb),
+            score = String.format(Locale.US, "%.1f", rating),
+        )
+        needsDot = true
+    }
+    if (episode.missing || runtimeTicks <= 0) return
+    if (needsDot) MetadataDot()
+    if (!episode.played && positionTicks in 1..<runtimeTicks) {
+        MetadataTimeLeft(
+            progress = positionTicks.toFloat() / runtimeTicks,
+            remainingTicks = runtimeTicks - positionTicks,
+        )
+    } else {
+        MetadataText(
+            stringResource(
+                R.string.meta_ends_at,
+                getFormattedEndTime(context, runtimeTicks / TICKS_PER_MILLISECOND),
+            ),
+        )
     }
 }
 
@@ -189,12 +332,15 @@ internal fun TvRating(@DrawableRes iconRes: Int?, sourceName: String, score: Str
 }
 
 @Composable
+private fun plainOverview(overview: String): String =
+    remember(overview) {
+        if (HtmlTag.containsMatchIn(overview)) htmlToAnnotatedString(overview).text.trim()
+        else overview.trim()
+    }
+
+@Composable
 internal fun TvOverview(overview: String) {
-    val fullText =
-        remember(overview) {
-            if (HtmlTag.containsMatchIn(overview)) htmlToAnnotatedString(overview).text.trim()
-            else overview.trim()
-        }
+    val fullText = plainOverview(overview)
     val seeMore = stringResource(R.string.action_see_more)
     val seeLess = stringResource(R.string.action_see_less)
     val linkColor = MaterialTheme.colorScheme.primary

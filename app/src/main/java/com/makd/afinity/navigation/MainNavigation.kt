@@ -202,6 +202,8 @@ import com.makd.afinity.ui.tv.audio.LocalTvNowPlaying
 import com.makd.afinity.ui.tv.audio.TvAudiobookPlayerScreen
 import com.makd.afinity.ui.tv.audio.TvMusicPlayerScreen
 import com.makd.afinity.ui.tv.audio.TvNowPlaying
+import com.makd.afinity.ui.tv.components.LocalTvCardActions
+import com.makd.afinity.ui.tv.components.rememberTvCardActions
 import com.makd.afinity.ui.tv.home.TvHomeScreen
 import com.makd.afinity.ui.tv.homebutton.TvHomeButtonDialogs
 import com.makd.afinity.ui.tv.item.TvItemDetailScreen
@@ -576,9 +578,11 @@ fun MainNavigation(
                     targetValue = targetOffset,
                     label = "globalPlayerOffset",
                 )
+            val tvCardActions = rememberTvCardActions { navigator.navigateToSeries(it) }
             CompositionLocalProvider(
                 LocalPlayerOffset provides globalPlayerOffset,
                 LocalTvNowPlaying provides tvNowPlaying,
+                LocalTvCardActions provides tvCardActions,
                 LocalSideSheetEnabled provides (sideSheetEnabled || isTelevision),
                 LocalShowRatings provides showRatings,
                 LocalShowEpisodeCounts provides showEpisodeCounts,
@@ -2532,7 +2536,8 @@ fun MainNavigation(
                             predictivePopTransitionSpec = { navigationFade(isTelevision) },
                             onBack = {
                                 if (
-                                    settingsSceneStrategy.twoPane &&
+                                    isTelevision &&
+                                        settingsSceneStrategy.listFocus.hasFocus &&
                                         navigator.currentKey is SettingsSectionKey
                                 ) {
                                     navigator.closeSettings()

@@ -21,13 +21,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.shimmerEffect
+
+private const val SKELETON_COUNT = 6
+private const val TV_SKELETON_COUNT = 10
 
 @Composable
 fun MediaRowSkeleton(
     cardWidth: Dp,
     height: Dp,
-    itemCount: Int = 6,
+    itemCount: Int = if (LocalIsTelevision.current) TV_SKELETON_COUNT else SKELETON_COUNT,
     aspectRatio: Float = CardDimensions.ASPECT_RATIO_PORTRAIT,
     showText: Boolean = true,
 ) {

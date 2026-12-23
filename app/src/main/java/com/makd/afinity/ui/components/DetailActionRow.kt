@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
@@ -71,7 +72,11 @@ fun DetailActionRow(
 ) {
     val showPause = isPlaying && onPause != null
     if (LocalIsTelevision.current) {
-        TvActionRow(spacing = TvActionSpacing, modifier = modifier) {
+        TvActionRow(
+            spacing = TvActionSpacing,
+            modifier = modifier,
+            mainFocus = playFocusRequester,
+        ) {
             DetailPrimaryButton(
                 text = stringResource(if (showPause) R.string.cd_pause else R.string.action_play),
                 onClick = { if (showPause) onPause.invoke() else onPlay() },
@@ -229,12 +234,17 @@ fun AfinityActionMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     actions: List<DetailMenuAction>,
+    modifier: Modifier = Modifier,
+    offset: DpOffset = DpOffset.Zero,
+    header: (@Composable () -> Unit)? = null,
 ) {
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = Modifier.ignoreHeldOkOnTv(expanded),
+        modifier = modifier.ignoreHeldOkOnTv(expanded),
+        offset = offset,
     ) {
+        header?.invoke()
         actions.forEachIndexed { index, action ->
             val startsDestructive =
                 index > 0 && action.destructive && !actions[index - 1].destructive

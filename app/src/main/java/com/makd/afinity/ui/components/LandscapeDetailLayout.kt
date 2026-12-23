@@ -176,9 +176,11 @@ private fun LandscapeDetailBody(
                 }
             }
 
-            is LandscapeDetailArrangement.Sidebar ->
+            is LandscapeDetailArrangement.Sidebar -> {
+                val listEndInset = if (isTelevision) DetailGutter else 0.dp
                 Row(
-                    modifier = viewport.padding(horizontal = DetailGutter),
+                    modifier =
+                        viewport.padding(start = DetailGutter, end = DetailGutter - listEndInset),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
                     Column(
@@ -193,11 +195,13 @@ private fun LandscapeDetailBody(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(top = contentTop, bottom = bottom),
+                        contentPadding =
+                            PaddingValues(top = contentTop, end = listEndInset, bottom = bottom),
                         verticalArrangement = listVerticalArrangement,
                         content = items,
                     )
                 }
+            }
         }
     }
 }
