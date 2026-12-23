@@ -23,6 +23,7 @@ import com.makd.afinity.data.manager.putFrom
 import com.makd.afinity.data.manager.resolveTargetItem
 import com.makd.afinity.data.models.admin.AdminPermissionDeniedException
 import com.makd.afinity.data.models.admin.AdminRequestStillRunningException
+import com.makd.afinity.data.models.curated.CuratedPlacement
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadQuality
 import com.makd.afinity.data.models.download.DownloadStatus
@@ -53,6 +54,7 @@ import com.makd.afinity.data.models.media.toAfinityEpisode
 import com.makd.afinity.data.models.media.toAfinityMovie
 import com.makd.afinity.data.models.media.toAfinityShow
 import com.makd.afinity.data.models.media.withUserDataFrom
+import com.makd.afinity.data.models.media.withUserDataPatch
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -69,6 +71,7 @@ import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
+import com.makd.afinity.data.repository.curated.CuratedListRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.metadata.ItemMetadataFetcher
@@ -88,6 +91,7 @@ import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmKind
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.components.singleDownloadConfirm
+import com.makd.afinity.ui.curated.CuratedListCardState
 import com.makd.afinity.ui.item.components.shared.MediaSourceOption
 import com.makd.afinity.ui.item.components.shared.peopleOfKind
 import com.makd.afinity.ui.item.delegates.ItemDownloadDelegate
@@ -113,12 +117,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -163,6 +169,7 @@ constructor(
     private val musicRepository: MusicRepository,
     val themeMusicPlayer: ThemeMusicPlayer,
     private val playlistManager: PlaylistManager,
+    private val curatedListRepository: CuratedListRepository,
     @param:Assisted private val navKey: ItemDetailKey,
 ) : ViewModel() {
 
@@ -287,6 +294,24 @@ constructor(
 
     private val showKeys = MutableStateFlow<Map<UUID, UUID>>(emptyMap())
 
+    private suspend fun showCuratedLists(placements: List<CuratedPlacement>) {
+        _uiState.update { state ->
+            state.copy(curatedLists = placements.map { CuratedListCardState(it) })
+        }
+        val lists = placements.map { it.list }
+        val counts =
+            lists.filterNot { it.isRanked }.associateWith { curatedListRepository.ownedCount(it) }
+        if (counts.isNotEmpty()) {
+            _uiState.update { state ->
+                state.copy(
+                    curatedLists =
+                        placements.map { CuratedListCardState(it, ownedCount = counts[it.list]) },
+                )
+            }
+        }
+        curatedListRepository.preparePages(lists)
+    }
+
     fun selectMediaSource(source: MediaSourceOption) {
         _selectedMediaSource.value = source
     }
@@ -308,6 +333,27 @@ constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load containing BoxSets in init")
             }
+        }
+
+        viewModelScope.launch {
+            _uiState
+                .mapNotNull { state ->
+                    state.item?.takeIf { it is AfinityMovie || it is AfinityShow }
+                }
+                .map { item ->
+                    Triple(
+                        item.providerIds?.get("Imdb"),
+                        item.providerIds?.get("Tmdb"),
+                        item is AfinityShow,
+                    )
+                }
+                .distinctUntilChanged()
+                .collectLatest { (imdbId, tmdbId, isSeries) ->
+                    curatedListRepository.placements(imdbId, tmdbId, isSeries).collectLatest {
+                        placements ->
+                        showCuratedLists(placements)
+                    }
+                }
         }
 
         loadItem()
@@ -383,8 +429,20 @@ constructor(
 
         viewModelScope.launch {
             playbackStateManager.playbackEvents.collect { event ->
-                if (event is PlaybackEvent.Stopped && event.itemId == itemId) {
-                    Timber.d("Playback stopped. Waiting for WebSocket to patch UI.")
+                if (_uiState.value.item == null) return@collect
+                when (event) {
+                    is PlaybackEvent.Stopped -> {
+                        if (offlineModeManager.isCurrentlyOffline()) {
+                            applyLocalPlayback(
+                                event.itemId,
+                                UserDataPatch(
+                                    played = if (event.played) true else null,
+                                    playbackPositionTicks = event.positionTicks,
+                                ),
+                            )
+                        }
+                    }
+                    is PlaybackEvent.SavedLocally -> applyStoredPlayback(event.itemId)
                 }
             }
         }
@@ -2218,6 +2276,67 @@ constructor(
 
     fun getImageBase(): String = mediaRepository.getImageBase()
 
+    private fun applyLocalPlayback(playedItemId: UUID, patch: UserDataPatch) {
+        itemStore.applyPatch(playedItemId, patch)
+        _uiState.update { state ->
+            val item = state.item
+            val nextEpisode = state.nextEpisode
+            state.copy(
+                item = if (item?.id == playedItemId) item.withUserDataPatch(patch) else item,
+                nextEpisode =
+                    if (nextEpisode?.id == playedItemId) {
+                        nextEpisode.withUserDataPatch(patch) as AfinityEpisode
+                    } else {
+                        nextEpisode
+                    },
+            )
+        }
+        val selected = episodeSelection.selected.value ?: return
+        if (selected.id == playedItemId) {
+            episodeSelection.refresh(selected.withUserDataPatch(patch) as AfinityEpisode)
+        }
+    }
+
+    private suspend fun applyStoredPlayback(playedItemId: UUID) {
+        try {
+            val userId = getCurrentUserId() ?: return
+            val stored = databaseRepository.getUserData(userId, playedItemId) ?: return
+            applyLocalPlayback(
+                playedItemId,
+                UserDataPatch(
+                    played = stored.played,
+                    playbackPositionTicks = stored.playbackPositionTicks,
+                ),
+            )
+            if (offlineModeManager.isCurrentlyOffline()) refreshNextEpisodeOffline(playedItemId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to apply stored playback state for $playedItemId")
+        }
+    }
+
+    private suspend fun refreshNextEpisodeOffline(playedItemId: UUID) {
+        val pageItem = _uiState.value.item
+        if (pageItem !is AfinityShow && pageItem !is AfinitySeason) return
+        val nextEpisode =
+            when (val stored = loadItemFromDatabase()) {
+                is AfinityShow -> {
+                    val isInShow = stored.seasons.any { season ->
+                        season.episodes.any { it.id == playedItemId }
+                    }
+                    if (!isInShow) return
+                    getNextEpisodeOffline(stored)
+                }
+                is AfinitySeason -> {
+                    if (stored.episodes.none { it.id == playedItemId }) return
+                    getNextEpisodeForSeasonOffline(stored)
+                }
+                else -> return
+            }
+        _uiState.update { it.copy(nextEpisode = nextEpisode) }
+    }
+
     private fun getNextEpisodeOffline(show: AfinityShow): AfinityEpisode? {
         val allEpisodes =
             show.seasons
@@ -2328,6 +2447,7 @@ data class ItemDetailUiState(
     val boxSetTracks: List<AfinityTrack> = emptyList(),
     val boxSetLoad: BoxSetLoad = BoxSetLoad.LOADING,
     val containingBoxSets: List<AfinityBoxSet> = emptyList(),
+    val curatedLists: List<CuratedListCardState> = emptyList(),
     val similarItems: List<AfinityItem> = emptyList(),
     val relatedRows: List<RelatedRow> = emptyList(),
     val collectionParts: ExternalTitles? = null,

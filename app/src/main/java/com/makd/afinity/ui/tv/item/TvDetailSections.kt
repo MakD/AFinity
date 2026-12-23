@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -57,7 +58,8 @@ import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.item.components.shared.hasDetailFacts
 import com.makd.afinity.ui.item.playSpecialFeature
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.utils.scrollStopOnTv
+import com.makd.afinity.ui.tv.components.LocalTvCardActions
+import com.makd.afinity.ui.utils.quietScrollStopOnTv
 import java.util.UUID
 import org.jellyfin.sdk.model.api.MediaStreamType
 
@@ -77,6 +79,7 @@ internal fun LazyListScope.tvDetailSections(
     viewModel: ItemDetailViewModel,
     context: Context,
     widthSizeClass: WindowWidthSizeClass,
+    onEpisodeFocusChange: (AfinityEpisode?) -> Unit,
 ) {
     val openPerson: ((UUID) -> Unit)? =
         if (isOffline) null else ({ id: UUID -> actions.onPersonClick(id.toString()) })
@@ -87,12 +90,16 @@ internal fun LazyListScope.tvDetailSections(
         is AfinityShow -> {
             uiState.nextEpisode?.let { episode ->
                 detailItem("next_up", NoPadding) {
-                    NextUpSection(
-                        episode = episode,
-                        onEpisodeClick = { playSpecialFeature(it, context) },
-                        widthSizeClass = widthSizeClass,
-                        onEpisodeMoreClick = { viewModel.selectEpisode(it) },
-                    )
+                    val cardActions = LocalTvCardActions.current
+                    val seriesPageActions = remember(cardActions) { cardActions?.withoutSeries() }
+                    CompositionLocalProvider(LocalTvCardActions provides seriesPageActions) {
+                        NextUpSection(
+                            episode = episode,
+                            onEpisodeClick = { playSpecialFeature(it, context) },
+                            widthSizeClass = widthSizeClass,
+                            onEpisodeMoreClick = { viewModel.selectEpisode(it) },
+                        )
+                    }
                 }
             }
             if (uiState.seasons.isNotEmpty()) {
@@ -115,6 +122,7 @@ internal fun LazyListScope.tvDetailSections(
                     widthSizeClass = widthSizeClass,
                     horizontalPadding = NoPadding,
                     startEpisodeId = uiState.nextEpisode?.id,
+                    onEpisodeFocusChange = onEpisodeFocusChange,
                 )
             }
         is AfinityBoxSet ->
@@ -208,6 +216,8 @@ internal fun LazyListScope.tvDetailSections(
         InCollectionsSection(
             boxSets = uiState.containingBoxSets,
             onBoxSetClick = { actions.onItemClick(it) },
+            curatedLists = if (isOffline) emptyList() else uiState.curatedLists,
+            onCuratedListClick = actions.onCuratedListClick,
             widthSizeClass = widthSizeClass,
         )
     }
@@ -264,7 +274,7 @@ private fun TvFacts(item: AfinityItem, uiState: ItemDetailUiState, selectedSourc
                 DetailFactsPanel(
                     item = item,
                     selectedSourceId = selectedSourceId,
-                    modifier = Modifier.scrollStopOnTv(),
+                    modifier = Modifier.quietScrollStopOnTv(),
                     showExternalLinks = false,
                 )
             }

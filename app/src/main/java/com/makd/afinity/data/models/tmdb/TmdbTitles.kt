@@ -14,6 +14,12 @@ data class TmdbPersonResult(
 )
 
 @Serializable
+data class TmdbTitlesResponse(
+    val results: List<TmdbMediaItem> = emptyList(),
+    val total_pages: Int = 1,
+)
+
+@Serializable
 data class TmdbCollectionResponse(
     val id: Int,
     val name: String? = null,

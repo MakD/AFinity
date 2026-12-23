@@ -86,14 +86,11 @@ import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.bottomOverlap
-import com.makd.afinity.ui.utils.tvFocusColors
-import com.makd.afinity.ui.utils.tvFocusFill
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 private const val PAGE_MILLIS = 400
 private const val OPEN_MILLIS = 350
-private const val ZOOM_MILLIS = 900
 private const val OPEN_ZOOM = 1.1f
 private const val BUTTONS_APPEAR_AT = 0.4f
 private const val DETAILS_WIDTH_FRACTION = 0.4f
@@ -132,12 +129,6 @@ internal fun TvHeroCarousel(
             targetValue = if (isOpen) 1f else 0f,
             animationSpec = tween(OPEN_MILLIS),
             label = "heroOpenness",
-        )
-    val zoom =
-        animateFloatAsState(
-            targetValue = if (isOpen) OPEN_ZOOM else 1f,
-            animationSpec = tween(ZOOM_MILLIS),
-            label = "heroZoom",
         )
     val calmShrink = ButtonSize * heroButtonScale(ButtonSize) + DetailsGap
     val background = MaterialTheme.colorScheme.background
@@ -179,8 +170,9 @@ internal fun TvHeroCarousel(
         Box(
             modifier =
                 Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = zoom.value
-                    scaleY = zoom.value
+                    val zoom = 1f + (OPEN_ZOOM - 1f) * openness.value
+                    scaleX = zoom
+                    scaleY = zoom
                     transformOrigin = ZoomOrigin
                 },
         ) {
@@ -358,7 +350,7 @@ private fun HeroControls(
     val previousKey = if (isLtr) Key.DirectionLeft else Key.DirectionRight
     val nextKey = if (isLtr) Key.DirectionRight else Key.DirectionLeft
     val (buttonContainer, buttonContent) = heroButtonColors()
-    val secondaryContainer = buttonContainer.copy(alpha = 0.8f)
+    val buttonColor = buttonContainer.copy(alpha = 0.8f)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -380,9 +372,8 @@ private fun HeroControls(
                 iconRes = R.drawable.ic_player_play_filled,
                 label = stringResource(R.string.hero_btn_watch_now),
                 onClick = { onPlayClick(item) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                iconTint = MaterialTheme.colorScheme.onPrimary,
-                isMain = true,
+                containerColor = buttonColor,
+                iconTint = buttonContent,
                 modifier =
                     Modifier.onArrowKey(previousKey, enabled = canPage) { pageBy(-1) }
                         .focusRequester(playFocusRequester),
@@ -391,14 +382,14 @@ private fun HeroControls(
                 iconRes = R.drawable.ic_video,
                 label = stringResource(R.string.hero_btn_play_trailer),
                 onClick = { onPlayTrailerClick(item) },
-                containerColor = secondaryContainer,
+                containerColor = buttonColor,
                 iconTint = buttonContent,
             )
             HeroButton(
                 iconRes = R.drawable.ic_info,
                 label = stringResource(R.string.hero_btn_more_info),
                 onClick = { onMoreInformationClick(item) },
-                containerColor = secondaryContainer,
+                containerColor = buttonColor,
                 iconTint = buttonContent,
                 modifier = Modifier.onArrowKey(nextKey, enabled = canPage) { pageBy(1) },
             )
@@ -441,21 +432,15 @@ private fun HeroButton(
     containerColor: Color,
     iconTint: Color,
     modifier: Modifier = Modifier,
-    isMain: Boolean = false,
 ) {
     val scale = heroButtonScale(ButtonSize)
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val isInverted = isMain && isFocused
-    val focusColors = tvFocusColors()
     Box(
         modifier =
             modifier
                 .size(ButtonSize * scale)
-                .background(if (isInverted) focusColors.ring else containerColor, CircleShape)
-                .then(
-                    if (isMain) Modifier else Modifier.tvFocusFill(interactionSource, CircleShape),
-                )
+                .background(if (isFocused) Color.White else containerColor, CircleShape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -467,7 +452,7 @@ private fun HeroButton(
         Icon(
             painter = painterResource(id = iconRes),
             contentDescription = label,
-            tint = if (isInverted) focusColors.gap else iconTint,
+            tint = if (isFocused) Color.Black else iconTint,
             modifier = Modifier.size(ButtonIconSize * scale),
         )
     }

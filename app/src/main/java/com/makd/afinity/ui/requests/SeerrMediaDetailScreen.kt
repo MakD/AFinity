@@ -98,6 +98,7 @@ import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import com.makd.afinity.ui.utils.tvFocusRing
 import com.makd.afinity.util.DateSkeleton
@@ -605,31 +606,37 @@ private fun SeerrCastSection(
                         error = painterResource(id = R.drawable.ic_person_placeholder),
                     )
 
-                    Text(
-                        text = member.name,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement =
+                            Arrangement.spacedBy(if (LocalIsTelevision.current) 0.dp else 4.dp),
+                    ) {
+                        Text(
+                            text = member.name,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
 
-                    Text(
-                        text =
-                            member.character
-                                ?.takeIf { it.isNotBlank() }
-                                ?.let { stringResource(R.string.cast_role_format, it) }
-                                .orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier =
-                            Modifier.height(
-                                CardDimensions.textHeight(MaterialTheme.typography.bodySmall),
-                            ),
-                    )
+                        Text(
+                            text =
+                                member.character
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?.let { stringResource(R.string.cast_role_format, it) }
+                                    .orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            modifier =
+                                Modifier.height(
+                                    CardDimensions.textHeight(MaterialTheme.typography.bodySmall),
+                                ),
+                        )
+                    }
                 }
             }
         }
@@ -837,6 +844,7 @@ internal fun ColumnScope.SeerrTitleHeader(
     logoUrl: String?,
     isLandscape: Boolean,
     logoHeight: Dp = if (isLandscape) 150.dp else 120.dp,
+    logoMaxWidth: Dp? = null,
 ) {
     if (logoUrl != null) {
         val screenWidthDp = windowWidthDp()
@@ -844,10 +852,11 @@ internal fun ColumnScope.SeerrTitleHeader(
             imageUrl = logoUrl,
             contentDescription = title,
             blurHash = null,
-            targetWidth = if (isLandscape) 300.dp else screenWidthDp * 0.8f,
+            targetWidth = logoMaxWidth ?: if (isLandscape) 300.dp else screenWidthDp * 0.8f,
             targetHeight = logoHeight,
             modifier =
-                Modifier.fillMaxWidth(0.8f)
+                (if (logoMaxWidth != null) Modifier.widthIn(max = logoMaxWidth)
+                    else Modifier.fillMaxWidth(0.8f))
                     .height(logoHeight)
                     .align(if (isLandscape) Alignment.Start else Alignment.CenterHorizontally),
             contentScale = ContentScale.Fit,

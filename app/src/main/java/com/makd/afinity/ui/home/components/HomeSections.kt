@@ -60,6 +60,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.GalleryTile
+import com.makd.afinity.ui.components.ItemCard
 import com.makd.afinity.ui.components.LibraryCard
 import com.makd.afinity.ui.components.MediaItemCard
 import com.makd.afinity.ui.components.MusicVideoCardRow
@@ -545,7 +546,8 @@ fun UpcomingEpisodeCard(
     val ratingScale = rememberRatingMetadataScale()
 
     Column(modifier = modifier.width(cardWidth)) {
-        Card(
+        ItemCard(
+            item = episode,
             onClick = onClick,
             modifier = Modifier.fillMaxWidth().aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE),
             colors =

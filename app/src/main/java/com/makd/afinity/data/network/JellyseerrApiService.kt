@@ -177,7 +177,11 @@ interface JellyseerrApiService {
     suspend fun getDiscoverSliders(): Response<List<DiscoverSlider>>
 
     @GET("api/v1/discover/trending")
-    suspend fun getTrending(@Query("page") page: Int = 1): Response<JellyseerrSearchResult>
+    suspend fun getTrending(
+        @Query("page") page: Int = 1,
+        @Query("mediaType") mediaType: String? = null,
+        @Query("timeWindow") timeWindow: String? = null,
+    ): Response<JellyseerrSearchResult>
 
     @GET("api/v1/discover/movies")
     suspend fun getDiscoverMovies(

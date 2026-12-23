@@ -5,6 +5,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.playback.PlaybackCompletion
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.data.sync.UserDataSyncScheduler
 import com.makd.afinity.di.ApplicationScope
@@ -75,19 +76,29 @@ constructor(
         scope.launch {
             withContext(NonCancellable) {
                 val positionTicks = positionMs * 10000
-                _playbackEvents.emit(PlaybackEvent.Stopped(itemId, positionTicks))
-
-                try {
-                    updatePlaybackPosition(positionMs)
-                    reportPlaybackStop(
-                        itemId,
-                        capturedSessionId,
-                        capturedMediaSourceId,
-                        capturedLiveStreamId,
+                val resolved =
+                    PlaybackCompletion.playbackCompletionResolved(
                         positionTicks,
                         runtimeTicks,
                         isEnded,
                     )
+                _playbackEvents.emit(
+                    PlaybackEvent.Stopped(itemId, resolved.positionTicks, resolved.played),
+                )
+
+                try {
+                    updatePlaybackPosition(positionMs)
+                    val reported =
+                        reportPlaybackStop(
+                            itemId,
+                            capturedSessionId,
+                            capturedMediaSourceId,
+                            capturedLiveStreamId,
+                            positionTicks,
+                            runtimeTicks,
+                            isEnded,
+                        )
+                    if (!reported) _playbackEvents.emit(PlaybackEvent.SavedLocally(itemId))
                     val versionId =
                         if (capturedLiveStreamId == null) {
                             capturedMediaSourceId?.toUUIDOrNull()?.takeIf { it != itemId }
@@ -112,8 +123,8 @@ constructor(
         positionTicks: Long,
         runtimeTicks: Long,
         isEnded: Boolean,
-    ) {
-        try {
+    ): Boolean {
+        return try {
             if (sessionId != null && !mediaSourceId.isNullOrEmpty()) {
                 val success =
                     playbackRepository.reportPlaybackStop(
@@ -136,6 +147,7 @@ constructor(
                     )
                     syncScheduler.triggerSync()
                 }
+                success
             } else {
                 Timber.w(
                     "Cannot report playback stop - missing data: item=$itemId, session=$sessionId, source=$mediaSourceId. Saving locally.",
@@ -147,12 +159,14 @@ constructor(
                     isEnded = isEnded,
                 )
                 syncScheduler.triggerSync()
+                false
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to report playback stop to Jellyfin")
             syncScheduler.triggerSync()
+            false
         }
     }
 
@@ -194,5 +208,8 @@ constructor(
 }
 
 sealed class PlaybackEvent {
-    data class Stopped(val itemId: UUID, val positionTicks: Long) : PlaybackEvent()
+    data class Stopped(val itemId: UUID, val positionTicks: Long, val played: Boolean) :
+        PlaybackEvent()
+
+    data class SavedLocally(val itemId: UUID) : PlaybackEvent()
 }

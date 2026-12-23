@@ -127,6 +127,8 @@ import com.makd.afinity.ui.components.TransientSnackbar
 import com.makd.afinity.ui.components.UnsupportedServerDialog
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.curated.CuratedListScreen
+import com.makd.afinity.ui.curated.CuratedListViewModel
 import com.makd.afinity.ui.downloads.DownloadedCategory
 import com.makd.afinity.ui.downloads.DownloadedCategoryScreen
 import com.makd.afinity.ui.favorites.FavoritesCategory
@@ -200,6 +202,8 @@ import com.makd.afinity.ui.tv.audio.LocalTvNowPlaying
 import com.makd.afinity.ui.tv.audio.TvAudiobookPlayerScreen
 import com.makd.afinity.ui.tv.audio.TvMusicPlayerScreen
 import com.makd.afinity.ui.tv.audio.TvNowPlaying
+import com.makd.afinity.ui.tv.components.LocalTvCardActions
+import com.makd.afinity.ui.tv.components.rememberTvCardActions
 import com.makd.afinity.ui.tv.home.TvHomeScreen
 import com.makd.afinity.ui.tv.homebutton.TvHomeButtonDialogs
 import com.makd.afinity.ui.tv.item.TvItemDetailScreen
@@ -574,9 +578,11 @@ fun MainNavigation(
                     targetValue = targetOffset,
                     label = "globalPlayerOffset",
                 )
+            val tvCardActions = rememberTvCardActions { navigator.navigateToSeries(it) }
             CompositionLocalProvider(
                 LocalPlayerOffset provides globalPlayerOffset,
                 LocalTvNowPlaying provides tvNowPlaying,
+                LocalTvCardActions provides tvCardActions,
                 LocalSideSheetEnabled provides (sideSheetEnabled || isTelevision),
                 LocalShowRatings provides showRatings,
                 LocalShowEpisodeCounts provides showEpisodeCounts,
@@ -963,6 +969,9 @@ fun MainNavigation(
                                             },
                                             onNavigateToSeerrMedia = { seerrItem ->
                                                 navigator.navigateToSeerrMedia(seerrItem)
+                                            },
+                                            onCuratedListClick = { list ->
+                                                navigator.navigate(CuratedListKey(list.id))
                                             },
                                             onEditMetadataClick = { itemId ->
                                                 navigator.navigate(EditMetadataKey(itemId))
@@ -1496,6 +1505,40 @@ fun MainNavigation(
                                     onSearchClick = { navigator.navigateToSearch() },
                                     onProfileClick = { navigator.navigateToSettings() },
                                     widthSizeClass = widthSizeClass,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<CuratedListKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                val curatedListViewModel =
+                                    hiltViewModel<
+                                        CuratedListViewModel,
+                                        CuratedListViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                CuratedListScreen(
+                                    viewModel = curatedListViewModel,
+                                    onBackClick = up.onBack,
+                                    onHomeClick = up.onHome,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onRequestClick = { mediaType, tmdbId, title ->
+                                        navigator.navigate(
+                                            SeerrMediaDetailKey(
+                                                mediaType = mediaType,
+                                                tmdbId = tmdbId,
+                                                title = title,
+                                            ),
+                                        )
+                                    },
+                                    onShowSnackbar = { message ->
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar(message)
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -2493,7 +2536,8 @@ fun MainNavigation(
                             predictivePopTransitionSpec = { navigationFade(isTelevision) },
                             onBack = {
                                 if (
-                                    settingsSceneStrategy.twoPane &&
+                                    isTelevision &&
+                                        settingsSceneStrategy.listFocus.hasFocus &&
                                         navigator.currentKey is SettingsSectionKey
                                 ) {
                                     navigator.closeSettings()

@@ -176,9 +176,11 @@ private fun LandscapeDetailBody(
                 }
             }
 
-            is LandscapeDetailArrangement.Sidebar ->
+            is LandscapeDetailArrangement.Sidebar -> {
+                val listEndInset = if (isTelevision) DetailGutter else 0.dp
                 Row(
-                    modifier = viewport.padding(horizontal = DetailGutter),
+                    modifier =
+                        viewport.padding(start = DetailGutter, end = DetailGutter - listEndInset),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
                     Column(
@@ -193,11 +195,13 @@ private fun LandscapeDetailBody(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(top = contentTop, bottom = bottom),
+                        contentPadding =
+                            PaddingValues(top = contentTop, end = listEndInset, bottom = bottom),
                         verticalArrangement = listVerticalArrangement,
                         content = items,
                     )
                 }
+            }
         }
     }
 }
@@ -215,13 +219,27 @@ private fun Modifier.panelToEdges(color: Color, top: WindowInsets, end: WindowIn
 
 @Composable
 private fun HideTvTopBarWhenScrolled(listState: LazyListState, barHeight: Dp) {
+    HideTvTopBarWhenScrolled(
+        key = listState,
+        barHeight = barHeight,
+        firstVisibleItemIndex = { listState.firstVisibleItemIndex },
+        firstVisibleItemScrollOffset = { listState.firstVisibleItemScrollOffset },
+    )
+}
+
+@Composable
+internal fun HideTvTopBarWhenScrolled(
+    key: Any,
+    barHeight: Dp,
+    firstVisibleItemIndex: () -> Int,
+    firstVisibleItemScrollOffset: () -> Int,
+) {
     val topBar = LocalTvTopBarActions.current ?: return
     val hideAfterPx = with(LocalDensity.current) { (barHeight / 2).toPx() }
     val scrolled by
-        remember(listState, hideAfterPx) {
+        remember(key, hideAfterPx) {
             derivedStateOf {
-                listState.firstVisibleItemIndex > 0 ||
-                    listState.firstVisibleItemScrollOffset > hideAfterPx
+                firstVisibleItemIndex() > 0 || firstVisibleItemScrollOffset() > hideAfterPx
             }
         }
     LaunchedEffect(topBar, scrolled) { topBar.isHidden = scrolled }

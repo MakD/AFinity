@@ -55,6 +55,7 @@ import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
+import com.makd.afinity.data.repository.curated.CuratedListRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
@@ -125,6 +126,7 @@ constructor(
     private val bookMetadataStore: BookMetadataStore,
     private val audiobookDownloadStore: AudiobookDownloadStore,
     private val homeLayoutSync: HomeLayoutSync,
+    private val curatedListRepository: CuratedListRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -178,6 +180,7 @@ constructor(
                         loadCombinedGenres()
                         if (!offlineModeManager.isOffline.first()) {
                             homeSectionsRepository.ensureLayout()
+                            curatedListRepository.prepare()
                         }
                     }
                 }

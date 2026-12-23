@@ -5,6 +5,7 @@ import com.makd.afinity.data.models.tmdb.TmdbCombinedCreditsResponse
 import com.makd.afinity.data.models.tmdb.TmdbDetailsResponse
 import com.makd.afinity.data.models.tmdb.TmdbImagesResponse
 import com.makd.afinity.data.models.tmdb.TmdbPersonSearchResponse
+import com.makd.afinity.data.models.tmdb.TmdbTitlesResponse
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.GET
@@ -64,6 +65,35 @@ interface TmdbApiService {
         @Query("include_adult") includeAdult: Boolean = false,
         @Query("language") language: String = "en-US",
     ): TmdbPersonSearchResponse
+
+    @GET("3/{media_type}/{chart}")
+    suspend fun getChartTitles(
+        @Path("media_type") mediaType: String,
+        @Path("chart") chart: String,
+        @Query("api_key") apiKey: String,
+        @Query("page") page: Int,
+        @Query("language") language: String = "en-US",
+    ): TmdbTitlesResponse
+
+    @GET("3/trending/{media_type}/{time_window}")
+    suspend fun getTrendingTitles(
+        @Path("media_type") mediaType: String,
+        @Path("time_window") timeWindow: String,
+        @Query("api_key") apiKey: String,
+        @Query("page") page: Int,
+        @Query("language") language: String = "en-US",
+    ): TmdbTitlesResponse
+
+    @GET("3/discover/{media_type}")
+    suspend fun discoverTitles(
+        @Path("media_type") mediaType: String,
+        @Query("api_key") apiKey: String,
+        @Query("page") page: Int,
+        @Query("sort_by") sortBy: String,
+        @Query("with_genres") genreId: Int,
+        @Query("vote_count.gte") minimumVotes: Int,
+        @Query("language") language: String = "en-US",
+    ): TmdbTitlesResponse
 
     @GET("3/authentication")
     suspend fun validateApiKey(@Query("api_key") apiKey: String): Response<ResponseBody>

@@ -1830,10 +1830,15 @@ constructor(
         }
     }
 
-    override suspend fun getTrending(page: Int, limit: Int?): Result<JellyseerrSearchResult> {
+    override suspend fun getTrending(
+        page: Int,
+        limit: Int?,
+        mediaType: String?,
+        timeWindow: String?,
+    ): Result<JellyseerrSearchResult> {
         return withContext(Dispatchers.IO) {
             try {
-                val response = apiService.get().getTrending(page)
+                val response = apiService.get().getTrending(page, mediaType, timeWindow)
                 if (response.isSuccessful && response.body() != null) {
                     val body = response.body()!!
                     Result.success(

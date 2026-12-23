@@ -68,8 +68,8 @@ import com.makd.afinity.ui.tv.item.TvOverview
 import com.makd.afinity.ui.tv.item.TvRating
 import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
 import com.makd.afinity.ui.utils.forgetRowOnTvFocus
+import com.makd.afinity.ui.utils.quietScrollStopOnTv
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
-import com.makd.afinity.ui.utils.scrollStopOnTv
 
 private val FactsSpacing = 12.dp
 
@@ -161,6 +161,7 @@ private fun TvSeerrTitle(
                         logoUrl = uiState.logoUrl,
                         isLandscape = true,
                         logoHeight = TvDetailLogoSize.height,
+                        logoMaxWidth = TvDetailLogoSize.width,
                     )
                     SeerrMetadataRow(details = details, mediaType = mediaType, centered = false)
                     TvSeerrRatings(uiState = uiState)
@@ -259,7 +260,11 @@ private fun TvSeerrButtons(
         }
     }
 
-    TvActionRow(spacing = TvActionSpacing, modifier = Modifier.fillMaxWidth()) {
+    TvActionRow(
+        spacing = TvActionSpacing,
+        modifier = Modifier.fillMaxWidth(),
+        mainFocus = mainButtonFocus,
+    ) {
         TvButton(
             text =
                 when {
@@ -338,7 +343,7 @@ private fun TvSeerrFacts(details: MediaDetails, mediaType: MediaType) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DetailSectionTitle(text = stringResource(R.string.seerr_details_title))
         Row(
-            modifier = Modifier.fillMaxWidth().scrollStopOnTv(),
+            modifier = Modifier.fillMaxWidth().quietScrollStopOnTv(),
             horizontalArrangement = Arrangement.spacedBy(FactsSpacing),
         ) {
             DetailFactsCard(facts = facts.take(firstHalf), modifier = Modifier.weight(1f))

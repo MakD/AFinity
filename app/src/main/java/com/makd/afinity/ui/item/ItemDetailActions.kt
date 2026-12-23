@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.item
 
+import com.makd.afinity.data.models.curated.CuratedList
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
@@ -12,6 +13,7 @@ class ItemDetailActions(
     val onSeasonClick: (AfinitySeason) -> Unit,
     val onPersonClick: (String) -> Unit,
     val onNavigateToSeerrMedia: (SearchResultItem) -> Unit,
+    val onCuratedListClick: (CuratedList) -> Unit,
     val onMusicArtistClick: (String) -> Unit,
     val onMusicAlbumClick: (String) -> Unit,
     val onEditMetadataClick: (String) -> Unit,

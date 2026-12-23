@@ -114,6 +114,7 @@ import com.makd.afinity.ui.music.components.TracksHeaderPanel
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.horizontalBleed
 import com.makd.afinity.ui.utils.shimmerEffect
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -1203,6 +1204,8 @@ fun CompactTrackGridSection(
     val gridHeight = rowHeight * rowsCount + 12.dp * (rowsCount - 1)
     val gridState = rememberLazyGridState()
     val tvFocus = rememberTvGridFocus(gridState, backScrollsToTop = false)
+    val isTelevision = LocalIsTelevision.current
+    val edgeInset = if (isTelevision) CardDimensions.RowGutter else 0.dp
 
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         Text(
@@ -1213,7 +1216,11 @@ fun CompactTrackGridSection(
         LazyHorizontalGrid(
             rows = GridCells.Fixed(rowsCount),
             state = gridState,
-            modifier = Modifier.height(gridHeight).tvGridFocus(tvFocus),
+            modifier =
+                Modifier.height(gridHeight)
+                    .then(if (isTelevision) Modifier.horizontalBleed(edgeInset) else Modifier)
+                    .tvGridFocus(tvFocus),
+            contentPadding = PaddingValues(horizontal = edgeInset),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

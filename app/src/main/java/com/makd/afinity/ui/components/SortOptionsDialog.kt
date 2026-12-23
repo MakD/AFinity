@@ -51,6 +51,7 @@ fun <T> SortOptionsDialog(
     onDismiss: () -> Unit,
     onSortSelected: (T, Boolean) -> Unit,
     title: String = stringResource(R.string.sort_title),
+    showDirection: Boolean = true,
 ) {
     var isAscending by remember { mutableStateOf(!currentDescending) }
     var selected by remember { mutableStateOf(current) }
@@ -93,26 +94,28 @@ fun <T> SortOptionsDialog(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            SegmentedButton(
-                                selected = isAscending,
-                                onClick = { isAscending = true },
-                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                            ) {
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.sort_ascending))
+                        if (showDirection) {
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                SegmentedButton(
+                                    selected = isAscending,
+                                    onClick = { isAscending = true },
+                                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                                ) {
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(R.string.sort_ascending))
+                                }
+                                SegmentedButton(
+                                    selected = !isAscending,
+                                    onClick = { isAscending = false },
+                                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                                ) {
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(R.string.sort_descending))
+                                }
                             }
-                            SegmentedButton(
-                                selected = !isAscending,
-                                onClick = { isAscending = false },
-                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                            ) {
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.sort_descending))
-                            }
-                        }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
 
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             options.forEach { option ->

@@ -154,6 +154,7 @@ internal data class AppearanceSettings(
     val showChapters: Boolean,
     val showRatings: Boolean,
     val showAwards: Boolean,
+    val showCuratedLists: Boolean,
     val originalImages: Boolean,
     val lastFmPopularSort: Boolean,
     val themeMusicEnabled: Boolean,
@@ -183,6 +184,7 @@ internal fun collectAppearanceSettings(viewModel: SettingsViewModel): Appearance
     val showChapters by viewModel.showChapters.collectAsStateWithLifecycle()
     val showRatings by viewModel.showRatings.collectAsStateWithLifecycle()
     val showAwards by viewModel.showAwards.collectAsStateWithLifecycle()
+    val showCuratedLists by viewModel.showCuratedLists.collectAsStateWithLifecycle()
     val originalImages by viewModel.originalImages.collectAsStateWithLifecycle()
     val lastFmPopularSort by viewModel.lastFmPopularSort.collectAsStateWithLifecycle()
     val appFont by viewModel.appFont.collectAsStateWithLifecycle()
@@ -212,6 +214,7 @@ internal fun collectAppearanceSettings(viewModel: SettingsViewModel): Appearance
         showChapters = showChapters,
         showRatings = showRatings,
         showAwards = showAwards,
+        showCuratedLists = showCuratedLists,
         originalImages = originalImages,
         lastFmPopularSort = lastFmPopularSort,
         themeMusicEnabled = themeMusicEnabled,
@@ -441,6 +444,14 @@ internal fun ContentLayoutGroup(
             subtitle = stringResource(R.string.pref_show_awards_summary),
             checked = settings.showAwards,
             onCheckedChange = viewModel::toggleShowAwards,
+        )
+        SettingsDivider()
+        SettingsSwitchItem(
+            icon = painterResource(id = R.drawable.ic_list_details),
+            title = stringResource(R.string.pref_show_curated_lists_title),
+            subtitle = stringResource(R.string.pref_show_curated_lists_summary),
+            checked = settings.showCuratedLists,
+            onCheckedChange = viewModel::toggleShowCuratedLists,
         )
         SettingsDivider()
         SettingsSwitchItem(

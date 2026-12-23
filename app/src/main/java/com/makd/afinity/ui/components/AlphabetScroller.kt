@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -40,9 +44,24 @@ fun AlphabetScroller(
             MaterialTheme.typography.labelSmall
         }
 
+    val selectedFocus = remember { FocusRequester() }
+    val hasSelection = selectedLetter != null
+    val focusModifier =
+        if (isTelevision) {
+            Modifier.focusProperties {
+                    onEnter = { if (hasSelection) selectedFocus.requestFocus() }
+                }
+                .focusGroup()
+        } else {
+            Modifier
+        }
+
     LazyColumn(
         modifier =
-            modifier.width(if (isTelevision) TvScrollerWidth else 32.dp).padding(vertical = 8.dp),
+            modifier
+                .then(focusModifier)
+                .width(if (isTelevision) TvScrollerWidth else 32.dp)
+                .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(if (isTelevision) 0.dp else 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -59,7 +78,8 @@ fun AlphabetScroller(
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier =
-                    Modifier.clickable(
+                    (if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier)
+                        .clickable(
                             indication = tvFocusIndication(verticalOutset = 2.dp),
                             interactionSource = remember { MutableInteractionSource() },
                             role = Role.Button,

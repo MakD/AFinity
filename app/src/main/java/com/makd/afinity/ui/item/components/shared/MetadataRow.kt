@@ -344,7 +344,7 @@ private fun AfinityItem.hasVideoRuntime(): Boolean =
         this is AfinityVideo ||
         this is AfinityMusicVideo
 
-private fun getFormattedEndTime(context: Context, totalMs: Long): String {
+internal fun getFormattedEndTime(context: Context, totalMs: Long): String {
     val endDate = Date(System.currentTimeMillis() + totalMs)
     val twentyFourHoursMs = 24 * 60 * 60 * 1000L
 

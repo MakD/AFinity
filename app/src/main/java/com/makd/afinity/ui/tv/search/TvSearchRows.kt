@@ -53,8 +53,8 @@ internal fun TvSearchRows(
     playerViewModel: MusicPlayerViewModel,
 ) {
     val context = LocalContext.current
-    val posterWidth = CardDimensions.tvCompactPosterWidth
-    val landscapeWidth = CardDimensions.tvCompactLandscapeWidth
+    val posterWidth = CardDimensions.posterCardWidth
+    val landscapeWidth = CardDimensions.landscapeCardWidth
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -62,6 +61,7 @@ import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.StressPreviews
 import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.tv.components.LocalTvCardActions
 import com.makd.afinity.ui.utils.episodeDesignatorWithTitle
 import com.makd.afinity.ui.utils.tvFocusIndication
 
@@ -80,8 +80,10 @@ fun ContinueWatchingCard(
         modifier =
             modifier.then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(cardWidth)),
     ) {
-        Card(
+        ItemCard(
+            item = item,
             onClick = onClick,
+            onDetailsClick = onMoreClick ?: onClick,
             modifier = Modifier.fillMaxWidth().aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE),
             colors =
                 CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -258,7 +260,7 @@ fun ContinueWatchingCard(
                 }
             }
 
-            if (onMoreClick != null) {
+            if (onMoreClick != null && LocalTvCardActions.current == null) {
                 val moreInteractionSource = remember { MutableInteractionSource() }
                 Icon(
                     painter = painterResource(id = R.drawable.ic_dots_vertical),

@@ -544,6 +544,12 @@ interface PreferencesRepository {
 
     fun getShowAwardsFlow(): Flow<Boolean>
 
+    suspend fun setShowCuratedLists(enabled: Boolean)
+
+    suspend fun getShowCuratedLists(): Boolean
+
+    fun getShowCuratedListsFlow(): Flow<Boolean>
+
     suspend fun setOriginalImages(enabled: Boolean)
 
     fun getOriginalImagesFlow(): Flow<Boolean>

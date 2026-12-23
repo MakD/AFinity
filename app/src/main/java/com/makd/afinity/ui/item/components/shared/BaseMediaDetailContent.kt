@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.DetailLayout
+import com.makd.afinity.data.models.curated.CuratedList
 import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -59,6 +60,7 @@ import com.makd.afinity.ui.components.ratings.criticRatingOf
 import com.makd.afinity.ui.components.ratings.displayPriority
 import com.makd.afinity.ui.components.ratings.excludingSupersededBy
 import com.makd.afinity.ui.components.ratings.toDisplay
+import com.makd.afinity.ui.curated.CuratedListCardState
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.isDarkSurface
 import java.util.UUID
@@ -67,6 +69,8 @@ fun LazyListScope.baseMediaDetailItems(
     item: AfinityItem,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
+    curatedLists: List<CuratedListCardState> = emptyList(),
+    onCuratedListClick: (CuratedList) -> Unit = {},
     tmdbReviews: List<TmdbReview>,
     mdbRatings: List<MdbListRating> = emptyList(),
     mdbRatingBadges: MdbListRatingBadges = MdbListRatingBadges(),
@@ -201,6 +205,8 @@ fun LazyListScope.baseMediaDetailItems(
         InCollectionsSection(
             boxSets = containingBoxSets,
             onBoxSetClick = onBoxSetClick,
+            curatedLists = curatedLists,
+            onCuratedListClick = onCuratedListClick,
             widthSizeClass = widthSizeClass,
         )
     }
