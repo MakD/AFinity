@@ -47,7 +47,10 @@ fun PendingSection(
         Column(modifier = modifier) {
             HomeSectionHeader(title = title, startPadding = CardDimensions.RowGutter)
             BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = CardDimensions.RowGutter),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(horizontal = CardDimensions.RowGutter)
+                        .padding(bottom = CardDimensions.PictureRowBottomGap),
             ) {
                 val itemSize =
                     CardDimensions.carouselItemSize(
@@ -94,7 +97,6 @@ fun RowSkeleton(
     aspectRatio: Float,
     modifier: Modifier = Modifier,
     showText: Boolean = true,
-    metadataHeight: Dp = CardDimensions.metadataLine,
 ) {
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = title)
@@ -102,19 +104,8 @@ fun RowSkeleton(
         MediaRowSkeleton(
             cardWidth = cardWidth,
             height =
-                if (showText)
-                    CardDimensions.rowHeight(
-                        cardWidth,
-                        aspectRatio,
-                        metadataHeight = metadataHeight,
-                    )
-                else
-                    CardDimensions.rowHeight(
-                        cardWidth,
-                        aspectRatio,
-                        titleHeight = 0.dp,
-                        metadataHeight = 0.dp,
-                    ),
+                if (showText) CardDimensions.rowHeight(cardWidth, aspectRatio)
+                else CardDimensions.pictureRowHeight(cardWidth, aspectRatio),
             aspectRatio = aspectRatio,
             showText = showText,
         )

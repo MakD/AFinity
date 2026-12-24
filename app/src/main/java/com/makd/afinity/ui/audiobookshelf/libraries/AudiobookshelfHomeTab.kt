@@ -90,7 +90,7 @@ fun AudiobookshelfHomeTab(
                     onDismiss = onDismissRewind,
                     modifier =
                         Modifier.padding(horizontal = CardDimensions.RowGutter)
-                            .padding(top = 16.dp),
+                            .padding(top = CardDimensions.RowSectionGap),
                 )
             }
         }
@@ -115,7 +115,7 @@ fun AudiobookshelfHomeTab(
                         onBrowseLibrary = onBrowseLibrary,
                         rewindYear = rewindShortcutYear,
                         onOpenRewind = onOpenRewind,
-                        modifier = Modifier.padding(top = 16.dp),
+                        modifier = Modifier.padding(top = CardDimensions.RowSectionGap),
                     )
                 }
                 item(key = "no_personalized_content") {
@@ -136,10 +136,12 @@ fun AudiobookshelfHomeTab(
         else -> {
             val cardWidth = widthSizeClass.portraitWidth
             val fixedRowHeight =
+                CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
+            val seriesRowHeight =
                 CardDimensions.rowHeight(
                     cardWidth,
                     CardDimensions.ASPECT_RATIO_SQUARE,
-                    metadataHeight = CardDimensions.subtitleLine,
+                    metadataHeight = 0.dp,
                 )
             val playerClearance = playerClearance()
 
@@ -156,7 +158,7 @@ fun AudiobookshelfHomeTab(
                         onBrowseLibrary = onBrowseLibrary,
                         rewindYear = rewindShortcutYear,
                         onOpenRewind = onOpenRewind,
-                        modifier = Modifier.padding(top = 16.dp),
+                        modifier = Modifier.padding(top = CardDimensions.RowSectionGap),
                     )
                 }
                 items(
@@ -173,7 +175,7 @@ fun AudiobookshelfHomeTab(
                     if (section.isPending) {
                         LaunchedEffect(section.id) { onSectionVisible(section.id) }
                         Column {
-                            Spacer(modifier = Modifier.height(24.dp))
+                            Spacer(modifier = Modifier.height(CardDimensions.RowSectionGap))
                             Column(
                                 modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
                             ) {
@@ -181,7 +183,8 @@ fun AudiobookshelfHomeTab(
                                     text = section.label,
                                     style = afinitySectionTitleStyle(),
                                     color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.padding(bottom = 16.dp),
+                                    modifier =
+                                        Modifier.padding(bottom = CardDimensions.RowTitleGap),
                                 )
                                 MediaRowSkeleton(
                                     cardWidth = cardWidth,
@@ -205,7 +208,7 @@ fun AudiobookshelfHomeTab(
                     }
 
                     Column {
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(CardDimensions.RowSectionGap))
                         Column(modifier = Modifier.padding(horizontal = CardDimensions.RowGutter)) {
                             Text(
                                 text =
@@ -216,12 +219,16 @@ fun AudiobookshelfHomeTab(
                                     },
                                 style = afinitySectionTitleStyle(),
                                 color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.padding(bottom = 16.dp),
+                                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
                             )
 
                             CardRow(
                                 state = rowListState,
-                                modifier = Modifier.height(fixedRowHeight),
+                                modifier =
+                                    Modifier.height(
+                                        if (section.series.isNotEmpty()) seriesRowHeight
+                                        else fixedRowHeight,
+                                    ),
                             ) {
                                 if (section.series.isNotEmpty()) {
                                     items(

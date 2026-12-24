@@ -92,6 +92,7 @@ import com.makd.afinity.ui.livetv.components.RecordingRed
 import com.makd.afinity.ui.livetv.components.SeriesOptionsSheet
 import com.makd.afinity.ui.livetv.components.TimelineRecording
 import com.makd.afinity.ui.livetv.components.minutesToTicks
+import com.makd.afinity.ui.livetv.components.programCardRowHeight
 import com.makd.afinity.ui.livetv.components.programDuration
 import com.makd.afinity.ui.livetv.components.programEpisodeNumber
 import com.makd.afinity.ui.livetv.components.programTimeRange
@@ -701,8 +702,15 @@ private fun LazyListScope.programDetailItems(
         detailItem("similar", horizontalPadding) {
             val similarCardWidth = widthSizeClass.landscapeWidth
             val fixedRowHeight =
-                CardDimensions.rowHeight(similarCardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (similarItems.any { it is LiveTvSimilarItem.Program }) {
+                    programCardRowHeight(similarCardWidth)
+                } else {
+                    CardDimensions.rowHeight(
+                        similarCardWidth,
+                        CardDimensions.ASPECT_RATIO_LANDSCAPE,
+                    )
+                }
+            Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
                 DetailSectionTitle(text = stringResource(R.string.similar_items_title))
                 CardRow(modifier = Modifier.height(fixedRowHeight)) {
                     items(items = similarItems, key = { it.id.toString() }) { similar ->

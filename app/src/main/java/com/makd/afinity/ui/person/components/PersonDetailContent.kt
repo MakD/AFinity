@@ -80,6 +80,7 @@ import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.mediaItemRowHeight
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.item.components.shared.AwardsSectionStyle
 import com.makd.afinity.ui.item.components.shared.ExternalTitlesSection
@@ -257,7 +258,7 @@ private fun LandscapePersonDetailContent(
         listState = lazyListState,
         arrangement = LandscapeDetailArrangement.Sidebar(sidebarWidth),
         modifier = modifier,
-        listVerticalArrangement = Arrangement.spacedBy(16.dp),
+        listVerticalArrangement = Arrangement.spacedBy(CardDimensions.RowSectionGap),
         pane = {
             Card(
                 shape = RoundedCornerShape(12.dp),
@@ -283,7 +284,7 @@ private fun LandscapePersonDetailContent(
                 item {
                     Column(
                         modifier = Modifier.bringIntoViewFromTopOnTv(),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowSectionGap),
                     ) {
                         name()
                         titles()
@@ -292,7 +293,13 @@ private fun LandscapePersonDetailContent(
             } else {
                 item { name() }
                 item { metadata() }
-                item { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { titles() } }
+                item {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowSectionGap),
+                    ) {
+                        titles()
+                    }
+                }
             }
         },
     )
@@ -481,14 +488,17 @@ private fun PersonFilmographySection(
     modifier: Modifier = Modifier,
     aspectRatio: Float = CardDimensions.ASPECT_RATIO_PORTRAIT,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
+    ) {
         Text(
             text = title,
             style = afinitySectionTitleStyle(),
             color = MaterialTheme.colorScheme.onBackground,
         )
 
-        CardRow {
+        CardRow(modifier = Modifier.height(mediaItemRowHeight(items, cardWidth, aspectRatio))) {
             items(items = items, key = { item -> item.id }) { item ->
                 FilmographyItemCard(
                     item = item,

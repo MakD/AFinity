@@ -196,8 +196,8 @@ private fun TvSeerrTitle(
             }
             item(key = "sections") {
                 Column(
-                    modifier = Modifier.padding(top = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.padding(top = CardDimensions.RowSectionGap),
+                    verticalArrangement = Arrangement.spacedBy(CardDimensions.RowSectionGap),
                 ) {
                     SeerrDetailSections(
                         uiState = uiState,
@@ -340,7 +340,7 @@ private fun TvSeerrFacts(details: MediaDetails, mediaType: MediaType) {
     if (facts.isEmpty()) return
     val firstHalf = (facts.size + 1) / 2
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.seerr_details_title))
         Row(
             modifier = Modifier.fillMaxWidth().quietScrollStopOnTv(),

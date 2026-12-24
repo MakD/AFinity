@@ -169,7 +169,7 @@ internal fun PartsSection(
             metadataHeight = 0.dp,
         )
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.parts_title))
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
@@ -297,7 +297,7 @@ internal fun ChaptersSection(
             metadataHeight = 0.dp,
         )
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.chapters_title))
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {

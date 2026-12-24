@@ -72,7 +72,10 @@ fun ReviewsSection(reviews: List<TmdbReview>, modifier: Modifier = Modifier) {
                 ),
         )
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
+    ) {
         DetailSectionTitle(text = stringResource(R.string.reviews_title))
 
         CardRow {

@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
@@ -39,11 +38,11 @@ fun MediaRowSection(
                 CardDimensions.ASPECT_RATIO_SQUARE
             else -> CardDimensions.ASPECT_RATIO_PORTRAIT
         }
-    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, aspectRatio)
+    val fixedRowHeight = mediaItemRowHeight(items, cardWidth, aspectRatio)
 
     Column(
         modifier = modifier.padding(horizontal = CardDimensions.RowGutter),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
     ) {
         SectionRowHeader(title = title, onViewAllClick = onViewAllClick)
 

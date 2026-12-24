@@ -46,9 +46,9 @@ fun MediaRowSkeleton(
                     Box(modifier = Modifier.fillMaxSize().shimmerEffect())
                 }
 
-                Spacer(modifier = Modifier.height(CardDimensions.CardTextSpacing))
-
                 if (showText) {
+                    Spacer(modifier = Modifier.height(CardDimensions.CardTextSpacing))
+
                     Box(
                         modifier = Modifier.fillMaxWidth().height(CardDimensions.titleLine),
                         contentAlignment = Alignment.CenterStart,

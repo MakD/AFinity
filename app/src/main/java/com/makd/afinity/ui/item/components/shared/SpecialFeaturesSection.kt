@@ -43,10 +43,15 @@ fun SpecialFeaturesSection(
     widthSizeClass: WindowWidthSizeClass,
 ) {
     val cardWidth = widthSizeClass.landscapeWidth
-    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
+    val fixedRowHeight =
+        CardDimensions.rowHeight(
+            cardWidth,
+            CardDimensions.ASPECT_RATIO_LANDSCAPE,
+            titleHeight = CardDimensions.textHeight(MaterialTheme.typography.labelSmall),
+        )
 
     if (specialFeatures.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
             DetailSectionTitle(text = stringResource(R.string.special_features_title))
 
             CardRow(modifier = Modifier.height(fixedRowHeight)) {

@@ -345,7 +345,12 @@ fun MusicArtistScreen(
                     text = stringResource(R.string.music_section_popular),
                     style = afinitySectionTitleStyle(),
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(start = DetailGutter, top = 24.dp, bottom = 12.dp),
+                    modifier =
+                        Modifier.padding(
+                            start = DetailGutter,
+                            top = CardDimensions.RowSectionGap,
+                            bottom = CardDimensions.RowTitleGap,
+                        ),
                 )
             }
 
@@ -517,7 +522,11 @@ fun MusicArtistScreen(
                         text = stringResource(R.string.music_section_albums),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     CardRow(modifier = Modifier.fillMaxWidth().height(albumRowHeight)) {
                         items(uiState.albums, key = { it.id }) { album ->
@@ -540,7 +549,11 @@ fun MusicArtistScreen(
                         text = stringResource(R.string.music_section_appears_on),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     CardRow(modifier = Modifier.fillMaxWidth().height(albumRowHeight)) {
                         items(uiState.appearsOn, key = { it.id }) { album ->
@@ -563,7 +576,11 @@ fun MusicArtistScreen(
                         text = stringResource(R.string.music_section_music_videos),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     MusicVideoCardRow(
                         videos = uiState.musicVideos,

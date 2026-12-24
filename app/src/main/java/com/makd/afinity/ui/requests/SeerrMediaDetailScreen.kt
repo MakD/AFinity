@@ -570,7 +570,7 @@ private fun SeerrCastSection(
 ) {
     val cardWidth = fixedCardWidth ?: widthSizeClass.portraitWidth
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         Text(
             text = stringResource(R.string.cast_section_title),
             style = afinitySectionTitleStyle(),
@@ -1212,7 +1212,7 @@ internal fun seerrRatings(uiState: SeerrMediaDetailUiState): List<SeerrRating> {
 private fun SeerrRatingsSection(ratings: List<SeerrRating>) {
     if (ratings.isEmpty()) return
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         Text(
             text = stringResource(R.string.seerr_ratings),
             style = afinitySectionTitleStyle(),

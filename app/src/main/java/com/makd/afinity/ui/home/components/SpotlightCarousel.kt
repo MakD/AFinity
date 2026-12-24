@@ -88,7 +88,10 @@ fun SpotlightCarousel(
     Column(modifier = modifier) {
         HomeSectionHeader(title = title, startPadding = CardDimensions.RowGutter)
         BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = CardDimensions.RowGutter),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = CardDimensions.RowGutter)
+                    .padding(bottom = CardDimensions.PictureRowBottomGap),
         ) {
             val itemSize =
                 CardDimensions.carouselItemSize(

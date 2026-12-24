@@ -43,6 +43,7 @@ import com.makd.afinity.ui.requests.DiscoverSection
 import com.makd.afinity.ui.requests.FilterParams
 import com.makd.afinity.ui.requests.FilterType
 import com.makd.afinity.ui.requests.SeerrImages
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 
@@ -146,7 +147,7 @@ fun WatchlistScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(customPadding),
                     contentPadding = PaddingValues(vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(CardDimensions.RowSectionGap),
                 ) {
                     if (uiState.boxSets.isNotEmpty()) {
                         item {

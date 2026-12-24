@@ -56,6 +56,7 @@ import com.makd.afinity.ui.home.rememberHomeRowsState
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
 import com.makd.afinity.ui.tv.apps.TvAppsRow
 import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
@@ -243,7 +244,9 @@ fun TvHomeScreen(
 
                 if (appsRow != null) {
                     item(key = "tv_apps") {
-                        Box(modifier = Modifier.padding(top = 24.dp)) { appsRow() }
+                        Box(modifier = Modifier.padding(top = CardDimensions.RowSectionGap)) {
+                            appsRow()
+                        }
                     }
                 }
 

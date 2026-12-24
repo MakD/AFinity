@@ -125,7 +125,10 @@ internal fun Modifier.fadeOutBottom(enabled: Boolean): Modifier =
 
 @Composable
 fun NarratorsSection(narrators: List<String>, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
+    ) {
         AbsSectionTitle(
             text = stringResource(R.string.abs_narrators_title),
             trailing = narrators.size.takeIf { it > 1 }?.toString(),
@@ -137,7 +140,7 @@ fun NarratorsSection(narrators: List<String>, modifier: Modifier = Modifier) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     InitialsAvatar(name = name, size = 56.dp)
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(CardDimensions.CardTextSpacing))
                     Text(
                         text = name,
                         style = MaterialTheme.typography.bodySmall,
@@ -436,14 +439,12 @@ fun RecommendationRowSection(
             RecommendationRow.Kind.GENRE ->
                 stringResource(R.string.related_more_in_genre_fmt, row.subject)
         }
-    val rowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_SQUARE,
-            metadataHeight = CardDimensions.subtitleLine,
-        )
+    val rowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
+    ) {
         DetailSectionTitle(text = title)
         CardRow(modifier = Modifier.height(rowHeight)) {
             items(items = row.items, key = { it.collapsedSeries?.id ?: it.id }) { entry ->

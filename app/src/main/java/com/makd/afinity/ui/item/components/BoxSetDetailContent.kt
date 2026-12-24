@@ -45,6 +45,7 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.MediaItemCard
+import com.makd.afinity.ui.components.mediaItemRowHeight
 import com.makd.afinity.ui.favorites.FavoriteTrackCard
 import com.makd.afinity.ui.item.BoxSetLoad
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
@@ -53,6 +54,7 @@ import com.makd.afinity.ui.item.components.shared.baseMediaDetailItems
 import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicArtistCard
+import com.makd.afinity.ui.music.components.musicArtistRowHeight
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
@@ -278,9 +280,9 @@ private fun BoxSetTypeSection(
     cardWidth: Dp,
     aspectRatio: Float = CardDimensions.ASPECT_RATIO_PORTRAIT,
 ) {
-    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, aspectRatio)
+    val fixedRowHeight = mediaItemRowHeight(items, cardWidth, aspectRatio)
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = title)
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
@@ -305,7 +307,7 @@ private fun BoxSetEpisodesSection(
 ) {
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = title)
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
@@ -323,11 +325,12 @@ private fun BoxSetEpisodesSection(
 @Composable
 private fun BoxSetAlbumsSection(albums: List<AfinityAlbum>, onAlbumClick: (AfinityAlbum) -> Unit) {
     val cardWidth = CardDimensions.posterCardWidth
+    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.section_albums))
 
-        CardRow {
+        CardRow(modifier = Modifier.height(fixedRowHeight)) {
             items(albums, key = { it.id.toString() }) { album ->
                 MusicAlbumCard(
                     album = album,
@@ -344,17 +347,19 @@ private fun BoxSetArtistsSection(
     artists: List<AfinityArtist>,
     onArtistClick: (AfinityArtist) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val cardWidth = CardDimensions.posterCardWidth
+
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.section_artists))
 
-        CardRow {
+        CardRow(modifier = Modifier.height(musicArtistRowHeight(cardWidth))) {
             items(artists, key = { it.id.toString() }) { artist ->
                 MusicArtistCard(
                     name = artist.name,
                     imageUrl = artist.images.primary?.toString(),
                     blurHash = artist.images.primaryImageBlurHash,
                     onClick = { onArtistClick(artist) },
-                    size = CardDimensions.posterCardWidth,
+                    size = cardWidth,
                 )
             }
         }
@@ -372,7 +377,7 @@ private fun BoxSetTracksSection(
     val fixedRowHeight =
         CardDimensions.rowHeight(CardDimensions.posterCardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.section_songs))
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {

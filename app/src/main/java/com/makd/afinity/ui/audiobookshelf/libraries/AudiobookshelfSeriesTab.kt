@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfSeries
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
@@ -86,11 +85,7 @@ fun AudiobookshelfSeriesTab(
         else -> {
             val cardWidth = widthSizeClass.portraitWidth
             val fixedRowHeight =
-                CardDimensions.rowHeight(
-                    cardWidth,
-                    CardDimensions.ASPECT_RATIO_SQUARE,
-                    metadataHeight = CardDimensions.subtitleLine,
-                )
+                CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
             val playerClearance = playerClearance()
 
             LazyColumn(
@@ -101,13 +96,13 @@ fun AudiobookshelfSeriesTab(
             ) {
                 items(items = seriesList, key = { it.id }) { series ->
                     Column {
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(CardDimensions.RowSectionGap))
                         Column(modifier = Modifier.padding(horizontal = CardDimensions.RowGutter)) {
                             Text(
                                 text = series.name,
                                 style = afinitySectionTitleStyle(),
                                 color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.padding(bottom = 16.dp),
+                                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
                             )
 
                             CardRow(modifier = Modifier.height(fixedRowHeight)) {

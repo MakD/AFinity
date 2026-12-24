@@ -276,47 +276,49 @@ fun RatingsAndReviews(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(DetailSectionGap),
     ) {
         if (hasRatings) {
-            DetailSectionTitle(text = stringResource(R.string.section_ratings))
+            Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
+                DetailSectionTitle(text = stringResource(R.string.section_ratings))
 
-            AnimatedVisibility(
-                visible = true,
-                enter = if (isRatingsFromCache) EnterTransition.None else fadeIn(tween(500)),
-            ) {
-                CardRow(modifier = Modifier.fillMaxWidth()) {
-                    if (mdbRatingBadges.certifiedFresh) {
-                        item {
-                            BadgeCard(
-                                sourceName = stringResource(R.string.rating_tomatometer),
-                                iconRes = R.drawable.ic_certified_fresh,
-                                label = stringResource(R.string.rt_certified_fresh),
-                                stampColors = CertifiedFreshStamp,
+                AnimatedVisibility(
+                    visible = true,
+                    enter = if (isRatingsFromCache) EnterTransition.None else fadeIn(tween(500)),
+                ) {
+                    CardRow(modifier = Modifier.fillMaxWidth()) {
+                        if (mdbRatingBadges.certifiedFresh) {
+                            item {
+                                BadgeCard(
+                                    sourceName = stringResource(R.string.rating_tomatometer),
+                                    iconRes = R.drawable.ic_certified_fresh,
+                                    label = stringResource(R.string.rt_certified_fresh),
+                                    stampColors = CertifiedFreshStamp,
+                                )
+                            }
+                        }
+
+                        if (mdbRatingBadges.verifiedHot) {
+                            item {
+                                BadgeCard(
+                                    sourceName = stringResource(R.string.rating_popcornmeter),
+                                    iconRes = R.drawable.ic_verified_hot,
+                                    label = stringResource(R.string.rt_verified_hot),
+                                    stampColors = VerifiedHotStamp,
+                                )
+                            }
+                        }
+
+                        items(orderedRatings) { rating ->
+                            val display = rating.toDisplay() ?: return@items
+
+                            Scorecard(
+                                sourceName = display.sourceName,
+                                iconRes = display.iconRes,
+                                score = display.score,
+                                subtext = display.resolvedSubtext(),
                             )
                         }
-                    }
-
-                    if (mdbRatingBadges.verifiedHot) {
-                        item {
-                            BadgeCard(
-                                sourceName = stringResource(R.string.rating_popcornmeter),
-                                iconRes = R.drawable.ic_verified_hot,
-                                label = stringResource(R.string.rt_verified_hot),
-                                stampColors = VerifiedHotStamp,
-                            )
-                        }
-                    }
-
-                    items(orderedRatings) { rating ->
-                        val display = rating.toDisplay() ?: return@items
-
-                        Scorecard(
-                            sourceName = display.sourceName,
-                            iconRes = display.iconRes,
-                            score = display.score,
-                            subtext = display.resolvedSubtext(),
-                        )
                     }
                 }
             }

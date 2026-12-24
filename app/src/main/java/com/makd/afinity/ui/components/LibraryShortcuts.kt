@@ -46,9 +46,12 @@ fun LibraryShortcutsRow(
             text = title,
             style = afinitySectionTitleStyle(),
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 12.dp),
+            modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
         )
-        CardRow(content = content)
+        CardRow(
+            modifier = Modifier.padding(bottom = CardDimensions.PictureRowBottomGap),
+            content = content,
+        )
     }
 }
 

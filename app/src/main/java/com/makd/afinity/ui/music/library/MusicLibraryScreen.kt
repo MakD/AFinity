@@ -125,6 +125,7 @@ import com.makd.afinity.ui.music.components.MusicGenreCard
 import com.makd.afinity.ui.music.components.MusicTrackRow
 import com.makd.afinity.ui.music.components.TrackAdminActions
 import com.makd.afinity.ui.music.components.TracksHeaderTitle
+import com.makd.afinity.ui.music.components.musicArtistRowHeight
 import com.makd.afinity.ui.music.components.rememberCoverWallState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
@@ -698,7 +699,7 @@ private fun MusicHomeContent(
                     slots = uiState.madeForYouSlots,
                     onPlayMix = onQueuePlay,
                     onAlbumClick = onAlbumClick,
-                    modifier = Modifier.padding(bottom = 24.dp),
+                    modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
         }
@@ -706,7 +707,7 @@ private fun MusicHomeContent(
         item(key = "library_shortcuts") {
             LibraryShortcutsRow(
                 onBrowse = onBrowse,
-                modifier = Modifier.padding(bottom = 24.dp),
+                modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
             )
         }
 
@@ -718,7 +719,7 @@ private fun MusicHomeContent(
                     onTrackClick = { track ->
                         onTrackClickWithQueue(track, uiState.recentlyPlayedTracks)
                     },
-                    modifier = Modifier.padding(bottom = 24.dp),
+                    modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
         }
@@ -729,7 +730,7 @@ private fun MusicHomeContent(
                     title = stringResource(R.string.music_section_recently_played_albums),
                     albums = uiState.recentlyPlayedAlbums,
                     onAlbumClick = onAlbumClick,
-                    modifier = Modifier.padding(bottom = 24.dp),
+                    modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
         }
@@ -740,7 +741,7 @@ private fun MusicHomeContent(
                     title = stringResource(R.string.music_section_recently_added),
                     albums = uiState.latestAlbums,
                     onAlbumClick = onAlbumClick,
-                    modifier = Modifier.padding(bottom = 24.dp),
+                    modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
         }
@@ -750,7 +751,7 @@ private fun MusicHomeContent(
                 MostPlayedAlbumsSection(
                     albums = uiState.mostPlayedAlbums,
                     onAlbumClick = onAlbumClick,
-                    modifier = Modifier.padding(bottom = 24.dp),
+                    modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
         }
@@ -761,13 +762,13 @@ private fun MusicHomeContent(
                     title = stringResource(R.string.favorites_title),
                     albums = uiState.favoriteAlbums,
                     onAlbumClick = onAlbumClick,
-                    modifier = Modifier.padding(bottom = 24.dp),
+                    modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
         }
 
         items(shuffledRows, key = { it.key() }) { row ->
-            val m = Modifier.padding(bottom = 24.dp)
+            val m = Modifier.padding(bottom = CardDimensions.RowSectionGap)
             when (row) {
                 HomeRow.FavoriteArtists ->
                     MusicArtistsRow(
@@ -1018,7 +1019,7 @@ private fun MadeForYouCarousel(
             text = title,
             style = afinitySectionTitleStyle(),
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 12.dp),
+            modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
         )
 
         val isLandscape = isLandscapeWindow()
@@ -1026,7 +1027,9 @@ private fun MadeForYouCarousel(
         val windowHeight = windowHeightDp()
         val state = rememberCarouselState { slots.size }
 
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().padding(bottom = CardDimensions.PictureRowBottomGap),
+        ) {
             val itemSize =
                 CardDimensions.carouselItemSize(
                     availableWidth = maxWidth,
@@ -1256,7 +1259,7 @@ internal fun MusicArtistsRow(
         if (onViewAllClick != null) {
             SectionRowHeader(
                 title = title,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
                 onViewAllClick = onViewAllClick,
             )
         } else {
@@ -1264,10 +1267,10 @@ internal fun MusicArtistsRow(
                 text = title,
                 style = afinitySectionTitleStyle(),
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
             )
         }
-        CardRow {
+        CardRow(modifier = Modifier.height(musicArtistRowHeight(cardSize))) {
             items(artists.take(15), key = { it.id }) { artist ->
                 MusicArtistCard(
                     name = artist.name,
@@ -1302,7 +1305,7 @@ fun CompactTrackGridSection(
         Text(
             text = title,
             style = afinitySectionTitleStyle(),
-            modifier = Modifier.padding(bottom = 12.dp),
+            modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
         )
         LazyHorizontalGrid(
             rows = GridCells.Fixed(rowsCount),
