@@ -190,9 +190,10 @@ constructor(
             ComponentName.unflattenFromString(it) == helperService
         }
 
-    fun helperFileName(): String = "AFinity-Home-Button-${BuildConfig.HOME_BUTTON_VERSION}.apk"
+    fun helperFileName(): String =
+        "afinity-home-button-v${BuildConfig.HOME_BUTTON_VERSION}-release.apk"
 
-    fun installCommand(): String = "adb install ${helperFileName()}"
+    fun installCommand(): String = "adb install --user 0 ${helperFileName()}"
 
     fun allowCommands(): List<String> =
         listOf(
