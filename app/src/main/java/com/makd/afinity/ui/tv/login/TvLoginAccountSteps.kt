@@ -65,6 +65,7 @@ import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.tv.components.TvButtonStyle
 import com.makd.afinity.ui.utils.rememberHideKeyboard
 import com.makd.afinity.ui.utils.requestFocusWhenReady
+import java.util.UUID
 
 private val AccountPictureSize = 96.dp
 private val PasswordPictureSize = 112.dp
@@ -75,6 +76,7 @@ private const val QUICK_CONNECT_CODE_GROUP = 3
 internal fun TvAccountStep(
     accounts: List<User>,
     savedAccounts: List<User>,
+    signedInUserId: UUID?,
     accountsReady: Boolean,
     serverUrl: String,
     error: String?,
@@ -85,8 +87,9 @@ internal fun TvAccountStep(
     onOtherUserClick: () -> Unit,
     onSwitchServerClick: () -> Unit,
 ) {
-    val firstAccount = remember { FocusRequester() }
-    LaunchedEffect(accountsReady) { if (accountsReady) firstAccount.requestFocusWhenReady() }
+    val startTile = remember { FocusRequester() }
+    val startIndex = accounts.indexOfFirst { it.id != signedInUserId }
+    LaunchedEffect(accountsReady) { if (accountsReady) startTile.requestFocusWhenReady() }
 
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp),
@@ -102,18 +105,7 @@ internal fun TvAccountStep(
                     Text(stringResource(R.string.login_switch_server))
                 }
             }
-            Text(
-                text = stringResource(R.string.login_welcome_back),
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            Text(
-                text = stringResource(R.string.tv_login_choose_account),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-            )
+            if (accountsReady) AccountStepTitle(isReturning = savedAccounts.isNotEmpty())
             LoginErrorBanner(error = error)
             InsecureConnectionBanner(serverUrl = serverUrl)
             if (accountsReady) {
@@ -134,7 +126,8 @@ internal fun TvAccountStep(
                             onClick = { if (signingIn == null) onAccountClick(user) },
                             onLongClick = if (isSaved) ({ onForgetAccount(user) }) else null,
                             modifier =
-                                if (index == 0) Modifier.focusRequester(firstAccount) else Modifier,
+                                if (index == startIndex) Modifier.focusRequester(startTile)
+                                else Modifier,
                         )
                     }
                     item(key = "other_user") {
@@ -143,7 +136,7 @@ internal fun TvAccountStep(
                             size = AccountPictureSize,
                             onClick = { if (signingIn == null) onOtherUserClick() },
                             modifier =
-                                if (accounts.isEmpty()) Modifier.focusRequester(firstAccount)
+                                if (startIndex < 0) Modifier.focusRequester(startTile)
                                 else Modifier,
                         ) {
                             Icon(
@@ -163,6 +156,25 @@ internal fun TvAccountStep(
         ) {
             FadingPhonePanel(code = quickConnectCode)
         }
+    }
+}
+
+@Composable
+private fun AccountStepTitle(isReturning: Boolean) {
+    val chooseAccount = stringResource(R.string.tv_login_choose_account)
+    Text(
+        text = if (isReturning) stringResource(R.string.login_welcome_back) else chooseAccount,
+        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = 12.dp, bottom = if (isReturning) 0.dp else 12.dp),
+    )
+    if (isReturning) {
+        Text(
+            text = chooseAccount,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+        )
     }
 }
 

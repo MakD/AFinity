@@ -72,6 +72,9 @@ constructor(
     private val _savedUsers = MutableStateFlow<List<User>>(emptyList())
     val savedUsers: StateFlow<List<User>> = _savedUsers.asStateFlow()
 
+    val signedInUserId: UUID?
+        get() = sessionManager.currentSession.value?.userId
+
     private val _connectedServerUrl = MutableStateFlow("")
 
     private var quickConnectJob: Job? = null

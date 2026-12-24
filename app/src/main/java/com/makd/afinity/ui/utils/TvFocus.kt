@@ -52,10 +52,12 @@ fun Modifier.skipFocusOnTv(): Modifier =
     if (LocalIsTelevision.current) focusProperties { canFocus = false } else this
 
 @Composable
-fun Modifier.tvPanelFocus(key: Any? = Unit): Modifier {
+fun Modifier.tvPanelFocus(key: Any? = Unit, startFocus: FocusRequester? = null): Modifier {
     if (!LocalIsTelevision.current) return this
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(key) { focusRequester.requestFocusWhenReady() }
+    LaunchedEffect(key) {
+        if (startFocus?.requestFocusWhenReady() != true) focusRequester.requestFocusWhenReady()
+    }
     return focusRequester(focusRequester)
         .focusProperties { onExit = { cancelFocusChange() } }
         .focusGroup()

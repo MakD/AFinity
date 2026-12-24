@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -167,6 +169,7 @@ fun MusicLibraryScreen(
     val context = LocalContext.current
 
     val homeListState = rememberLazyListState()
+    val madeForYouFocus = remember { FocusRequester() }
 
     AfinityScreen(
         topBar = { backgroundOpacity ->
@@ -184,10 +187,17 @@ fun MusicLibraryScreen(
                 onBackClick = onBackClick,
             )
         },
+        preferredFocus = {
+            madeForYouFocus.takeIf {
+                homeListState.firstVisibleItemIndex <= 1 &&
+                    (uiState.isLoadingHome || uiState.madeForYouSlots.isNotEmpty())
+            }
+        },
     ) { innerPadding ->
         MusicHomeContent(
             uiState = uiState,
             listState = homeListState,
+            madeForYouFocus = madeForYouFocus,
             onTrackClick = { track ->
                 startMusicService(context)
                 playerViewModel.playQueue(
@@ -613,6 +623,7 @@ internal fun GenresGrid(
 private fun MusicHomeContent(
     uiState: MusicLibraryUiState,
     listState: LazyListState,
+    madeForYouFocus: FocusRequester,
     onTrackClick: (AfinityTrack) -> Unit,
     onTrackClickWithQueue:
         (
@@ -697,6 +708,7 @@ private fun MusicHomeContent(
                 MadeForYouCarousel(
                     title = stringResource(R.string.music_section_made_for_you),
                     slots = uiState.madeForYouSlots,
+                    focusRequester = madeForYouFocus,
                     onPlayMix = onQueuePlay,
                     onAlbumClick = onAlbumClick,
                     modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
@@ -1009,6 +1021,7 @@ private fun madeForYouSubtitle(kind: MadeForYouMixKind): String =
 private fun MadeForYouCarousel(
     title: String,
     slots: List<MadeForYouSlot>,
+    focusRequester: FocusRequester,
     onPlayMix: (List<AfinityTrack>) -> Unit,
     onAlbumClick: (AfinityAlbum) -> Unit,
     modifier: Modifier = Modifier,
@@ -1043,7 +1056,8 @@ private fun MadeForYouCarousel(
             HorizontalMultiBrowseCarousel(
                 state = state,
                 preferredItemWidth = itemSize.width,
-                modifier = Modifier.height(itemSize.height),
+                modifier =
+                    Modifier.focusRequester(focusRequester).focusGroup().height(itemSize.height),
                 itemSpacing = 12.dp,
                 maxSmallItemWidth = CardDimensions.spotlightMaxSmallItemWidth,
             ) { index ->

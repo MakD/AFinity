@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.utils.skipFocusOnTv
@@ -25,10 +26,16 @@ internal fun PlayerPanel(
     maxWidth: Dp,
     maxHeight: Dp = Dp.Unspecified,
     focusKey: Any? = Unit,
+    startFocus: FocusRequester? = null,
     content: @Composable () -> Unit,
 ) {
     PlayerPanelFrame(onDismiss = onDismiss, maxWidth = maxWidth, maxHeight = maxHeight) {
-        PlayerPanelCard(modifier = it, focusKey = focusKey, content = content)
+        PlayerPanelCard(
+            modifier = it,
+            focusKey = focusKey,
+            startFocus = startFocus,
+            content = content,
+        )
     }
 }
 
@@ -56,6 +63,7 @@ internal fun PlayerPanelFrame(
 internal fun PlayerPanelCard(
     modifier: Modifier = Modifier,
     focusKey: Any? = Unit,
+    startFocus: FocusRequester? = null,
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -63,7 +71,7 @@ internal fun PlayerPanelCard(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 6.dp,
         shadowElevation = 8.dp,
-        modifier = modifier.panelSurface(focusKey),
+        modifier = modifier.panelSurface(focusKey, startFocus),
         content = content,
     )
 }
@@ -77,5 +85,7 @@ internal fun Modifier.blockPanelTaps(): Modifier =
     skipFocusOnTv().clickable(interactionSource = null, indication = null) {}
 
 @Composable
-internal fun Modifier.panelSurface(focusKey: Any? = Unit): Modifier =
-    blockPanelTaps().tvPanelFocus(focusKey)
+internal fun Modifier.panelSurface(
+    focusKey: Any? = Unit,
+    startFocus: FocusRequester? = null,
+): Modifier = blockPanelTaps().tvPanelFocus(focusKey, startFocus)

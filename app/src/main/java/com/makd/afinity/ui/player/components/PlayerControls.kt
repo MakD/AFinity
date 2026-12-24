@@ -79,6 +79,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -2192,7 +2194,13 @@ private fun QualityPanel(
             else -> null
         }
 
-    PlayerPanel(onDismiss = onDismiss, maxWidth = 420.dp, maxHeight = 440.dp) {
+    val selectedFocus = remember { FocusRequester() }
+    PlayerPanel(
+        onDismiss = onDismiss,
+        maxWidth = 420.dp,
+        maxHeight = 440.dp,
+        startFocus = selectedFocus.takeIf { selected in options },
+    ) {
         Column(modifier = Modifier.padding(24.dp)) {
             PlayerPanelHeader(
                 title = stringResource(R.string.player_quality_title),
@@ -2228,6 +2236,9 @@ private fun QualityPanel(
                             onSelectQuality(option)
                             onDismiss()
                         },
+                        modifier =
+                            if (option == selected) Modifier.focusRequester(selectedFocus)
+                            else Modifier,
                     )
                 }
             }
@@ -2247,10 +2258,12 @@ private fun QualityOptionRow(
     detail: String?,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
-            Modifier.fillMaxWidth()
+            modifier
+                .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(

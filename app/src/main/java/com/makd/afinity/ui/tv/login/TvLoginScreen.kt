@@ -95,6 +95,8 @@ fun TvLoginScreen(
     val savedUsers by viewModel.savedUsers.collectAsStateWithLifecycle()
     val currentOnLoginSuccess by rememberUpdatedState(onLoginSuccess)
 
+    val signedInUserId = remember { viewModel.signedInUserId }
+
     var passwordSignIn by remember { mutableStateOf<TvPasswordSignIn?>(null) }
     var oneTapUser by remember { mutableStateOf<User?>(null) }
     var userToForget by remember { mutableStateOf<User?>(null) }
@@ -226,6 +228,7 @@ fun TvLoginScreen(
                 TvAccountStep(
                     accounts = accounts,
                     savedAccounts = savedAccounts,
+                    signedInUserId = signedInUserId,
                     accountsReady = accountsReady,
                     serverUrl = serverUrl,
                     error = uiState.error,

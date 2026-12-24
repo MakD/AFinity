@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -102,6 +105,7 @@ private val ButtonIconSize = 24.dp
 private val PageHintSize = 20.dp
 private val DetailsGap = 24.dp
 private val ZoomOrigin = TransformOrigin(0.75f, 0.35f)
+private val SidewaysDirections = setOf(FocusDirection.Left, FocusDirection.Right)
 
 @Composable internal fun tvHeroLayoutHeight(): Dp = tvHeroHeight() - HeroSplitOverlap
 
@@ -164,6 +168,12 @@ internal fun TvHeroCarousel(
         modifier =
             modifier
                 .onFocusChanged { hasFocus = it.hasFocus }
+                .focusProperties {
+                    onEnter = {
+                        if (requestedFocusDirection in SidewaysDirections) cancelFocusChange()
+                    }
+                }
+                .focusGroup()
                 .bottomOverlap { HeroSplitOverlap + calmShrink * (1f - openness.value) }
                 .fillMaxWidth()
                 .height(heroHeight),
