@@ -62,7 +62,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -668,9 +667,7 @@ fun PlayerControls(
                     CenterPlayButton(
                         uiState = uiState,
                         isPlaying = uiState.isPlaying,
-                        showPlayButton =
-                            uiState.showPlayButton ||
-                                (uiState.isBuffering && uiState.playWhenReady),
+                        visible = uiState.showControls,
                         isBuffering = uiState.isBuffering && uiState.playWhenReady,
                         hasQueueNeighbors = playlistQueue.size > 1,
                         onPlayPauseClick = {
@@ -1065,18 +1062,12 @@ internal fun BoxScope.PlayerPanels(
     }
 
     if (panels.speed) {
-        Box(
-            modifier = Modifier.fillMaxSize().panelBackdrop { panels.speed = false },
-            contentAlignment = Alignment.Center,
-        ) {
+        PlayerPanelFrame(onDismiss = { panels.speed = false }, maxWidth = 560.dp) { modifier ->
             PlaybackSpeedPanel(
                 currentSpeed = uiState.playbackSpeed,
                 onSpeedChange = { speed -> onPlayerEvent(PlayerEvent.SetPlaybackSpeed(speed)) },
                 onDismiss = { panels.speed = false },
-                modifier =
-                    Modifier.playerOverlayInsets()
-                        .padding(horizontal = 24.dp)
-                        .widthIn(max = 560.dp),
+                modifier = modifier,
                 enabled = !uiState.isAudioPassthrough,
             )
         }
@@ -1430,7 +1421,7 @@ private fun CenterPlayButton(
     modifier: Modifier = Modifier,
     uiState: PlayerViewModel.PlayerUiState,
     isPlaying: Boolean,
-    showPlayButton: Boolean,
+    visible: Boolean,
     isBuffering: Boolean,
     hasQueueNeighbors: Boolean = false,
     onPlayPauseClick: () -> Unit,
@@ -1447,7 +1438,7 @@ private fun CenterPlayButton(
     val spacing = if (isCompact) 8.dp else 16.dp
 
     AnimatedVisibility(
-        visible = showPlayButton,
+        visible = visible,
         enter = scaleIn(animationSpec = tween(200)) + fadeIn(),
         exit = scaleOut(animationSpec = tween(200)) + fadeOut(),
         modifier = modifier,
@@ -2059,92 +2050,75 @@ private fun TrackPanel(
         } else {
             null
         }
-    Box(
-        modifier = Modifier.fillMaxSize().panelBackdrop(onDismiss),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
-            modifier =
-                Modifier.panelSurface()
-                    .playerOverlayInsets()
-                    .padding(horizontal = 24.dp)
-                    .widthIn(max = 560.dp)
-                    .heightIn(max = 440.dp),
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                PlayerPanelHeader(
-                    title = stringResource(R.string.player_tracks_label),
-                    onClose = onDismiss,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.weight(1f, fill = false),
+    PlayerPanel(onDismiss = onDismiss, maxWidth = 560.dp, maxHeight = 440.dp) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            PlayerPanelHeader(
+                title = stringResource(R.string.player_tracks_label),
+                onClose = onDismiss,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.weight(1f, fill = false),
+            ) {
+                TrackColumn(
+                    title = stringResource(R.string.player_audio_title),
+                    modifier = Modifier.weight(1f),
                 ) {
-                    TrackColumn(
-                        title = stringResource(R.string.player_audio_title),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        audioOptions.forEach { option ->
-                            TrackRow(
-                                label = option.displayName,
-                                selected = currentAudioIndex == option.position,
-                                onClick = {
-                                    onSelectTrack(C.TRACK_TYPE_AUDIO, option.position)
-                                    onDismiss()
-                                },
-                                secondaryLabel = option.secondaryName,
-                            )
-                        }
-                    }
-                    TrackColumn(
-                        title = stringResource(R.string.player_subtitle_title),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        subtitleOptions.forEach { option ->
-                            val burnedIn =
-                                uiState.burnedInSubtitleIndex != null &&
-                                    uiState.burnedInSubtitleIndex == option.index
-                            TrackRow(
-                                label = option.displayName,
-                                selected = currentSubtitleIndex == option.index,
-                                onClick = {
-                                    onSelectTrack(C.TRACK_TYPE_TEXT, option.index)
-                                    onDismiss()
-                                },
-                                secondaryLabel =
-                                    if (burnedIn) {
-                                        stringResource(R.string.player_subtitle_burned_in)
-                                    } else {
-                                        option.secondaryName
-                                    },
-                            )
-                        }
-                        if (onSearchOnline != null) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
-                            TrackActionRow(
-                                iconRes = R.drawable.ic_search,
-                                label = stringResource(R.string.subtitle_search_entry),
-                                secondaryLabel =
-                                    stringResource(R.string.subtitle_search_entry_summary),
-                                onClick = onSearchOnline,
-                            )
-                        }
+                    audioOptions.forEach { option ->
+                        TrackRow(
+                            label = option.displayName,
+                            selected = currentAudioIndex == option.position,
+                            onClick = {
+                                onSelectTrack(C.TRACK_TYPE_AUDIO, option.position)
+                                onDismiss()
+                            },
+                            secondaryLabel = option.secondaryName,
+                        )
                     }
                 }
-                if (reasonText != null) {
-                    TranscodeReasonLine(
-                        text = reasonText,
-                        modifier = Modifier.padding(top = 16.dp),
-                    )
+                TrackColumn(
+                    title = stringResource(R.string.player_subtitle_title),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    subtitleOptions.forEach { option ->
+                        val burnedIn =
+                            uiState.burnedInSubtitleIndex != null &&
+                                uiState.burnedInSubtitleIndex == option.index
+                        TrackRow(
+                            label = option.displayName,
+                            selected = currentSubtitleIndex == option.index,
+                            onClick = {
+                                onSelectTrack(C.TRACK_TYPE_TEXT, option.index)
+                                onDismiss()
+                            },
+                            secondaryLabel =
+                                if (burnedIn) {
+                                    stringResource(R.string.player_subtitle_burned_in)
+                                } else {
+                                    option.secondaryName
+                                },
+                        )
+                    }
+                    if (onSearchOnline != null) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        TrackActionRow(
+                            iconRes = R.drawable.ic_search,
+                            label = stringResource(R.string.subtitle_search_entry),
+                            secondaryLabel = stringResource(R.string.subtitle_search_entry_summary),
+                            onClick = onSearchOnline,
+                        )
+                    }
                 }
+            }
+            if (reasonText != null) {
+                TranscodeReasonLine(
+                    text = reasonText,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
             }
         }
     }
@@ -2218,66 +2192,50 @@ private fun QualityPanel(
             else -> null
         }
 
-    Box(
-        modifier = Modifier.fillMaxSize().panelBackdrop(onDismiss),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
-            modifier =
-                Modifier.panelSurface()
-                    .playerOverlayInsets()
-                    .padding(horizontal = 24.dp)
-                    .widthIn(max = 420.dp)
-                    .heightIn(max = 440.dp),
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                PlayerPanelHeader(
-                    title = stringResource(R.string.player_quality_title),
-                    onClose = onDismiss,
+    PlayerPanel(onDismiss = onDismiss, maxWidth = 420.dp, maxHeight = 440.dp) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            PlayerPanelHeader(
+                title = stringResource(R.string.player_quality_title),
+                onClose = onDismiss,
+            )
+            if (playingText != null) {
+                Text(
+                    text = playingText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (playingText != null) {
-                    Text(
-                        text = playingText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            LazyColumn(
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f, fill = false),
+            ) {
+                items(options, key = { it.maxBitrate }) { option ->
+                    QualityOptionRow(
+                        label = qualityLabel(option),
+                        detail =
+                            qualitySecondaryLabel(
+                                quality = option,
+                                sourceWidth = sourceWidth,
+                                sourceHeight = sourceHeight,
+                                sourceBitrate = sourceBitrate,
+                            ),
+                        selected = option == selected,
+                        onClick = {
+                            onSelectQuality(option)
+                            onDismiss()
+                        },
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
-                LazyColumn(
-                    state = listState,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.weight(1f, fill = false),
-                ) {
-                    items(options, key = { it.maxBitrate }) { option ->
-                        QualityOptionRow(
-                            label = qualityLabel(option),
-                            detail =
-                                qualitySecondaryLabel(
-                                    quality = option,
-                                    sourceWidth = sourceWidth,
-                                    sourceHeight = sourceHeight,
-                                    sourceBitrate = sourceBitrate,
-                                ),
-                            selected = option == selected,
-                            onClick = {
-                                onSelectQuality(option)
-                                onDismiss()
-                            },
-                        )
-                    }
-                }
-                if (reasonText != null) {
-                    TranscodeReasonLine(
-                        text = reasonText,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                }
+            }
+            if (reasonText != null) {
+                TranscodeReasonLine(
+                    text = reasonText,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
         }
     }
