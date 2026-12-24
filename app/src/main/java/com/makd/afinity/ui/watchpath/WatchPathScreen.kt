@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.watchpath
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,12 +12,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +31,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -58,15 +59,18 @@ import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
-import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.ScrolledTopBarScrim
+import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.portraitHeroHeight
+import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
+import com.makd.afinity.ui.item.components.shared.LandscapeDetailTheme
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
 import kotlinx.coroutines.delay
@@ -74,6 +78,8 @@ import kotlinx.coroutines.delay
 private val WIDE_LAYOUT_MIN_WIDTH = 840.dp
 private val WIDE_SIDE_PANEL_WIDTH = 440.dp
 private val WIDE_HERO_HEIGHT = 470.dp
+private val ROUTE_LINK_MAX_WIDTH = 180.dp
+private const val LANDSCAPE_HERO_FRACTION = 0.9f
 private const val HERO_SETTLE_MS = 150L
 
 @UnstableApi
@@ -93,72 +99,67 @@ fun WatchPathScreen(
 
     WatchPathEffects(viewModel, snackbarHostState)
 
-    val wide = windowWidthDp() >= WIDE_LAYOUT_MIN_WIDTH || isLandscapeWindow()
+    val isLandscape = isLandscapeWindow()
+    val wide = windowWidthDp() >= WIDE_LAYOUT_MIN_WIDTH || isLandscape
     val pack = uiState.pack
     val openCharacters: () -> Unit = {
         if (pack != null) onCharactersClick(pack.id, uiState.routeId)
     }
-    val background = MaterialTheme.colorScheme.background
-    val accent =
-        remember(pack?.theme?.accent, background) {
-            watchPathAccentColor(pack?.theme?.accent, background) ?: Color.Unspecified
-        }
 
-    CompositionLocalProvider(LocalWatchPathAccent provides accent) {
-        AfinityScreen(
-            topBar = { backgroundOpacity ->
-                AfinityTopAppBar(
-                    title = {
-                        if (!wide && pack != null) {
-                            PortraitTitle(
-                                state = uiState,
-                                onRouteSelected = viewModel::selectRoute,
-                            )
-                        }
-                    },
-                    onBackClick = onBackClick,
-                    onHomeClick = onHomeClick,
-                    backgroundOpacity = backgroundOpacity,
-                    actions = {
-                        if (!wide && pack != null) {
-                            PortraitOverflow(
-                                state = uiState,
-                                onSavePlaylist = viewModel::savePlaylist,
-                                onCharactersClick = openCharacters,
-                            )
-                        }
-                    },
+    AfinityScreen(
+        topBar = { backgroundOpacity ->
+            AfinityTopAppBar(
+                title = {},
+                onBackClick = onBackClick,
+                onHomeClick = onHomeClick,
+                backgroundOpacity = backgroundOpacity,
+                actions = {
+                    if (!wide && pack != null) {
+                        PortraitOverflow(
+                            state = uiState,
+                            onSavePlaylist = viewModel::savePlaylist,
+                            onCharactersClick = openCharacters,
+                        )
+                    }
+                },
+            )
+        },
+        mode = AfinityScreenMode.Hero,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = modifier.fillMaxSize(),
+    ) { innerPadding ->
+        when {
+            uiState.isLoading -> FullScreenLoading(modifier = Modifier.padding(innerPadding))
+            uiState.hasError || pack == null ->
+                FullScreenError(
+                    message = stringResource(R.string.watch_path_load_failed),
+                    actionText = stringResource(R.string.action_retry),
+                    onActionClick = viewModel::load,
+                    modifier = Modifier.padding(innerPadding),
                 )
-            },
-            mode = AfinityScreenMode.Hero,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            modifier = modifier.fillMaxSize(),
-        ) { innerPadding ->
-            when {
-                uiState.isLoading -> FullScreenLoading(modifier = Modifier.padding(innerPadding))
-                uiState.hasError || uiState.pack == null ->
-                    FullScreenError(
-                        message = stringResource(R.string.watch_path_load_failed),
-                        actionText = stringResource(R.string.action_retry),
-                        onActionClick = viewModel::load,
-                        modifier = Modifier.padding(innerPadding),
-                    )
-                else ->
-                    WatchPathContent(
-                        state = uiState,
-                        wide = wide,
-                        seerrAvailable = seerrAvailable,
-                        bottomPadding = innerPadding.calculateBottomPadding() + playerClearance(),
-                        onSelect = viewModel::select,
-                        onSelectStop = viewModel::selectStop,
-                        onPlay = viewModel::play,
-                        onItemClick = onItemClick,
-                        onRequestClick = onRequestClick,
-                        onMarkWatched = viewModel::setMarked,
-                        onSavePlaylist = viewModel::savePlaylist,
-                        onRouteSelected = viewModel::selectRoute,
-                        onCharactersClick = openCharacters,
-                    )
+            else -> {
+                val content: @Composable () -> Unit = {
+                    WatchPathAccentProvider(pack.theme?.accent) {
+                        WatchPathContent(
+                            state = uiState,
+                            isLandscape = isLandscape,
+                            wide = wide,
+                            seerrAvailable = seerrAvailable,
+                            bottomPadding =
+                                innerPadding.calculateBottomPadding() + playerClearance(),
+                            onSelect = viewModel::select,
+                            onSelectStop = viewModel::selectStop,
+                            onPlay = viewModel::play,
+                            onItemClick = onItemClick,
+                            onRequestClick = onRequestClick,
+                            onMarkWatched = viewModel::setMarked,
+                            onSavePlaylist = viewModel::savePlaylist,
+                            onRouteSelected = viewModel::selectRoute,
+                            onCharactersClick = openCharacters,
+                        )
+                    }
+                }
+                if (isLandscape) LandscapeDetailTheme(content) else content()
             }
         }
     }
@@ -205,6 +206,7 @@ internal fun rememberSettledState(state: WatchPathUiState): WatchPathUiState {
 @Composable
 private fun WatchPathContent(
     state: WatchPathUiState,
+    isLandscape: Boolean,
     wide: Boolean,
     seerrAvailable: Boolean,
     bottomPadding: Dp,
@@ -231,17 +233,14 @@ private fun WatchPathContent(
             onItemClick = onItemClick,
             onRequestClick = onRequestClick,
             onMarkWatched = onMarkWatched,
+            onRouteSelected = onRouteSelected,
             onCharactersClick = onCharactersClick,
         )
         return
     }
-    Column(
-        modifier =
-            Modifier.fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = bottomPadding + 24.dp),
-    ) {
-        WatchPathHero(
+    val scrollState = rememberScrollState()
+    val heroText: @Composable () -> Unit = {
+        WatchPathHeroText(
             state = heroState,
             seerrAvailable = seerrAvailable,
             wide = true,
@@ -249,7 +248,6 @@ private fun WatchPathContent(
             onItemClick = onItemClick,
             onRequestClick = onRequestClick,
             onMarkWatched = onMarkWatched,
-            modifier = Modifier.height(WIDE_HERO_HEIGHT),
             extraButtons = {
                 SavePlaylistButton(state = state, onClick = onSavePlaylist)
                 RoutePickerButton(state = state, onRouteSelected = onRouteSelected)
@@ -262,6 +260,68 @@ private fun WatchPathContent(
                 )
             },
         )
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (isLandscape) WatchPathCinematicBackdrop(state = heroState)
+        WideContent(
+            state = state,
+            scrollState = scrollState,
+            bottomPadding = bottomPadding,
+            onSelect = onSelect,
+            onSelectStop = onSelectStop,
+            onCharactersClick = onCharactersClick,
+        ) {
+            if (isLandscape) {
+                LandscapeHero(heroText)
+            } else {
+                WatchPathPictureHero(
+                    state = heroState,
+                    minHeight = WIDE_HERO_HEIGHT,
+                    text = heroText,
+                )
+            }
+        }
+        if (isLandscape) {
+            ScrolledTopBarScrim(
+                scrolled = scrollState.canScrollBackward,
+                barHeight = afinityTopAppBarHeight(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LandscapeHero(text: @Composable () -> Unit) {
+    val minHeight = (windowHeightDp() * LANDSCAPE_HERO_FRACTION).coerceAtMost(WIDE_HERO_HEIGHT)
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = minHeight)
+                .statusBarsPadding()
+                .padding(top = afinityTopAppBarHeight()),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        text()
+    }
+}
+
+@Composable
+private fun WideContent(
+    state: WatchPathUiState,
+    scrollState: ScrollState,
+    bottomPadding: Dp,
+    onSelect: (Int) -> Unit,
+    onSelectStop: (Int) -> Unit,
+    onCharactersClick: () -> Unit,
+    hero: @Composable () -> Unit,
+) {
+    Column(
+        modifier =
+            Modifier.fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(bottom = bottomPadding + 24.dp),
+    ) {
+        hero()
         Column(
             modifier =
                 Modifier.windowInsetsPadding(
@@ -290,6 +350,7 @@ private fun PortraitContent(
     onItemClick: (AfinityItem) -> Unit,
     onRequestClick: (WatchPathNode) -> Unit,
     onMarkWatched: (Int, Boolean) -> Unit,
+    onRouteSelected: (String) -> Unit,
     onCharactersClick: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -304,16 +365,17 @@ private fun PortraitContent(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = bottomPadding + 8.dp),
         ) {
-            WatchPathHero(
-                state = heroState,
-                seerrAvailable = seerrAvailable,
-                wide = false,
-                onPlay = onPlay,
-                onItemClick = onItemClick,
-                onRequestClick = onRequestClick,
-                onMarkWatched = onMarkWatched,
-                modifier = Modifier.height(heroHeight),
-            )
+            WatchPathPictureHero(state = heroState, minHeight = heroHeight) {
+                WatchPathHeroText(
+                    state = heroState,
+                    seerrAvailable = seerrAvailable,
+                    wide = false,
+                    onPlay = onPlay,
+                    onItemClick = onItemClick,
+                    onRequestClick = onRequestClick,
+                    onMarkWatched = onMarkWatched,
+                )
+            }
             Column(
                 modifier =
                     Modifier.onSizeChanged { size ->
@@ -330,6 +392,9 @@ private fun PortraitContent(
                     onSelectStop = onSelectStop,
                     onCharactersClick = onCharactersClick,
                     showCharacters = false,
+                    routePicker = {
+                        RoutePickerLink(state = state, onRouteSelected = onRouteSelected)
+                    },
                 )
                 WatchPathStrip(state = state, onSelect = onSelect)
             }
@@ -338,66 +403,45 @@ private fun PortraitContent(
 }
 
 @Composable
-private fun PortraitTitle(state: WatchPathUiState, onRouteSelected: (String) -> Unit) {
-    val pack = state.pack ?: return
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        watchPathEmblemRes(pack.theme?.emblem)?.let { emblem ->
-            Icon(
-                painter = painterResource(emblem),
-                contentDescription = null,
-                tint = watchPathAccent(),
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        PortraitTitleText(state = state, onRouteSelected = onRouteSelected)
-    }
-}
-
-@Composable
-private fun PortraitTitleText(state: WatchPathUiState, onRouteSelected: (String) -> Unit) {
+private fun RoutePickerLink(state: WatchPathUiState, onRouteSelected: (String) -> Unit) {
     val pack = state.pack ?: return
     var menuOpen by remember { mutableStateOf(false) }
-    Column {
-        AfinityTopAppBarTitle(text = pack.name)
-        Box {
-            Row(
-                modifier =
-                    Modifier.clip(RoundedCornerShape(8.dp))
-                        .clickable(
-                            enabled = pack.routes.size > 1,
-                            onClickLabel = stringResource(R.string.watch_path_choose_route),
-                        ) {
-                            menuOpen = true
-                        }
-                        .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = pack.routes[state.routeId]?.name.orEmpty(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (pack.routes.size > 1) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            RouteMenu(
-                state = state,
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                onRouteSelected = onRouteSelected,
+    Box {
+        Row(
+            modifier =
+                Modifier.clip(RoundedCornerShape(8.dp))
+                    .clickable(
+                        enabled = pack.routes.size > 1,
+                        onClickLabel = stringResource(R.string.watch_path_choose_route),
+                    ) {
+                        menuOpen = true
+                    }
+                    .padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = pack.routes[state.routeId]?.name.orEmpty(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = ROUTE_LINK_MAX_WIDTH),
             )
+            if (pack.routes.size > 1) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_keyboard_arrow_down),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
+        RouteMenu(
+            state = state,
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+            onRouteSelected = onRouteSelected,
+        )
     }
 }
 
@@ -443,6 +487,7 @@ private fun WatchPathSummary(
     onCharactersClick: () -> Unit,
     modifier: Modifier = Modifier,
     showCharacters: Boolean = true,
+    routePicker: (@Composable () -> Unit)? = null,
 ) {
     val met = state.characters.count { it.met }
     val totalTitles = state.pack?.nodes?.size ?: 0
@@ -453,36 +498,42 @@ private fun WatchPathSummary(
                 .padding(horizontal = CardDimensions.RowGutter, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text =
-                listOfNotNull(
-                        stringResource(
-                                R.string.watch_path_route_short,
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text =
+                    listOfNotNull(
+                            stringResource(
+                                    R.string.watch_path_route_short,
+                                    state.stops.size,
+                                    totalTitles,
+                                    totalTitles - state.stops.size,
+                                )
+                                .takeIf { totalTitles > state.stops.size },
+                            stringResource(
+                                R.string.watch_path_progress,
+                                state.watchedCount,
                                 state.stops.size,
-                                totalTitles,
-                                totalTitles - state.stops.size,
-                            )
-                            .takeIf { totalTitles > state.stops.size },
-                        stringResource(
-                            R.string.watch_path_progress,
-                            state.watchedCount,
-                            state.stops.size,
-                        ),
-                        stringResource(R.string.watch_path_in_library, state.ownedCount),
-                        state.characters
-                            .takeIf { showCharacters && it.isNotEmpty() }
-                            ?.let {
-                                stringResource(R.string.watch_path_characters_met, met, it.size)
-                            },
-                    )
-                    .joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier =
-                if (showCharacters && state.characters.isNotEmpty())
-                    Modifier.clickable(onClick = onCharactersClick)
-                else Modifier,
-        )
+                            ),
+                            stringResource(R.string.watch_path_in_library, state.ownedCount),
+                            state.characters
+                                .takeIf { showCharacters && it.isNotEmpty() }
+                                ?.let {
+                                    stringResource(R.string.watch_path_characters_met, met, it.size)
+                                },
+                        )
+                        .joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    if (showCharacters && state.characters.isNotEmpty())
+                        Modifier.weight(1f).clickable(onClick = onCharactersClick)
+                    else Modifier.weight(1f),
+            )
+            routePicker?.invoke()
+        }
         WatchPathMiniMap(state = state, onSelectStop = onSelectStop)
     }
 }

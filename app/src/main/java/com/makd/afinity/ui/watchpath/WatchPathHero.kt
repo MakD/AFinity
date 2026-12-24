@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -32,14 +31,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.backdropBlurHash
@@ -51,23 +51,62 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
+import com.makd.afinity.data.models.watchpath.WatchPathPack
 import com.makd.afinity.data.models.watchpath.WatchPathPart
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
 import com.makd.afinity.data.repository.watchpath.WatchPathPhase
 import com.makd.afinity.data.repository.watchpath.WatchPathStop
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.BackdropStyle
+import com.makd.afinity.ui.components.DetailBackdrop
+import com.makd.afinity.ui.components.ImageHeroOverlap
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.formatTimeLeftTicks
+import com.makd.afinity.ui.components.imageHeroFade
+import com.makd.afinity.ui.components.portraitHeroHeight
+import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.item.components.shared.DetailPrimaryButton
 import com.makd.afinity.ui.theme.CardDimensions
 
-private val TOP_SCRIM_HEIGHT = 120.dp
 private val HERO_BUTTON_HEIGHT = 56.dp
 private val WIDE_ACTION_MAX_WIDTH = 280.dp
+private val MIN_VISIBLE_PICTURE_HEIGHT = 200.dp
+private const val DIMMED_PICTURE_ALPHA = 0.4f
+private const val DIMMED_CINEMATIC_ALPHA = 0.6f
+
+@Composable
+internal fun WatchPathPictureHero(
+    state: WatchPathUiState,
+    minHeight: Dp,
+    modifier: Modifier = Modifier,
+    text: @Composable () -> Unit,
+) {
+    val pictureContent: @Composable () -> Unit = { Box { WatchPathPicture(state) } }
+    val textContent: @Composable () -> Unit = { Box { text() } }
+    Layout(
+        contents = listOf(pictureContent, textContent),
+        modifier = modifier,
+    ) { (pictureMeasurables, textMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val textPlaceable = textMeasurables.first().measure(Constraints.fixedWidth(width))
+        val visibleHeight =
+            (minHeight.roundToPx() - textPlaceable.height).coerceAtLeast(
+                MIN_VISIBLE_PICTURE_HEIGHT.roundToPx(),
+            )
+        val picturePlaceable =
+            pictureMeasurables
+                .first()
+                .measure(Constraints.fixed(width, visibleHeight + ImageHeroOverlap.roundToPx()))
+        layout(width, visibleHeight + textPlaceable.height) {
+            picturePlaceable.place(0, 0)
+            textPlaceable.place(0, visibleHeight)
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun WatchPathHero(
+internal fun WatchPathHeroText(
     state: WatchPathUiState,
     seerrAvailable: Boolean,
     wide: Boolean,
@@ -85,156 +124,121 @@ internal fun WatchPathHero(
     val phase =
         (entry as? WatchPathEntry.Divider)?.let { state.phases.getOrNull(it.phaseIndex) }
             ?: stopIndex?.let { state.phases.getOrNull(state.phaseOfStop(it)) }
-    val background = MaterialTheme.colorScheme.background
 
-    Box(modifier = modifier.fillMaxWidth()) {
-        WatchPathBackdrop(state = state, modifier = Modifier.fillMaxSize())
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.45f to background.copy(alpha = 0.35f),
-                            1f to background,
-                        ),
-                    ),
-        )
-        if (!wide) {
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .height(TOP_SCRIM_HEIGHT)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to background.copy(alpha = 0.7f),
-                                1f to Color.Transparent,
-                            ),
-                        ),
-            )
-        }
-        if (wide) {
-            Box(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                0f to background.copy(alpha = 0.92f),
-                                0.55f to background.copy(alpha = 0.35f),
-                                1f to background.copy(alpha = 0.55f),
-                            ),
-                        ),
-            )
-        }
-        Row(
-            modifier =
-                Modifier.align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .then(
-                        if (wide) {
-                            Modifier.windowInsetsPadding(
-                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                            )
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .padding(horizontal = CardDimensions.RowGutter),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (stop != null) {
-                    StopHeroText(state = state, stop = stop, stopIndex = stopIndex)
-                    val item = stop.playableItem
-                    val actions: @Composable RowScope.(Modifier) -> Unit = { buttonModifier ->
-                        if (item != null) {
-                            DetailPrimaryButton(
-                                text =
-                                    stringResource(
-                                        if (stop.status == WatchPathStatus.IN_PROGRESS)
-                                            R.string.action_resume
-                                        else R.string.action_play,
-                                    ),
-                                onClick = { onPlay(stopIndex) },
-                                modifier = buttonModifier,
-                                icon = painterResource(R.drawable.ic_player_play_filled),
-                                enabled = !state.isStartingPlayback,
-                                isLoading = state.isStartingPlayback,
-                            )
-                            HeroSecondaryButton(
-                                onClick = { onItemClick(item) },
-                                modifier = buttonModifier,
-                            ) {
-                                Text(stringResource(R.string.watch_path_details))
-                            }
-                        } else {
-                            if (seerrAvailable) {
-                                DetailPrimaryButton(
-                                    text = stringResource(R.string.watch_path_request),
-                                    onClick = { onRequestClick(stop.node) },
-                                    modifier = buttonModifier,
-                                )
-                            }
-                            HeroSecondaryButton(
-                                onClick = { onMarkWatched(stopIndex, !stop.markedElsewhere) },
-                                enabled = !state.isMarking,
-                                modifier = buttonModifier,
-                            ) {
-                                if (!stop.markedElsewhere) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_check),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                Text(
-                                    stringResource(
-                                        if (stop.markedElsewhere) R.string.watch_path_unmark_watched
-                                        else R.string.watch_path_mark_watched,
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(
                     if (wide) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = CardDimensions.RowGutter),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (stop != null) {
+                StopHeroText(
+                    state = state,
+                    stop = stop,
+                    stopIndex = stopIndex,
+                    showPackName = true,
+                )
+                val item = stop.playableItem
+                val actions: @Composable RowScope.(Modifier) -> Unit = { buttonModifier ->
+                    if (item != null) {
+                        DetailPrimaryButton(
+                            text =
+                                stringResource(
+                                    if (stop.status == WatchPathStatus.IN_PROGRESS)
+                                        R.string.action_resume
+                                    else R.string.action_play,
+                                ),
+                            onClick = { onPlay(stopIndex) },
+                            modifier = buttonModifier,
+                            icon = painterResource(R.drawable.ic_player_play_filled),
+                            enabled = !state.isStartingPlayback,
+                            isLoading = state.isStartingPlayback,
+                        )
+                        HeroSecondaryButton(
+                            onClick = { onItemClick(item) },
+                            modifier = buttonModifier,
                         ) {
-                            actions(Modifier.widthIn(max = WIDE_ACTION_MAX_WIDTH))
-                            extraButtons()
+                            Text(stringResource(R.string.watch_path_details))
                         }
                     } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            actions(Modifier.weight(1f))
+                        if (seerrAvailable) {
+                            DetailPrimaryButton(
+                                text = stringResource(R.string.watch_path_request),
+                                onClick = { onRequestClick(stop.node) },
+                                modifier = buttonModifier,
+                            )
                         }
-                    }
-                } else if (phase != null) {
-                    PhaseHeroText(state = state, phase = phase)
-                    if (wide) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            extraButtons()
+                        HeroSecondaryButton(
+                            onClick = { onMarkWatched(stopIndex, !stop.markedElsewhere) },
+                            enabled = !state.isMarking,
+                            modifier = buttonModifier,
+                        ) {
+                            if (!stop.markedElsewhere) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text(
+                                stringResource(
+                                    if (stop.markedElsewhere) R.string.watch_path_unmark_watched
+                                    else R.string.watch_path_mark_watched,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
+                if (wide) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        actions(Modifier.widthIn(max = WIDE_ACTION_MAX_WIDTH))
+                        extraButtons()
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        actions(Modifier.weight(1f))
+                    }
+                }
+            } else if (phase != null) {
+                PhaseHeroText(state = state, phase = phase, showPackName = true)
+                if (wide) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        extraButtons()
+                    }
+                }
             }
-            sidePanel?.invoke()
         }
+        sidePanel?.invoke()
     }
 }
 
-@Composable
-internal fun WatchPathBackdrop(state: WatchPathUiState, modifier: Modifier = Modifier) {
+private class WatchPathArt(val imageUrl: String?, val blurHash: String?, val isDimmed: Boolean)
+
+private fun watchPathArt(state: WatchPathUiState): WatchPathArt {
     val entry = state.selected
     val stop = (entry as? WatchPathEntry.Stop)?.let { state.stops.getOrNull(it.index) }
     val phase = (entry as? WatchPathEntry.Divider)?.let { state.phases.getOrNull(it.phaseIndex) }
@@ -267,28 +271,84 @@ internal fun WatchPathBackdrop(state: WatchPathUiState, modifier: Modifier = Mod
             else -> backdropItem.images.primaryBlurHash
         }
     val dimmed = stop != null && !stop.inLibrary && !stop.markedElsewhere
+    return WatchPathArt(imageUrl, blurHash, dimmed)
+}
 
-    if (imageUrl != null) {
+@Composable
+private fun WatchPathPicture(state: WatchPathUiState) {
+    val art = watchPathArt(state)
+    if (art.imageUrl != null) {
         AsyncImage(
-            imageUrl = imageUrl,
+            imageUrl = art.imageUrl,
             contentDescription = null,
-            blurHash = blurHash,
+            blurHash = art.blurHash,
+            targetWidth = windowWidthDp(),
+            targetHeight = portraitHeroHeight(),
+            useLowResPlaceholder = true,
             contentScale = ContentScale.Crop,
-            modifier = modifier.alpha(if (dimmed) 0.4f else 1f),
+            alignment = Alignment.TopCenter,
+            modifier =
+                Modifier.fillMaxSize()
+                    .alpha(if (art.isDimmed) DIMMED_PICTURE_ALPHA else 1f)
+                    .imageHeroFade(),
         )
     } else {
-        Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+        Box(
+            Modifier.fillMaxSize()
+                .imageHeroFade()
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        )
     }
 }
 
 @Composable
-internal fun PhaseHeroText(state: WatchPathUiState, phase: WatchPathPhase) {
+internal fun WatchPathCinematicBackdrop(state: WatchPathUiState, modifier: Modifier = Modifier) {
+    val art = watchPathArt(state)
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize().alpha(if (art.isDimmed) DIMMED_CINEMATIC_ALPHA else 1f)) {
+            DetailBackdrop(BackdropStyle.Cinematic, art.imageUrl, art.blurHash)
+        }
+    }
+}
+
+@Composable
+private fun PackKicker(pack: WatchPathPack, detail: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        watchPathEmblemRes(pack.theme?.emblem)?.let { emblem ->
+            Icon(
+                painter = painterResource(emblem),
+                contentDescription = null,
+                tint = watchPathAccent(),
+                modifier = Modifier.padding(end = 8.dp).size(20.dp),
+            )
+        }
+        KickerText(text = pack.name.uppercase(), modifier = Modifier.weight(1f, fill = false))
+        KickerText(text = " · $detail".uppercase())
+    }
+}
+
+@Composable
+private fun KickerText(text: String, modifier: Modifier = Modifier) {
     Text(
-        text = watchPathYears(phase.firstYear, phase.lastYear),
+        text = text,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
     )
+}
+
+@Composable
+internal fun PhaseHeroText(
+    state: WatchPathUiState,
+    phase: WatchPathPhase,
+    showPackName: Boolean = false,
+) {
+    val years = watchPathYears(phase.firstYear, phase.lastYear)
+    val pack = state.pack.takeIf { showPackName }
+    if (pack != null) PackKicker(pack = pack, detail = years) else KickerText(text = years)
     Text(
         text = phase.name.orEmpty(),
         style = MaterialTheme.typography.headlineMedium,
@@ -316,20 +376,20 @@ internal fun StopHeroText(
     stopIndex: Int,
     titleLines: Int = 2,
     overviewLines: Int = 3,
+    showPackName: Boolean = false,
 ) {
-    val kicker = buildList {
-        add(stringResource(R.string.watch_path_position, stopIndex + 1, state.stops.size))
-        stop.node.group?.let { add(it) }
-        if (stopIndex == state.nextIndex) add(stringResource(R.string.watch_path_up_next))
+    val position = stringResource(R.string.watch_path_position, stopIndex + 1, state.stops.size)
+    val pack = state.pack.takeIf { showPackName }
+    if (pack != null) {
+        PackKicker(pack = pack, detail = position)
+    } else {
+        val kicker = buildList {
+            add(position)
+            stop.node.group?.let { add(it) }
+            if (stopIndex == state.nextIndex) add(stringResource(R.string.watch_path_up_next))
+        }
+        KickerText(text = kicker.joinToString(" · ").uppercase())
     }
-    Text(
-        text = kicker.joinToString(" · ").uppercase(),
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
     Text(
         text = stop.node.title,
         style = MaterialTheme.typography.headlineMedium,

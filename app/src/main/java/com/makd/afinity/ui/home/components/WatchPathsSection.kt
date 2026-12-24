@@ -44,7 +44,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
-import com.makd.afinity.ui.watchpath.watchPathAccentColor
+import com.makd.afinity.ui.watchpath.watchPathAccentOnArtwork
 import com.makd.afinity.ui.watchpath.watchPathEmblemRes
 import com.makd.afinity.ui.watchpath.watchPathTitle
 
@@ -81,7 +81,7 @@ private fun WatchPathCardItem(card: WatchPathCard, onClick: () -> Unit, cardWidt
     val progress = card.watched.toFloat() / card.total.coerceAtLeast(1)
     val background = MaterialTheme.colorScheme.background
     val accent =
-        remember(card.accent, background) { watchPathAccentColor(card.accent, background) }
+        remember(card.accent, background) { watchPathAccentOnArtwork(card.accent, background) }
             ?: MaterialTheme.colorScheme.primary
     val emblem = watchPathEmblemRes(card.emblem)
 
