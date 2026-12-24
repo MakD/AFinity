@@ -125,7 +125,7 @@ private fun PeopleRow(
 
     val shownWidth = cardWidth ?: widthSizeClass.portraitWidth
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = title)
 
         CardRow {

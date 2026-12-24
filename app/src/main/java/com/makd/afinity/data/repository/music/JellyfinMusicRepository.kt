@@ -171,39 +171,62 @@ constructor(
         limit: Int,
         nameStartsWith: String?,
     ): List<AfinityTrack> =
-        apiCall(emptyList(), "Failed to fetch tracks for library: $libraryId") { apiClient, userId
-            ->
-            val baseUrl = getBaseUrlInternal()
-
-            val itemFilters = buildList {
-                if (filters.favoritesOnly) add(ItemFilter.IS_FAVORITE)
-                if (filters.unplayedOnly) add(ItemFilter.IS_UNPLAYED)
-                if (filters.playedOnly) add(ItemFilter.IS_PLAYED)
+        getTracksResult(
+                libraryId = libraryId,
+                sortBy = sortBy,
+                sortOrder = sortOrder,
+                filters = filters,
+                startIndex = startIndex,
+                limit = limit,
+                nameStartsWith = nameStartsWith,
+            )
+            .getOrElse { e ->
+                if (e !is NoActiveSessionException) {
+                    Timber.e(e, "Failed to fetch tracks for library: $libraryId")
+                }
+                emptyList()
             }
 
-            val response =
-                LibraryApi(apiClient)
-                    .getItems(
-                        userId = userId,
-                        parentId = libraryId,
-                        includeItemTypes = listOf(BaseItemKind.AUDIO),
-                        sortBy = listOf(sortBy),
-                        sortOrder = listOf(sortOrder),
-                        filters = itemFilters.ifEmpty { null },
-                        genres = filters.genres.toList().ifEmpty { null },
-                        years = filters.years.toList().ifEmpty { null },
-                        startIndex = startIndex,
-                        limit = limit,
-                        fields = FieldSets.MUSIC_TRACK,
-                        enableUserData = true,
-                        recursive = true,
-                        nameStartsWith = nameStartsWith,
-                        enableTotalRecordCount = false,
-                    )
-            response.content.items.mapNotNull { dto ->
-                runCatching { dto.toAfinityTrack(baseUrl) }.getOrNull()
-            }
+    override suspend fun getTracksResult(
+        libraryId: UUID,
+        sortBy: ItemSortBy,
+        sortOrder: SortOrder,
+        filters: MusicFilters,
+        startIndex: Int,
+        limit: Int,
+        nameStartsWith: String?,
+    ): Result<List<AfinityTrack>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrlInternal()
+
+        val itemFilters = buildList {
+            if (filters.favoritesOnly) add(ItemFilter.IS_FAVORITE)
+            if (filters.unplayedOnly) add(ItemFilter.IS_UNPLAYED)
+            if (filters.playedOnly) add(ItemFilter.IS_PLAYED)
         }
+
+        val response =
+            LibraryApi(apiClient)
+                .getItems(
+                    userId = userId,
+                    parentId = libraryId,
+                    includeItemTypes = listOf(BaseItemKind.AUDIO),
+                    sortBy = listOf(sortBy),
+                    sortOrder = listOf(sortOrder),
+                    filters = itemFilters.ifEmpty { null },
+                    genres = filters.genres.toList().ifEmpty { null },
+                    years = filters.years.toList().ifEmpty { null },
+                    startIndex = startIndex,
+                    limit = limit,
+                    fields = FieldSets.MUSIC_TRACK,
+                    enableUserData = true,
+                    recursive = true,
+                    nameStartsWith = nameStartsWith,
+                    enableTotalRecordCount = false,
+                )
+        response.content.items.mapNotNull { dto ->
+            runCatching { dto.toAfinityTrack(baseUrl) }.getOrNull()
+        }
+    }
 
     override suspend fun getTrackCount(libraryId: UUID, filters: MusicFilters): Int? =
         apiCall(null, "Failed to fetch track count for library: $libraryId") { apiClient, userId ->
@@ -249,7 +272,7 @@ constructor(
                 .sumOf { it.runTimeTicks ?: 0L }
         }
 
-    override suspend fun getAlbums(
+    override suspend fun getAlbumsResult(
         libraryId: UUID,
         sortBy: ItemSortBy,
         sortOrder: SortOrder,
@@ -257,42 +280,40 @@ constructor(
         startIndex: Int,
         limit: Int,
         nameStartsWith: String?,
-    ): List<AfinityAlbum> =
-        apiCall(emptyList(), "Failed to fetch albums for library: $libraryId") { apiClient, userId
-            ->
-            val baseUrl = getBaseUrlInternal()
+    ): Result<List<AfinityAlbum>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrlInternal()
 
-            val itemFilters = buildList {
-                if (filters.favoritesOnly) add(ItemFilter.IS_FAVORITE)
-                if (filters.unplayedOnly) add(ItemFilter.IS_UNPLAYED)
-                if (filters.playedOnly) add(ItemFilter.IS_PLAYED)
-            }
-
-            val response =
-                LibraryApi(apiClient)
-                    .getItems(
-                        userId = userId,
-                        parentId = libraryId,
-                        includeItemTypes = listOf(BaseItemKind.MUSIC_ALBUM),
-                        sortBy = listOf(sortBy),
-                        sortOrder = listOf(sortOrder),
-                        filters = itemFilters.ifEmpty { null },
-                        genres = filters.genres.toList().ifEmpty { null },
-                        years = filters.years.toList().ifEmpty { null },
-                        startIndex = startIndex,
-                        limit = limit,
-                        fields = FieldSets.MUSIC_ALBUM,
-                        enableUserData = true,
-                        recursive = true,
-                        nameStartsWith = nameStartsWith,
-                        enableTotalRecordCount = false,
-                    )
-            response.content.items.mapNotNull { dto ->
-                runCatching { dto.toAfinityAlbum(baseUrl) }.getOrNull()
-            }
+        val itemFilters = buildList {
+            if (filters.favoritesOnly) add(ItemFilter.IS_FAVORITE)
+            if (filters.unplayedOnly) add(ItemFilter.IS_UNPLAYED)
+            if (filters.playedOnly) add(ItemFilter.IS_PLAYED)
         }
 
-    override suspend fun getArtists(
+        val response =
+            LibraryApi(apiClient)
+                .getItems(
+                    userId = userId,
+                    parentId = libraryId,
+                    includeItemTypes = listOf(BaseItemKind.MUSIC_ALBUM),
+                    sortBy = listOf(sortBy),
+                    sortOrder = listOf(sortOrder),
+                    filters = itemFilters.ifEmpty { null },
+                    genres = filters.genres.toList().ifEmpty { null },
+                    years = filters.years.toList().ifEmpty { null },
+                    startIndex = startIndex,
+                    limit = limit,
+                    fields = FieldSets.MUSIC_ALBUM,
+                    enableUserData = true,
+                    recursive = true,
+                    nameStartsWith = nameStartsWith,
+                    enableTotalRecordCount = false,
+                )
+        response.content.items.mapNotNull { dto ->
+            runCatching { dto.toAfinityAlbum(baseUrl) }.getOrNull()
+        }
+    }
+
+    override suspend fun getArtistsResult(
         libraryId: UUID,
         sortBy: ItemSortBy,
         sortOrder: SortOrder,
@@ -301,57 +322,55 @@ constructor(
         limit: Int,
         nameStartsWith: String?,
         albumArtistsOnly: Boolean,
-    ): List<AfinityArtist> =
-        apiCall(emptyList(), "Failed to fetch artists for library: $libraryId") { apiClient, userId
-            ->
-            val baseUrl = getBaseUrlInternal()
+    ): Result<List<AfinityArtist>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrlInternal()
 
-            val itemFilters = buildList { if (filters.favoritesOnly) add(ItemFilter.IS_FAVORITE) }
+        val itemFilters = buildList { if (filters.favoritesOnly) add(ItemFilter.IS_FAVORITE) }
 
-            val items =
-                if (albumArtistsOnly) {
-                    ArtistApi(apiClient)
-                        .getAlbumArtists(
-                            userId = userId,
-                            parentId = libraryId,
-                            sortBy = listOf(sortBy),
-                            sortOrder = listOf(sortOrder),
-                            filters = itemFilters.ifEmpty { null },
-                            genres = filters.genres.toList().ifEmpty { null },
-                            years = filters.years.toList().ifEmpty { null },
-                            startIndex = startIndex,
-                            limit = limit,
-                            fields = FieldSets.MUSIC_ARTIST,
-                            enableUserData = true,
-                            nameStartsWith = nameStartsWith,
-                            enableTotalRecordCount = false,
-                        )
-                        .content
-                        .items
-                } else {
-                    LibraryApi(apiClient)
-                        .getItems(
-                            userId = userId,
-                            parentId = libraryId,
-                            includeItemTypes = listOf(BaseItemKind.MUSIC_ARTIST),
-                            sortBy = listOf(sortBy),
-                            sortOrder = listOf(sortOrder),
-                            filters = itemFilters.ifEmpty { null },
-                            genres = filters.genres.toList().ifEmpty { null },
-                            years = filters.years.toList().ifEmpty { null },
-                            startIndex = startIndex,
-                            limit = limit,
-                            fields = FieldSets.MUSIC_ARTIST,
-                            enableUserData = true,
-                            recursive = true,
-                            nameStartsWith = nameStartsWith,
-                            enableTotalRecordCount = false,
-                        )
-                        .content
-                        .items
-                }
-            items.mapNotNull { dto -> runCatching { dto.toAfinityArtist(baseUrl) }.getOrNull() }
-        }
+        val items =
+            if (albumArtistsOnly) {
+                ArtistApi(apiClient)
+                    .getAlbumArtists(
+                        userId = userId,
+                        parentId = libraryId,
+                        sortBy = listOf(sortBy),
+                        sortOrder = listOf(sortOrder),
+                        filters = itemFilters.ifEmpty { null },
+                        genres = filters.genres.toList().ifEmpty { null },
+                        years = filters.years.toList().ifEmpty { null },
+                        startIndex = startIndex,
+                        limit = limit,
+                        fields = FieldSets.MUSIC_ARTIST,
+                        enableUserData = true,
+                        nameStartsWith = nameStartsWith,
+                        enableTotalRecordCount = false,
+                    )
+                    .content
+                    .items
+            } else {
+                LibraryApi(apiClient)
+                    .getItems(
+                        userId = userId,
+                        parentId = libraryId,
+                        includeItemTypes = listOf(BaseItemKind.MUSIC_ARTIST),
+                        sortBy = listOf(sortBy),
+                        sortOrder = listOf(sortOrder),
+                        filters = itemFilters.ifEmpty { null },
+                        genres = filters.genres.toList().ifEmpty { null },
+                        years = filters.years.toList().ifEmpty { null },
+                        startIndex = startIndex,
+                        limit = limit,
+                        fields = FieldSets.MUSIC_ARTIST,
+                        enableUserData = true,
+                        recursive = true,
+                        nameStartsWith = nameStartsWith,
+                        enableTotalRecordCount = false,
+                    )
+                    .content
+                    .items
+            }
+        items.mapNotNull { dto -> runCatching { dto.toAfinityArtist(baseUrl) }.getOrNull() }
+    }
 
     override suspend fun getMusicFilterOptions(
         libraryId: UUID,
@@ -1158,42 +1177,41 @@ constructor(
             }
         }
 
-    override suspend fun getAllMusicGenres(
+    override suspend fun getAllMusicGenresResult(
         libraryId: UUID?,
         startIndex: Int,
         limit: Int,
-    ): List<AfinityMusicGenre> =
-        apiCall(emptyList(), "Failed to fetch all music genres") { apiClient, userId ->
-            val imageBase = sessionManager.currentSession.value?.imageBase.orEmpty()
+    ): Result<List<AfinityMusicGenre>> = apiInvoker.apiResult { apiClient, userId ->
+        val imageBase = sessionManager.currentSession.value?.imageBase.orEmpty()
 
-            val response =
-                GenreApi(apiClient)
-                    .getGenres(
-                        userId = userId,
-                        parentId = libraryId,
-                        sortBy = listOf(ItemSortBy.SORT_NAME),
-                        sortOrder = listOf(SortOrder.ASCENDING),
-                        enableImages = true,
-                        enableTotalRecordCount = false,
-                        startIndex = startIndex,
-                        limit = limit,
-                    )
-            response.content.items.mapNotNull { dto ->
-                val name = dto.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val id = dto.id
-                val imageUrl =
-                    dto.imageTags?.get(org.jellyfin.sdk.model.api.ImageType.PRIMARY)?.let { tag ->
-                        imageBase
-                            .toUri()
-                            .buildUpon()
-                            .appendEncodedPath("Items/$id/Images/Primary")
-                            .appendQueryParameter("tag", tag)
-                            .build()
-                            .toString()
-                    }
-                AfinityMusicGenre(id = id, name = name, imageUrl = imageUrl)
-            }
+        val response =
+            GenreApi(apiClient)
+                .getGenres(
+                    userId = userId,
+                    parentId = libraryId,
+                    sortBy = listOf(ItemSortBy.SORT_NAME),
+                    sortOrder = listOf(SortOrder.ASCENDING),
+                    enableImages = true,
+                    enableTotalRecordCount = false,
+                    startIndex = startIndex,
+                    limit = limit,
+                )
+        response.content.items.mapNotNull { dto ->
+            val name = dto.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val id = dto.id
+            val imageUrl =
+                dto.imageTags?.get(org.jellyfin.sdk.model.api.ImageType.PRIMARY)?.let { tag ->
+                    imageBase
+                        .toUri()
+                        .buildUpon()
+                        .appendEncodedPath("Items/$id/Images/Primary")
+                        .appendQueryParameter("tag", tag)
+                        .build()
+                        .toString()
+                }
+            AfinityMusicGenre(id = id, name = name, imageUrl = imageUrl)
         }
+    }
 
     override suspend fun getAlbumsByGenre(
         genreName: String,

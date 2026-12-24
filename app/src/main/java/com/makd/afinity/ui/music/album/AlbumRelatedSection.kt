@@ -58,7 +58,10 @@ fun AlbumRelatedSection(
                             )
                         else Modifier,
                     )
-                    .padding(top = 32.dp, bottom = 16.dp)
+                    .padding(
+                        top = CardDimensions.RowSectionGap,
+                        bottom = CardDimensions.RowTitleGap,
+                    )
                     .tvFocusUnderline(interactionSource),
         ) {
             Text(

@@ -1971,6 +1971,13 @@ object DatabaseMigrations {
             }
         }
 
+    val MIGRATION_97_98 =
+        object : Migration(97, 98) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("UPDATE `users` SET `accessToken` = NULL")
+            }
+        }
+
     val ALL_MIGRATIONS =
         arrayOf(
             MIGRATION_1_2,
@@ -2069,5 +2076,6 @@ object DatabaseMigrations {
             MIGRATION_94_95,
             MIGRATION_95_96,
             MIGRATION_96_97,
+            MIGRATION_97_98,
         )
 }

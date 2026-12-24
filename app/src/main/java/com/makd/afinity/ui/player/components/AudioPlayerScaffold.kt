@@ -99,10 +99,21 @@ internal fun audioPlayerGradient(accentColor: Color): List<Color> =
 internal fun audioPlayerContainerColor(): Color =
     if (isDarkSurface()) Color.Black else MaterialTheme.colorScheme.surface
 
+private const val MIN_ACCENT_TEXT_CONTRAST = 3f
+
 @Composable
 internal fun audioPlayerAccentTextColor(accentColor: Color): Color =
-    if (!isDarkSurface() && accentColor.luminance() > 0.5f) MaterialTheme.colorScheme.primary
-    else accentColor
+    if (contrast(accentColor, audioPlayerContainerColor()) < MIN_ACCENT_TEXT_CONTRAST) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        accentColor
+    }
+
+private fun contrast(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+}
 
 @Composable
 fun AudioPlayerScaffold(

@@ -11,12 +11,12 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.gapIfNotEmpty
 
-val DetailSectionGap = 16.dp
+val DetailSectionGap = CardDimensions.RowSectionGap
 
 val LocalDetailLayout = compositionLocalOf { DetailLayout.CLASSIC }
 

@@ -12,6 +12,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -29,6 +30,7 @@ import com.makd.afinity.data.models.extensions.backdropImageUrl
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.media.AfinityBoxSet
+import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinitySeason
@@ -62,6 +64,19 @@ fun AfinityItem.hasCardMetadata(showRatings: Boolean): Boolean {
         }
     if (communityRating != null) return true
     return this is AfinityMovie && criticRating != null
+}
+
+@Composable
+@ReadOnlyComposable
+fun mediaItemRowHeight(items: List<AfinityItem>, cardWidth: Dp, aspectRatio: Float): Dp {
+    val hasSecondLine = items.any {
+        it is AfinityMovie || it is AfinityShow || it is AfinityEpisode
+    }
+    return CardDimensions.rowHeight(
+        cardWidth,
+        aspectRatio,
+        metadataHeight = if (hasSecondLine) CardDimensions.metadataLine else 0.dp,
+    )
 }
 
 @Composable

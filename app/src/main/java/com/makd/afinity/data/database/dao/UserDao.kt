@@ -33,8 +33,5 @@ interface UserDao {
     @Query("SELECT * FROM users WHERE name = :username AND serverId = :serverId")
     suspend fun getUserByName(username: String, serverId: String): User?
 
-    @Query("SELECT * FROM users WHERE accessToken IS NOT NULL LIMIT 1")
-    suspend fun getCurrentUser(): User?
-
     @Query("SELECT * FROM users") suspend fun getAllUsers(): List<User>
 }

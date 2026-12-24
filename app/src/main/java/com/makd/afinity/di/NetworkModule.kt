@@ -6,11 +6,11 @@ import android.os.Build
 import androidx.core.content.edit
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.core.AppConstants
-import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.network.AudiobookshelfApiService
 import com.makd.afinity.data.network.AudnexusApiService
 import com.makd.afinity.data.network.JellyseerrApiService
 import com.makd.afinity.data.network.LastFmApiService
+import com.makd.afinity.data.network.ListenBrainzApiService
 import com.makd.afinity.data.network.MdbListApiService
 import com.makd.afinity.data.network.OmdbApiService
 import com.makd.afinity.data.network.OpenMeteoApiService
@@ -89,6 +89,8 @@ import timber.log.Timber
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class WikidataClient
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class LastFmClient
+
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class ListenBrainzClient
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class SubtitleDbClient
 
@@ -230,7 +232,7 @@ object NetworkModule {
 
     private const val SUBTITLE_DB_MAX_RETRY_AFTER_SECONDS = 5L
 
-    private val lastFmUserAgent =
+    private val popularityUserAgent =
         "AFinity/${BuildConfig.VERSION_NAME} (https://github.com/MakD/AFinity; popular tracks, cached client-side)"
 
     private val openMeteoUserAgent =
@@ -239,10 +241,7 @@ object NetworkModule {
     @Provides
     @Singleton
     @ImageClient
-    fun provideImageOkHttpClient(
-        baseOkHttpClient: OkHttpClient,
-        sessionManager: SessionManager,
-    ): OkHttpClient {
+    fun provideImageOkHttpClient(baseOkHttpClient: OkHttpClient): OkHttpClient {
         val dispatcher =
             Dispatcher().apply {
                 maxRequests = 16
@@ -257,24 +256,6 @@ object NetworkModule {
                 val builder = request.newBuilder().header("User-Agent", imageUserAgent)
                 if (request.header("Accept") == null) builder.header("Accept", imageAcceptHeader)
                 chain.proceed(builder.build())
-            }
-            .addInterceptor { chain ->
-                val request = chain.request()
-                val session = sessionManager.currentSession.value
-                val token = session?.user?.accessToken
-                val serverUrl = session?.serverUrl
-                if (token != null && serverUrl != null) {
-                    val serverHost = serverUrl.toHttpUrlOrNull()?.host
-                    if (serverHost != null && request.url.host == serverHost) {
-                        return@addInterceptor chain.proceed(
-                            request
-                                .newBuilder()
-                                .addHeader("Authorization", "MediaBrowser Token=$token")
-                                .build(),
-                        )
-                    }
-                }
-                chain.proceed(request)
             }
             .build()
     }
@@ -971,14 +952,23 @@ object NetworkModule {
     @Provides
     @Singleton
     @LastFmClient
-    fun provideLastFmRetrofit(baseOkHttpClient: OkHttpClient): Retrofit {
+    fun provideLastFmRetrofit(baseOkHttpClient: OkHttpClient): Retrofit =
+        popularityRetrofit(baseOkHttpClient, "https://ws.audioscrobbler.com/")
+
+    @Provides
+    @Singleton
+    @ListenBrainzClient
+    fun provideListenBrainzRetrofit(baseOkHttpClient: OkHttpClient): Retrofit =
+        popularityRetrofit(baseOkHttpClient, "https://api.listenbrainz.org/")
+
+    private fun popularityRetrofit(baseOkHttpClient: OkHttpClient, baseUrl: String): Retrofit {
         val contentType = "application/json".toMediaType()
         val json = Json {
             ignoreUnknownKeys = true
             isLenient = true
         }
 
-        val lastFmClient =
+        val client =
             baseOkHttpClient
                 .newBuilder()
                 .connectTimeout(10, TimeUnit.SECONDS)
@@ -986,14 +976,18 @@ object NetworkModule {
                 .callTimeout(30, TimeUnit.SECONDS)
                 .addInterceptor { chain ->
                     chain.proceed(
-                        chain.request().newBuilder().header("User-Agent", lastFmUserAgent).build(),
+                        chain
+                            .request()
+                            .newBuilder()
+                            .header("User-Agent", popularityUserAgent)
+                            .build(),
                     )
                 }
                 .build()
 
         return Retrofit.Builder()
-            .baseUrl("https://ws.audioscrobbler.com/")
-            .client(lastFmClient)
+            .baseUrl(baseUrl)
+            .client(client)
             .addConverterFactory(json.asConverterFactory(contentType))
             .build()
     }
@@ -1002,6 +996,14 @@ object NetworkModule {
     @Singleton
     fun provideLastFmApiService(@LastFmClient retrofit: Retrofit): LastFmApiService {
         return retrofit.create(LastFmApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideListenBrainzApiService(
+        @ListenBrainzClient retrofit: Retrofit,
+    ): ListenBrainzApiService {
+        return retrofit.create(ListenBrainzApiService::class.java)
     }
 
     @Provides

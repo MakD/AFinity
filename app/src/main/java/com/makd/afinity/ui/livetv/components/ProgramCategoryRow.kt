@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.livetv.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -28,7 +29,7 @@ fun ProgramCategoryRow(
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = stringResource(category.displayNameRes))
 
-        CardRow {
+        CardRow(modifier = Modifier.height(programCardRowHeight(cardWidth))) {
             items(items = programs, key = { it.id }) { program ->
                 ProgramCard(
                     program = program,

@@ -48,6 +48,8 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.utils.scrollTextOnTv
+import com.makd.afinity.ui.utils.takeFocusOnTv
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
@@ -72,7 +74,10 @@ fun ReviewsSection(reviews: List<TmdbReview>, modifier: Modifier = Modifier) {
                 ),
         )
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
+    ) {
         DetailSectionTitle(text = stringResource(R.string.reviews_title))
 
         CardRow {
@@ -92,11 +97,14 @@ fun ReviewsSection(reviews: List<TmdbReview>, modifier: Modifier = Modifier) {
             onDismissRequest = { selectedReview = null },
             sheetState = sheetState,
         ) {
+            val scrollState = rememberScrollState()
             Column(
                 modifier =
                     Modifier.fillMaxWidth()
+                        .takeFocusOnTv(enabled = true)
+                        .scrollTextOnTv(scrollState, RoundedCornerShape(16.dp), inset = 8.dp)
                         .padding(horizontal = 24.dp, vertical = 16.dp)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(scrollState),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),

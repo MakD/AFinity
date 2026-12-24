@@ -155,8 +155,7 @@ jobs:
               echo "::warning::No speed profile at ${PROFILE}. Updates to this build will not be compiled during the install."
             fi
           done
-          HOME_BUTTON_VERSION=$(grep '^homebutton.versionName=' gradle.properties | cut -d= -f2)
-          cp homebutton/build/outputs/apk/release/*.apk "AFinity-Home-Button-${HOME_BUTTON_VERSION}.apk"
+          cp homebutton/build/outputs/apk/release/afinity-home-button-v*-release.apk .
 
       - name: Package R8 mapping
         run: |
@@ -216,7 +215,7 @@ jobs:
           files: |
             AFinity-${{ steps.info.outputs.tag }}-${{ steps.info.outputs.date }}-*.apk
             AFinity-${{ steps.info.outputs.tag }}-${{ steps.info.outputs.date }}-*.dm
-            AFinity-Home-Button-*.apk
+            afinity-home-button-v*-release.apk
             AFinity-${{ steps.info.outputs.tag }}-${{ steps.info.outputs.date }}-mapping.txt.gz
 
       - name: Notify Discord

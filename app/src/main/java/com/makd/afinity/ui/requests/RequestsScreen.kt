@@ -58,6 +58,7 @@ import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.settings.JellyseerrBottomSheet
+import com.makd.afinity.ui.theme.CardDimensions
 
 private const val ACTIVE_REQUESTS_KEY = "active_requests"
 private const val AVAILABLE_REQUESTS_KEY = "available_requests"
@@ -228,7 +229,8 @@ fun RequestsScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding =
                                     PaddingValues(top = 16.dp, bottom = 16.dp + playerClearance),
-                                verticalArrangement = Arrangement.spacedBy(24.dp),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(CardDimensions.RowSectionGap),
                             ) {
                                 if (activeRequests.isNotEmpty()) {
                                     item(key = ACTIVE_REQUESTS_KEY) {

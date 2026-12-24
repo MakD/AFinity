@@ -63,12 +63,7 @@ fun FranchisesSection(
 ) {
     val cardWidth = widthSizeClass.landscapeWidth
     val fixedRowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_LANDSCAPE,
-            titleHeight = 0.dp,
-            metadataHeight = 0.dp,
-        )
+        CardDimensions.pictureRowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
 
     Column(modifier = Modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = stringResource(R.string.home_franchises))

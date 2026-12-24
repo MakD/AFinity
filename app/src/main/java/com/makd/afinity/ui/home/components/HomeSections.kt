@@ -106,12 +106,7 @@ fun ContinueReadingSection(
     widthSizeClass: WindowWidthSizeClass,
 ) {
     val cardWidth = widthSizeClass.portraitWidth
-    val fixedRowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_PORTRAIT,
-            metadataHeight = CardDimensions.subtitleLine,
-        )
+    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
 
     Column(modifier = Modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = stringResource(R.string.home_continue_reading))
@@ -261,12 +256,7 @@ fun AudiobookRowSection(
     onViewAllClick: (() -> Unit)? = null,
 ) {
     val cardWidth = widthSizeClass.portraitWidth
-    val fixedRowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_SQUARE,
-            metadataHeight = CardDimensions.subtitleLine,
-        )
+    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
 
     Column(modifier = Modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
@@ -468,16 +458,7 @@ fun <T : AfinityItem> OptimizedLatestTvSeriesSection(
     subtitleFor: ((T) -> String)? = null,
 ) {
     val cardWidth = widthSizeClass.portraitWidth
-    val fixedRowHeight =
-        if (subtitleFor != null) {
-            CardDimensions.rowHeight(
-                cardWidth,
-                CardDimensions.ASPECT_RATIO_PORTRAIT,
-                metadataHeight = CardDimensions.subtitleLine,
-            )
-        } else {
-            CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
-        }
+    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
 
     Column(modifier = Modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
@@ -647,8 +628,7 @@ fun DownloadedAudiobooksSection(
     modifier: Modifier = Modifier,
     onViewAllClick: (() -> Unit)? = null,
 ) {
-    val fixedRowHeight =
-        CardDimensions.rowHeight(CardDimensions.posterCardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
+    val fixedRowHeight = squareMediaTileRowHeight(hasSubtitle = false)
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
@@ -672,8 +652,7 @@ fun DownloadedMusicAlbumsSection(
     modifier: Modifier = Modifier,
     onViewAllClick: (() -> Unit)? = null,
 ) {
-    val fixedRowHeight =
-        CardDimensions.rowHeight(CardDimensions.posterCardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
+    val fixedRowHeight = squareMediaTileRowHeight(hasSubtitle = true)
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
@@ -698,8 +677,7 @@ fun DownloadedMusicTracksSection(
     modifier: Modifier = Modifier,
     onViewAllClick: (() -> Unit)? = null,
 ) {
-    val fixedRowHeight =
-        CardDimensions.rowHeight(CardDimensions.posterCardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
+    val fixedRowHeight = squareMediaTileRowHeight(hasSubtitle = true)
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
         CardRow(modifier = Modifier.height(fixedRowHeight)) {

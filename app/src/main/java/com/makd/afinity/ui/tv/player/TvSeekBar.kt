@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
@@ -102,7 +103,12 @@ private fun TimeLabel(position: () -> Long, duration: Long) {
                 if (duration > 0L) "$elapsed / ${formatClock(duration)}" else elapsed
             }
         }
-    val style = LocalTextStyle.current.copy(fontSize = 14.sp, fontFeatureSettings = "tnum")
+    val style =
+        LocalTextStyle.current.copy(
+            fontSize = 14.sp,
+            fontFeatureSettings = "tnum",
+            textDirection = TextDirection.Ltr,
+        )
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val widestText =

@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -87,7 +88,13 @@ class PlayerActivity : AppCompatActivity() {
 
     private val onTelevision by lazy { isTelevision() }
 
-    private val tvRemote by lazy { PlayerTvRemote(viewModel, lifecycleScope) }
+    private val tvRemote by lazy {
+        PlayerTvRemote(
+            viewModel = viewModel,
+            scope = lifecycleScope,
+            isInWatchParty = { syncPlayViewModel.syncPlayState.value.isInGroup },
+        )
+    }
 
     private val channelSwitch: TvChannelSwitchViewModel by viewModels()
 
@@ -162,6 +169,7 @@ class PlayerActivity : AppCompatActivity() {
         object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 Timber.d("PIP Receiver - Action received: ${intent?.action}")
+                if (!viewModel.isPlayerCreated) return
 
                 when (intent?.action) {
                     ACTION_PLAY_PAUSE -> {
@@ -232,7 +240,12 @@ class PlayerActivity : AppCompatActivity() {
             }
 
         try {
-            registerReceiver(pipReceiver, filter, RECEIVER_EXPORTED)
+            ContextCompat.registerReceiver(
+                this,
+                pipReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
             Timber.d("PIP receiver registered successfully")
         } catch (e: Exception) {
             Timber.e(e, "Failed to register PIP receiver")
@@ -283,7 +296,7 @@ class PlayerActivity : AppCompatActivity() {
             LaunchedEffect(Unit) {
                 viewModel.enterPictureInPicture = { enterPictureInPicture() }
                 viewModel.updatePipParams = {
-                    if (isPipSupported) {
+                    if (isPipSupported && viewModel.isPlayerCreated) {
                         setPictureInPictureParams(buildPipParams())
                     }
                 }
@@ -638,7 +651,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     fun enterPictureInPicture() {
-        if (!isPipSupported) {
+        if (!isPipSupported || !viewModel.isPlayerCreated) {
             return
         }
 
@@ -741,7 +754,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
 
-        if (!isPipSupported) return
+        if (!isPipSupported || !viewModel.isPlayerCreated) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             setPictureInPictureParams(buildPipParams())
         } else if (shouldAutoEnterPip()) {

@@ -62,12 +62,13 @@ internal fun measureHeroTextTone(
     dimAlpha: Float,
     pageArgb: Int,
     darkTextArgb: Int,
+    zoom: Float = 1f,
 ): HeroToneReading? {
     if (sample.width <= 0 || sample.height <= 0) return null
     if (region.heroWidth <= 0f || region.heroHeight <= 0f) return null
     if (region.right - region.left < 1f || region.bottom - region.top < 1f) return null
 
-    val scale = max(region.heroWidth / sample.width, region.heroHeight / sample.height)
+    val scale = max(region.heroWidth / sample.width, region.heroHeight / sample.height) * zoom
     val offsetX = (region.heroWidth - sample.width * scale) / 2f
     val offsetY = (region.heroHeight - sample.height * scale) / 2f
 

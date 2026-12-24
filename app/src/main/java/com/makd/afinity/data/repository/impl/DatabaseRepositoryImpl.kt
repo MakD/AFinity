@@ -32,6 +32,7 @@ import com.makd.afinity.data.database.entities.AfinitySourceDto
 import com.makd.afinity.data.database.entities.AfinityVideoDto
 import com.makd.afinity.data.database.entities.DownloadDto
 import com.makd.afinity.data.database.entities.ItemMetadataCacheEntity
+import com.makd.afinity.data.database.entities.LastFmArtistCacheAge
 import com.makd.afinity.data.database.entities.LastFmArtistCacheEntity
 import com.makd.afinity.data.database.entities.LastFmPopularCacheEntity
 import com.makd.afinity.data.database.entities.MusicLyricsEntity
@@ -208,10 +209,6 @@ constructor(
 
     override suspend fun getUsersForServer(serverId: String): List<User> {
         return userDao.getUsersForServer(serverId)
-    }
-
-    override suspend fun getCurrentUser(): User? {
-        return userDao.getCurrentUser()
     }
 
     override suspend fun getAllUsers(): List<User> {
@@ -1308,6 +1305,12 @@ constructor(
 
     override suspend fun getLastFmArtist(artistKey: String): LastFmArtistCacheEntity? {
         return lastFmArtistDao.getArtist(artistKey)
+    }
+
+    override suspend fun getLastFmArtistAges(
+        artistKeys: List<String>,
+    ): List<LastFmArtistCacheAge> {
+        return lastFmArtistDao.getArtistAges(artistKeys)
     }
 
     override suspend fun insertLastFmArtist(artist: LastFmArtistCacheEntity) {

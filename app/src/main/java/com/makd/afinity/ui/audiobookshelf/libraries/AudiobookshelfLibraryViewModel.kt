@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -57,6 +58,9 @@ constructor(
     val currentConfig: StateFlow<AudiobookshelfConfig?> = audiobookshelfRepository.currentConfig
 
     private val _isRefreshing = MutableStateFlow(true)
+
+    private val _loadFailed = MutableStateFlow(false)
+    val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
 
     private val _selectedLetter = MutableStateFlow<String?>(null)
     val selectedLetter: StateFlow<String?> = _selectedLetter.asStateFlow()
@@ -137,12 +141,7 @@ constructor(
     init {
         viewModelScope.launch(Dispatchers.Default) {
             val socketLive = socketManager.connectionState.value == WebSocketState.CONNECTED
-            audiobookshelfRepository
-                .refreshLibraryItems(libraryId, force = !socketLive)
-                .onFailure { error ->
-                    Timber.e(error, "Failed to load items for library $libraryId")
-                }
-            _isRefreshing.value = false
+            refreshItems(force = !socketLive)
         }
         viewModelScope.launch {
             try {
@@ -157,6 +156,24 @@ constructor(
         viewModelScope.launch {
             ignorePrefix.value = audiobookshelfRepository.getSortingIgnorePrefix()
         }
+    }
+
+    fun retry() {
+        if (_isRefreshing.value) return
+        _isRefreshing.value = true
+        viewModelScope.launch(Dispatchers.Default) { refreshItems(force = true) }
+    }
+
+    private suspend fun refreshItems(force: Boolean) {
+        val error =
+            audiobookshelfRepository.refreshLibraryItems(libraryId, force = force).exceptionOrNull()
+        if (error != null) {
+            Timber.e(error, "Failed to load items for library $libraryId")
+        }
+        _loadFailed.value =
+            error != null &&
+                audiobookshelfRepository.getLibraryItemsFlow(libraryId).first().isEmpty()
+        _isRefreshing.value = false
     }
 
     fun onLetterSelected(letter: String) {

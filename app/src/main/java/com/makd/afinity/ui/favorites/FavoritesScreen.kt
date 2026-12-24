@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -199,7 +200,8 @@ fun FavoritesScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding =
                                 PaddingValues(top = 16.dp, bottom = 16.dp + playerClearance),
-                            verticalArrangement = Arrangement.spacedBy(24.dp),
+                            verticalArrangement =
+                                Arrangement.spacedBy(CardDimensions.RowSectionGap),
                         ) {
                             if (uiState.boxSets.isNotEmpty()) {
                                 item {
@@ -460,12 +462,12 @@ private fun FavoritePeopleSection(
         CardDimensions.rowHeight(
             cardWidth,
             CardDimensions.ASPECT_RATIO_SQUARE,
-            titleHeight = CardDimensions.titleLine,
+            titleHeight = CardDimensions.textHeight(MaterialTheme.typography.bodySmall),
             metadataHeight = 0.dp,
         )
     Column(
         modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
     ) {
         SectionRowHeader(title = title, onViewAllClick = onViewAllClick)
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
@@ -492,7 +494,7 @@ internal fun FavoritePersonCard(person: AfinityPersonDetail, onClick: () -> Unit
                     onClick = onClick,
                 ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.CardTextSpacing),
     ) {
         AsyncImage(
             imageUrl = person.images.primaryImageUrl,
@@ -510,7 +512,6 @@ internal fun FavoritePersonCard(person: AfinityPersonDetail, onClick: () -> Unit
             placeholder = painterResource(id = R.drawable.ic_person_heart),
             error = painterResource(id = R.drawable.ic_person_heart),
         )
-        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = person.name,
             style = MaterialTheme.typography.bodySmall,
@@ -531,10 +532,15 @@ private fun FavoriteChannelsSection(
     cardWidth: Dp,
     onViewAllClick: (() -> Unit)? = null,
 ) {
-    val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
+    val fixedRowHeight =
+        CardDimensions.rowHeight(
+            cardWidth,
+            CardDimensions.ASPECT_RATIO_LANDSCAPE,
+            metadataHeight = 0.dp,
+        )
     Column(
         modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
     ) {
         SectionRowHeader(title = title, onViewAllClick = onViewAllClick)
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
@@ -621,7 +627,7 @@ private fun FavoriteTracksSection(
         )
     Column(
         modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
     ) {
         SectionRowHeader(
             title = stringResource(R.string.favorites_songs),
@@ -676,7 +682,7 @@ internal fun FavoriteTrackCard(
 
     Column(
         modifier = Modifier.width(cardWidth).then(clickModifier),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.CardTextSpacing),
     ) {
         Card(
             modifier =
@@ -717,16 +723,27 @@ internal fun FavoriteTrackCard(
                 )
                 Box {
                     if (!isTelevision) {
-                        IconButton(
-                            onClick = { showMenu = true },
-                            modifier = Modifier.size(24.dp),
+                        Box(
+                            modifier =
+                                Modifier.width(24.dp)
+                                    .height(
+                                        CardDimensions.textHeight(
+                                            MaterialTheme.typography.bodySmall,
+                                        ),
+                                    ),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_dots_vertical),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
-                            )
+                            IconButton(
+                                onClick = { showMenu = true },
+                                modifier = Modifier.requiredSize(24.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_dots_vertical),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
                         }
                     }
                     AfinityActionMenu(

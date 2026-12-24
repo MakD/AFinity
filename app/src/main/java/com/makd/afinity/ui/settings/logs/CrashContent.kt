@@ -40,12 +40,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
+import com.makd.afinity.ui.utils.quietScrollStopOnTv
+import com.makd.afinity.ui.utils.takeFocusOnTv
 import com.makd.afinity.util.logging.CrashReport
 import com.makd.afinity.util.logging.LogLevel
 import java.text.SimpleDateFormat
@@ -202,6 +205,7 @@ fun CrashDetailContent(
         Column(
             modifier =
                 Modifier.weight(1f)
+                    .takeFocusOnTv(enabled = true)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(top = contentPadding.calculateTopPadding()),
@@ -225,6 +229,7 @@ fun CrashDetailContent(
                 modifier =
                     Modifier.fillMaxWidth()
                         .padding(top = 18.dp)
+                        .quietScrollStopOnTv(RoundedCornerShape(14.dp))
                         .clip(RoundedCornerShape(14.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow)
                         .padding(horizontal = 14.dp),
@@ -253,11 +258,7 @@ fun CrashDetailContent(
                         .background(LogLevelColors.container(LogLevel.ERROR))
                         .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
-                Text(
-                    text = report.stackTrace,
-                    style = LogTextStyles.trace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TraceText(text = report.stackTrace)
             }
 
             if (report.precedingLineCount > 0) {
@@ -307,11 +308,7 @@ fun CrashDetailContent(
                                 .background(LogLevelColors.consoleSurface)
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
-                        Text(
-                            text = report.precedingLogs,
-                            style = LogTextStyles.trace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        TraceText(text = report.precedingLogs)
                     }
                 }
             }
@@ -354,6 +351,15 @@ fun CrashDetailContent(
             }
         }
     }
+}
+
+@Composable
+private fun TraceText(text: String) {
+    LogText(
+        text = AnnotatedString(text),
+        style = LogTextStyles.trace,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

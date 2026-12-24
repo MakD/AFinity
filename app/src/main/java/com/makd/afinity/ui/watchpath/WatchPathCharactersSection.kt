@@ -63,7 +63,7 @@ internal fun WatchPathCharacters(
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f))
                 .padding(vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = inset),
@@ -97,6 +97,7 @@ internal fun WatchPathCharacters(
                     met = c.met,
                     missing = c.missing,
                     grayscale = grayscale,
+                    minNameLines = 2,
                 )
             }
         }
@@ -274,6 +275,7 @@ internal fun CharacterBubble(
     missing: Boolean,
     grayscale: ColorFilter,
     modifier: Modifier = Modifier,
+    minNameLines: Int = 1,
 ) {
     val description =
         stringResource(
@@ -303,6 +305,7 @@ internal fun CharacterBubble(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
+            minLines = minNameLines,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

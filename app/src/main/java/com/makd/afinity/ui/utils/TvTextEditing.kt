@@ -65,6 +65,9 @@ fun rememberTvTextEditing(keyboardOnFocus: Boolean = false): TvTextEditing {
 }
 
 @Composable
+fun isTvKeyboardClosed(): Boolean = LocalIsTelevision.current && !WindowInsets.isImeVisible
+
+@Composable
 fun Modifier.editWithOkOnTv(isEditing: Boolean, onEdit: () -> Unit): Modifier =
     if (LocalIsTelevision.current && !isEditing) {
         onPreviewKeyEvent { event ->

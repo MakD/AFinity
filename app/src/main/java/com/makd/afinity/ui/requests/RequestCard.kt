@@ -198,8 +198,6 @@ fun RequestCard(
             overflow = TextOverflow.Ellipsis,
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-
         Text(
             text =
                 stringResource(
@@ -281,8 +279,6 @@ fun AvailableRequestCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
 
         val baseRequester =
             jellyseerrRequest.requestedBy.displayName ?: stringResource(R.string.user_unknown)

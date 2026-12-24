@@ -40,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -126,6 +128,8 @@ fun EpisodeSwitcher(
             initialFirstVisibleItemIndex = (activeEpisodeIndex - 1).coerceAtLeast(0),
         )
 
+    val currentFocus = remember { FocusRequester() }
+
     LaunchedEffect(activeEpisodeIndex) {
         if (activeEpisodeIndex >= 0) {
             listState.animateScrollToItem((activeEpisodeIndex - 1).coerceAtLeast(0))
@@ -151,7 +155,12 @@ fun EpisodeSwitcher(
                         .playerOverlayInsets()
                         .padding(start = 32.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
                         .widthIn(max = 450.dp)
-                        .panelSurface(),
+                        .panelSurface(
+                            startFocus =
+                                currentFocus.takeIf {
+                                    activeEpisodeIndex in displayEpisodes.indices
+                                },
+                        ),
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 1.dp,
@@ -213,6 +222,10 @@ fun EpisodeSwitcher(
                                             )
                                     } else null,
                                 onClick = { onEpisodeClick(item.id) },
+                                modifier =
+                                    if (index == activeEpisodeIndex)
+                                        Modifier.focusRequester(currentFocus)
+                                    else Modifier,
                             )
                         }
                     }

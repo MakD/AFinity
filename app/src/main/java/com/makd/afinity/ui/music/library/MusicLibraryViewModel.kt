@@ -12,6 +12,7 @@ import androidx.paging.map
 import com.makd.afinity.R
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.DownloadPermissions
+import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.extensions.toMostPlayedAlbums
@@ -33,8 +34,11 @@ import com.makd.afinity.data.paging.MusicArtistsPagingSource
 import com.makd.afinity.data.paging.MusicGenresPagingSource
 import com.makd.afinity.data.paging.MusicTracksPagingSource
 import com.makd.afinity.data.repository.AppDataRepository
+import com.makd.afinity.data.repository.FieldSets
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
+import com.makd.afinity.data.repository.lastfm.LastFmRepository
+import com.makd.afinity.data.repository.lastfm.PopularityCandidate
 import com.makd.afinity.data.repository.music.CoverWallCache
 import com.makd.afinity.data.repository.music.MadeForYouCache
 import com.makd.afinity.data.repository.music.MusicRepository
@@ -42,6 +46,7 @@ import com.makd.afinity.data.store.ItemProjection
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.navigation.MusicLibrarySource
 import com.makd.afinity.ui.music.components.COVER_WALL_MAX_COVERS
+import com.makd.afinity.util.NetworkConnectivityMonitor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -209,6 +214,9 @@ constructor(
     private val coverWallCache: CoverWallCache,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
+    private val lastFmRepository: LastFmRepository,
+    private val offlineModeManager: OfflineModeManager,
+    private val networkMonitor: NetworkConnectivityMonitor,
     @param:Assisted private val navKey: MusicLibrarySource,
 ) : ViewModel() {
 
@@ -429,11 +437,12 @@ constructor(
         val coverUrls =
             coverWallCache.getOrLoad(libraryId) {
                 musicRepository
-                    .getAlbums(
+                    .getAlbumsResult(
                         libraryId = libraryId,
                         sortBy = ItemSortBy.RANDOM,
                         limit = COVER_WALL_MAX_COVERS,
                     )
+                    .getOrDefault(emptyList())
                     .mapNotNull { it.images.primary?.toString() }
                     .distinct()
             }
@@ -455,6 +464,7 @@ constructor(
         viewModelScope.launch {
             loadMadeForYouFromCache()
             loadMusicHomeSections()
+            prefetchPopularity()
         }
         observeDownloads()
         loadAlbumFilterOptions()
@@ -1097,6 +1107,53 @@ constructor(
         }
 
         _uiState.update { it.copy(isLoadingHome = false) }
+    }
+
+    private suspend fun prefetchPopularity() {
+        try {
+            lastFmRepository.prefetch(
+                candidates = popularityCandidates(_uiState.value),
+                mayContinue = {
+                    networkMonitor.isOnWifi() && offlineModeManager.isInternetAvailable()
+                },
+                musicBrainzIds = { artistIds ->
+                    musicRepository
+                        .getArtistsByIds(artistIds, fields = FieldSets.MUSIC_ARTIST_IDS)
+                        .mapNotNull { artist -> artist.musicBrainzId?.let { artist.id to it } }
+                        .toMap()
+                },
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to prefetch popular tracks")
+        }
+    }
+
+    private fun popularityCandidates(state: MusicLibraryUiState): List<PopularityCandidate> {
+        val albumRows =
+            listOf(
+                state.madeForYouSlots.filterIsInstance<MadeForYouSlot.Album>().map { it.album },
+                state.recentlyPlayedAlbums,
+                state.latestAlbums,
+                state.mostPlayedAlbums,
+                state.favoriteAlbums,
+                state.topRatedAlbums,
+            )
+        val artistRows = listOf(state.topArtists, state.favoriteArtists)
+        val rows: List<List<PopularityCandidate>> =
+            albumRows.map { albums ->
+                albums.mapNotNull { album ->
+                    album.artistId?.let {
+                        PopularityCandidate(it, album.artist, album.productionYear)
+                    }
+                }
+            } +
+                artistRows.map { artists ->
+                    artists.map { PopularityCandidate(it.id, it.name, releaseYear = null) }
+                }
+        val longest = rows.maxOf { it.size }
+        return (0 until longest).flatMap { index -> rows.mapNotNull { it.getOrNull(index) } }
     }
 }
 

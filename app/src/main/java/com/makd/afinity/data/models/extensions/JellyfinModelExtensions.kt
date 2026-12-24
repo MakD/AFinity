@@ -324,14 +324,12 @@ fun BaseItemDto.toAfinityImages(baseUrl: String, imageFormat: ImageFormat? = nul
     fun Uri.Builder.withFormat(): Uri.Builder =
         if (imageFormat == null) this else appendQueryParameter("format", imageFormat.serialName)
 
-    fun imageUri(itemId: UUID, path: String, tag: String?): Uri =
+    fun imageUri(itemId: UUID, path: String, tag: String): Uri =
         baseUri
             .buildUpon()
             .appendEncodedPath("Items/$itemId/Images/$path")
-            .apply { if (tag != null) appendQueryParameter("tag", tag) }
+            .appendQueryParameter("tag", tag)
             .build()
-
-    val hasSeriesImages = seriesId != null && seriesPrimaryImageTag != null
 
     val ownPrimaryTag = imageTags?.get(ImageType.PRIMARY)
     val viewPrimaryOwner = parentPrimaryImageItemId
@@ -397,26 +395,23 @@ fun BaseItemDto.toAfinityImages(baseUrl: String, imageFormat: ImageFormat? = nul
             run {
                 val backdropTag = parentBackdropImageTags?.firstOrNull()
                 val backdropOwner = parentBackdropItemId ?: seriesId
-                when {
-                    backdropTag != null && backdropOwner != null ->
-                        imageUri(backdropOwner, "Backdrop/0", backdropTag)
-
-                    hasSeriesImages -> imageUri(seriesId!!, "Backdrop/0", null)
-                    else -> null
-                }
+                if (backdropTag != null && backdropOwner != null)
+                    imageUri(backdropOwner, "Backdrop/0", backdropTag)
+                else null
             },
         showThumb =
             run {
+                val seriesThumbTag = seriesThumbImageTag
+                val seriesThumbOwner = seriesId
                 val parentThumbTag = parentThumbImageTag
                 val parentThumbOwner = parentThumbItemId
                 when {
-                    seriesThumbImageTag != null && seriesId != null ->
-                        imageUri(seriesId!!, "Thumb", seriesThumbImageTag)
+                    seriesThumbTag != null && seriesThumbOwner != null ->
+                        imageUri(seriesThumbOwner, "Thumb", seriesThumbTag)
 
                     parentThumbTag != null && parentThumbOwner != null ->
                         imageUri(parentThumbOwner, "Thumb", parentThumbTag)
 
-                    hasSeriesImages -> imageUri(seriesId!!, "Thumb", null)
                     else -> null
                 }
             },

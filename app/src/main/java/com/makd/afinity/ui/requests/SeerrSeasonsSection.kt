@@ -49,12 +49,18 @@ fun SeerrSeasonsSection(
     isClickable: (SeerrSeasonEntry) -> Boolean,
 ) {
     if (seasons.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.seasons_title))
 
         val cardWidth = widthSizeClass.portraitWidth
         val fixedRowHeight =
-            CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
+            CardDimensions.rowHeight(
+                cardWidth,
+                CardDimensions.ASPECT_RATIO_PORTRAIT,
+                titleHeight =
+                    CardDimensions.textHeight(MaterialTheme.typography.bodySmall, lines = 2),
+                metadataHeight = 0.dp,
+            )
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
             items(seasons, key = { "seerr_season_${it.seasonNumber}" }) { season ->

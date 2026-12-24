@@ -19,6 +19,7 @@ import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.lastfm.ArtistPopularity
 import com.makd.afinity.data.repository.lastfm.LastFmRepository
 import com.makd.afinity.data.repository.lastfm.PopularRanking
+import com.makd.afinity.data.repository.lastfm.PopularitySource
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
@@ -52,8 +53,9 @@ data class MusicArtistUiState(
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
     val trackDownloadInfos: Map<UUID, DownloadInfo> = emptyMap(),
-    val popularFromLastFm: Boolean = false,
+    val isPopularRanked: Boolean = false,
     val hotTrackIds: Set<UUID> = emptySet(),
+    val popularitySource: PopularitySource? = null,
 )
 
 @HiltViewModel(assistedFactory = MusicArtistViewModel.Factory::class)
@@ -137,7 +139,7 @@ constructor(
                 .filter { !it }
                 .collect {
                     val state = _uiState.value
-                    state.artist?.let { observeLastFm(it.name, state.albums) }
+                    state.artist?.let { observeRanking(it, state.albums) }
                 }
         }
 
@@ -154,11 +156,11 @@ constructor(
                         else
                             it.copy(
                                 topTracks = playCountOrder,
-                                popularFromLastFm = false,
+                                isPopularRanked = false,
                             )
                     }
                     val state = _uiState.value
-                    state.artist?.let { observeLastFm(it.name, state.albums) }
+                    state.artist?.let { observeRanking(it, state.albums) }
                 }
         }
     }
@@ -208,7 +210,7 @@ constructor(
                     if (sortDeferred.await()) lastFmRepository.cachedRanking(artistId) else null
                 }
                 val rankedDeferred = async {
-                    val cached = rankingDeferred.await() ?: return@async emptyList<AfinityTrack>()
+                    val cached = rankingDeferred.await() ?: return@async emptyList()
                     val byId = musicRepository.getTracksByIds(cached.trackIds).associateBy { it.id }
                     cached.trackIds.mapNotNull { byId[it] }
                 }
@@ -236,12 +238,12 @@ constructor(
                         albums = albums,
                         appearsOn = appearsOn,
                         musicVideos = musicVideos,
-                        popularFromLastFm = ranked.isNotEmpty(),
+                        isPopularRanked = ranked.isNotEmpty(),
                         isLoading = false,
                         loadFailed = artistResult.isFailure,
                     )
                 }
-                artist?.let { observeLastFm(it.name, albums) }
+                artist?.let { observeRanking(it, albums) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -253,56 +255,55 @@ constructor(
 
     fun refresh() = load()
 
-    private fun observeLastFm(artistName: String, albums: List<AfinityAlbum>) {
-        if (sortByLastFm) observePopularity(artistName, albums) else observeHits(artistName, albums)
+    private fun observeRanking(artist: AfinityArtist, albums: List<AfinityAlbum>) {
+        if (sortByLastFm) observePopularity(artist, albums) else observeHits(artist, albums)
     }
 
-    private fun observeHits(artistName: String, albums: List<AfinityAlbum>) {
+    private suspend fun popularityOf(artist: AfinityArtist, albums: List<AfinityAlbum>) =
+        lastFmRepository.popularity(
+            artistName = artist.name,
+            artistId = artistId,
+            musicBrainzId = artist.musicBrainzId,
+            allowNetwork = offlineModeManager.isInternetAvailable(),
+            freshForMs = LastFmRepository.freshnessFor(albums.map { it.productionYear }),
+        )
+
+    private fun observeHits(artist: AfinityArtist, albums: List<AfinityAlbum>) {
         popularityJob?.cancel()
         popularityJob = viewModelScope.launch {
-            lastFmRepository
-                .popularity(
-                    artistName,
-                    allowNetwork = offlineModeManager.isInternetAvailable(),
-                    freshForMs = LastFmRepository.freshnessFor(albums.map { it.productionYear }),
-                )
-                .collect { popularity ->
-                    val shown = _uiState.value.topTracks
-                    val hot =
-                        withContext(Dispatchers.Default) {
-                            HotTracks.hits(shown, { it.name }, popularity.index)
-                                .map { it.id }
-                                .toSet()
-                        }
-                    _uiState.update { it.copy(hotTrackIds = hot) }
+            popularityOf(artist, albums).collect { popularity ->
+                val shown = _uiState.value.topTracks
+                val hot =
+                    withContext(Dispatchers.Default) {
+                        HotTracks.hits(shown, { it.name }, popularity.index).map { it.id }.toSet()
+                    }
+                _uiState.update {
+                    it.copy(hotTrackIds = hot, popularitySource = popularity.source)
                 }
+            }
         }
     }
 
-    private fun observePopularity(artistName: String, albums: List<AfinityAlbum>) {
+    private fun observePopularity(artist: AfinityArtist, albums: List<AfinityAlbum>) {
         popularityJob?.cancel()
         popularityJob = viewModelScope.launch {
             var trackCount: Int? = null
             var countLoaded = false
-            lastFmRepository
-                .popularity(
-                    artistName,
-                    allowNetwork = offlineModeManager.isInternetAvailable(),
-                    freshForMs = LastFmRepository.freshnessFor(albums.map { it.productionYear }),
-                )
-                .collect { popularity ->
-                    if (!countLoaded) {
-                        trackCount = musicRepository.getArtistTrackCount(artistId)
-                        countLoaded = true
-                    }
-                    val current = ranking
-                    val upToDate =
-                        current != null &&
-                            current.lastFmVersion == popularity.version &&
-                            (trackCount == null || current.trackCount == trackCount)
-                    if (upToDate && _uiState.value.popularFromLastFm) return@collect
+            popularityOf(artist, albums).collect { popularity ->
+                if (!countLoaded) {
+                    trackCount = musicRepository.getArtistTrackCount(artistId)
+                    countLoaded = true
+                }
+                val current = ranking
+                val upToDate =
+                    current != null &&
+                        current.lastFmVersion == popularity.version &&
+                        (trackCount == null || current.trackCount == trackCount)
+                if (!upToDate || !_uiState.value.isPopularRanked) {
                     rebuildPopular(popularity, trackCount)
                 }
+                _uiState.update { it.copy(popularitySource = popularity.source) }
+            }
         }
     }
 
@@ -321,7 +322,7 @@ constructor(
             }
         if (ranked.isEmpty()) return
         val popular = (ranked + playCountOrder).distinctBy { it.id }.take(POPULAR_COUNT)
-        _uiState.update { it.copy(topTracks = popular, popularFromLastFm = true) }
+        _uiState.update { it.copy(topTracks = popular, isPopularRanked = true) }
         if (trackCount != null) {
             val updated =
                 PopularRanking(

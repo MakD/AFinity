@@ -30,6 +30,8 @@ interface ServerRepository {
 
     suspend fun pingServer(address: String, timeoutMs: Long = 3000L): Boolean
 
+    suspend fun fetchServerId(address: String, timeoutMs: Long): String?
+
     suspend fun getServerInfo(): Server?
 
     fun isConnectedToServer(): Boolean

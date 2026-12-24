@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityItem
@@ -47,7 +48,11 @@ fun PaginatedMediaGrid(
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
         modifier = modifier.tvGridFocus(tvFocus),
     ) {
-        items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
+        items(
+            count = items.itemCount,
+            key = items.itemKey { it.id },
+            contentType = items.itemContentType { "card" },
+        ) { index ->
             val item = items[index]
             if (item != null) {
                 TvGridCard(tvFocus, index) { itemContent(item) }

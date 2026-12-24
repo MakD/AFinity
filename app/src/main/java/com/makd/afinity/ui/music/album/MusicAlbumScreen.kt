@@ -80,17 +80,18 @@ import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
 import com.makd.afinity.ui.music.components.AddToPlaylistResult
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
-import com.makd.afinity.ui.music.components.LastFmAttribution
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
 import com.makd.afinity.ui.music.components.MusicDeleteKind
 import com.makd.afinity.ui.music.components.MusicTrackRow
+import com.makd.afinity.ui.music.components.PopularityAttribution
 import com.makd.afinity.ui.music.components.RadioModeBottomSheet
 import com.makd.afinity.ui.music.components.musicAdminMenuActions
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import com.makd.afinity.ui.utils.tvFocusIndication
 import java.util.UUID
@@ -332,7 +333,11 @@ fun MusicAlbumScreen(
                         text = stringResource(R.string.music_section_music_videos),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     MusicVideoCardRow(
                         videos = uiState.musicVideos,
@@ -504,9 +509,14 @@ fun MusicAlbumScreen(
             }
         }
 
-        if (uiState.hotTrackIds.isNotEmpty()) {
-            item(key = "lastfm_attribution") {
-                LastFmAttribution(artistName = uiState.album?.artist)
+        val popularitySource = uiState.popularitySource
+        if (popularitySource != null && uiState.hotTrackIds.isNotEmpty()) {
+            item(key = "popularity_attribution") {
+                PopularityAttribution(
+                    source = popularitySource,
+                    artistName = uiState.album?.artist,
+                    musicBrainzId = uiState.album?.artistMusicBrainzId,
+                )
             }
         }
 

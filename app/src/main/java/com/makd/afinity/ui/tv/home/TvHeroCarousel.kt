@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -76,7 +79,6 @@ import com.makd.afinity.ui.components.HeroTextColors
 import com.makd.afinity.ui.components.HeroTextTone
 import com.makd.afinity.ui.components.LIGHT_BACKGROUND_LUMINANCE
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
-import com.makd.afinity.ui.components.heroButtonColors
 import com.makd.afinity.ui.components.heroButtonScale
 import com.makd.afinity.ui.components.heroFullBleedHeight
 import com.makd.afinity.ui.components.heroGenres
@@ -85,6 +87,8 @@ import com.makd.afinity.ui.components.heroSplitArtworkWidth
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.tv.components.tvActionContainerColor
+import com.makd.afinity.ui.tv.components.tvActionContentColor
 import com.makd.afinity.ui.utils.bottomOverlap
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -101,6 +105,7 @@ private val ButtonIconSize = 24.dp
 private val PageHintSize = 20.dp
 private val DetailsGap = 24.dp
 private val ZoomOrigin = TransformOrigin(0.75f, 0.35f)
+private val SidewaysDirections = setOf(FocusDirection.Left, FocusDirection.Right)
 
 @Composable internal fun tvHeroLayoutHeight(): Dp = tvHeroHeight() - HeroSplitOverlap
 
@@ -163,6 +168,12 @@ internal fun TvHeroCarousel(
         modifier =
             modifier
                 .onFocusChanged { hasFocus = it.hasFocus }
+                .focusProperties {
+                    onEnter = {
+                        if (requestedFocusDirection in SidewaysDirections) cancelFocusChange()
+                    }
+                }
+                .focusGroup()
                 .bottomOverlap { HeroSplitOverlap + calmShrink * (1f - openness.value) }
                 .fillMaxWidth()
                 .height(heroHeight),
@@ -349,8 +360,6 @@ private fun HeroControls(
     }
     val previousKey = if (isLtr) Key.DirectionLeft else Key.DirectionRight
     val nextKey = if (isLtr) Key.DirectionRight else Key.DirectionLeft
-    val (buttonContainer, buttonContent) = heroButtonColors()
-    val buttonColor = buttonContainer.copy(alpha = 0.8f)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -372,8 +381,6 @@ private fun HeroControls(
                 iconRes = R.drawable.ic_player_play_filled,
                 label = stringResource(R.string.hero_btn_watch_now),
                 onClick = { onPlayClick(item) },
-                containerColor = buttonColor,
-                iconTint = buttonContent,
                 modifier =
                     Modifier.onArrowKey(previousKey, enabled = canPage) { pageBy(-1) }
                         .focusRequester(playFocusRequester),
@@ -382,15 +389,11 @@ private fun HeroControls(
                 iconRes = R.drawable.ic_video,
                 label = stringResource(R.string.hero_btn_play_trailer),
                 onClick = { onPlayTrailerClick(item) },
-                containerColor = buttonColor,
-                iconTint = buttonContent,
             )
             HeroButton(
                 iconRes = R.drawable.ic_info,
                 label = stringResource(R.string.hero_btn_more_info),
                 onClick = { onMoreInformationClick(item) },
-                containerColor = buttonColor,
-                iconTint = buttonContent,
                 modifier = Modifier.onArrowKey(nextKey, enabled = canPage) { pageBy(1) },
             )
         }
@@ -404,21 +407,13 @@ private fun HeroControls(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                PageHint(
-                    iconRes =
-                        if (isLtr) R.drawable.ic_chevron_left else R.drawable.ic_chevron_right,
-                    visible = hasFocus,
-                )
+                PageHint(iconRes = R.drawable.ic_chevron_left, visible = hasFocus)
                 HeroPagerIndicator(
                     pagerState = pagerState,
                     size = pageCount,
                     indicator = indicator,
                 )
-                PageHint(
-                    iconRes =
-                        if (isLtr) R.drawable.ic_chevron_right else R.drawable.ic_chevron_left,
-                    visible = hasFocus,
-                )
+                PageHint(iconRes = R.drawable.ic_chevron_right, visible = hasFocus)
             }
         }
     }
@@ -429,8 +424,6 @@ private fun HeroButton(
     @DrawableRes iconRes: Int,
     label: String,
     onClick: () -> Unit,
-    containerColor: Color,
-    iconTint: Color,
     modifier: Modifier = Modifier,
 ) {
     val scale = heroButtonScale(ButtonSize)
@@ -440,7 +433,7 @@ private fun HeroButton(
         modifier =
             modifier
                 .size(ButtonSize * scale)
-                .background(if (isFocused) Color.White else containerColor, CircleShape)
+                .background(tvActionContainerColor(isFocused), CircleShape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -452,7 +445,7 @@ private fun HeroButton(
         Icon(
             painter = painterResource(id = iconRes),
             contentDescription = label,
-            tint = if (isFocused) Color.Black else iconTint,
+            tint = tvActionContentColor(isFocused),
             modifier = Modifier.size(ButtonIconSize * scale),
         )
     }

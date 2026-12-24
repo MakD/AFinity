@@ -35,8 +35,9 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.ui.tv.item.TvOverview
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.htmlToAnnotatedString
-import com.makd.afinity.ui.utils.tvFocusFill
 import org.jellyfin.sdk.model.api.PersonKind
 
 @Composable
@@ -50,6 +51,11 @@ fun OverviewSection(
     modifier: Modifier = Modifier,
     collapsedLines: Int = 3,
 ) {
+    if (LocalIsTelevision.current) {
+        if (overview.isNotBlank()) TvOverview(overview = overview, modifier = modifier)
+        return
+    }
+
     var isExpanded by remember { mutableStateOf(false) }
     var isEllipsized by remember { mutableStateOf(false) }
 
@@ -123,12 +129,7 @@ fun OverviewSection(
                             ) {
                                 isExpanded = !isExpanded
                             }
-                            .padding(vertical = 4.dp)
-                            .tvFocusFill(
-                                interactionSource = interactionSource,
-                                horizontalOutset = 10.dp,
-                                verticalOutset = 4.dp,
-                            ),
+                            .padding(vertical = 4.dp),
                 ) {
                     Text(
                         text =

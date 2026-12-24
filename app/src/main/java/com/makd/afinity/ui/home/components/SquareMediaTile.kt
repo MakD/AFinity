@@ -14,15 +14,31 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.theme.CardDimensions
+
+private const val TITLE_LINES = 2
+
+@Composable
+@ReadOnlyComposable
+fun squareMediaTileRowHeight(hasSubtitle: Boolean): Dp {
+    val lineStyle = MaterialTheme.typography.labelSmall
+    return CardDimensions.rowHeight(
+        CardDimensions.posterCardWidth,
+        CardDimensions.ASPECT_RATIO_SQUARE,
+        titleHeight = CardDimensions.textHeight(lineStyle, TITLE_LINES),
+        metadataHeight = if (hasSubtitle) CardDimensions.textHeight(lineStyle) else 0.dp,
+    )
+}
 
 @Composable
 fun SquareMediaTile(
@@ -53,7 +69,7 @@ fun SquareMediaTile(
                 targetHeight = tileWidth,
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(CardDimensions.CardTextSpacing))
         Text(
             text = title,
             style =
@@ -62,7 +78,7 @@ fun SquareMediaTile(
                     fontSize = 11.sp,
                 ),
             color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 2,
+            maxLines = TITLE_LINES,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),
         )

@@ -25,6 +25,7 @@ import com.makd.afinity.ui.settings.servers.components.LoadingState
 import com.makd.afinity.ui.settings.servers.components.SectionHeader
 import com.makd.afinity.ui.settings.servers.components.StatChip
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.utils.quietScrollStopOnTv
 
 @Composable
 internal fun JellyseerrTabContent(
@@ -41,7 +42,8 @@ internal fun JellyseerrTabContent(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier =
+                        Modifier.fillMaxWidth().quietScrollStopOnTv(RoundedCornerShape(16.dp)),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),

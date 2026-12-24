@@ -13,6 +13,7 @@ import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.network.UrlCandidates
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.di.ApplicationScope
+import com.makd.afinity.di.NetworkModule
 import com.makd.afinity.di.ProberClient
 import com.makd.afinity.util.LocalNetworkPermission
 import com.makd.afinity.util.NetworkConnectivityMonitor
@@ -466,6 +467,26 @@ constructor(
             } catch (e: Exception) {
                 Timber.d("Ping failed for $address: ${e.message}")
                 false
+            }
+        }
+    }
+
+    override suspend fun fetchServerId(address: String, timeoutMs: Long): String? {
+        return withContext(Dispatchers.IO) {
+            try {
+                withTimeoutOrNull(timeoutMs.milliseconds) {
+                    val testClient =
+                        proberJellyfin.createApi(
+                            baseUrl = address,
+                            httpClientOptions = NetworkModule.PROBE_HTTP_OPTIONS,
+                        )
+                    SystemApi(testClient).getPublicSystemInfo().content.id
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.d("Server id check failed for $address: ${e.message}")
+                null
             }
         }
     }

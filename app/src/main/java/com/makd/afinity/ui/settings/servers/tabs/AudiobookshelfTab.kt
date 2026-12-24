@@ -29,6 +29,7 @@ import com.makd.afinity.ui.settings.servers.components.LoadingState
 import com.makd.afinity.ui.settings.servers.components.SectionHeader
 import com.makd.afinity.ui.settings.servers.components.ServiceAddressItem
 import com.makd.afinity.ui.settings.servers.components.StatChip
+import com.makd.afinity.ui.utils.quietScrollStopOnTv
 import java.util.UUID
 
 @Composable
@@ -50,7 +51,7 @@ internal fun AudiobookshelfTabContent(
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().quietScrollStopOnTv(RoundedCornerShape(20.dp)),
         ) {
             Column(
                 modifier = Modifier.padding(vertical = 24.dp, horizontal = 16.dp),

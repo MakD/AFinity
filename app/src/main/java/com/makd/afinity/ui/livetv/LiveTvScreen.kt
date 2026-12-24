@@ -151,7 +151,7 @@ private fun LiveTvHomeContent(
         item(key = "browse") {
             LibraryShortcutsRow(
                 title = stringResource(R.string.livetv_action_browse),
-                modifier = Modifier.padding(bottom = 28.dp),
+                modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
             ) {
                 item(key = "guide") {
                     LibraryShortcutCard(
@@ -216,7 +216,7 @@ private fun LiveTvHomeContent(
                         onProgramClick = onProgramClick,
                         widthSizeClass = widthSizeClass,
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(CardDimensions.RowSectionGap))
                 }
         }
     }

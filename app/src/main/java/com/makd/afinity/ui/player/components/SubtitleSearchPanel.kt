@@ -38,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -62,6 +64,7 @@ import com.makd.afinity.ui.player.SubtitleOptInReason
 import com.makd.afinity.ui.player.SubtitleSearchStage
 import com.makd.afinity.ui.player.SubtitleSearchUiState
 import com.makd.afinity.ui.player.subtitleLanguageDisplayName
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import java.text.NumberFormat
 
 @Composable
@@ -85,98 +88,87 @@ fun SubtitleSearchPanel(
 
     BackHandler { if (menuOpen) closeMenu() else onBack() }
 
-    Box(
-        modifier = Modifier.fillMaxSize().panelBackdrop(onDismiss),
-        contentAlignment = Alignment.Center,
+    PlayerPanel(
+        onDismiss = onDismiss,
+        maxWidth = 560.dp,
+        maxHeight = 440.dp,
+        focusKey = menuOpen,
     ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
-            modifier =
-                Modifier.panelSurface(menuOpen)
-                    .playerOverlayInsets()
-                    .padding(horizontal = 24.dp)
-                    .widthIn(max = 560.dp)
-                    .heightIn(max = 440.dp),
-        ) {
-            Box {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    PanelHeader(
-                        state = state,
-                        onBack = onBack,
-                        onFilter = { menuOpen = true },
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    when (state.stage) {
-                        SubtitleSearchStage.OPT_IN ->
-                            OptInContent(
-                                reason = state.optInReason,
-                                onEnable = onEnableSubtitleDb,
-                                onNotNow = onBack,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        SubtitleSearchStage.LOADING -> LoadingRows()
-                        SubtitleSearchStage.RESULTS ->
-                            ResultList(
-                                state = state,
-                                onAdd = onAdd,
-                                onRemove = onRemove,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        SubtitleSearchStage.EMPTY ->
-                            CenteredMessage(
-                                iconRes = R.drawable.ic_search,
-                                title =
-                                    stringResource(
-                                        R.string.subtitle_search_empty_title_fmt,
-                                        subtitleLanguageDisplayName(state.language),
-                                    ),
-                                body =
-                                    if (state.showLanguageFilter) {
-                                        stringResource(R.string.subtitle_search_empty_hint)
+        Box {
+            Column(modifier = Modifier.padding(24.dp)) {
+                PanelHeader(
+                    state = state,
+                    onBack = onBack,
+                    onFilter = { menuOpen = true },
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                when (state.stage) {
+                    SubtitleSearchStage.OPT_IN ->
+                        OptInContent(
+                            reason = state.optInReason,
+                            onEnable = onEnableSubtitleDb,
+                            onNotNow = onBack,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    SubtitleSearchStage.LOADING -> LoadingRows()
+                    SubtitleSearchStage.RESULTS ->
+                        ResultList(
+                            state = state,
+                            onAdd = onAdd,
+                            onRemove = onRemove,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    SubtitleSearchStage.EMPTY ->
+                        CenteredMessage(
+                            iconRes = R.drawable.ic_search,
+                            title =
+                                stringResource(
+                                    R.string.subtitle_search_empty_title_fmt,
+                                    subtitleLanguageDisplayName(state.language),
+                                ),
+                            body =
+                                if (state.showLanguageFilter) {
+                                    stringResource(R.string.subtitle_search_empty_hint)
+                                } else {
+                                    null
+                                },
+                        )
+                    SubtitleSearchStage.ERROR ->
+                        CenteredMessage(
+                            iconRes = R.drawable.ic_cloud_off,
+                            title =
+                                stringResource(
+                                    if (state.mode?.usesSubtitleDb == true) {
+                                        R.string.subtitle_search_error_subtitledb
                                     } else {
-                                        null
+                                        R.string.subtitle_search_error_server
                                     },
-                            )
-                        SubtitleSearchStage.ERROR ->
-                            CenteredMessage(
-                                iconRes = R.drawable.ic_cloud_off,
-                                title =
-                                    stringResource(
-                                        if (state.mode?.usesSubtitleDb == true) {
-                                            R.string.subtitle_search_error_subtitledb
-                                        } else {
-                                            R.string.subtitle_search_error_server
-                                        },
-                                    ),
-                                body = stringResource(R.string.subtitle_search_error_hint),
-                                actionLabel = stringResource(R.string.action_retry),
-                                onAction = onRetry,
-                            )
-                    }
-                    val footer = footerText(state)
-                    if (footer != null) {
-                        TranscodeReasonLine(text = footer, modifier = Modifier.padding(top = 12.dp))
-                    }
+                                ),
+                            body = stringResource(R.string.subtitle_search_error_hint),
+                            actionLabel = stringResource(R.string.action_retry),
+                            onAction = onRetry,
+                        )
                 }
-                if (menuOpen) {
-                    LanguageMenu(
-                        state = state,
-                        showAllLanguages = showAllLanguages,
-                        onShowAllLanguages = {
-                            showAllLanguages = true
-                            onLoadAllLanguages()
-                        },
-                        onHideAllLanguages = { showAllLanguages = false },
-                        onSelect = { code ->
-                            closeMenu()
-                            onSelectLanguage(code)
-                        },
-                        onDismiss = closeMenu,
-                    )
+                val footer = footerText(state)
+                if (footer != null) {
+                    TranscodeReasonLine(text = footer, modifier = Modifier.padding(top = 12.dp))
                 }
+            }
+            if (menuOpen) {
+                LanguageMenu(
+                    state = state,
+                    showAllLanguages = showAllLanguages,
+                    onShowAllLanguages = {
+                        showAllLanguages = true
+                        onLoadAllLanguages()
+                    },
+                    onHideAllLanguages = { showAllLanguages = false },
+                    onSelect = { code ->
+                        closeMenu()
+                        onSelectLanguage(code)
+                    },
+                    onDismiss = closeMenu,
+                )
             }
         }
     }
@@ -354,55 +346,78 @@ private fun SubtitleResultRow(
     onClick: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .alpha(if (enabled || downloading) 1f else 0.45f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    if (downloading) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                    else Color.Transparent,
-                )
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = candidate.releaseName,
-                style = MaterialTheme.typography.bodyMedium,
-                color =
-                    if (downloading) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (downloading) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text =
-                    if (downloading) stringResource(R.string.subtitle_search_downloading)
-                    else candidateDetails(candidate, fromSubtitleDb, savedOnDevice),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        when {
-            downloading -> {
-                Spacer(modifier = Modifier.width(8.dp))
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            }
-            savedOnDevice ->
-                IconButton(onClick = onRemove, enabled = enabled) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_delete),
-                        contentDescription = stringResource(R.string.cd_subtitle_remove),
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp),
+    val isTelevision = LocalIsTelevision.current
+    val focusManager = LocalFocusManager.current
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier =
+                Modifier.weight(1f)
+                    .alpha(if (enabled || downloading) 1f else 0.45f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (downloading) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                        else Color.Transparent,
                     )
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = candidate.releaseName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color =
+                        if (downloading) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = if (downloading) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text =
+                        if (downloading) stringResource(R.string.subtitle_search_downloading)
+                        else candidateDetails(candidate, fromSubtitleDb, savedOnDevice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            when {
+                downloading -> {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 }
+                savedOnDevice && !isTelevision ->
+                    RemoveSubtitleButton(onClick = onRemove, enabled = enabled)
+            }
         }
+        if (isTelevision && savedOnDevice && !downloading) {
+            RemoveSubtitleButton(
+                onClick = {
+                    focusManager.moveFocus(FocusDirection.Left)
+                    onRemove()
+                },
+                enabled = enabled,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RemoveSubtitleButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
+        Icon(
+            painter = painterResource(R.drawable.ic_delete),
+            contentDescription = stringResource(R.string.cd_subtitle_remove),
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

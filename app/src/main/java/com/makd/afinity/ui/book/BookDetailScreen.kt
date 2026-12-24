@@ -515,13 +515,13 @@ private fun SeriesSection(
         CardDimensions.rowHeight(
             cardWidth,
             CardDimensions.ASPECT_RATIO_PORTRAIT,
-            titleHeight = CardDimensions.titleLines(2),
+            metadataHeight = 0.dp,
         )
     val rowState =
         rememberLazyListState(
             initialFirstVisibleItemIndex = startIndex.coerceIn(0, books.lastIndex),
         )
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.book_more_in_series_fmt, seriesName))
         CardRow(modifier = Modifier.height(rowHeight), state = rowState) {
             items(books, key = { it.id }) { item ->

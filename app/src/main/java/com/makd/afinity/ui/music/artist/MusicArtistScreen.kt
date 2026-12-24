@@ -86,13 +86,13 @@ import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
 import com.makd.afinity.ui.music.components.AddToPlaylistResult
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
-import com.makd.afinity.ui.music.components.LastFmAttribution
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicDeleteKind
 import com.makd.afinity.ui.music.components.MusicTrackRow
+import com.makd.afinity.ui.music.components.PopularityAttribution
 import com.makd.afinity.ui.music.components.RadioModeBottomSheet
 import com.makd.afinity.ui.music.components.musicAdminMenuActions
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
@@ -345,7 +345,12 @@ fun MusicArtistScreen(
                     text = stringResource(R.string.music_section_popular),
                     style = afinitySectionTitleStyle(),
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(start = DetailGutter, top = 24.dp, bottom = 12.dp),
+                    modifier =
+                        Modifier.padding(
+                            start = DetailGutter,
+                            top = CardDimensions.RowSectionGap,
+                            bottom = CardDimensions.RowTitleGap,
+                        ),
                 )
             }
 
@@ -503,9 +508,17 @@ fun MusicArtistScreen(
                 }
             }
 
-            if (uiState.popularFromLastFm || uiState.hotTrackIds.isNotEmpty()) {
-                item(key = "lastfm_attribution") {
-                    LastFmAttribution(artistName = uiState.artist?.name)
+            val popularitySource = uiState.popularitySource
+            if (
+                popularitySource != null &&
+                    (uiState.isPopularRanked || uiState.hotTrackIds.isNotEmpty())
+            ) {
+                item(key = "popularity_attribution") {
+                    PopularityAttribution(
+                        source = popularitySource,
+                        artistName = uiState.artist?.name,
+                        musicBrainzId = uiState.artist?.musicBrainzId,
+                    )
                 }
             }
         }
@@ -517,7 +530,11 @@ fun MusicArtistScreen(
                         text = stringResource(R.string.music_section_albums),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     CardRow(modifier = Modifier.fillMaxWidth().height(albumRowHeight)) {
                         items(uiState.albums, key = { it.id }) { album ->
@@ -540,7 +557,11 @@ fun MusicArtistScreen(
                         text = stringResource(R.string.music_section_appears_on),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     CardRow(modifier = Modifier.fillMaxWidth().height(albumRowHeight)) {
                         items(uiState.appearsOn, key = { it.id }) { album ->
@@ -563,7 +584,11 @@ fun MusicArtistScreen(
                         text = stringResource(R.string.music_section_music_videos),
                         style = afinitySectionTitleStyle(),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 32.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            ),
                     )
                     MusicVideoCardRow(
                         videos = uiState.musicVideos,

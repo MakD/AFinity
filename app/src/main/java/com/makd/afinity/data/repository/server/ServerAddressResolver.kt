@@ -37,14 +37,21 @@ constructor(
     private val addressMemoryDao: ServerAddressMemoryDao,
 ) {
 
-    suspend fun resolveAddress(serverId: String): AddressResolutionResult =
-        resolveAddress(serverId) { address ->
-            serverRepository.pingServer(address, timeoutMs = 2000L)
-        }
+    private suspend fun isExpectedServer(
+        address: String,
+        serverId: String,
+        timeoutMs: Long,
+    ): Boolean {
+        val reportedId = serverRepository.fetchServerId(address, timeoutMs) ?: return false
+        val matches = reportedId.equals(serverId, ignoreCase = true)
+        if (!matches) Timber.w("Ignoring $address, a different Jellyfin server answers there")
+        return matches
+    }
 
     suspend fun resolveAddress(
         serverId: String,
-        validator: suspend (String) -> Boolean,
+        identityTimeoutMs: Long = 2000L,
+        validator: suspend (String) -> Boolean = { true },
     ): AddressResolutionResult {
         val server =
             databaseRepository.getServer(serverId)
@@ -73,7 +80,9 @@ constructor(
                 logTag = "Jellyfin",
                 networkLocality = networkLocality,
                 rememberedAddress = remembered,
-                validator = validator,
+                validator = { address ->
+                    isExpectedServer(address, serverId, identityTimeoutMs) && validator(address)
+                },
             )
 
         if (probe is ProbeResult.Success && networkKey != null) {

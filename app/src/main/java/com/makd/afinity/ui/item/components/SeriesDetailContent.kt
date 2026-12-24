@@ -133,12 +133,16 @@ internal fun SeasonsSection(
     onSeasonClick: (AfinitySeason) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.seasons_title))
 
         val cardWidth = widthSizeClass.portraitWidth
         val fixedRowHeight =
-            CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
+            CardDimensions.rowHeight(
+                cardWidth,
+                CardDimensions.ASPECT_RATIO_PORTRAIT,
+                titleHeight = CardDimensions.textHeight(MaterialTheme.typography.bodySmall),
+            )
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
             items(seasons, key = { it.id.toString() }) { season ->

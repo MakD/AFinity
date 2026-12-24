@@ -17,12 +17,7 @@ fun MusicVideoCardRow(
     modifier: Modifier = Modifier,
 ) {
     val cardWidth = CardDimensions.landscapeCardWidth
-    val rowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_LANDSCAPE,
-            metadataHeight = CardDimensions.subtitleLine,
-        )
+    val rowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
     CardRow(modifier = modifier.fillMaxWidth().height(rowHeight)) {
         items(videos, key = { it.id }) { video ->
             Box(modifier = Modifier.width(cardWidth)) {

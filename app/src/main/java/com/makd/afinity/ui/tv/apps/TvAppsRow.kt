@@ -48,7 +48,8 @@ fun TvAppsRow(
     val loadedApps by viewModel.homeApps.collectAsStateWithLifecycle()
     val apps = loadedApps.orEmpty()
     val tileWidth = CardDimensions.landscapeCardWidth
-    val rowHeight = CardDimensions.rowHeight(tileWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
+    val rowHeight =
+        CardDimensions.pictureRowHeight(tileWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
     val listState = rememberLazyListState()
     val move = remember(apps) { TvAppMove(apps) }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl

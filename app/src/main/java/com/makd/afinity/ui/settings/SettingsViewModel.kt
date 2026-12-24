@@ -32,6 +32,7 @@ import com.makd.afinity.data.models.player.VideoZoomMode
 import com.makd.afinity.data.models.subtitles.DeviceSubtitleStats
 import com.makd.afinity.data.models.user.User
 import com.makd.afinity.data.network.LastFmApiService
+import com.makd.afinity.data.network.ListenBrainzApiService
 import com.makd.afinity.data.network.MdbListApiService
 import com.makd.afinity.data.network.OmdbApiService
 import com.makd.afinity.data.network.TmdbApiService
@@ -46,6 +47,8 @@ import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
+import com.makd.afinity.data.repository.lastfm.LastFmRepository
+import com.makd.afinity.data.repository.lastfm.PopularitySource
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.subtitles.DeviceSubtitleStore
 import com.makd.afinity.data.repository.subtitles.SubtitleScope
@@ -100,6 +103,8 @@ constructor(
     private val mdbListApiService: MdbListApiService,
     private val omdbApiService: OmdbApiService,
     private val lastFmApiService: LastFmApiService,
+    private val listenBrainzApiService: ListenBrainzApiService,
+    private val lastFmRepository: LastFmRepository,
     private val downloadRepository: DownloadRepository,
     private val absDownloadRepository: AbsDownloadRepository,
     private val adminRepository: ServerAdminRepository,
@@ -305,6 +310,13 @@ constructor(
 
     private val _lastFmApiKey = MutableStateFlow("")
     val lastFmApiKey: StateFlow<String> = _lastFmApiKey.asStateFlow()
+
+    private val _listenBrainzToken = MutableStateFlow("")
+    val listenBrainzToken: StateFlow<String> = _listenBrainzToken.asStateFlow()
+
+    private val _refusedPopularityKeys = MutableStateFlow<Set<PopularitySource>>(emptySet())
+    val refusedPopularityKeys: StateFlow<Set<PopularitySource>> =
+        _refusedPopularityKeys.asStateFlow()
 
     val appFont: StateFlow<String> =
         preferencesRepository
@@ -539,6 +551,14 @@ constructor(
                             ) ?: ""
                         } else ""
 
+                    val listenBrainzToken =
+                        if (user != null && server != null) {
+                            securePreferencesRepository.getListenBrainzToken(
+                                server.id,
+                                user.id.toString(),
+                            ) ?: ""
+                        } else ""
+
                     _uiState.value =
                         _uiState.value.copy(
                             currentUser = user,
@@ -562,11 +582,17 @@ constructor(
                     _mdbListApiKey.value = mdbListKey
                     _omdbApiKey.value = omdbKey
                     _lastFmApiKey.value = lastFmKey
+                    _listenBrainzToken.value = listenBrainzToken
+                    reloadRefusedPopularityKeys()
 
                     Timber.d(
                         "SettingsViewModel - Updated uiState: user=${user?.name}, server=${server?.name}",
                     )
                 }
+        }
+
+        viewModelScope.launch {
+            lastFmRepository.keyStatusVersion.collect { _ -> reloadRefusedPopularityKeys() }
         }
 
         viewModelScope.launch {
@@ -1888,18 +1914,20 @@ constructor(
                 val result =
                     lastFmApiService.getArtistTopTracks(artist = "Cher", apiKey = apiKey, limit = 1)
                 if (result.toptracks != null) {
+                    lastFmRepository.onKeyAccepted(apiKey)
                     setLastFmApiKey(apiKey)
                     onSuccess()
                 } else {
+                    val needsPro = result.error == LastFmRepository.ERROR_PRO_REQUIRED
                     _uiState.value =
-                        _uiState.value.copy(lastFmKeyValidationError = invalidApiKey("Last.fm"))
+                        _uiState.value.copy(lastFmKeyValidationError = lastFmKeyError(needsPro))
                 }
             } catch (e: HttpException) {
                 Timber.w(e, "Last.fm validation HTTP ${e.code()}")
                 _uiState.value =
                     _uiState.value.copy(
                         lastFmKeyValidationError =
-                            if (e.code() == 403) invalidApiKey("Last.fm")
+                            if (e.code() == 403) lastFmKeyError(LastFmRepository.isProRequired(e))
                             else context.getString(R.string.error_network_failure),
                     )
             } catch (e: CancellationException) {
@@ -1930,6 +1958,7 @@ constructor(
                         apiKey,
                     )
                     _lastFmApiKey.value = apiKey
+                    reloadRefusedPopularityKeys()
                     Timber.d("Last.fm API Key updated securely.")
                 } else {
                     Timber.w("Failed to save Last.fm API Key: User or Server is null")
@@ -1938,6 +1967,85 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Error saving Last.fm API key")
+            }
+        }
+    }
+
+    private fun lastFmKeyError(needsPro: Boolean): String =
+        if (needsPro) context.getString(R.string.error_lastfm_pro_required)
+        else invalidApiKey("Last.fm")
+
+    private suspend fun reloadRefusedPopularityKeys() {
+        _refusedPopularityKeys.value =
+            PopularitySource.entries.filter { lastFmRepository.isKeyRefused(it) }.toSet()
+    }
+
+    fun validateAndSaveListenBrainzToken(token: String, onSuccess: () -> Unit) {
+        if (token.isBlank()) {
+            setListenBrainzToken("")
+            onSuccess()
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value =
+                _uiState.value.copy(
+                    isListenBrainzTokenValidating = true,
+                    listenBrainzTokenValidationError = null,
+                )
+            try {
+                val status =
+                    listenBrainzApiService.validateToken(
+                        ListenBrainzApiService.authorization(token),
+                    )
+                if (status.valid) {
+                    lastFmRepository.onKeyAccepted(token)
+                    setListenBrainzToken(token)
+                    onSuccess()
+                } else {
+                    _uiState.value =
+                        _uiState.value.copy(
+                            listenBrainzTokenValidationError =
+                                context.getString(R.string.error_invalid_listenbrainz_token),
+                        )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "ListenBrainz validation failure")
+                _uiState.value =
+                    _uiState.value.copy(
+                        listenBrainzTokenValidationError =
+                            context.getString(R.string.error_network_failure),
+                    )
+            } finally {
+                _uiState.value = _uiState.value.copy(isListenBrainzTokenValidating = false)
+            }
+        }
+    }
+
+    private fun setListenBrainzToken(token: String) {
+        viewModelScope.launch {
+            try {
+                val user = authRepository.currentUser.value
+                val server = serverRepository.currentServer.value
+
+                if (user != null && server != null) {
+                    securePreferencesRepository.saveListenBrainzToken(
+                        server.id,
+                        user.id.toString(),
+                        token,
+                    )
+                    _listenBrainzToken.value = token
+                    reloadRefusedPopularityKeys()
+                    Timber.d("ListenBrainz token updated securely.")
+                } else {
+                    Timber.w("Failed to save ListenBrainz token: User or Server is null")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Error saving ListenBrainz token")
             }
         }
     }
@@ -2206,6 +2314,8 @@ data class SettingsUiState(
     val omdbKeyValidationError: String? = null,
     val isLastFmKeyValidating: Boolean = false,
     val lastFmKeyValidationError: String? = null,
+    val isListenBrainzTokenValidating: Boolean = false,
+    val listenBrainzTokenValidationError: String? = null,
     val isAuthorizingQuickConnect: Boolean = false,
     val quickConnectAuthSuccess: Boolean = false,
     val quickConnectAuthError: String? = null,

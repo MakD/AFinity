@@ -31,6 +31,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -55,19 +57,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.server.ConnectionType
+import com.makd.afinity.data.repository.lastfm.PopularitySource
 import com.makd.afinity.navigation.LocalSettingsTwoPane
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityDialogTitle
@@ -79,6 +85,7 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.DisclosureBlock
+import com.makd.afinity.ui.components.FieldWithActions
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
@@ -96,11 +103,14 @@ import com.makd.afinity.ui.settings.servers.ServerManagementViewModel
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
 import com.makd.afinity.ui.settings.servers.components.UnverifiedAddressDialog
 import com.makd.afinity.ui.settings.servers.lastFmColor
+import com.makd.afinity.ui.settings.servers.listenBrainzColor
 import com.makd.afinity.ui.settings.servers.mdblistColor
 import com.makd.afinity.ui.settings.servers.omdbColor
 import com.makd.afinity.ui.settings.servers.tmdbColor
 import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.rememberHideKeyboard
+import com.makd.afinity.ui.utils.rememberTvSwapFocus
 import com.makd.afinity.ui.utils.takeFocusOnTv
 import com.makd.afinity.util.isLocalAddress
 import com.makd.afinity.util.isTailscaleAddress
@@ -187,7 +197,20 @@ fun ServicesHubScreen(
     val mdbKey by settingsViewModel.mdbListApiKey.collectAsStateWithLifecycle()
     val omdbKey by settingsViewModel.omdbApiKey.collectAsStateWithLifecycle()
     val lastFmKey by settingsViewModel.lastFmApiKey.collectAsStateWithLifecycle()
-    val ratingsCount = listOf(tmdbKey, mdbKey, omdbKey, lastFmKey).count { it.isNotBlank() }
+    val listenBrainzToken by settingsViewModel.listenBrainzToken.collectAsStateWithLifecycle()
+    val refusedKeys by settingsViewModel.refusedPopularityKeys.collectAsStateWithLifecycle()
+    val lastFmWorks = lastFmKey.isNotBlank() && PopularitySource.LAST_FM !in refusedKeys
+    val listenBrainzWorks =
+        listenBrainzToken.isNotBlank() && PopularitySource.LISTENBRAINZ !in refusedKeys
+    val ratingsCount =
+        listOf(
+                tmdbKey.isNotBlank(),
+                mdbKey.isNotBlank(),
+                omdbKey.isNotBlank(),
+                listenBrainzWorks,
+                lastFmWorks,
+            )
+            .count { it }
 
     val dimDot = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
     val liveTypes = liveConnectionTypes(currentServer)
@@ -216,7 +239,8 @@ fun ServicesHubScreen(
             if (tmdbKey.isNotBlank()) tmdbColor else dimDot,
             if (mdbKey.isNotBlank()) mdblistColor else dimDot,
             if (omdbKey.isNotBlank()) omdbColor else dimDot,
-            if (lastFmKey.isNotBlank()) lastFmColor else dimDot,
+            if (listenBrainzWorks) listenBrainzColor else dimDot,
+            if (lastFmWorks) lastFmColor else dimDot,
         )
 
     var showSeerrSheet by remember { mutableStateOf(false) }
@@ -910,13 +934,14 @@ private fun EditorContent(
             EditorKind.SEERR ->
                 if (server != null) {
                     AddressHint(R.string.services_hub_address_service_seerr)
-                    server.jellyseerrAddresses.forEach { addr ->
+                    server.jellyseerrAddresses.forEachIndexed { index, addr ->
                         AddressRow(
                             url = addr.address,
                             isPrimary = false,
                             onSetPrimary = null,
                             onDelete = { smViewModel.deleteJellyseerrAddress(addr.id) },
                             liveTypes = liveTypes,
+                            isLast = index == server.jellyseerrAddresses.lastIndex,
                         )
                     }
                     AddAddressBar(
@@ -932,13 +957,14 @@ private fun EditorContent(
             EditorKind.ABS ->
                 if (server != null) {
                     AddressHint(R.string.services_hub_address_service_abs)
-                    server.audiobookshelfAddresses.forEach { addr ->
+                    server.audiobookshelfAddresses.forEachIndexed { index, addr ->
                         AddressRow(
                             url = addr.address,
                             isPrimary = false,
                             onSetPrimary = null,
                             onDelete = { smViewModel.deleteAudiobookshelfAddress(addr.id) },
                             liveTypes = liveTypes,
+                            isLast = index == server.audiobookshelfAddresses.lastIndex,
                         )
                     }
                     AddAddressBar(
@@ -960,19 +986,19 @@ private fun EditorContent(
                         onDelete = null,
                         liveTypes = liveTypes,
                     )
-                    server.addresses
-                        .filter { it.address != primary }
-                        .forEach { addr ->
-                            AddressRow(
-                                url = addr.address,
-                                isPrimary = false,
-                                onSetPrimary = {
-                                    smViewModel.setPrimaryAddress(server.server.id, addr.address)
-                                },
-                                onDelete = { smViewModel.deleteAddress(addr.id) },
-                                liveTypes = liveTypes,
-                            )
-                        }
+                    val others = server.addresses.filter { it.address != primary }
+                    others.forEachIndexed { index, addr ->
+                        AddressRow(
+                            url = addr.address,
+                            isPrimary = false,
+                            onSetPrimary = {
+                                smViewModel.setPrimaryAddress(server.server.id, addr.address)
+                            },
+                            onDelete = { smViewModel.deleteAddress(addr.id) },
+                            liveTypes = liveTypes,
+                            isLast = index == others.lastIndex,
+                        )
+                    }
                     AddAddressBar(
                         verifying = remoteVerifying,
                         error = remoteError,
@@ -1002,60 +1028,80 @@ private fun AddressRow(
     onSetPrimary: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     liveTypes: Map<String, ConnectionType>,
+    isLast: Boolean = false,
 ) {
     val connectionType = connectionTypeOf(url, liveTypes)
     val typeColor = connectionIndicatorColor(connectionType)
     val typeLabel = connectionLabel(connectionType)
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        modifier =
-            Modifier.fillMaxWidth().let {
-                if (onSetPrimary != null) it.clickable(onClick = onSetPrimary) else it
-            },
-    ) {
-        Row(
-            modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val isTelevision = LocalIsTelevision.current
+    val focusManager = LocalFocusManager.current
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier =
+                Modifier.weight(1f).let {
+                    if (onSetPrimary != null) it.clickable(onClick = onSetPrimary) else it
+                },
         ) {
-            Box(modifier = Modifier.size(8.dp).background(typeColor, CircleShape))
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = url.substringAfter("://"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                )
-                Text(
-                    text = typeLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = typeColor,
-                )
-            }
-            if (isPrimary) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                ) {
+            Row(
+                modifier =
+                    Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.size(8.dp).background(typeColor, CircleShape))
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.services_hub_address_primary),
+                        text = url.substringAfter("://"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = typeLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        color = typeColor,
                     )
                 }
-            } else if (onDelete != null) {
-                IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.action_remove),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
+                if (isPrimary) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.services_hub_address_primary),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                } else if (onDelete != null && !isTelevision) {
+                    RemoveAddressButton(onClick = onDelete, modifier = Modifier.size(28.dp))
                 }
             }
         }
+        if (isTelevision && !isPrimary && onDelete != null) {
+            RemoveAddressButton(
+                onClick = {
+                    if (isLast) focusManager.moveFocus(FocusDirection.Down)
+                    onDelete()
+                },
+                modifier = Modifier.padding(start = 8.dp).size(36.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RemoveAddressButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            painter = painterResource(R.drawable.ic_close),
+            contentDescription = stringResource(R.string.action_remove),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 
@@ -1068,15 +1114,18 @@ private fun AddAddressBar(
     onLocalNetworkPermissionGranted: () -> Unit = {},
 ) {
     var input by remember { mutableStateOf("") }
+    val isTelevision = LocalIsTelevision.current
+    val tvFocus = rememberTvSwapFocus(Unit)
+    val add = {
+        tvFocus?.requestFocus()
+        onAdd(input.trim())
+        input = ""
+    }
     Column {
-        AfinityTextField(
-            value = input,
-            onValueChange = { input = it },
-            placeholder = stringResource(R.string.services_hub_add_address_placeholder),
-            enabled = !verifying,
-            trailingIcon = {
+        FieldWithActions(
+            actions = { actionsModifier ->
                 Row(
-                    modifier = Modifier.padding(end = 12.dp),
+                    modifier = actionsModifier,
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1092,10 +1141,7 @@ private fun AddAddressBar(
                         }
                     } else {
                         IconButton(
-                            onClick = {
-                                onAdd(input.trim())
-                                input = ""
-                            },
+                            onClick = add,
                             enabled = input.isNotBlank(),
                             modifier = Modifier.size(36.dp),
                         ) {
@@ -1112,8 +1158,20 @@ private fun AddAddressBar(
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
-        )
+            modifier = Modifier.fillMaxWidth().then(tvFocus?.modifier ?: Modifier),
+            insidePadding = PaddingValues(end = 12.dp),
+        ) { fieldModifier, trailingIcon ->
+            AfinityTextField(
+                value = input,
+                onValueChange = { input = it },
+                placeholder = stringResource(R.string.services_hub_add_address_placeholder),
+                enabled = !verifying || isTelevision,
+                keyboardOptions = tvDoneKeyboardOptions(),
+                keyboardActions = tvDoneKeyboardActions { if (input.isNotBlank()) add() },
+                trailingIcon = trailingIcon,
+                modifier = fieldModifier,
+            )
+        }
         if (needsLocalNetworkPermission) {
             Spacer(Modifier.height(10.dp))
             LocalNetworkPermissionCard(onGranted = onLocalNetworkPermissionGranted)
@@ -1177,6 +1235,8 @@ private fun RatingsKeys(viewModel: SettingsViewModel) {
     val mdb by viewModel.mdbListApiKey.collectAsStateWithLifecycle()
     val omdb by viewModel.omdbApiKey.collectAsStateWithLifecycle()
     val lastFm by viewModel.lastFmApiKey.collectAsStateWithLifecycle()
+    val listenBrainz by viewModel.listenBrainzToken.collectAsStateWithLifecycle()
+    val refusedKeys by viewModel.refusedPopularityKeys.collectAsStateWithLifecycle()
     var editingLabel by remember { mutableStateOf<String?>(null) }
     Text(
         text = stringResource(R.string.services_hub_ratings_intro),
@@ -1224,6 +1284,18 @@ private fun RatingsKeys(viewModel: SettingsViewModel) {
         onSave = { viewModel.validateAndSaveOmdbKey(it) { editingLabel = null } },
     )
     RatingKeyRow(
+        label = "ListenBrainz",
+        labelColor = listenBrainzColor,
+        currentKey = listenBrainz,
+        validating = uiState.isListenBrainzTokenValidating,
+        error = uiState.listenBrainzTokenValidationError,
+        editing = editingLabel == "ListenBrainz",
+        onEditingChange = { editingLabel = if (it) "ListenBrainz" else null },
+        onSave = { viewModel.validateAndSaveListenBrainzToken(it) { editingLabel = null } },
+        meta = popularityKeyMeta(PopularitySource.LISTENBRAINZ in refusedKeys),
+        hint = stringResource(R.string.listenbrainz_token_hint),
+    )
+    RatingKeyRow(
         label = "Last.fm",
         labelColor = lastFmColor,
         currentKey = lastFm,
@@ -1232,9 +1304,13 @@ private fun RatingsKeys(viewModel: SettingsViewModel) {
         editing = editingLabel == "Last.fm",
         onEditingChange = { editingLabel = if (it) "Last.fm" else null },
         onSave = { viewModel.validateAndSaveLastFmKey(it) { editingLabel = null } },
-        meta = stringResource(R.string.lastfm_key_meta),
+        meta = popularityKeyMeta(PopularitySource.LAST_FM in refusedKeys),
     )
 }
+
+@Composable
+private fun popularityKeyMeta(refused: Boolean): String =
+    stringResource(if (refused) R.string.api_key_refused_meta else R.string.lastfm_key_meta)
 
 @Composable
 private fun RatingKeyRow(
@@ -1247,16 +1323,27 @@ private fun RatingKeyRow(
     onEditingChange: (Boolean) -> Unit,
     onSave: (String) -> Unit,
     meta: String? = null,
+    hint: String? = null,
 ) {
     var input by remember(currentKey) { mutableStateOf(currentKey) }
 
     LaunchedEffect(editing) { if (!editing) input = currentKey }
 
-    if (currentKey.isNotBlank() && !editing && !validating) {
+    val isTelevision = LocalIsTelevision.current
+    val showsSavedKey = currentKey.isNotBlank() && !editing && !validating
+    val tvFocus = rememberTvSwapFocus(showsSavedKey)
+    val tvFocusModifier = tvFocus?.modifier ?: Modifier
+    val save = {
+        tvFocus?.requestFocus()
+        onSave(input.trim())
+    }
+
+    if (showsSavedKey) {
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            modifier = Modifier.fillMaxWidth().clickable { onEditingChange(true) },
+            modifier =
+                Modifier.fillMaxWidth().then(tvFocusModifier).clickable { onEditingChange(true) },
         ) {
             Row(
                 modifier = Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 12.dp),
@@ -1297,21 +1384,11 @@ private fun RatingKeyRow(
             }
         }
     } else {
-        AfinityTextField(
-            value = input,
-            onValueChange = {
-                input = it
-                if (!editing) onEditingChange(true)
-            },
-            label = label,
-            labelColor = labelColor,
-            isError = error != null,
-            enabled = !validating,
-            supportingText = error,
-            trailingIcon = {
+        FieldWithActions(
+            actions = { actionsModifier ->
                 if (validating) {
                     Box(
-                        modifier = Modifier.padding(end = 12.dp).size(36.dp),
+                        modifier = actionsModifier.size(36.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(
@@ -1321,12 +1398,15 @@ private fun RatingKeyRow(
                     }
                 } else if (editing) {
                     Row(
-                        modifier = Modifier.padding(end = 12.dp),
+                        modifier = actionsModifier,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (input.isNotBlank()) {
                             IconButton(
-                                onClick = { input = "" },
+                                onClick = {
+                                    tvFocus?.requestFocus()
+                                    input = ""
+                                },
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
@@ -1338,7 +1418,10 @@ private fun RatingKeyRow(
                             }
                         }
                         IconButton(
-                            onClick = { onEditingChange(false) },
+                            onClick = {
+                                tvFocus?.requestFocus()
+                                onEditingChange(false)
+                            },
                             modifier = Modifier.size(36.dp),
                         ) {
                             Icon(
@@ -1349,7 +1432,7 @@ private fun RatingKeyRow(
                             )
                         }
                         IconButton(
-                            onClick = { onSave(input.trim()) },
+                            onClick = save,
                             enabled = input.trim() != currentKey,
                             modifier = Modifier.size(36.dp),
                         ) {
@@ -1365,8 +1448,46 @@ private fun RatingKeyRow(
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(tvFocusModifier),
+            insidePadding = PaddingValues(end = 12.dp),
+        ) { fieldModifier, trailingIcon ->
+            AfinityTextField(
+                value = input,
+                onValueChange = {
+                    input = it
+                    if (!editing) onEditingChange(true)
+                },
+                label = label,
+                labelColor = labelColor,
+                isError = error != null,
+                enabled = !validating || isTelevision,
+                supportingText = error ?: hint,
+                keyboardOptions = tvDoneKeyboardOptions(),
+                keyboardActions = tvDoneKeyboardActions { if (input.trim() != currentKey) save() },
+                trailingIcon = trailingIcon,
+                modifier = fieldModifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun tvDoneKeyboardOptions(): KeyboardOptions =
+    if (LocalIsTelevision.current) KeyboardOptions(imeAction = ImeAction.Done)
+    else KeyboardOptions.Default
+
+@Composable
+private fun tvDoneKeyboardActions(onDone: () -> Unit): KeyboardActions {
+    val hideKeyboard = rememberHideKeyboard()
+    return if (LocalIsTelevision.current) {
+        KeyboardActions(
+            onDone = {
+                hideKeyboard()
+                onDone()
+            },
         )
+    } else {
+        KeyboardActions.Default
     }
 }
 

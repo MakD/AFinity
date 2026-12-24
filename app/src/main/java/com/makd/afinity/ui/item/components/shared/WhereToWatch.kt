@@ -52,6 +52,7 @@ import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.LocalLinksEnabled
 import java.util.Locale
 import timber.log.Timber
@@ -145,7 +146,10 @@ fun WhereToWatchSection(providers: TmdbRegionProviders, modifier: Modifier = Mod
     val openLink = rememberOpenWatchLink(providers.link)
     val groups = remember(providers) { providers.toGroups() }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             DetailSectionTitle(
                 text = stringResource(R.string.where_to_watch_title),

@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
@@ -203,7 +204,10 @@ fun EpisodeFrame(
             if (readout != null) {
                 Text(
                     text = readout,
-                    style = MaterialTheme.typography.labelMedium,
+                    style =
+                        MaterialTheme.typography.labelMedium.copy(
+                            textDirection = TextDirection.Ltr,
+                        ),
                     fontFamily = FontFamily.Monospace,
                     letterSpacing = 0.5.sp,
                     color = Color.White.copy(alpha = 0.92f),

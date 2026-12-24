@@ -46,6 +46,7 @@ import com.makd.afinity.ui.utils.tvPanelFocus
 import java.util.UUID
 
 internal val TvPlayerInset = 32.dp
+internal val TvPlayerControlsClearance = 134.dp
 private val VerticalInset = 20.dp
 
 internal enum class PanelButton {
@@ -118,7 +119,7 @@ internal fun TvPlayerControls(
     seekBarAnchor: SeekBarAnchor,
 ) {
     val panels = remember { PlayerPanelState() }
-    var showPauseDetails by rememberPauseDetailsVisible(uiState)
+    var showPauseDetails by rememberPauseDetailsVisible(uiState, isSuspended = uiState.isSeeking)
     val isPanelOpen =
         panels.isAnyOpen(
             hasQueue = playlistQueue.isNotEmpty(),
@@ -135,6 +136,9 @@ internal fun TvPlayerControls(
     val isCoveredByOverlay = isVersionPickerOpen || uiState.showPlaybackStats
     BackHandler(enabled = showControls && !isCoveredByOverlay, onBack = onHideControls)
     BackHandler(enabled = showPauseDetails && !isCoveredByOverlay) { showPauseDetails = false }
+    BackHandler(enabled = uiState.isSeeking && !isCoveredByOverlay) {
+        onPlayerEvent(PlayerEvent.OnSeekBarDragCancelled)
+    }
 
     val panelButtons = remember { PanelButtonFocus() }
     LaunchedEffect(isSyncPlayWindowOpen) {
@@ -156,7 +160,7 @@ internal fun TvPlayerControls(
 
     val promptBottomPadding =
         animateDpAsState(
-            targetValue = if (showControls) 134.dp else 32.dp,
+            targetValue = if (showControls) TvPlayerControlsClearance else 32.dp,
             animationSpec = tween(300),
             label = "promptBottomPadding",
         )

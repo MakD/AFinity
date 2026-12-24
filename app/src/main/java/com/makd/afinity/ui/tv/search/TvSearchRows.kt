@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,6 +33,8 @@ import com.makd.afinity.ui.favorites.FavoriteTrackCard
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicArtistCard
 import com.makd.afinity.ui.music.components.MusicPlaylistCard
+import com.makd.afinity.ui.music.components.musicArtistRowHeight
+import com.makd.afinity.ui.music.components.musicPlaylistRowHeight
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.requests.DiscoverMediaCard
@@ -55,12 +58,13 @@ internal fun TvSearchRows(
     val context = LocalContext.current
     val posterWidth = CardDimensions.posterCardWidth
     val landscapeWidth = CardDimensions.landscapeCardWidth
+    val squareRowHeight = CardDimensions.rowHeight(posterWidth, CardDimensions.ASPECT_RATIO_SQUARE)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = listState,
         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp + playerClearance()),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowSectionGap),
     ) {
         mediaRow(
             key = "movies_$searchRun",
@@ -132,7 +136,10 @@ internal fun TvSearchRows(
 
         if (results.albums.isNotEmpty()) {
             item(key = "albums_$searchRun") {
-                TvSearchRow(title = stringResource(R.string.music_tab_albums)) {
+                TvSearchRow(
+                    title = stringResource(R.string.music_tab_albums),
+                    rowHeight = squareRowHeight,
+                ) {
                     items(results.albums, key = { it.id }) { album ->
                         MusicAlbumCard(
                             album = album,
@@ -146,7 +153,10 @@ internal fun TvSearchRows(
 
         if (results.artists.isNotEmpty()) {
             item(key = "artists_$searchRun") {
-                TvSearchRow(title = stringResource(R.string.music_tab_artists)) {
+                TvSearchRow(
+                    title = stringResource(R.string.music_tab_artists),
+                    rowHeight = musicArtistRowHeight(posterWidth),
+                ) {
                     items(results.artists, key = { it.id }) { artist ->
                         MusicArtistCard(
                             name = artist.name,
@@ -162,7 +172,10 @@ internal fun TvSearchRows(
 
         if (results.tracks.isNotEmpty()) {
             item(key = "tracks_$searchRun") {
-                TvSearchRow(title = stringResource(R.string.music_tab_tracks)) {
+                TvSearchRow(
+                    title = stringResource(R.string.music_tab_tracks),
+                    rowHeight = squareRowHeight,
+                ) {
                     items(results.tracks, key = { it.id }) { track ->
                         FavoriteTrackCard(
                             track = track,
@@ -189,7 +202,10 @@ internal fun TvSearchRows(
 
         if (results.playlists.isNotEmpty()) {
             item(key = "playlists_$searchRun") {
-                TvSearchRow(title = stringResource(R.string.music_tab_playlists)) {
+                TvSearchRow(
+                    title = stringResource(R.string.music_tab_playlists),
+                    rowHeight = musicPlaylistRowHeight(posterWidth),
+                ) {
                     items(results.playlists, key = { it.id }) { playlist ->
                         MusicPlaylistCard(
                             playlist = playlist,
@@ -204,7 +220,14 @@ internal fun TvSearchRows(
         if (results.requests.isNotEmpty()) {
             item(key = "requests_$searchRun") {
                 SeerrImages {
-                    TvSearchRow(title = stringResource(R.string.section_discover_request)) {
+                    TvSearchRow(
+                        title = stringResource(R.string.section_discover_request),
+                        rowHeight =
+                            CardDimensions.rowHeight(
+                                posterWidth,
+                                CardDimensions.ASPECT_RATIO_PORTRAIT,
+                            ),
+                    ) {
                         items(results.requests, key = { "${it.mediaType}_${it.id}" }) { item ->
                             DiscoverMediaCard(
                                 item = item,
@@ -219,7 +242,10 @@ internal fun TvSearchRows(
 
         if (results.audiobookshelfItems.isNotEmpty()) {
             item(key = "audiobookshelf_$searchRun") {
-                TvSearchRow(title = stringResource(R.string.section_audiobooks_podcasts)) {
+                TvSearchRow(
+                    title = stringResource(R.string.section_audiobooks_podcasts),
+                    rowHeight = squareRowHeight,
+                ) {
                     items(results.audiobookshelfItems, key = { it.id }) { item ->
                         AudiobookCard(
                             item = item,
@@ -253,12 +279,12 @@ private fun LazyListScope.mediaRow(
 }
 
 @Composable
-private fun TvSearchRow(title: String, cards: LazyListScope.() -> Unit) {
+private fun TvSearchRow(title: String, rowHeight: Dp, cards: LazyListScope.() -> Unit) {
     Column(
         modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
     ) {
         SectionRowHeader(title = title)
-        CardRow(content = cards)
+        CardRow(modifier = Modifier.height(rowHeight), content = cards)
     }
 }

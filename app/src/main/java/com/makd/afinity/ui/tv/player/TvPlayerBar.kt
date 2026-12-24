@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,7 +61,9 @@ import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.player.PlayerViewModel
 import com.makd.afinity.ui.player.components.PlaybackBadges
 import com.makd.afinity.ui.player.components.PlayerPanelState
+import com.makd.afinity.ui.utils.requestFocusWhenReady
 import com.makd.afinity.ui.utils.tvFocusFillIndication
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal val TvPlayerBarNameSpace = 18.dp
@@ -72,6 +76,7 @@ private val NameGap = 4.dp
 private val SecondaryTint = Color.White.copy(alpha = 0.72f)
 private val FocusFill = Color.White.copy(alpha = 0.28f)
 private val RowEntryDirections = setOf(FocusDirection.Up, FocusDirection.Down)
+private const val SAME_SHAPE_TOLERANCE = 0.01f
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -173,7 +178,10 @@ internal fun TvPlayerBar(
                         open = onVersionToggleRequest,
                     )
                 }
-                if (!uiState.isLiveChannel) {
+                OptionalControl(
+                    isUseful = !uiState.isLiveChannel && !uiState.isAudioPassthrough,
+                    playFocusRequester = playFocusRequester,
+                ) {
                     PanelBarButton(
                         button = PanelButton.SPEED,
                         panelButtons = panelButtons,
@@ -184,15 +192,20 @@ internal fun TvPlayerBar(
                 }
                 SleepTimerButton(uiState = uiState, panels = panels, panelButtons = panelButtons)
             }
-            BarButton(
-                painter = uiState.videoZoomMode.getIconPainter(),
-                name =
-                    stringResource(
-                        R.string.player_picture_mode_fmt,
-                        stringResource(uiState.videoZoomMode.nameRes),
-                    ),
-                onClick = { onPlayerEvent(PlayerEvent.CycleVideoZoomMode) },
-            )
+            OptionalControl(
+                isUseful = !fillsScreen(uiState.videoAspectRatio),
+                playFocusRequester = playFocusRequester,
+            ) {
+                BarButton(
+                    painter = uiState.videoZoomMode.getIconPainter(),
+                    name =
+                        stringResource(
+                            R.string.player_picture_mode_fmt,
+                            stringResource(uiState.videoZoomMode.nameRes),
+                        ),
+                    onClick = { onPlayerEvent(PlayerEvent.CycleVideoZoomMode) },
+                )
+            }
             BarButton(
                 painter = painterResource(id = R.drawable.ic_users_group),
                 name = stringResource(R.string.cd_watch_party),
@@ -211,6 +224,30 @@ internal fun TvPlayerBar(
             }
         }
     }
+}
+
+@Composable
+private fun OptionalControl(
+    isUseful: Boolean,
+    playFocusRequester: FocusRequester,
+    content: @Composable () -> Unit,
+) {
+    var hasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(isUseful, hasFocus) {
+        if (!isUseful && hasFocus) playFocusRequester.requestFocusWhenReady()
+    }
+    if (isUseful || hasFocus) {
+        Box(modifier = Modifier.onFocusChanged { hasFocus = it.hasFocus }) { content() }
+    }
+}
+
+@Composable
+private fun fillsScreen(videoAspectRatio: Float): Boolean {
+    if (videoAspectRatio <= 0f) return true
+    val screen = LocalWindowInfo.current.containerSize
+    if (screen.width <= 0 || screen.height <= 0) return true
+    val screenAspectRatio = screen.width.toFloat() / screen.height
+    return abs(videoAspectRatio / screenAspectRatio - 1f) <= SAME_SHAPE_TOLERANCE
 }
 
 @get:StringRes

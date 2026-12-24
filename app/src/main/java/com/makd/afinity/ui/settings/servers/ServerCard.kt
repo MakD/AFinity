@@ -1,8 +1,8 @@
 package com.makd.afinity.ui.settings.servers
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
@@ -56,6 +55,8 @@ import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.connectionTypeIcon
 import com.makd.afinity.ui.item.components.shared.AwardGold
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.rowClickWithTvMenu
 
 @Composable
 fun ServerCard(
@@ -69,7 +70,12 @@ fun ServerCard(
     var menuExpanded by remember { mutableStateOf(false) }
 
     ElevatedCard(
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier =
+            modifier.rowClickWithTvMenu(
+                onClick = onClick,
+                onOpenMenu = { menuExpanded = true },
+                phoneIndication = LocalIndication.current,
+            ),
         shape = RoundedCornerShape(20.dp),
         colors =
             CardDefaults.elevatedCardColors(
@@ -198,13 +204,18 @@ fun ServerCard(
                 }
 
                 Box {
-                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(28.dp)) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_dots_vertical),
-                            contentDescription = stringResource(R.string.cd_server_options),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
+                    if (!LocalIsTelevision.current) {
+                        IconButton(
+                            onClick = { menuExpanded = true },
+                            modifier = Modifier.size(28.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_dots_vertical),
+                                contentDescription = stringResource(R.string.cd_server_options),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                     AfinityActionMenu(
                         expanded = menuExpanded,
@@ -278,6 +289,7 @@ fun ServerCard(
                             activeColor = tmdbColor,
                             label = stringResource(R.string.service_label_tmdb),
                             isActive = status.tmdbConfigured,
+                            weight = FIRST_LED_COLUMN_WEIGHT,
                         )
                         LedIndicator(
                             activeColor = mdblistColor,
@@ -295,9 +307,15 @@ fun ServerCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         LedIndicator(
-                            activeColor = lastFmColor,
-                            label = stringResource(R.string.service_label_lastfm),
-                            isActive = status.lastFmConfigured,
+                            activeColor =
+                                if (status.lastFmConfigured) lastFmColor else listenBrainzColor,
+                            label =
+                                stringResource(
+                                    if (status.lastFmConfigured) R.string.service_label_lastfm
+                                    else R.string.service_label_listenbrainz,
+                                ),
+                            isActive = status.lastFmConfigured || status.listenBrainzConfigured,
+                            weight = FIRST_LED_COLUMN_WEIGHT,
                         )
                         LedIndicator(
                             activeColor = AwardGold,
@@ -368,8 +386,15 @@ private fun ServiceChip(
     }
 }
 
+private const val FIRST_LED_COLUMN_WEIGHT = 1.3f
+
 @Composable
-private fun RowScope.LedIndicator(activeColor: Color, label: String, isActive: Boolean) {
+private fun RowScope.LedIndicator(
+    activeColor: Color,
+    label: String,
+    isActive: Boolean,
+    weight: Float = 1f,
+) {
     val unlitColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val rimColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)
     val textColor =
@@ -378,7 +403,7 @@ private fun RowScope.LedIndicator(activeColor: Color, label: String, isActive: B
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.weight(1f).padding(end = 4.dp),
+        modifier = Modifier.weight(weight).padding(end = 4.dp),
     ) {
         Box(
             modifier =

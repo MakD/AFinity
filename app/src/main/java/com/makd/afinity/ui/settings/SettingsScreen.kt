@@ -43,7 +43,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,8 +115,15 @@ import timber.log.Timber
 
 internal val SettingsPaneContentMaxWidth = 560.dp
 
+private val LocalOpenSettingsSection = compositionLocalOf<SettingsPaneDestination?> { null }
+
+@Composable
+internal fun isOpenSettingsSection(section: SettingsPaneDestination): Boolean =
+    LocalSettingsTwoPane.current && LocalOpenSettingsSection.current == section
+
 @Composable
 fun SettingsScreen(
+    openSection: SettingsPaneDestination?,
     onBackClick: () -> Unit,
     onSectionClick: (SettingsPaneDestination) -> Unit,
     onControlPanelClick: () -> Unit,
@@ -133,6 +142,7 @@ fun SettingsScreen(
     val hasOfflineMedia by viewModel.hasOfflineMedia.collectAsStateWithLifecycle()
 
     SettingsListLayout(
+        openSection = openSection,
         onBackClick = onBackClick,
         onSectionClick = onSectionClick,
         modifier = modifier,
@@ -246,6 +256,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.backup_title),
                     subtitle = stringResource(R.string.backup_settings_summary),
                     onClick = { onSectionClick(SettingsPaneDestination.Backup) },
+                    isOpen = isOpenSettingsSection(SettingsPaneDestination.Backup),
                 )
             }
         }
@@ -267,6 +278,7 @@ fun SettingsScreen(
                     onClick = {
                         onSectionClick(SettingsPaneDestination.StorageSettings)
                     },
+                    isOpen = isOpenSettingsSection(SettingsPaneDestination.StorageSettings),
                 )
                 if (hasOfflineMedia) {
                     SettingsDivider()
@@ -277,6 +289,7 @@ fun SettingsScreen(
                         onClick = {
                             onSectionClick(SettingsPaneDestination.Downloads)
                         },
+                        isOpen = isOpenSettingsSection(SettingsPaneDestination.Downloads),
                     )
                 }
             }
@@ -307,6 +320,7 @@ fun SettingsScreen(
                                 )
                             }
                         } else null,
+                    isOpen = isOpenSettingsSection(SettingsPaneDestination.QuickConnect),
                 )
             }
         }
@@ -315,6 +329,7 @@ fun SettingsScreen(
 
 @Composable
 internal fun SettingsListLayout(
+    openSection: SettingsPaneDestination?,
     onBackClick: () -> Unit,
     onSectionClick: (SettingsPaneDestination) -> Unit,
     modifier: Modifier = Modifier,
@@ -386,49 +401,51 @@ internal fun SettingsListLayout(
         } else {
             val listState = rememberLazyListState()
             val listFocus = rememberTvListFocus()
-            TvListScrolling(listState) {
-                TvListFocusArea(listFocus) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().tvListFocus(listFocus),
-                        contentPadding =
-                            PaddingValues(
-                                top = customPadding.calculateTopPadding() + 16.dp,
-                                start = customPadding.calculateStartPadding(layoutDirection),
-                                end = customPadding.calculateEndPadding(layoutDirection),
-                                bottom = customPadding.calculateBottomPadding() + 16.dp,
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(24.dp),
-                    ) {
-                        item(key = "profile") {
-                            ProfileHeader(
-                                userName =
-                                    uiState.currentUser?.name
-                                        ?: stringResource(R.string.unknown_user),
-                                serverName = uiState.serverName,
-                                serverUrl = uiState.serverUrl,
-                                serverVersion = uiState.serverVersion,
-                                userProfileImageUrl = uiState.userProfileImageUrl,
-                                connectionType = connectionType,
-                                modifier =
-                                    Modifier.padding(
-                                        start = 16.dp,
-                                        end = listEndPadding,
-                                        top = 8.dp,
-                                        bottom = 8.dp,
-                                    ),
+            CompositionLocalProvider(LocalOpenSettingsSection provides openSection) {
+                TvListScrolling(listState) {
+                    TvListFocusArea(listFocus) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize().tvListFocus(listFocus),
+                            contentPadding =
+                                PaddingValues(
+                                    top = customPadding.calculateTopPadding() + 16.dp,
+                                    start = customPadding.calculateStartPadding(layoutDirection),
+                                    end = customPadding.calculateEndPadding(layoutDirection),
+                                    bottom = customPadding.calculateBottomPadding() + 16.dp,
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(24.dp),
+                        ) {
+                            item(key = "profile") {
+                                ProfileHeader(
+                                    userName =
+                                        uiState.currentUser?.name
+                                            ?: stringResource(R.string.unknown_user),
+                                    serverName = uiState.serverName,
+                                    serverUrl = uiState.serverUrl,
+                                    serverVersion = uiState.serverVersion,
+                                    userProfileImageUrl = uiState.userProfileImageUrl,
+                                    connectionType = connectionType,
+                                    modifier =
+                                        Modifier.padding(
+                                            start = 16.dp,
+                                            end = listEndPadding,
+                                            top = 8.dp,
+                                            bottom = 8.dp,
+                                        ),
+                                )
+                            }
+
+                            content(listEndPadding)
+
+                            settingsFooter(
+                                isLoggingOut = uiState.isLoggingOut,
+                                listEndPadding = listEndPadding,
+                                logoutEndPadding = logoutEndPadding,
+                                onSectionClick = onSectionClick,
+                                onLogoutClick = { showLogoutDialog = true },
                             )
                         }
-
-                        content(listEndPadding)
-
-                        settingsFooter(
-                            isLoggingOut = uiState.isLoggingOut,
-                            listEndPadding = listEndPadding,
-                            logoutEndPadding = logoutEndPadding,
-                            onSectionClick = onSectionClick,
-                            onLogoutClick = { showLogoutDialog = true },
-                        )
                     }
                 }
             }
@@ -443,6 +460,7 @@ internal fun AppearanceAndLanguageItems(onSectionClick: (SettingsPaneDestination
         title = stringResource(R.string.pref_appearance),
         subtitle = stringResource(R.string.pref_appearance_summary),
         onClick = { onSectionClick(SettingsPaneDestination.Appearance) },
+        isOpen = isOpenSettingsSection(SettingsPaneDestination.Appearance),
     )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         SettingsDivider()
@@ -469,6 +487,7 @@ private fun AppLanguageItem(onSectionClick: (SettingsPaneDestination) -> Unit) {
         title = stringResource(R.string.pref_app_language),
         subtitle = appLanguageSubtitle,
         onClick = { onSectionClick(SettingsPaneDestination.Language) },
+        isOpen = isOpenSettingsSection(SettingsPaneDestination.Language),
     )
 }
 
@@ -479,6 +498,7 @@ internal fun PlaybackItem(onSectionClick: (SettingsPaneDestination) -> Unit) {
         title = stringResource(R.string.pref_playback),
         subtitle = stringResource(R.string.pref_playback_summary),
         onClick = { onSectionClick(SettingsPaneDestination.Player) },
+        isOpen = isOpenSettingsSection(SettingsPaneDestination.Player),
     )
 }
 
@@ -495,6 +515,7 @@ internal fun AccountItems(
             if (!isOffline) {
                 { onSectionClick(SettingsPaneDestination.SessionSwitcher) }
             } else null,
+        isOpen = isOpenSettingsSection(SettingsPaneDestination.SessionSwitcher),
     )
     SettingsDivider()
     SettingsItem(
@@ -502,6 +523,7 @@ internal fun AccountItems(
         title = stringResource(R.string.pref_manage_servers),
         subtitle = stringResource(R.string.pref_manage_servers_summary),
         onClick = { onSectionClick(SettingsPaneDestination.ServerManagement) },
+        isOpen = isOpenSettingsSection(SettingsPaneDestination.ServerManagement),
     )
     SettingsDivider()
     SettingsItem(
@@ -509,6 +531,7 @@ internal fun AccountItems(
         title = stringResource(R.string.pref_connect_services),
         subtitle = stringResource(R.string.pref_connect_services_summary),
         onClick = { onSectionClick(SettingsPaneDestination.ServicesHub) },
+        isOpen = isOpenSettingsSection(SettingsPaneDestination.ServicesHub),
     )
 }
 
@@ -537,6 +560,7 @@ private fun LazyListScope.settingsFooter(
                 title = stringResource(R.string.pref_view_logs),
                 subtitle = stringResource(R.string.pref_view_logs_summary),
                 onClick = { onSectionClick(SettingsPaneDestination.Logs) },
+                isOpen = isOpenSettingsSection(SettingsPaneDestination.Logs),
             )
             SettingsDivider()
             SettingsItem(
@@ -549,6 +573,7 @@ private fun LazyListScope.settingsFooter(
                         buildType,
                     ),
                 onClick = { onSectionClick(SettingsPaneDestination.Licenses) },
+                isOpen = isOpenSettingsSection(SettingsPaneDestination.Licenses),
             )
             if (!AppConstants.IS_NIGHTLY) {
                 SettingsDivider()
@@ -563,6 +588,7 @@ private fun LazyListScope.settingsFooter(
                     onClick = {
                         onSectionClick(SettingsPaneDestination.Changelog)
                     },
+                    isOpen = isOpenSettingsSection(SettingsPaneDestination.Changelog),
                 )
             }
         }

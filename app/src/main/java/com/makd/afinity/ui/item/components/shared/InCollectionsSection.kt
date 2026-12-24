@@ -42,7 +42,7 @@ fun InCollectionsSection(
             metadataHeight = 0.dp,
         )
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.collections_included_in))
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {

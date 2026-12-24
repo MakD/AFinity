@@ -145,8 +145,12 @@ fun BaseItemDto.toAfinityAlbum(baseUrl: String): AfinityAlbum {
         playbackPositionTicks = userData?.playbackPositionTicks ?: 0L,
         playCount = userData?.playCount,
         images = toAfinityImages(baseUrl),
+        artistMusicBrainzId = firstProviderId("MusicBrainzAlbumArtist"),
     )
 }
+
+private fun BaseItemDto.firstProviderId(provider: String): String? =
+    providerIds?.get(provider)?.split('/', ';')?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
 
 fun BaseItemDto.toAfinityArtist(baseUrl: String): AfinityArtist {
     return AfinityArtist(
@@ -160,6 +164,7 @@ fun BaseItemDto.toAfinityArtist(baseUrl: String): AfinityArtist {
         liked = userData?.likes == true,
         played = userData?.played == true,
         images = toAfinityImages(baseUrl),
+        musicBrainzId = firstProviderId("MusicBrainzArtist"),
     )
 }
 

@@ -2225,6 +2225,40 @@ class MPVPlayer(
         Timber.d("MPV option set: $name = $value")
     }
 
+    private var subtitleRaise = 0f
+    private var restingSubtitlePosition: Double? = null
+    private var restingSubtitleOverride: String? = null
+
+    fun raiseSubtitles(videoHeightFraction: Float) {
+        if (subtitleRaise == videoHeightFraction) return
+        subtitleRaise = videoHeightFraction
+        calls.post("raise subtitles") {
+            val native = lib ?: return@post
+            if (videoHeightFraction > 0f) {
+                val resting =
+                    restingSubtitlePosition ?: native.getDouble("sub-pos") ?: DEFAULT_SUB_POSITION
+                restingSubtitlePosition = resting
+                if (
+                    restingSubtitleOverride == null &&
+                        native.getString("current-tracks/sub/codec") in IMAGE_SUBTITLE_CODECS &&
+                        native.getString("sub-ass-override") == "no"
+                ) {
+                    restingSubtitleOverride = "no"
+                    native.setProperty("sub-ass-override", "yes")
+                }
+                native.setProperty(
+                    "sub-pos",
+                    (resting - videoHeightFraction * 100.0).coerceAtLeast(0.0),
+                )
+            } else {
+                restingSubtitlePosition?.let { native.setProperty("sub-pos", it) }
+                restingSubtitleOverride?.let { native.setProperty("sub-ass-override", it) }
+                restingSubtitlePosition = null
+                restingSubtitleOverride = null
+            }
+        }
+    }
+
     data class Stats(
         val demuxerCacheDuration: Int?,
         val videoBitrate: Int?,
@@ -2357,6 +2391,9 @@ class MPVPlayer(
         private const val BACKGROUND_VIDEO_DELAY_MS = 1_000L
         private const val PRESENTED_RATE_SETTLE_MS = 600L
         const val VIDEO_OUTPUT_PLANE = "mediacodec"
+        private const val DEFAULT_SUB_POSITION = 100.0
+        private val IMAGE_SUBTITLE_CODECS =
+            setOf("hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "xsub")
 
         private const val HWDEC_CODECS = "h264,hevc,mpeg2video,vp8,vp9,av1"
 

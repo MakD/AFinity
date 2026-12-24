@@ -48,6 +48,7 @@ import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicPlaylistCard
+import com.makd.afinity.ui.music.components.musicPlaylistRowHeight
 import com.makd.afinity.ui.theme.CardDimensions
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,8 +70,10 @@ private fun MusicCarouselSection(
     val state = rememberCarouselState { count }
 
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
-        HomeSectionHeader(title = title, bottomPadding = 12.dp)
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        HomeSectionHeader(title = title)
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().padding(bottom = CardDimensions.PictureRowBottomGap),
+        ) {
             val itemSize =
                 CardDimensions.carouselItemSize(
                     availableWidth = maxWidth,
@@ -218,18 +221,10 @@ fun MostPlayedAlbumsSection(
     if (albums.isEmpty()) return
 
     val cardWidth = CardDimensions.posterCardWidth
-    val rowHeight =
-        CardDimensions.rowHeight(
-            cardWidth,
-            CardDimensions.ASPECT_RATIO_SQUARE,
-            metadataHeight = CardDimensions.subtitleLine,
-        )
+    val rowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
 
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
-        HomeSectionHeader(
-            title = stringResource(R.string.music_section_most_played),
-            bottomPadding = 12.dp,
-        )
+        HomeSectionHeader(title = stringResource(R.string.music_section_most_played))
         CardRow(modifier = Modifier.height(rowHeight)) {
             itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
                 MostPlayedAlbumCard(
@@ -305,17 +300,18 @@ fun MusicAlbumRowSection(
 ) {
     if (albums.isEmpty()) return
     val cardWidth = CardDimensions.posterCardWidth
+    val rowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         if (onViewAllClick != null) {
             SectionRowHeader(
                 title = title,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
                 onViewAllClick = onViewAllClick,
             )
         } else {
-            HomeSectionHeader(title = title, bottomPadding = 12.dp)
+            HomeSectionHeader(title = title)
         }
-        CardRow {
+        CardRow(modifier = Modifier.height(rowHeight)) {
             items(albums, key = { it.id }) { album ->
                 MusicAlbumCard(
                     album = album,
@@ -341,13 +337,13 @@ fun MusicPlaylistRowSection(
         if (onViewAllClick != null) {
             SectionRowHeader(
                 title = title,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
                 onViewAllClick = onViewAllClick,
             )
         } else {
-            HomeSectionHeader(title = title, bottomPadding = 12.dp)
+            HomeSectionHeader(title = title)
         }
-        CardRow {
+        CardRow(modifier = Modifier.height(musicPlaylistRowHeight(cardWidth))) {
             items(playlists, key = { it.id }) { playlist ->
                 MusicPlaylistCard(
                     playlist = playlist,
@@ -377,9 +373,10 @@ fun ArtistAlbumsCarousel(
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(
             title = stringResource(R.string.home_more_from_artist_fmt, artist.name),
-            bottomPadding = 12.dp,
         )
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().padding(bottom = CardDimensions.PictureRowBottomGap),
+        ) {
             val itemSize =
                 CardDimensions.carouselItemSize(
                     availableWidth = maxWidth,

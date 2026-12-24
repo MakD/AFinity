@@ -72,6 +72,9 @@ constructor(
     private val _savedUsers = MutableStateFlow<List<User>>(emptyList())
     val savedUsers: StateFlow<List<User>> = _savedUsers.asStateFlow()
 
+    val signedInUserId: UUID?
+        get() = sessionManager.currentSession.value?.userId
+
     private val _connectedServerUrl = MutableStateFlow("")
 
     private var quickConnectJob: Job? = null
@@ -97,8 +100,16 @@ constructor(
         if (!passedServerUrl.isNullOrBlank()) {
             Timber.d("Login initialized with passed server URL: $passedServerUrl")
             _serverUrl.value = passedServerUrl
-            _uiState.value = _uiState.value.copy(showAddServerInput = true)
-            connectToServer()
+            _uiState.value = _uiState.value.copy(showAddServerInput = true, isConnecting = true)
+            viewModelScope.launch {
+                val reachableUrl = findReachableAddress(passedServerUrl)
+                if (_serverUrl.value == passedServerUrl) {
+                    _serverUrl.value = reachableUrl
+                    connectToServer()
+                } else {
+                    _uiState.update { it.copy(isConnecting = false) }
+                }
+            }
         } else {
             viewModelScope.launch {
                 val currentUrl = jellyfinRepository.getBaseUrl()
@@ -185,15 +196,16 @@ constructor(
                         jellyfinRepository.refreshServerInfo()
                         try {
                             val serverId = validationResult.server.id
-                            val savedName =
-                                databaseRepository.getServer(serverId)?.name?.takeIf {
-                                    it.isNotBlank()
-                                }
+                            val connected = validationResult.server
+                            val saved = databaseRepository.getServer(serverId)
                             databaseRepository.insertServer(
-                                if (savedName != null) {
-                                    validationResult.server.copy(name = savedName)
+                                if (saved != null) {
+                                    connected.copy(
+                                        name = saved.name.ifBlank { connected.name },
+                                        address = saved.address.ifBlank { workingUrl },
+                                    )
                                 } else {
-                                    validationResult.server
+                                    connected
                                 },
                             )
                             val savedAddress =
@@ -362,6 +374,21 @@ constructor(
             Timber.w(e, "Could not match the current address to a saved server")
             null
         }
+
+    private suspend fun findReachableAddress(url: String): String {
+        val serverId = findServerId(url) ?: return url
+        return try {
+            when (val result = serverAddressResolver.resolveAddress(serverId)) {
+                is AddressResolutionResult.Success -> result.address
+                else -> url
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Could not check the saved addresses for $url")
+            url
+        }
+    }
 
     fun selectServer(server: Server) {
         viewModelScope.launch {

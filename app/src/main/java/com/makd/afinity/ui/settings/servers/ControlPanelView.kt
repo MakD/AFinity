@@ -50,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -1119,7 +1120,10 @@ private fun PlayingSessionCard(
                             if (timeText != null) {
                                 Text(
                                     text = timeText,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style =
+                                        MaterialTheme.typography.bodySmall.copy(
+                                            textDirection = TextDirection.Ltr,
+                                        ),
                                     color = Color.White.copy(alpha = 0.9f),
                                 )
                             }

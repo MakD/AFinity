@@ -19,6 +19,7 @@ import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.lastfm.LastFmRepository
+import com.makd.afinity.data.repository.lastfm.PopularitySource
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.store.ItemStore
@@ -58,6 +59,7 @@ data class MusicAlbumUiState(
     val similarAlbums: List<AfinityAlbum> = emptyList(),
     val musicVideos: List<AfinityMusicVideo> = emptyList(),
     val hotTrackIds: Set<UUID> = emptySet(),
+    val popularitySource: PopularitySource? = null,
     val hasInternet: Boolean = true,
 )
 
@@ -148,7 +150,7 @@ constructor(
                 .filter { !it }
                 .collect {
                     val state = _uiState.value
-                    loadHotTracks(state.album, state.tracks)
+                    loadHotTracks(state.album) { state.tracks }
                 }
         }
 
@@ -178,6 +180,7 @@ constructor(
                     return@launch
                 }
                 val album = albumResult.getOrNull()
+                loadHotTracks(album) { tracksDeferred.await() }
                 val artistDeferred = async {
                     album?.artistId?.let {
                         musicRepository.getArtistsByIds(listOf(it)).firstOrNull()
@@ -198,7 +201,6 @@ constructor(
                 }
                 updateDownloadState(lastAllDownloads)
                 album?.let { loadRelatedSections(it) }
-                loadHotTracks(album, tracks)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -208,28 +210,35 @@ constructor(
         }
     }
 
-    private fun loadHotTracks(album: AfinityAlbum?, tracks: List<AfinityTrack>) {
-        val artist =
-            album?.artist?.takeUnless {
-                it.isBlank() || it.equals(VARIOUS_ARTISTS, ignoreCase = true)
-            } ?: return
-        if (tracks.size < 2) return
+    private fun loadHotTracks(
+        album: AfinityAlbum?,
+        albumTracks: suspend () -> List<AfinityTrack>,
+    ) {
+        val artist = album?.artist ?: return
+        if (artist.isBlank() || artist.equals(VARIOUS_ARTISTS, ignoreCase = true)) return
+        if (album.songCount != null && album.songCount < 2) return
         hotTracksJob?.cancel()
         hotTracksJob = viewModelScope.launch {
             lastFmRepository
                 .popularity(
-                    artist,
+                    artistName = artist,
+                    artistId = album.artistId,
+                    musicBrainzId = album.artistMusicBrainzId,
                     allowNetwork = offlineModeManager.isInternetAvailable(),
                     freshForMs = LastFmRepository.freshnessFor(listOf(album.productionYear)),
                 )
                 .collect { popularity ->
+                    val tracks = albumTracks()
+                    if (tracks.size < 2) return@collect
                     val hot =
                         withContext(Dispatchers.Default) {
                             HotTracks.hot(tracks, { it.name }, popularity.index)
                                 .map { it.id }
                                 .toSet()
                         }
-                    _uiState.update { it.copy(hotTrackIds = hot) }
+                    _uiState.update {
+                        it.copy(hotTrackIds = hot, popularitySource = popularity.source)
+                    }
                 }
         }
     }

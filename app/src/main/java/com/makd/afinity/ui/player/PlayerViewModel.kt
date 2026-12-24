@@ -229,6 +229,9 @@ constructor(
     lateinit var player: Player
         private set
 
+    val isPlayerCreated: Boolean
+        get() = ::player.isInitialized
+
     private val createdAtMs = SystemClock.elapsedRealtime()
     private var firstFrameRendered = false
 
@@ -1553,14 +1556,12 @@ constructor(
             PlaybackProgress(currentPosition = position, bufferedPosition = bufferedPosition)
 
         val current = _uiState.value
-        val showPlayButton = if (isBuffering && playWhenReady) false else current.showPlayButton
         if (
             current.isPlaying != isActuallyPlaying ||
                 current.isPaused != isPausedState ||
                 current.isBuffering != isBuffering ||
                 current.playWhenReady != playWhenReady ||
-                current.duration != duration ||
-                current.showPlayButton != showPlayButton
+                current.duration != duration
         ) {
             _uiState.value =
                 current.copy(
@@ -1569,7 +1570,6 @@ constructor(
                     isBuffering = isBuffering,
                     playWhenReady = playWhenReady,
                     duration = duration,
-                    showPlayButton = showPlayButton,
                 )
         }
     }
@@ -1818,15 +1818,13 @@ constructor(
                         it.copy(currentPosition = finalPos.coerceAtLeast(0))
                     }
                     if (seekable) checkSegmentAfterPausedSeek(finalPos)
-                    updateUiState {
-                        it.copy(
-                            isSeeking = false,
-                            showTrickplayPreview = false,
-                            trickplayPreviewImage = null,
-                            trickplayPreviewPosition = 0L,
-                        )
-                    }
-                    trickplayLoader.hide()
+                    endSeekPreview()
+                }
+
+                is PlayerEvent.OnSeekBarDragCancelled -> {
+                    val position = player.currentPosition.coerceAtLeast(0)
+                    _playbackProgress.update { it.copy(currentPosition = position) }
+                    endSeekPreview()
                 }
 
                 is PlayerEvent.ToggleRemainingTime -> {
@@ -4041,6 +4039,18 @@ constructor(
         }
     }
 
+    private fun endSeekPreview() {
+        updateUiState {
+            it.copy(
+                isSeeking = false,
+                showTrickplayPreview = false,
+                trickplayPreviewImage = null,
+                trickplayPreviewPosition = 0L,
+            )
+        }
+        trickplayLoader.hide()
+    }
+
     private fun checkSegmentAfterPausedSeek(positionMs: Long) {
         if (player.isPlaying || !segmentMonitorWarm || currentMediaSegments.isEmpty()) return
         _playbackProgress.update { it.copy(currentPosition = positionMs.coerceAtLeast(0)) }
@@ -4595,9 +4605,7 @@ constructor(
         if (pendingMainItemOptions?.itemId == fullItem.id) {
             val options = pendingMainItemOptions!!
             pendingMainItemOptions = null
-            updateUiState {
-                it.copy(isPlayingIntro = false, showControls = false, showPlayButton = false)
-            }
+            updateUiState { it.copy(isPlayingIntro = false, showControls = false) }
             controlsHideJob?.cancel()
 
             Timber.d("Intro finished, restoring settings: ${fullItem.name}")
@@ -4725,7 +4733,7 @@ constructor(
     }
 
     fun onPause() {
-        if (!_uiState.value.isCasting) {
+        if (isPlayerCreated && !_uiState.value.isCasting) {
             playStatus = player.isPlaying || isPausedForFocusLoss()
             player.pause()
         }
@@ -4768,14 +4776,12 @@ constructor(
     }
 
     fun showControls() {
-        updateUiState {
-            it.copy(showControls = true, showPlayButton = !uiState.value.isControlsLocked)
-        }
+        updateUiState { it.copy(showControls = true) }
         startControlsAutoHide()
     }
 
     fun hideControls() {
-        updateUiState { it.copy(showControls = false, showPlayButton = false) }
+        updateUiState { it.copy(showControls = false) }
         controlsHideJob?.cancel()
     }
 
@@ -5103,7 +5109,6 @@ constructor(
         val outputVideoWidth: Int = 0,
         val outputVideoHeight: Int = 0,
         val isPlayingInHdr: Boolean = false,
-        val showPlayButton: Boolean = true,
         val showBuffering: Boolean = false,
         val showError: Boolean = false,
         val canPlayAnywayWithTranscoding: Boolean = false,

@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,27 @@ private val GENRE_CARD_GRADIENTS =
         Color(0xFFA4C4D6) to Color(0xFF50787A),
         Color(0xFFAED1AE) to Color(0xFF4F7E70),
         Color(0xFFD4A5C9) to Color(0xFF7B4F8C),
+    )
+
+private const val ARTIST_IMAGE_FRACTION = 0.86f
+
+@Composable
+@ReadOnlyComposable
+fun musicArtistRowHeight(size: Dp): Dp =
+    CardDimensions.rowHeight(
+        size * ARTIST_IMAGE_FRACTION,
+        CardDimensions.ASPECT_RATIO_SQUARE,
+        titleHeight = CardDimensions.textHeight(MaterialTheme.typography.bodySmall),
+        metadataHeight = 0.dp,
+    )
+
+@Composable
+@ReadOnlyComposable
+fun musicPlaylistRowHeight(cardWidth: Dp): Dp =
+    CardDimensions.rowHeight(
+        cardWidth,
+        CardDimensions.ASPECT_RATIO_SQUARE,
+        metadataHeight = 0.dp,
     )
 
 @Composable
@@ -100,7 +122,7 @@ fun MusicAlbumCard(
                     role = Role.Button,
                     onClick = onClick,
                 ),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.CardTextSpacing),
     ) {
         Card(
             modifier =
@@ -156,7 +178,7 @@ fun MusicArtistCard(
     onClick: () -> Unit,
     size: Dp = CardDimensions.scaledMusicCardWidth,
 ) {
-    val imageSize = size * 0.86f
+    val imageSize = size * ARTIST_IMAGE_FRACTION
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
@@ -169,7 +191,7 @@ fun MusicArtistCard(
                     onClick = onClick,
                 ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.CardTextSpacing),
     ) {
         AsyncImage(
             imageUrl = imageUrl,
@@ -216,7 +238,7 @@ fun MusicGenreCard(
                     role = Role.Button,
                     onClick = onClick,
                 ),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.CardTextSpacing),
     ) {
         Card(
             modifier =

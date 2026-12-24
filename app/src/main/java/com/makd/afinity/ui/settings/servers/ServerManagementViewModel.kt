@@ -26,6 +26,8 @@ import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
+import com.makd.afinity.data.repository.lastfm.LastFmRepository
+import com.makd.afinity.data.repository.lastfm.PopularitySource
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.util.Locality
 import com.makd.afinity.util.NetworkLocality
@@ -43,6 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -85,6 +88,7 @@ data class ServiceStatus(
     val mdbListConfigured: Boolean = false,
     val omdbConfigured: Boolean = false,
     val lastFmConfigured: Boolean = false,
+    val listenBrainzConfigured: Boolean = false,
     val wikidataEnabled: Boolean = false,
     val subtitleDbEnabled: Boolean = false,
 )
@@ -178,6 +182,7 @@ constructor(
     private val audiobookshelfRepositoryProvider: Provider<AudiobookshelfRepository>,
     private val jellyfinRepositoryProvider: Provider<JellyfinRepository>,
     private val networkLocality: NetworkLocality,
+    private val lastFmRepository: LastFmRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ServerManagementState())
@@ -201,6 +206,12 @@ constructor(
         loadServers()
         viewModelScope.launch {
             sessionManager.currentSession.drop(1).collect { _ -> reloadAndRefreshDetail() }
+        }
+        viewModelScope.launch {
+            lastFmRepository.keyStatusVersion.drop(1).collect { _ -> reloadAndRefreshDetail() }
+        }
+        viewModelScope.launch {
+            sessionManager.currentSession.collectLatest { _ -> lastFmRepository.checkKeys() }
         }
     }
 
@@ -811,12 +822,30 @@ constructor(
                 val userId = user.id.toString()
                 val hasJellyseerr = jellyseerrDao.getConfig(server.id, userId) != null
                 val hasAudiobookshelf = audiobookshelfDao.getConfig(server.id, userId) != null
-                val hasTmdb = securePreferencesRepository.getTmdbApiKey(server.id, userId) != null
+                val hasTmdb =
+                    !securePreferencesRepository.getTmdbApiKey(server.id, userId).isNullOrBlank()
                 val hasMdbList =
-                    securePreferencesRepository.getMdbListApiKey(server.id, userId) != null
-                val hasOmdb = securePreferencesRepository.getOmdbApiKey(server.id, userId) != null
+                    !securePreferencesRepository.getMdbListApiKey(server.id, userId).isNullOrBlank()
+                val hasOmdb =
+                    !securePreferencesRepository.getOmdbApiKey(server.id, userId).isNullOrBlank()
                 val hasLastFm =
-                    securePreferencesRepository.getLastFmApiKey(server.id, userId) != null
+                    !securePreferencesRepository
+                        .getLastFmApiKey(server.id, userId)
+                        .isNullOrBlank() &&
+                        !securePreferencesRepository.isPopularityKeyRefused(
+                            server.id,
+                            userId,
+                            PopularitySource.LAST_FM,
+                        )
+                val hasListenBrainz =
+                    !securePreferencesRepository
+                        .getListenBrainzToken(server.id, userId)
+                        .isNullOrBlank() &&
+                        !securePreferencesRepository.isPopularityKeyRefused(
+                            server.id,
+                            userId,
+                            PopularitySource.LISTENBRAINZ,
+                        )
                 val wikidataOn = preferencesRepository.getWikidataEnabled(server.id, userId)
                 val subtitleDbOn = preferencesRepository.getSubtitleDbEnabled(server.id, userId)
 
@@ -831,6 +860,7 @@ constructor(
                             mdbListConfigured = hasMdbList,
                             omdbConfigured = hasOmdb,
                             lastFmConfigured = hasLastFm,
+                            listenBrainzConfigured = hasListenBrainz,
                             wikidataEnabled = wikidataOn,
                             subtitleDbEnabled = subtitleDbOn,
                         ),
@@ -864,6 +894,8 @@ constructor(
                         omdbConfigured = userServicesList.any { it.serviceStatus.omdbConfigured },
                         lastFmConfigured =
                             userServicesList.any { it.serviceStatus.lastFmConfigured },
+                        listenBrainzConfigured =
+                            userServicesList.any { it.serviceStatus.listenBrainzConfigured },
                         wikidataEnabled = userServicesList.any { it.serviceStatus.wikidataEnabled },
                         subtitleDbEnabled =
                             userServicesList.any { it.serviceStatus.subtitleDbEnabled },

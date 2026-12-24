@@ -28,15 +28,17 @@ class MusicTracksPagingSource(
             val page = params.key ?: 0
             val effectiveSortBy = if (sortBy == ItemSortBy.SORT_NAME) ItemSortBy.NAME else sortBy
             val items =
-                musicRepository.getTracks(
-                    libraryId = libraryId,
-                    sortBy = effectiveSortBy,
-                    sortOrder = sortOrder,
-                    filters = filters,
-                    startIndex = page * PAGE_SIZE,
-                    limit = PAGE_SIZE,
-                    nameStartsWith = null,
-                )
+                musicRepository
+                    .getTracksResult(
+                        libraryId = libraryId,
+                        sortBy = effectiveSortBy,
+                        sortOrder = sortOrder,
+                        filters = filters,
+                        startIndex = page * PAGE_SIZE,
+                        limit = PAGE_SIZE,
+                        nameStartsWith = null,
+                    )
+                    .getOrThrow()
             LoadResult.Page(
                 data = items,
                 prevKey = if (page == 0) null else page - 1,
