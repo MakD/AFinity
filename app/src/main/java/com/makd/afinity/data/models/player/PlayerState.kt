@@ -61,6 +61,8 @@ sealed class PlayerEvent {
 
     data class OnSeekBarDragFinished(val positionMs: Long) : PlayerEvent()
 
+    data object OnSeekBarDragCancelled : PlayerEvent()
+
     object ToggleRemainingTime : PlayerEvent()
 
     data class SetVideoZoomMode(val mode: VideoZoomMode) : PlayerEvent()

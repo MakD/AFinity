@@ -454,10 +454,12 @@ private fun rememberPlayerTrackOptions(
 @Composable
 internal fun rememberPauseDetailsVisible(
     uiState: PlayerViewModel.PlayerUiState,
+    isSuspended: Boolean = false,
 ): MutableState<Boolean> {
     val visible = remember { mutableStateOf(false) }
     val eligible =
-        uiState.pauseScreenEnabled &&
+        !isSuspended &&
+            uiState.pauseScreenEnabled &&
             !uiState.isPlaying &&
             !uiState.playWhenReady &&
             !uiState.isControlsLocked &&

@@ -86,7 +86,13 @@ class PlayerActivity : AppCompatActivity() {
 
     private val onTelevision by lazy { isTelevision() }
 
-    private val tvRemote by lazy { PlayerTvRemote(viewModel, lifecycleScope) }
+    private val tvRemote by lazy {
+        PlayerTvRemote(
+            viewModel = viewModel,
+            scope = lifecycleScope,
+            isInWatchParty = { syncPlayViewModel.syncPlayState.value.isInGroup },
+        )
+    }
 
     private val channelSwitch: TvChannelSwitchViewModel by viewModels()
 

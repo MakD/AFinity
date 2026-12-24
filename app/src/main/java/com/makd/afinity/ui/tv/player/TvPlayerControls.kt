@@ -118,7 +118,7 @@ internal fun TvPlayerControls(
     seekBarAnchor: SeekBarAnchor,
 ) {
     val panels = remember { PlayerPanelState() }
-    var showPauseDetails by rememberPauseDetailsVisible(uiState)
+    var showPauseDetails by rememberPauseDetailsVisible(uiState, isSuspended = uiState.isSeeking)
     val isPanelOpen =
         panels.isAnyOpen(
             hasQueue = playlistQueue.isNotEmpty(),
@@ -135,6 +135,9 @@ internal fun TvPlayerControls(
     val isCoveredByOverlay = isVersionPickerOpen || uiState.showPlaybackStats
     BackHandler(enabled = showControls && !isCoveredByOverlay, onBack = onHideControls)
     BackHandler(enabled = showPauseDetails && !isCoveredByOverlay) { showPauseDetails = false }
+    BackHandler(enabled = uiState.isSeeking && !isCoveredByOverlay) {
+        onPlayerEvent(PlayerEvent.OnSeekBarDragCancelled)
+    }
 
     val panelButtons = remember { PanelButtonFocus() }
     LaunchedEffect(isSyncPlayWindowOpen) {

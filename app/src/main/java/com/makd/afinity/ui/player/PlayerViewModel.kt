@@ -1818,15 +1818,13 @@ constructor(
                         it.copy(currentPosition = finalPos.coerceAtLeast(0))
                     }
                     if (seekable) checkSegmentAfterPausedSeek(finalPos)
-                    updateUiState {
-                        it.copy(
-                            isSeeking = false,
-                            showTrickplayPreview = false,
-                            trickplayPreviewImage = null,
-                            trickplayPreviewPosition = 0L,
-                        )
-                    }
-                    trickplayLoader.hide()
+                    endSeekPreview()
+                }
+
+                is PlayerEvent.OnSeekBarDragCancelled -> {
+                    val position = player.currentPosition.coerceAtLeast(0)
+                    _playbackProgress.update { it.copy(currentPosition = position) }
+                    endSeekPreview()
                 }
 
                 is PlayerEvent.ToggleRemainingTime -> {
@@ -4039,6 +4037,18 @@ constructor(
                 delay(SEGMENT_POLL_INTERVAL_MS.milliseconds)
             } while (player.isPlaying)
         }
+    }
+
+    private fun endSeekPreview() {
+        updateUiState {
+            it.copy(
+                isSeeking = false,
+                showTrickplayPreview = false,
+                trickplayPreviewImage = null,
+                trickplayPreviewPosition = 0L,
+            )
+        }
+        trickplayLoader.hide()
     }
 
     private fun checkSegmentAfterPausedSeek(positionMs: Long) {
