@@ -37,6 +37,7 @@ import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.FAB_CONTENT_BOTTOM_PADDING
 import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenEmpty
+import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.TvGridCard
@@ -58,6 +59,7 @@ fun AudiobookshelfLibraryScreen(
     viewModel: AudiobookshelfLibraryViewModel,
 ) {
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val loadFailed by viewModel.loadFailed.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
     val displayItems = display.items
     val selectedLetter by viewModel.selectedLetter.collectAsStateWithLifecycle()
@@ -116,6 +118,16 @@ fun AudiobookshelfLibraryScreen(
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding).nestedScroll(toolbarScroll)) {
             when {
                 isLoading -> FullScreenLoading()
+
+                loadFailed &&
+                    displayItems.isEmpty() &&
+                    display.letter == null &&
+                    !filters.isActive ->
+                    FullScreenError(
+                        message = stringResource(R.string.error_load_content_generic),
+                        actionText = stringResource(R.string.action_retry),
+                        onActionClick = viewModel::retry,
+                    )
 
                 displayItems.isEmpty() && display.letter == null && filters.isActive -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

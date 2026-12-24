@@ -33,11 +33,7 @@ interface MusicRepository {
         nameStartsWith: String? = null,
     ): List<AfinityTrack>
 
-    suspend fun getTrackCount(libraryId: UUID, filters: MusicFilters = MusicFilters()): Int?
-
-    suspend fun getLibraryRuntimeTicks(libraryId: UUID): Long?
-
-    suspend fun getAlbums(
+    suspend fun getTracksResult(
         libraryId: UUID,
         sortBy: ItemSortBy = ItemSortBy.SORT_NAME,
         sortOrder: SortOrder = SortOrder.ASCENDING,
@@ -45,9 +41,23 @@ interface MusicRepository {
         startIndex: Int = 0,
         limit: Int = 50,
         nameStartsWith: String? = null,
-    ): List<AfinityAlbum>
+    ): Result<List<AfinityTrack>>
 
-    suspend fun getArtists(
+    suspend fun getTrackCount(libraryId: UUID, filters: MusicFilters = MusicFilters()): Int?
+
+    suspend fun getLibraryRuntimeTicks(libraryId: UUID): Long?
+
+    suspend fun getAlbumsResult(
+        libraryId: UUID,
+        sortBy: ItemSortBy = ItemSortBy.SORT_NAME,
+        sortOrder: SortOrder = SortOrder.ASCENDING,
+        filters: MusicFilters = MusicFilters(),
+        startIndex: Int = 0,
+        limit: Int = 50,
+        nameStartsWith: String? = null,
+    ): Result<List<AfinityAlbum>>
+
+    suspend fun getArtistsResult(
         libraryId: UUID,
         sortBy: ItemSortBy = ItemSortBy.SORT_NAME,
         sortOrder: SortOrder = SortOrder.ASCENDING,
@@ -56,7 +66,7 @@ interface MusicRepository {
         limit: Int = 50,
         nameStartsWith: String? = null,
         albumArtistsOnly: Boolean = true,
-    ): List<AfinityArtist>
+    ): Result<List<AfinityArtist>>
 
     suspend fun getMusicFilterOptions(
         libraryId: UUID,
@@ -147,11 +157,11 @@ interface MusicRepository {
 
     suspend fun getMusicGenres(limit: Int = 10, parentId: UUID? = null): List<AfinityMusicGenre>
 
-    suspend fun getAllMusicGenres(
+    suspend fun getAllMusicGenresResult(
         libraryId: UUID? = null,
         startIndex: Int = 0,
         limit: Int = 100,
-    ): List<AfinityMusicGenre>
+    ): Result<List<AfinityMusicGenre>>
 
     suspend fun getAlbumsByGenre(
         genreName: String,

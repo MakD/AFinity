@@ -28,15 +28,17 @@ class MusicAlbumsPagingSource(
         return try {
             val page = params.key ?: 0
             val items =
-                musicRepository.getAlbums(
-                    libraryId = libraryId,
-                    sortBy = sortBy,
-                    sortOrder = sortOrder,
-                    filters = filters,
-                    startIndex = page * PAGE_SIZE,
-                    limit = PAGE_SIZE,
-                    nameStartsWith = nameStartsWith,
-                )
+                musicRepository
+                    .getAlbumsResult(
+                        libraryId = libraryId,
+                        sortBy = sortBy,
+                        sortOrder = sortOrder,
+                        filters = filters,
+                        startIndex = page * PAGE_SIZE,
+                        limit = PAGE_SIZE,
+                        nameStartsWith = nameStartsWith,
+                    )
+                    .getOrThrow()
             LoadResult.Page(
                 data = items,
                 prevKey = if (page == 0) null else page - 1,

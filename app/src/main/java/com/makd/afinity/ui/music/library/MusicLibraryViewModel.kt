@@ -429,11 +429,12 @@ constructor(
         val coverUrls =
             coverWallCache.getOrLoad(libraryId) {
                 musicRepository
-                    .getAlbums(
+                    .getAlbumsResult(
                         libraryId = libraryId,
                         sortBy = ItemSortBy.RANDOM,
                         limit = COVER_WALL_MAX_COVERS,
                     )
+                    .getOrDefault(emptyList())
                     .mapNotNull { it.images.primary?.toString() }
                     .distinct()
             }

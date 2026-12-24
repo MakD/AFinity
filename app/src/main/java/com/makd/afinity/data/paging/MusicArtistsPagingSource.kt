@@ -29,16 +29,18 @@ class MusicArtistsPagingSource(
         return try {
             val page = params.key ?: 0
             val items =
-                musicRepository.getArtists(
-                    libraryId = libraryId,
-                    sortBy = sortBy,
-                    sortOrder = sortOrder,
-                    filters = filters,
-                    startIndex = page * PAGE_SIZE,
-                    limit = PAGE_SIZE,
-                    nameStartsWith = nameStartsWith,
-                    albumArtistsOnly = albumArtistsOnly,
-                )
+                musicRepository
+                    .getArtistsResult(
+                        libraryId = libraryId,
+                        sortBy = sortBy,
+                        sortOrder = sortOrder,
+                        filters = filters,
+                        startIndex = page * PAGE_SIZE,
+                        limit = PAGE_SIZE,
+                        nameStartsWith = nameStartsWith,
+                        albumArtistsOnly = albumArtistsOnly,
+                    )
+                    .getOrThrow()
             LoadResult.Page(
                 data = items,
                 prevKey = if (page == 0) null else page - 1,

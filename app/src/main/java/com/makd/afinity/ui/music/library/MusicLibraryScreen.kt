@@ -92,6 +92,7 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.DetailActionRow
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.FullScreenEmpty
+import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
@@ -266,6 +267,15 @@ internal fun TracksList(
     val isInitialLoading = tracks.loadState.refresh is LoadState.Loading && tracks.itemCount == 0
     if (isInitialLoading) {
         FullScreenLoading()
+        return
+    }
+    if (tracks.loadState.refresh is LoadState.Error && tracks.itemCount == 0) {
+        FullScreenError(
+            message = stringResource(R.string.error_load_content_generic),
+            actionText = stringResource(R.string.action_retry),
+            onActionClick = { tracks.retry() },
+            modifier = modifier,
+        )
         return
     }
 
@@ -455,6 +465,12 @@ private fun <T : Any> LetterFilteredGrid(
         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
             when {
                 isLoading -> FullScreenLoading()
+                isEmpty && refreshState is LoadState.Error ->
+                    FullScreenError(
+                        message = stringResource(R.string.error_load_content_generic),
+                        actionText = stringResource(R.string.action_retry),
+                        onActionClick = { items.retry() },
+                    )
                 isEmpty && letterFilter != null && refreshState is LoadState.NotLoading ->
                     FullScreenEmpty(
                         title = stringResource(R.string.library_empty_title),
@@ -588,6 +604,15 @@ internal fun GenresGrid(
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             FullScreenLoading()
         }
+        return
+    }
+    if (genres.loadState.refresh is LoadState.Error && genres.itemCount == 0) {
+        FullScreenError(
+            message = stringResource(R.string.error_load_content_generic),
+            actionText = stringResource(R.string.action_retry),
+            onActionClick = { genres.retry() },
+            modifier = modifier,
+        )
         return
     }
     val playerClearance = playerClearance()
