@@ -38,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -62,6 +64,7 @@ import com.makd.afinity.ui.player.SubtitleOptInReason
 import com.makd.afinity.ui.player.SubtitleSearchStage
 import com.makd.afinity.ui.player.SubtitleSearchUiState
 import com.makd.afinity.ui.player.subtitleLanguageDisplayName
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import java.text.NumberFormat
 
 @Composable
@@ -343,55 +346,78 @@ private fun SubtitleResultRow(
     onClick: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .alpha(if (enabled || downloading) 1f else 0.45f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    if (downloading) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                    else Color.Transparent,
-                )
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = candidate.releaseName,
-                style = MaterialTheme.typography.bodyMedium,
-                color =
-                    if (downloading) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (downloading) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text =
-                    if (downloading) stringResource(R.string.subtitle_search_downloading)
-                    else candidateDetails(candidate, fromSubtitleDb, savedOnDevice),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        when {
-            downloading -> {
-                Spacer(modifier = Modifier.width(8.dp))
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            }
-            savedOnDevice ->
-                IconButton(onClick = onRemove, enabled = enabled) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_delete),
-                        contentDescription = stringResource(R.string.cd_subtitle_remove),
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp),
+    val isTelevision = LocalIsTelevision.current
+    val focusManager = LocalFocusManager.current
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier =
+                Modifier.weight(1f)
+                    .alpha(if (enabled || downloading) 1f else 0.45f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (downloading) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                        else Color.Transparent,
                     )
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = candidate.releaseName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color =
+                        if (downloading) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = if (downloading) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text =
+                        if (downloading) stringResource(R.string.subtitle_search_downloading)
+                        else candidateDetails(candidate, fromSubtitleDb, savedOnDevice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            when {
+                downloading -> {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 }
+                savedOnDevice && !isTelevision ->
+                    RemoveSubtitleButton(onClick = onRemove, enabled = enabled)
+            }
         }
+        if (isTelevision && savedOnDevice && !downloading) {
+            RemoveSubtitleButton(
+                onClick = {
+                    focusManager.moveFocus(FocusDirection.Left)
+                    onRemove()
+                },
+                enabled = enabled,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RemoveSubtitleButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
+        Icon(
+            painter = painterResource(R.drawable.ic_delete),
+            contentDescription = stringResource(R.string.cd_subtitle_remove),
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

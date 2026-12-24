@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.utils
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.indication
@@ -83,16 +84,28 @@ fun Modifier.scrollStopOnTv(): Modifier {
 }
 
 @Composable
-fun Modifier.quietScrollStopOnTv(shape: Shape = QuietStopShape): Modifier {
+fun Modifier.quietScrollStopOnTv(
+    shape: Shape = QuietStopShape,
+    onClick: (() -> Unit)? = null,
+): Modifier {
     if (!LocalIsTelevision.current) return this
     val interactionSource = remember { MutableInteractionSource() }
-    return tvFocusFill(
+    val highlighted =
+        tvFocusFill(
             interactionSource = interactionSource,
             shape = shape,
             fill = MaterialTheme.colorScheme.onSurface.copy(alpha = QUIET_STOP_ALPHA),
             isOnTop = true,
         )
-        .focusable(interactionSource = interactionSource)
+    return if (onClick != null) {
+        highlighted.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = onClick,
+        )
+    } else {
+        highlighted.focusable(interactionSource = interactionSource)
+    }
 }
 
 @Stable

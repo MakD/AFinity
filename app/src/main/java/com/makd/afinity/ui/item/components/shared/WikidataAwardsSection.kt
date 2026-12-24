@@ -47,6 +47,8 @@ import com.makd.afinity.data.models.wikidata.WikidataAwards
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.utils.scrollTextOnTv
+import com.makd.afinity.ui.utils.takeFocusOnTv
 
 val AwardGold = Color(0xFFD4AF37)
 
@@ -248,11 +250,14 @@ private fun AwardsSheet(awards: WikidataAwards, onDismiss: () -> Unit) {
     val sheetState = rememberAfinitySheetState()
 
     AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        val scrollState = rememberScrollState()
         Column(
             modifier =
                 Modifier.fillMaxWidth()
+                    .takeFocusOnTv(enabled = true)
+                    .scrollTextOnTv(scrollState, RoundedCornerShape(16.dp), inset = 8.dp)
                     .padding(horizontal = 24.dp, vertical = 16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(scrollState),
         ) {
             Text(
                 text = stringResource(R.string.section_awards),

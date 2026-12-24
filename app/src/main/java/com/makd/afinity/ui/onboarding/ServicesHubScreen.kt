@@ -57,8 +57,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -932,13 +934,14 @@ private fun EditorContent(
             EditorKind.SEERR ->
                 if (server != null) {
                     AddressHint(R.string.services_hub_address_service_seerr)
-                    server.jellyseerrAddresses.forEach { addr ->
+                    server.jellyseerrAddresses.forEachIndexed { index, addr ->
                         AddressRow(
                             url = addr.address,
                             isPrimary = false,
                             onSetPrimary = null,
                             onDelete = { smViewModel.deleteJellyseerrAddress(addr.id) },
                             liveTypes = liveTypes,
+                            isLast = index == server.jellyseerrAddresses.lastIndex,
                         )
                     }
                     AddAddressBar(
@@ -954,13 +957,14 @@ private fun EditorContent(
             EditorKind.ABS ->
                 if (server != null) {
                     AddressHint(R.string.services_hub_address_service_abs)
-                    server.audiobookshelfAddresses.forEach { addr ->
+                    server.audiobookshelfAddresses.forEachIndexed { index, addr ->
                         AddressRow(
                             url = addr.address,
                             isPrimary = false,
                             onSetPrimary = null,
                             onDelete = { smViewModel.deleteAudiobookshelfAddress(addr.id) },
                             liveTypes = liveTypes,
+                            isLast = index == server.audiobookshelfAddresses.lastIndex,
                         )
                     }
                     AddAddressBar(
@@ -982,19 +986,19 @@ private fun EditorContent(
                         onDelete = null,
                         liveTypes = liveTypes,
                     )
-                    server.addresses
-                        .filter { it.address != primary }
-                        .forEach { addr ->
-                            AddressRow(
-                                url = addr.address,
-                                isPrimary = false,
-                                onSetPrimary = {
-                                    smViewModel.setPrimaryAddress(server.server.id, addr.address)
-                                },
-                                onDelete = { smViewModel.deleteAddress(addr.id) },
-                                liveTypes = liveTypes,
-                            )
-                        }
+                    val others = server.addresses.filter { it.address != primary }
+                    others.forEachIndexed { index, addr ->
+                        AddressRow(
+                            url = addr.address,
+                            isPrimary = false,
+                            onSetPrimary = {
+                                smViewModel.setPrimaryAddress(server.server.id, addr.address)
+                            },
+                            onDelete = { smViewModel.deleteAddress(addr.id) },
+                            liveTypes = liveTypes,
+                            isLast = index == others.lastIndex,
+                        )
+                    }
                     AddAddressBar(
                         verifying = remoteVerifying,
                         error = remoteError,
@@ -1024,60 +1028,80 @@ private fun AddressRow(
     onSetPrimary: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     liveTypes: Map<String, ConnectionType>,
+    isLast: Boolean = false,
 ) {
     val connectionType = connectionTypeOf(url, liveTypes)
     val typeColor = connectionIndicatorColor(connectionType)
     val typeLabel = connectionLabel(connectionType)
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        modifier =
-            Modifier.fillMaxWidth().let {
-                if (onSetPrimary != null) it.clickable(onClick = onSetPrimary) else it
-            },
-    ) {
-        Row(
-            modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val isTelevision = LocalIsTelevision.current
+    val focusManager = LocalFocusManager.current
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier =
+                Modifier.weight(1f).let {
+                    if (onSetPrimary != null) it.clickable(onClick = onSetPrimary) else it
+                },
         ) {
-            Box(modifier = Modifier.size(8.dp).background(typeColor, CircleShape))
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = url.substringAfter("://"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                )
-                Text(
-                    text = typeLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = typeColor,
-                )
-            }
-            if (isPrimary) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                ) {
+            Row(
+                modifier =
+                    Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.size(8.dp).background(typeColor, CircleShape))
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.services_hub_address_primary),
+                        text = url.substringAfter("://"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = typeLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        color = typeColor,
                     )
                 }
-            } else if (onDelete != null) {
-                IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.action_remove),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
+                if (isPrimary) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.services_hub_address_primary),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                } else if (onDelete != null && !isTelevision) {
+                    RemoveAddressButton(onClick = onDelete, modifier = Modifier.size(28.dp))
                 }
             }
         }
+        if (isTelevision && !isPrimary && onDelete != null) {
+            RemoveAddressButton(
+                onClick = {
+                    if (isLast) focusManager.moveFocus(FocusDirection.Down)
+                    onDelete()
+                },
+                modifier = Modifier.padding(start = 8.dp).size(36.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RemoveAddressButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            painter = painterResource(R.drawable.ic_close),
+            contentDescription = stringResource(R.string.action_remove),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 

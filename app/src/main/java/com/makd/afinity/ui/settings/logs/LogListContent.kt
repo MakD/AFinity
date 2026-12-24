@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.windowWidthDp
+import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.rememberTvSwapFocus
 import com.makd.afinity.util.logging.LabelPart
 import com.makd.afinity.util.logging.LogLevel
 import java.text.SimpleDateFormat
@@ -67,6 +69,7 @@ private val CompactWidthBreakpoint = 600.dp
 private val RibbonWidth = 3.dp
 private const val GapContentType = "gap"
 private const val LaunchContentType = "launch"
+private const val TV_CLOSED_TEXT_LINES = 4
 
 @Composable
 fun LogListContent(
@@ -103,32 +106,37 @@ fun LogListContent(
             when (row) {
                 is TimelineRow.Gap -> GapRow(row)
                 is TimelineRow.Launch -> LaunchRow(row, formatter)
-                is TimelineRow.Event ->
-                    when (density) {
-                        LogDensity.COMPACT ->
-                            if (row.key == expandedKey) {
-                                ExpandedRow(
+                is TimelineRow.Event -> {
+                    val expanded = row.key == expandedKey
+                    val tvFocus = rememberTvSwapFocus(expanded)
+                    Box(modifier = tvFocus?.modifier ?: Modifier) {
+                        when (density) {
+                            LogDensity.COMPACT ->
+                                if (expanded) {
+                                    ExpandedRow(
+                                        row = row,
+                                        formatter = millisFormatter,
+                                        onCollapse = { onRowClick(row) },
+                                        onCopy = { onCopy(row) },
+                                        onCopyWithContext = { onCopyWithContext(row) },
+                                        onFilterTag = { onFilterTag(row.entry.tag) },
+                                    )
+                                } else {
+                                    CompactRow(row, formatter) { onRowClick(row) }
+                                }
+                            LogDensity.COMFORTABLE ->
+                                ComfortableRow(
                                     row = row,
-                                    formatter = millisFormatter,
-                                    onCollapse = { onRowClick(row) },
+                                    formatter = formatter,
+                                    expanded = expanded,
+                                    onClick = { onRowClick(row) },
                                     onCopy = { onCopy(row) },
                                     onCopyWithContext = { onCopyWithContext(row) },
                                     onFilterTag = { onFilterTag(row.entry.tag) },
                                 )
-                            } else {
-                                CompactRow(row, formatter) { onRowClick(row) }
-                            }
-                        LogDensity.COMFORTABLE ->
-                            ComfortableRow(
-                                row = row,
-                                formatter = formatter,
-                                expanded = row.key == expandedKey,
-                                onClick = { onRowClick(row) },
-                                onCopy = { onCopy(row) },
-                                onCopyWithContext = { onCopyWithContext(row) },
-                                onFilterTag = { onFilterTag(row.entry.tag) },
-                            )
+                        }
                     }
+                }
             }
         }
     }
@@ -154,6 +162,11 @@ private fun CompactRow(
 @ReadOnlyComposable
 private fun consoleTagWidth(): TextUnit =
     if (windowWidthDp() < CompactWidthBreakpoint) CompactTagColumnWidth else TagColumnWidth
+
+@Composable
+@ReadOnlyComposable
+private fun closedTextMaxLines(): Int =
+    if (LocalIsTelevision.current) TV_CLOSED_TEXT_LINES else Int.MAX_VALUE
 
 @Composable
 internal fun ConsoleLine(
@@ -205,6 +218,8 @@ internal fun ConsoleLine(
             text = message,
             style = LogTextStyles.console,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = closedTextMaxLines(),
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 8.dp, end = 12.dp),
         )
     }
@@ -230,11 +245,12 @@ private fun ComfortableRow(
     val railCenterPx =
         with(density) { (RowStartPadding + timeWidth + TimeGutter + RailColumnWidth / 2).toPx() }
     val railWidthPx = with(density) { 1.dp.toPx() }
+    val openOnTv = expanded && LocalIsTelevision.current
 
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .clickable(onClick = onClick)
+                .then(if (openOnTv) Modifier else Modifier.clickable(onClick = onClick))
                 .drawBehind {
                     val center =
                         if (layoutDirection == LayoutDirection.Ltr) railCenterPx
@@ -300,18 +316,32 @@ private fun ComfortableRow(
                 }
             }
 
-            Text(
-                text =
-                    if (grouped) {
-                        buildLabel(row.label)
-                    } else {
-                        highlighted(entry.message, row.highlights)
-                    },
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            val message =
+                if (grouped) {
+                    buildLabel(row.label)
+                } else {
+                    highlighted(entry.message, row.highlights)
+                }
+            if (openOnTv) {
+                LogText(
+                    text = message,
+                    style =
+                        MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 4.dp),
+                    onTvClick = onClick,
+                )
+            } else {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = closedTextMaxLines(),
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
 
             entry.stackTrace?.let { trace ->
                 Box(
@@ -322,11 +352,22 @@ private fun ComfortableRow(
                             .background(LogLevelColors.container(entry.level))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
-                    Text(
-                        text = trace,
-                        style = LogTextStyles.trace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (openOnTv) {
+                        LogText(
+                            text = AnnotatedString(trace),
+                            style = LogTextStyles.trace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            onTvClick = onClick,
+                        )
+                    } else {
+                        Text(
+                            text = trace,
+                            style = LogTextStyles.trace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = closedTextMaxLines(),
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 
@@ -422,7 +463,10 @@ internal fun ConsoleExpandedLine(
         Column(
             modifier =
                 Modifier.weight(1f)
-                    .clickable(onClick = onCollapse)
+                    .then(
+                        if (LocalIsTelevision.current) Modifier
+                        else Modifier.clickable(onClick = onCollapse),
+                    )
                     .padding(start = 10.dp, end = 12.dp, top = 11.dp, bottom = 10.dp),
         ) {
             Row(
@@ -453,11 +497,12 @@ internal fun ConsoleExpandedLine(
                 )
             }
 
-            Text(
+            LogText(
                 text = message,
                 style = LogTextStyles.message,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 7.dp),
+                onTvClick = onCollapse,
             )
 
             trace?.let {
@@ -469,10 +514,11 @@ internal fun ConsoleExpandedLine(
                             .background(LogLevelColors.container(level))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
-                    Text(
-                        text = it,
+                    LogText(
+                        text = AnnotatedString(it),
                         style = LogTextStyles.trace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        onTvClick = onCollapse,
                     )
                 }
             }
