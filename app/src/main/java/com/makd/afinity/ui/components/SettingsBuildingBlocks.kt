@@ -25,11 +25,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -114,13 +120,27 @@ fun SettingsItem(
     iconTint: Color? = null,
     leading: @Composable (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
+    isOpen: Boolean = false,
 ) {
     val contentAlpha = if (enabled) 1f else 0.38f
+    val openColor = MaterialTheme.colorScheme.secondaryContainer
 
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
+                .semantics { if (isOpen) selected = true }
+                .drawBehind {
+                    if (isOpen) {
+                        val inset = 8.dp.toPx()
+                        drawRoundRect(
+                            color = openColor,
+                            topLeft = Offset(inset, 0f),
+                            size = Size(size.width - inset * 2, size.height),
+                            cornerRadius = CornerRadius(16.dp.toPx()),
+                        )
+                    }
+                }
                 .then(if (onClick != null && enabled) Modifier.tvListRow(title) else Modifier)
                 .then(
                     if (onClick != null && enabled)

@@ -54,6 +54,8 @@ import com.makd.afinity.ui.player.AudioMiniPlayerActions
 import com.makd.afinity.ui.player.AudioMiniPlayerState
 import com.makd.afinity.ui.tv.components.tvActionContainerColor
 import com.makd.afinity.ui.tv.components.tvActionContentColor
+import com.makd.afinity.ui.utils.LocalTvTopBarFocus
+import com.makd.afinity.ui.utils.tvTopBarReturnTarget
 
 private val ButtonHeight = 36.dp
 private val CoverSize = 28.dp
@@ -61,6 +63,7 @@ private val TitleMaxWidth = 130.dp
 
 private val ProgressWidth = 2.dp
 private const val OPEN_MILLIS = 150
+private const val NOW_PLAYING_BUTTON = "now_playing"
 
 @Immutable
 data class TvNowPlaying(
@@ -80,11 +83,13 @@ internal fun TvNowPlayingButton(nowPlaying: TvNowPlaying, isCompact: Boolean) {
     val isFocused by interactionSource.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
     val title = state.shownTitle()
+    val topBarFocus = LocalTvTopBarFocus.current
 
     Box {
         Row(
             modifier =
-                Modifier.height(ButtonHeight)
+                Modifier.tvTopBarReturnTarget(NOW_PLAYING_BUTTON)
+                    .height(ButtonHeight)
                     .background(tvActionContainerColor(isFocused), CircleShape)
                     .combinedClickable(
                         interactionSource = interactionSource,
@@ -93,7 +98,10 @@ internal fun TvNowPlayingButton(nowPlaying: TvNowPlaying, isCompact: Boolean) {
                         onClickLabel = stringResource(R.string.cd_music_now_playing),
                         onLongClickLabel = stringResource(R.string.cd_music_more_options),
                         onLongClick = { isMenuOpen = true },
-                        onClick = actions.onOpen,
+                        onClick = {
+                            topBarFocus?.onRowFocused(NOW_PLAYING_BUTTON)
+                            actions.onOpen()
+                        },
                     )
                     .semantics { contentDescription = title },
             verticalAlignment = Alignment.CenterVertically,

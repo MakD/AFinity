@@ -156,6 +156,8 @@ import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.TranscodeReason
 
+internal val PlayerControlsClearance = 100.dp
+
 data class AudioStreamOption(
     val stream: AfinityMediaStream,
     val displayName: String,
@@ -593,7 +595,7 @@ fun PlayerControls(
         )
     val overlayBottomPadding =
         animateDpAsState(
-            targetValue = if (shouldShowControls) 100.dp else 24.dp,
+            targetValue = if (shouldShowControls) PlayerControlsClearance else 24.dp,
             animationSpec = tween(300),
             label = "overlayBottomPadding",
         )

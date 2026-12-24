@@ -70,7 +70,9 @@ import com.makd.afinity.ui.tv.navigation.LocalTvProfileMenuHost
 import com.makd.afinity.ui.tv.navigation.TvProfileMenu
 import com.makd.afinity.ui.tv.weather.TvWeather
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.LocalTvTopBarFocus
 import com.makd.afinity.ui.utils.tvFocusOuterRing
+import com.makd.afinity.ui.utils.tvTopBarReturnTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,6 +132,7 @@ private val TopBarControlSize = 32.dp
 
 private val PillTouchInset = (48.dp - TopBarControlSize) / 2
 private val PillColor = Color.Black.copy(alpha = 0.3f)
+private const val PROFILE_BUTTON = "profile"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -340,22 +343,25 @@ fun AfinityTopAppBar(
                 ) {
                     if (isTelevision) {
                         val menuHost = LocalTvProfileMenuHost.current
+                        val topBarFocus = LocalTvTopBarFocus.current
                         var isMenuOpen by remember { mutableStateOf(false) }
                         Box(
                             modifier =
-                                Modifier.clickable(
-                                    interactionSource = profileInteraction,
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = {
-                                        if (menuHost != null) {
-                                            menuHost.use()
-                                            isMenuOpen = true
-                                        } else {
-                                            profile.onClick()
-                                        }
-                                    },
-                                ),
+                                Modifier.tvTopBarReturnTarget(PROFILE_BUTTON)
+                                    .clickable(
+                                        interactionSource = profileInteraction,
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = {
+                                            topBarFocus?.onRowFocused(PROFILE_BUTTON)
+                                            if (menuHost != null) {
+                                                menuHost.use()
+                                                isMenuOpen = true
+                                            } else {
+                                                profile.onClick()
+                                            }
+                                        },
+                                    ),
                         ) {
                             avatar()
                         }
@@ -437,16 +443,21 @@ fun AfinityTopBarButton(
     if (LocalIsTelevision.current) {
         val interactionSource = remember { MutableInteractionSource() }
         val isFocused by interactionSource.collectIsFocusedAsState()
+        val topBarFocus = LocalTvTopBarFocus.current
         Box(
             modifier =
                 modifier
+                    .tvTopBarReturnTarget(contentDescription)
                     .size(TopBarControlSize)
                     .background(tvActionContainerColor(isFocused), CircleShape)
                     .clickable(
                         interactionSource = interactionSource,
                         indication = null,
                         role = Role.Button,
-                        onClick = onClick,
+                        onClick = {
+                            topBarFocus?.onRowFocused(contentDescription)
+                            onClick()
+                        },
                     ),
             contentAlignment = Alignment.Center,
         ) {

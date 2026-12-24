@@ -1794,8 +1794,14 @@ fun MainNavigation(
                             }
 
                             entry<SettingsKey>(metadata = settingsListPane()) {
+                                val openSection =
+                                    navigator.visibleKeys
+                                        .filterIsInstance<SettingsSectionKey>()
+                                        .lastOrNull()
+                                        ?.section
                                 if (isTelevision) {
                                     TvSettingsScreen(
+                                        openSection = openSection,
                                         onBackClick =
                                             dropUnlessResumed { navigator.closeSettings() },
                                         onSectionClick = { section ->
@@ -1804,6 +1810,7 @@ fun MainNavigation(
                                     )
                                 } else {
                                     SettingsScreen(
+                                        openSection = openSection,
                                         onBackClick =
                                             dropUnlessResumed { navigator.closeSettings() },
                                         onSectionClick = { section ->

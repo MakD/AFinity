@@ -28,6 +28,7 @@ import com.makd.afinity.ui.settings.SettingsSectionFrame
 import com.makd.afinity.ui.settings.SettingsSectionScreen
 import com.makd.afinity.ui.settings.SettingsViewModel
 import com.makd.afinity.ui.settings.downloads.StorageSettingsLayout
+import com.makd.afinity.ui.settings.isOpenSettingsSection
 import com.makd.afinity.ui.settings.logs.LogViewerScreen
 import com.makd.afinity.ui.tv.homebutton.TvHomeButtonSettingsScreen
 import com.makd.afinity.ui.tv.homebutton.TvHomeButtonViewModel
@@ -36,6 +37,7 @@ import com.mikepenz.aboutlibraries.entity.Library
 
 @Composable
 fun TvSettingsScreen(
+    openSection: SettingsPaneDestination?,
     onBackClick: () -> Unit,
     onSectionClick: (SettingsPaneDestination) -> Unit,
     modifier: Modifier = Modifier,
@@ -46,6 +48,7 @@ fun TvSettingsScreen(
     val homeButtonState by homeButtonViewModel.state.collectAsStateWithLifecycle()
 
     SettingsListLayout(
+        openSection = openSection,
         onBackClick = onBackClick,
         onSectionClick = onSectionClick,
         modifier = modifier,
@@ -65,6 +68,7 @@ fun TvSettingsScreen(
                     title = stringResource(R.string.tv_settings_storage_title),
                     subtitle = stringResource(R.string.tv_settings_storage_summary),
                     onClick = { onSectionClick(SettingsPaneDestination.StorageSettings) },
+                    isOpen = isOpenSettingsSection(SettingsPaneDestination.StorageSettings),
                 )
                 SettingsDivider()
                 SettingsItem(
@@ -72,6 +76,7 @@ fun TvSettingsScreen(
                     title = stringResource(R.string.home_button_title),
                     subtitle = homeButtonSummary(homeButtonState),
                     onClick = { onSectionClick(SettingsPaneDestination.HomeButton) },
+                    isOpen = isOpenSettingsSection(SettingsPaneDestination.HomeButton),
                 )
             }
         }

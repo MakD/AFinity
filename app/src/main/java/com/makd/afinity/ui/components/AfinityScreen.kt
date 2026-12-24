@@ -43,6 +43,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.LocalTvRowFocus
+import com.makd.afinity.ui.utils.LocalTvTopBarFocus
 import com.makd.afinity.ui.utils.TvRowFocusMemory
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -145,7 +146,10 @@ fun AfinityScreen(
                             .then(topBarModifier)
                             .then(tvFocus?.topBarModifier ?: Modifier),
                 ) {
-                    CompositionLocalProvider(LocalTvTopBarActions provides tvTopBarActions) {
+                    CompositionLocalProvider(
+                        LocalTvTopBarActions provides tvTopBarActions,
+                        LocalTvTopBarFocus provides tvFocus?.topBarButtons,
+                    ) {
                         topBar(if (fillsOnScroll) scrollOpacity else NoFill)
                     }
                 }
@@ -173,7 +177,7 @@ private fun TvHideableTopBar(hidden: () -> Boolean, content: @Composable () -> U
     }
 }
 
-private class TvScreenFocus(val rows: TvRowFocusMemory) {
+private class TvScreenFocus(val rows: TvRowFocusMemory, val topBarButtons: TvRowFocusMemory) {
     var screenHasFocus = false
         private set
 
@@ -222,6 +226,7 @@ private class TvScreenFocus(val rows: TvRowFocusMemory) {
         if (it.hasFocus) {
             hasStarted = true
             leftWithRemote = false
+            topBarButtons.forget()
         } else if (contentHasFocus) {
             leftWithRemote = isMovingNow()
         }
@@ -239,7 +244,23 @@ private class TvScreenFocus(val rows: TvRowFocusMemory) {
 @Composable
 private fun rememberTvScreenFocus(): TvScreenFocus {
     val rows = rememberSaveable(saver = TvRowFocusMemory.Saver) { TvRowFocusMemory() }
-    return remember(rows) { TvScreenFocus(rows) }
+    val topBarButtons = rememberSaveable(saver = TvRowFocusMemory.Saver) { TvRowFocusMemory() }
+    return remember(rows, topBarButtons) { TvScreenFocus(rows, topBarButtons) }
+}
+
+private suspend fun returnToTopBarButton(focus: TvScreenFocus) {
+    val buttons = focus.topBarButtons
+    if (buttons.lastRow == null) return
+    focus.allowTopBar()
+    repeat(TOP_BAR_RETURN_ATTEMPTS) {
+        if (buttons.requestLastRow()) {
+            focus.startInTopBar()
+            buttons.forget()
+            return
+        }
+        delay(FocusRetryInterval)
+    }
+    buttons.forget()
 }
 
 @Composable
@@ -255,6 +276,8 @@ private fun TvInitialFocusEffect(
         if (tabs?.isFocusPending == true) {
             delay(TabFocusWait)
             if (!tabs.isFocusPending && focus.screenHasFocus) focus.startInTopBar()
+        } else {
+            returnToTopBarButton(focus)
         }
         launch {
             delay(TopBarWait)
@@ -299,6 +322,7 @@ private const val RECENT_MOVE_MILLIS = 500L
 
 private const val LAST_ROW_ATTEMPTS = 20
 private const val PREFERRED_FOCUS_ATTEMPTS = 30
+private const val TOP_BAR_RETURN_ATTEMPTS = 10
 private val FocusRetryInterval = 100.milliseconds
 private val TabFocusWait = 500.milliseconds
 private val TopBarWait = 3.seconds

@@ -511,7 +511,6 @@ constructor(
     private val boxSetsMutex = Mutex()
     private var cachedBoxSets: List<AfinityBoxSet>? = null
     private val notInAnyCollection: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
-    private val collectionsByTitle = ConcurrentHashMap<UUID, Set<UUID>>()
     private var boxSetsFetchedAt = 0L
     private var boxSetsFailedAt = 0L
     private var boxSetsRefreshJob: Job? = null
@@ -1676,7 +1675,6 @@ constructor(
         recentWatchedCache = null
         favoriteMoviesCache = null
         notInAnyCollection.clear()
-        collectionsByTitle.clear()
         hydrationMutex.withLock {
             hydrationGeneration++
             hydrationQueue.clear()
@@ -2038,8 +2036,7 @@ constructor(
                         .map { (movie, _) -> movie }
                 val recentTitles =
                     recentMoviesDeferred.await() + seriesPlayedAt.filterValues { it >= cutoff }.keys
-                val recentBoxSets = collectionsContaining(recentTitles)
-                val boxSets = boxSetsDeferred.await().filterNot { it.id in recentBoxSets }
+                val boxSets = boxSetsWithout(recentTitles.toSet(), boxSetsDeferred.await())
                 (shows + movies) to boxSets
             }
 
@@ -2078,33 +2075,36 @@ constructor(
                 dto.toAfinityItem(baseUrl)?.let { it to dto.userData?.lastPlayedDate }
             }
 
-    private suspend fun collectionsContaining(titleIds: Collection<UUID>): Set<UUID> {
-        val lookups =
-            titleIds
-                .distinct()
-                .filterNot { it in notInAnyCollection }
-                .take(RECENT_COLLECTION_LOOKUPS)
-        if (lookups.isEmpty()) return emptySet()
+    private suspend fun boxSetsWithout(
+        titleIds: Set<UUID>,
+        boxSets: List<AfinityBoxSet>,
+    ): List<AfinityBoxSet> {
+        if (titleIds.isEmpty() || boxSets.isEmpty()) return boxSets
         val permits = Semaphore(NEXT_IN_COLLECTION_PARALLELISM)
         return coroutineScope {
-            lookups
-                .map { id ->
+            boxSets
+                .shuffled()
+                .take(WATCH_AGAIN_MAX_BOX_SETS)
+                .map { boxSet ->
                     async {
-                        collectionsByTitle[id]
-                            ?: permits.withPermit {
-                                mediaRepository
-                                    .getBoxSetsContaining(id)
-                                    .mapTo(HashSet()) { it.id }
-                                    .also { ids ->
-                                        if (ids.isEmpty()) notInAnyCollection.add(id)
-                                        else collectionsByTitle[id] = ids
-                                    }
-                            }
+                        val members = permits.withPermit {
+                            mediaRepository
+                                .getBoxSetChildrenResult(
+                                    boxSetId = boxSet.id,
+                                    limit = WATCH_AGAIN_MEMBER_LIMIT,
+                                    fields = emptyList(),
+                                )
+                                .getOrElse { e ->
+                                    if (e is CancellationException) throw e
+                                    Timber.w(e, "Failed to load members of ${boxSet.id}")
+                                    emptyList()
+                                }
+                        }
+                        boxSet.takeIf { members.none { it.id in titleIds } }
                     }
                 }
                 .awaitAll()
-                .flatten()
-                .toSet()
+                .filterNotNull()
         }
     }
 
@@ -3473,6 +3473,7 @@ private const val NEXT_IN_COLLECTION_PARALLELISM = 4
 private const val MAX_COLLECTION_LOOKUPS = 5
 private const val WATCH_AGAIN_GAP_DAYS = 28L
 private const val RECENT_PLAYED_SCAN = 100
-private const val RECENT_COLLECTION_LOOKUPS = 30
+private const val WATCH_AGAIN_MAX_BOX_SETS = 30
+private const val WATCH_AGAIN_MEMBER_LIMIT = 200
 private const val DECADE_PLAYED_SAMPLE = 100
 private const val FALLBACK_DECADES = 5
