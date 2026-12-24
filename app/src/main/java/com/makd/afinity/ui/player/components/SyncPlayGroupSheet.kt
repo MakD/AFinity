@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,6 +45,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.syncplay.SyncPlayState
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.player.SyncPlayUiState
+import com.makd.afinity.ui.player.utils.HideSystemBarsInDialog
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.skipFocusOnTv
 import java.time.LocalDateTime
@@ -69,41 +70,50 @@ fun SyncPlayGroupSheet(
         if (closesAfterJoining && syncPlayState.isInGroup) onDismiss()
     }
 
+    val dismissUnlessJoining = { if (!uiState.isJoining) onDismiss() }
+
     Dialog(
-        onDismissRequest = { if (!uiState.isJoining) onDismiss() },
+        onDismissRequest = dismissUnlessJoining,
         properties =
             DialogProperties(
                 usePlatformDefaultWidth = false,
                 decorFitsSystemWindows = false,
             ),
     ) {
-        Surface(
-            modifier =
-                Modifier.safeDrawingPadding()
-                    .imePadding()
-                    .widthIn(max = 440.dp)
-                    .fillMaxWidth(0.9f)
-                    .padding(vertical = 24.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        HideSystemBarsInDialog()
+        Box(
+            modifier = Modifier.fillMaxSize().panelBackdrop(dismissUnlessJoining),
+            contentAlignment = Alignment.Center,
         ) {
-            if (syncPlayState.isInGroup && !closesAfterJoining) {
-                InGroupContent(
-                    syncPlayState = syncPlayState,
-                    onLeaveGroup = {
-                        onLeaveGroup()
-                        onDismiss()
-                    },
-                    onClose = onDismiss,
-                )
-            } else {
-                NotInGroupContent(
-                    uiState = uiState,
-                    onCreateGroup = onCreateGroup,
-                    onJoinGroup = onJoinGroup,
-                    onRefreshGroups = onRefreshGroups,
-                    onDismiss = onDismiss,
-                )
+            Surface(
+                modifier =
+                    Modifier.safeDrawingPadding()
+                        .imePadding()
+                        .widthIn(max = 440.dp)
+                        .fillMaxWidth(0.9f)
+                        .padding(vertical = 24.dp)
+                        .blockPanelTaps(),
+                shape = PlayerPanelShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                if (syncPlayState.isInGroup && !closesAfterJoining) {
+                    InGroupContent(
+                        syncPlayState = syncPlayState,
+                        onLeaveGroup = {
+                            onLeaveGroup()
+                            onDismiss()
+                        },
+                        onClose = onDismiss,
+                    )
+                } else {
+                    NotInGroupContent(
+                        uiState = uiState,
+                        onCreateGroup = onCreateGroup,
+                        onJoinGroup = onJoinGroup,
+                        onRefreshGroups = onRefreshGroups,
+                        onDismiss = onDismiss,
+                    )
+                }
             }
         }
     }

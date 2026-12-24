@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +31,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,86 +73,71 @@ fun SleepTimerPanel(
     val selectedMinutes = (uiState.sleepTimerMode as? SleepTimerMode.Duration)?.minutes
     val endOfItemSelected = uiState.sleepTimerMode is SleepTimerMode.EndOfItem
 
-    Box(
-        modifier = Modifier.fillMaxSize().panelBackdrop(onDismiss),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
-            modifier =
-                Modifier.panelSurface()
-                    .playerOverlayInsets()
-                    .padding(horizontal = 24.dp)
-                    .widthIn(max = 560.dp),
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                PlayerPanelHeader(
-                    title = stringResource(R.string.player_sleep_timer_title),
-                    onClose = onDismiss,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                    trailing =
-                        if (armed) {
-                            {
-                                Text(
-                                    text =
-                                        stringResource(
-                                            R.string.player_time_left,
-                                            formatClock(uiState.sleepTimerRemainingMs),
-                                        ),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
+    PlayerPanel(onDismiss = onDismiss, maxWidth = 560.dp) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            PlayerPanelHeader(
+                title = stringResource(R.string.player_sleep_timer_title),
+                onClose = onDismiss,
+                modifier = Modifier.padding(bottom = 8.dp),
+                trailing =
+                    if (armed) {
+                        {
+                            Text(
+                                text =
+                                    stringResource(
+                                        R.string.player_time_left,
+                                        formatClock(uiState.sleepTimerRemainingMs),
+                                    ),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else null,
+            )
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SLEEP_TIMER_DURATION_OPTIONS.chunked(3).forEach { rowOptions ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            rowOptions.forEach { minutes ->
-                                DurationTile(
-                                    minutes = minutes,
-                                    selected = selectedMinutes == minutes,
-                                    onClick = {
-                                        onSelectMode(SleepTimerMode.Duration(minutes))
-                                        onDismiss()
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SLEEP_TIMER_DURATION_OPTIONS.chunked(3).forEach { rowOptions ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        rowOptions.forEach { minutes ->
+                            DurationTile(
+                                minutes = minutes,
+                                selected = selectedMinutes == minutes,
+                                onClick = {
+                                    onSelectMode(SleepTimerMode.Duration(minutes))
+                                    onDismiss()
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
+            }
 
-                if (endOfItemMs > 0L) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    EndOfItemRow(
-                        isMovie = uiState.currentItem is AfinityMovie,
-                        remainingMs = endOfItemMs,
-                        selected = endOfItemSelected,
-                        onClick = {
-                            onSelectMode(SleepTimerMode.EndOfItem)
-                            onDismiss()
-                        },
-                    )
-                }
+            if (endOfItemMs > 0L) {
+                Spacer(modifier = Modifier.height(12.dp))
+                EndOfItemRow(
+                    isMovie = uiState.currentItem is AfinityMovie,
+                    remainingMs = endOfItemMs,
+                    selected = endOfItemSelected,
+                    onClick = {
+                        onSelectMode(SleepTimerMode.EndOfItem)
+                        onDismiss()
+                    },
+                )
+            }
 
-                if (armed) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    StopRow(
-                        onClick = {
-                            onCancel()
-                            onDismiss()
-                        },
-                    )
-                }
+            if (armed) {
+                Spacer(modifier = Modifier.height(12.dp))
+                StopRow(
+                    onClick = {
+                        onCancel()
+                        onDismiss()
+                    },
+                )
             }
         }
     }
