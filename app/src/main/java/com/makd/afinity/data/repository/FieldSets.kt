@@ -190,6 +190,8 @@ object FieldSets {
             ItemFields.CHILD_COUNT,
         )
 
+    val MUSIC_ARTIST_IDS = listOf(ItemFields.PROVIDER_IDS)
+
     val MUSIC_PLAYLIST =
         listOf(
             ItemFields.OVERVIEW,

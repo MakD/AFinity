@@ -3,6 +3,7 @@ package com.makd.afinity.data.repository
 import com.makd.afinity.data.database.entities.AfinitySourceDto
 import com.makd.afinity.data.database.entities.DownloadDto
 import com.makd.afinity.data.database.entities.ItemMetadataCacheEntity
+import com.makd.afinity.data.database.entities.LastFmArtistCacheAge
 import com.makd.afinity.data.database.entities.LastFmArtistCacheEntity
 import com.makd.afinity.data.database.entities.LastFmPopularCacheEntity
 import com.makd.afinity.data.database.entities.OfflinePlayEntity
@@ -340,6 +341,8 @@ interface DatabaseRepository {
     suspend fun insertWikidataAwards(awards: WikidataAwardsCacheEntity)
 
     suspend fun getLastFmArtist(artistKey: String): LastFmArtistCacheEntity?
+
+    suspend fun getLastFmArtistAges(artistKeys: List<String>): List<LastFmArtistCacheAge>
 
     suspend fun insertLastFmArtist(artist: LastFmArtistCacheEntity)
 

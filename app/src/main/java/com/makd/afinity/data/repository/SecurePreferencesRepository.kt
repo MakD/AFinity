@@ -1,5 +1,6 @@
 package com.makd.afinity.data.repository
 
+import com.makd.afinity.data.repository.lastfm.PopularitySource
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 
@@ -144,6 +145,23 @@ interface SecurePreferencesRepository {
     suspend fun saveLastFmApiKey(serverId: String, userId: String, apiKey: String)
 
     suspend fun getLastFmApiKey(serverId: String, userId: String): String?
+
+    suspend fun saveListenBrainzToken(serverId: String, userId: String, token: String)
+
+    suspend fun getListenBrainzToken(serverId: String, userId: String): String?
+
+    suspend fun setPopularityKeyRefused(
+        serverId: String,
+        userId: String,
+        source: PopularitySource,
+        refused: Boolean,
+    )
+
+    suspend fun isPopularityKeyRefused(
+        serverId: String,
+        userId: String,
+        source: PopularitySource,
+    ): Boolean
 
     var onAbsAuthInvalidated: (() -> Unit)?
 

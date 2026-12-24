@@ -278,6 +278,7 @@ fun ServerCard(
                             activeColor = tmdbColor,
                             label = stringResource(R.string.service_label_tmdb),
                             isActive = status.tmdbConfigured,
+                            weight = FIRST_LED_COLUMN_WEIGHT,
                         )
                         LedIndicator(
                             activeColor = mdblistColor,
@@ -295,9 +296,15 @@ fun ServerCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         LedIndicator(
-                            activeColor = lastFmColor,
-                            label = stringResource(R.string.service_label_lastfm),
-                            isActive = status.lastFmConfigured,
+                            activeColor =
+                                if (status.lastFmConfigured) lastFmColor else listenBrainzColor,
+                            label =
+                                stringResource(
+                                    if (status.lastFmConfigured) R.string.service_label_lastfm
+                                    else R.string.service_label_listenbrainz,
+                                ),
+                            isActive = status.lastFmConfigured || status.listenBrainzConfigured,
+                            weight = FIRST_LED_COLUMN_WEIGHT,
                         )
                         LedIndicator(
                             activeColor = AwardGold,
@@ -368,8 +375,15 @@ private fun ServiceChip(
     }
 }
 
+private const val FIRST_LED_COLUMN_WEIGHT = 1.3f
+
 @Composable
-private fun RowScope.LedIndicator(activeColor: Color, label: String, isActive: Boolean) {
+private fun RowScope.LedIndicator(
+    activeColor: Color,
+    label: String,
+    isActive: Boolean,
+    weight: Float = 1f,
+) {
     val unlitColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val rimColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)
     val textColor =
@@ -378,7 +392,7 @@ private fun RowScope.LedIndicator(activeColor: Color, label: String, isActive: B
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.weight(1f).padding(end = 4.dp),
+        modifier = Modifier.weight(weight).padding(end = 4.dp),
     ) {
         Box(
             modifier =

@@ -29,6 +29,7 @@ import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.PlaylistEntry
 import com.makd.afinity.data.models.media.audiobookGroupId
+import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.FieldSets
@@ -1069,21 +1070,22 @@ constructor(
             }
         }
 
-    private fun warmLastFmPopularity(artist: String?, productionYear: Int?) {
-        if (artist.isNullOrBlank()) return
+    private fun warmTrackPopularity(album: AfinityAlbum) {
         applicationScope.launch(Dispatchers.IO) {
             try {
                 lastFmRepository
                     .popularity(
-                        artist,
+                        artistName = album.artist,
+                        artistId = album.artistId,
+                        musicBrainzId = album.artistMusicBrainzId,
                         allowNetwork = true,
-                        freshForMs = LastFmRepository.freshnessFor(listOf(productionYear)),
+                        freshForMs = LastFmRepository.freshnessFor(listOf(album.productionYear)),
                     )
                     .collect {}
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.w(e, "Failed to warm Last.fm popularity for $artist")
+                Timber.w(e, "Failed to warm track popularity for ${album.artist}")
             }
         }
     }
@@ -1120,7 +1122,7 @@ constructor(
                         }
                 }
                 Timber.i("Album download queued $started/${tracks.size} tracks for album $albumId")
-                album?.let { warmLastFmPopularity(it.artist, it.productionYear) }
+                album?.let { warmTrackPopularity(it) }
                 Result.success(started)
             } catch (e: CancellationException) {
                 throw e

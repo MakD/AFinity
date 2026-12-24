@@ -1836,7 +1836,7 @@
     <string name="pref_group_audio_players">Music and audiobooks</string>
     <string name="pref_music_swipe_skip_title">Swipe to change track</string>
     <string name="pref_music_swipe_skip_summary">Swipe the cover left or right in the music player</string>
-    <string name="pref_lastfm_popular_sort_title">Popular tracks by Last.fm</string>
+    <string name="pref_lastfm_popular_sort_title">Popular tracks</string>
     <string name="pref_lastfm_popular_sort_summary">Turn off to sort by your play count</string>
     <string name="pref_abs_swipe_skip_title">Swipe to change chapter</string>
     <string name="pref_abs_swipe_skip_summary">Swipe the cover left or right in the audiobook player; podcasts change episode</string>
@@ -3115,6 +3115,7 @@
     <string name="cd_mdblist">MDBList</string>
     <string name="cd_omdb">OMDb</string>
     <string name="cd_lastfm">Last.fm</string>
+    <string name="cd_listenbrainz">ListenBrainz</string>
     <string name="cd_wikidata">Wikidata</string>
     <string name="cd_subtitledb">TheSubtitleDB</string>
 
@@ -3721,6 +3722,7 @@
     <string name="service_label_mdblist">MDBList</string>
     <string name="service_label_omdb">OMDb</string>
     <string name="service_label_lastfm">Last.fm</string>
+    <string name="service_label_listenbrainz">ListenBrainz</string>
     <string name="service_label_wikidata">Wikidata</string>
     <string name="service_label_subtitledb">SubDB</string>
     <string name="stat_movies">Movies</string>
@@ -4273,6 +4275,7 @@
     <string name="cd_music_more_options">More options</string>
     <string name="cd_music_hot_track">Popular track</string>
     <string name="lastfm_attribution">Popularity data from Last.fm</string>
+    <string name="listenbrainz_attribution">Popularity data from ListenBrainz</string>
     <string name="cd_episode_details">Episode details</string>
     <string name="cd_music_downloaded">Downloaded</string>
     <string name="cd_music_drag_reorder">Drag to reorder</string>
@@ -4327,8 +4330,12 @@
     <string name="services_hub_add_address_placeholder">Add another address…</string>
     <string name="services_hub_action_verify">Verify</string>
     <string name="services_hub_action_edit">Edit</string>
-    <string name="services_hub_ratings_intro">Add API keys to show IMDb, Rotten Tomatoes, and TMDb ratings, and popular tracks from Last.fm in music.</string>
+    <string name="services_hub_ratings_intro">Add API keys to show IMDb, Rotten Tomatoes, and TMDb ratings, and popular tracks from ListenBrainz or Last.fm in music.</string>
     <string name="lastfm_key_meta">Popular tracks</string>
+    <string name="api_key_refused_meta">No longer accepted</string>
+    <string name="listenbrainz_token_hint">Your free user token from listenbrainz.org/settings</string>
+    <string name="error_invalid_listenbrainz_token">Invalid ListenBrainz user token</string>
+    <string name="error_lastfm_pro_required">Last.fm only allows this with a Pro subscription. ListenBrainz is free.</string>
     <string name="services_hub_disconnect_title">Disconnect %1$s?</string>
     <string name="services_hub_disconnect_message">You can reconnect anytime from here.</string>
     <string name="services_hub_remote_error_no_server">No active server.</string>

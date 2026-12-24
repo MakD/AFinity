@@ -23,4 +23,5 @@ data class AfinityAlbum(
     val images: AfinityImages,
     override val liked: Boolean = false,
     override val playbackPositionTicks: Long = 0L,
+    val artistMusicBrainzId: String? = null,
 ) : AfinityUserDataOwner

@@ -10,6 +10,7 @@ internal val tmdbColor = Color(0xFF3CBEC9)
 internal val mdblistColor = Color(0xFF4283C9)
 internal val omdbColor = Color(0xFF34D399)
 internal val lastFmColor = Color(0xFFD51007)
+internal val listenBrainzColor = Color(0xFFEB743B)
 
 internal val SaveColor: Color
     @Composable

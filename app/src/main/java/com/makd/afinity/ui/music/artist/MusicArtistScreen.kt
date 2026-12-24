@@ -86,13 +86,13 @@ import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
 import com.makd.afinity.ui.music.components.AddToPlaylistResult
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
-import com.makd.afinity.ui.music.components.LastFmAttribution
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicDeleteKind
 import com.makd.afinity.ui.music.components.MusicTrackRow
+import com.makd.afinity.ui.music.components.PopularityAttribution
 import com.makd.afinity.ui.music.components.RadioModeBottomSheet
 import com.makd.afinity.ui.music.components.musicAdminMenuActions
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
@@ -508,9 +508,17 @@ fun MusicArtistScreen(
                 }
             }
 
-            if (uiState.popularFromLastFm || uiState.hotTrackIds.isNotEmpty()) {
-                item(key = "lastfm_attribution") {
-                    LastFmAttribution(artistName = uiState.artist?.name)
+            val popularitySource = uiState.popularitySource
+            if (
+                popularitySource != null &&
+                    (uiState.isPopularRanked || uiState.hotTrackIds.isNotEmpty())
+            ) {
+                item(key = "popularity_attribution") {
+                    PopularityAttribution(
+                        source = popularitySource,
+                        artistName = uiState.artist?.name,
+                        musicBrainzId = uiState.artist?.musicBrainzId,
+                    )
                 }
             }
         }

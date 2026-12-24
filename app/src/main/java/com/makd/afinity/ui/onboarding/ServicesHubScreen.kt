@@ -68,6 +68,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.server.ConnectionType
+import com.makd.afinity.data.repository.lastfm.PopularitySource
 import com.makd.afinity.navigation.LocalSettingsTwoPane
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityDialogTitle
@@ -96,6 +97,7 @@ import com.makd.afinity.ui.settings.servers.ServerManagementViewModel
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
 import com.makd.afinity.ui.settings.servers.components.UnverifiedAddressDialog
 import com.makd.afinity.ui.settings.servers.lastFmColor
+import com.makd.afinity.ui.settings.servers.listenBrainzColor
 import com.makd.afinity.ui.settings.servers.mdblistColor
 import com.makd.afinity.ui.settings.servers.omdbColor
 import com.makd.afinity.ui.settings.servers.tmdbColor
@@ -187,7 +189,20 @@ fun ServicesHubScreen(
     val mdbKey by settingsViewModel.mdbListApiKey.collectAsStateWithLifecycle()
     val omdbKey by settingsViewModel.omdbApiKey.collectAsStateWithLifecycle()
     val lastFmKey by settingsViewModel.lastFmApiKey.collectAsStateWithLifecycle()
-    val ratingsCount = listOf(tmdbKey, mdbKey, omdbKey, lastFmKey).count { it.isNotBlank() }
+    val listenBrainzToken by settingsViewModel.listenBrainzToken.collectAsStateWithLifecycle()
+    val refusedKeys by settingsViewModel.refusedPopularityKeys.collectAsStateWithLifecycle()
+    val lastFmWorks = lastFmKey.isNotBlank() && PopularitySource.LAST_FM !in refusedKeys
+    val listenBrainzWorks =
+        listenBrainzToken.isNotBlank() && PopularitySource.LISTENBRAINZ !in refusedKeys
+    val ratingsCount =
+        listOf(
+                tmdbKey.isNotBlank(),
+                mdbKey.isNotBlank(),
+                omdbKey.isNotBlank(),
+                listenBrainzWorks,
+                lastFmWorks,
+            )
+            .count { it }
 
     val dimDot = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
     val liveTypes = liveConnectionTypes(currentServer)
@@ -216,7 +231,8 @@ fun ServicesHubScreen(
             if (tmdbKey.isNotBlank()) tmdbColor else dimDot,
             if (mdbKey.isNotBlank()) mdblistColor else dimDot,
             if (omdbKey.isNotBlank()) omdbColor else dimDot,
-            if (lastFmKey.isNotBlank()) lastFmColor else dimDot,
+            if (listenBrainzWorks) listenBrainzColor else dimDot,
+            if (lastFmWorks) lastFmColor else dimDot,
         )
 
     var showSeerrSheet by remember { mutableStateOf(false) }
@@ -1177,6 +1193,8 @@ private fun RatingsKeys(viewModel: SettingsViewModel) {
     val mdb by viewModel.mdbListApiKey.collectAsStateWithLifecycle()
     val omdb by viewModel.omdbApiKey.collectAsStateWithLifecycle()
     val lastFm by viewModel.lastFmApiKey.collectAsStateWithLifecycle()
+    val listenBrainz by viewModel.listenBrainzToken.collectAsStateWithLifecycle()
+    val refusedKeys by viewModel.refusedPopularityKeys.collectAsStateWithLifecycle()
     var editingLabel by remember { mutableStateOf<String?>(null) }
     Text(
         text = stringResource(R.string.services_hub_ratings_intro),
@@ -1224,6 +1242,18 @@ private fun RatingsKeys(viewModel: SettingsViewModel) {
         onSave = { viewModel.validateAndSaveOmdbKey(it) { editingLabel = null } },
     )
     RatingKeyRow(
+        label = "ListenBrainz",
+        labelColor = listenBrainzColor,
+        currentKey = listenBrainz,
+        validating = uiState.isListenBrainzTokenValidating,
+        error = uiState.listenBrainzTokenValidationError,
+        editing = editingLabel == "ListenBrainz",
+        onEditingChange = { editingLabel = if (it) "ListenBrainz" else null },
+        onSave = { viewModel.validateAndSaveListenBrainzToken(it) { editingLabel = null } },
+        meta = popularityKeyMeta(PopularitySource.LISTENBRAINZ in refusedKeys),
+        hint = stringResource(R.string.listenbrainz_token_hint),
+    )
+    RatingKeyRow(
         label = "Last.fm",
         labelColor = lastFmColor,
         currentKey = lastFm,
@@ -1232,9 +1262,13 @@ private fun RatingsKeys(viewModel: SettingsViewModel) {
         editing = editingLabel == "Last.fm",
         onEditingChange = { editingLabel = if (it) "Last.fm" else null },
         onSave = { viewModel.validateAndSaveLastFmKey(it) { editingLabel = null } },
-        meta = stringResource(R.string.lastfm_key_meta),
+        meta = popularityKeyMeta(PopularitySource.LAST_FM in refusedKeys),
     )
 }
+
+@Composable
+private fun popularityKeyMeta(refused: Boolean): String =
+    stringResource(if (refused) R.string.api_key_refused_meta else R.string.lastfm_key_meta)
 
 @Composable
 private fun RatingKeyRow(
@@ -1247,6 +1281,7 @@ private fun RatingKeyRow(
     onEditingChange: (Boolean) -> Unit,
     onSave: (String) -> Unit,
     meta: String? = null,
+    hint: String? = null,
 ) {
     var input by remember(currentKey) { mutableStateOf(currentKey) }
 
@@ -1307,7 +1342,7 @@ private fun RatingKeyRow(
             labelColor = labelColor,
             isError = error != null,
             enabled = !validating,
-            supportingText = error,
+            supportingText = error ?: hint,
             trailingIcon = {
                 if (validating) {
                     Box(

@@ -17,4 +17,5 @@ data class AfinityArtist(
     override val liked: Boolean = false,
     override val played: Boolean = false,
     override val playbackPositionTicks: Long = 0L,
+    val musicBrainzId: String? = null,
 ) : AfinityUserDataOwner

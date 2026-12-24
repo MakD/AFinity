@@ -3,6 +3,7 @@ package com.makd.afinity.data.repository.impl
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -15,6 +16,7 @@ import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import com.makd.afinity.data.repository.AudiobookshelfAuthData
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.ServerUserToken
+import com.makd.afinity.data.repository.lastfm.PopularitySource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Base64
 import java.util.UUID
@@ -705,6 +707,7 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         context.dataStore.edit { prefs ->
             val lastFmKey = stringPreferencesKey("lastfm_api_key_${serverId}_$userId")
             prefs[lastFmKey] = encrypt(apiKey)
+            prefs.remove(popularityRefusedKey(serverId, userId, PopularitySource.LAST_FM))
         }
     }
 
@@ -712,6 +715,40 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         val lastFmKey = stringPreferencesKey("lastfm_api_key_${serverId}_$userId")
         return getDecryptedString(lastFmKey)
     }
+
+    override suspend fun saveListenBrainzToken(serverId: String, userId: String, token: String) {
+        context.dataStore.edit { prefs ->
+            val tokenKey = stringPreferencesKey("listenbrainz_token_${serverId}_$userId")
+            prefs[tokenKey] = encrypt(token)
+            prefs.remove(popularityRefusedKey(serverId, userId, PopularitySource.LISTENBRAINZ))
+        }
+    }
+
+    override suspend fun getListenBrainzToken(serverId: String, userId: String): String? {
+        val tokenKey = stringPreferencesKey("listenbrainz_token_${serverId}_$userId")
+        return getDecryptedString(tokenKey)
+    }
+
+    override suspend fun setPopularityKeyRefused(
+        serverId: String,
+        userId: String,
+        source: PopularitySource,
+        refused: Boolean,
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[popularityRefusedKey(serverId, userId, source)] = refused
+        }
+    }
+
+    override suspend fun isPopularityKeyRefused(
+        serverId: String,
+        userId: String,
+        source: PopularitySource,
+    ): Boolean =
+        context.dataStore.data.first()[popularityRefusedKey(serverId, userId, source)] == true
+
+    private fun popularityRefusedKey(serverId: String, userId: String, source: PopularitySource) =
+        booleanPreferencesKey("popularity_refused_${source.name}_${serverId}_$userId")
 
     @Volatile override var onAbsAuthInvalidated: (() -> Unit)? = null
 
