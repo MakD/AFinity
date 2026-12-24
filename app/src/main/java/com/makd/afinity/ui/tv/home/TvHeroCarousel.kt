@@ -407,21 +407,13 @@ private fun HeroControls(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                PageHint(
-                    iconRes =
-                        if (isLtr) R.drawable.ic_chevron_left else R.drawable.ic_chevron_right,
-                    visible = hasFocus,
-                )
+                PageHint(iconRes = R.drawable.ic_chevron_left, visible = hasFocus)
                 HeroPagerIndicator(
                     pagerState = pagerState,
                     size = pageCount,
                     indicator = indicator,
                 )
-                PageHint(
-                    iconRes =
-                        if (isLtr) R.drawable.ic_chevron_right else R.drawable.ic_chevron_left,
-                    visible = hasFocus,
-                )
+                PageHint(iconRes = R.drawable.ic_chevron_right, visible = hasFocus)
             }
         }
     }

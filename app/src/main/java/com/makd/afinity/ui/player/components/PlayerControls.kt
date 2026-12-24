@@ -100,6 +100,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -1981,7 +1982,11 @@ private fun SeekBar(
             LiveBadge()
         } else {
             val timeLabelStyle =
-                LocalTextStyle.current.copy(fontSize = 12.sp, fontFeatureSettings = "tnum")
+                LocalTextStyle.current.copy(
+                    fontSize = 12.sp,
+                    fontFeatureSettings = "tnum",
+                    textDirection = TextDirection.Ltr,
+                )
             val textMeasurer = rememberTextMeasurer()
             val density = LocalDensity.current
             val timeLabelWidth =

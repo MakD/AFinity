@@ -405,7 +405,6 @@ constructor(
                     id = userDto.id,
                     name = userDto.name ?: "",
                     serverId = "",
-                    accessToken = client.accessToken,
                     primaryImageTag = userDto.primaryImageTag,
                     isAdmin = userDto.policy?.isAdministrator == true,
                 )
@@ -431,7 +430,6 @@ constructor(
                         id = userDto.id,
                         name = userDto.name ?: "",
                         serverId = "",
-                        accessToken = null,
                         primaryImageTag = userDto.primaryImageTag,
                         isAdmin = userDto.policy?.isAdministrator == true,
                     )
@@ -449,14 +447,13 @@ constructor(
     }
 
     private suspend fun handleSuccessfulAuth(authResult: AuthenticationResult, username: String) {
-        authResult.accessToken?.let { token ->
+        authResult.accessToken?.let {
             authResult.user?.let { userDto ->
                 val user =
                     User(
                         id = userDto.id,
                         name = userDto.name ?: username,
                         serverId = authResult.serverId ?: "",
-                        accessToken = token,
                         primaryImageTag = userDto.primaryImageTag,
                         isAdmin = userDto.policy?.isAdministrator == true,
                     )

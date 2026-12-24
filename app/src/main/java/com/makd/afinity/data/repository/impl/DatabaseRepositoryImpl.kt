@@ -210,10 +210,6 @@ constructor(
         return userDao.getUsersForServer(serverId)
     }
 
-    override suspend fun getCurrentUser(): User? {
-        return userDao.getCurrentUser()
-    }
-
     override suspend fun getAllUsers(): List<User> {
         return userDao.getAllUsers()
     }

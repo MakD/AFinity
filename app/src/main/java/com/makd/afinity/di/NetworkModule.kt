@@ -6,7 +6,6 @@ import android.os.Build
 import androidx.core.content.edit
 import com.makd.afinity.BuildConfig
 import com.makd.afinity.core.AppConstants
-import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.network.AudiobookshelfApiService
 import com.makd.afinity.data.network.AudnexusApiService
 import com.makd.afinity.data.network.JellyseerrApiService
@@ -234,10 +233,7 @@ object NetworkModule {
     @Provides
     @Singleton
     @ImageClient
-    fun provideImageOkHttpClient(
-        baseOkHttpClient: OkHttpClient,
-        sessionManager: SessionManager,
-    ): OkHttpClient {
+    fun provideImageOkHttpClient(baseOkHttpClient: OkHttpClient): OkHttpClient {
         val dispatcher =
             Dispatcher().apply {
                 maxRequests = 16
@@ -252,24 +248,6 @@ object NetworkModule {
                 val builder = request.newBuilder().header("User-Agent", imageUserAgent)
                 if (request.header("Accept") == null) builder.header("Accept", imageAcceptHeader)
                 chain.proceed(builder.build())
-            }
-            .addInterceptor { chain ->
-                val request = chain.request()
-                val session = sessionManager.currentSession.value
-                val token = session?.user?.accessToken
-                val serverUrl = session?.serverUrl
-                if (token != null && serverUrl != null) {
-                    val serverHost = serverUrl.toHttpUrlOrNull()?.host
-                    if (serverHost != null && request.url.host == serverHost) {
-                        return@addInterceptor chain.proceed(
-                            request
-                                .newBuilder()
-                                .addHeader("Authorization", "MediaBrowser Token=$token")
-                                .build(),
-                        )
-                    }
-                }
-                chain.proceed(request)
             }
             .build()
     }

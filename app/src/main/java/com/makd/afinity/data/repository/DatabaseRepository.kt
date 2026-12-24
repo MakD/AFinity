@@ -76,8 +76,6 @@ interface DatabaseRepository {
 
     suspend fun getAllUsers(): List<User>
 
-    suspend fun getCurrentUser(): User?
-
     suspend fun insertMovie(movie: AfinityMovie, serverId: String? = null)
 
     suspend fun updateMovie(movie: AfinityMovie)
