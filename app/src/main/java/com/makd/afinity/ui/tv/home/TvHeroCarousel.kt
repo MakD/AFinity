@@ -76,7 +76,6 @@ import com.makd.afinity.ui.components.HeroTextColors
 import com.makd.afinity.ui.components.HeroTextTone
 import com.makd.afinity.ui.components.LIGHT_BACKGROUND_LUMINANCE
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
-import com.makd.afinity.ui.components.heroButtonColors
 import com.makd.afinity.ui.components.heroButtonScale
 import com.makd.afinity.ui.components.heroFullBleedHeight
 import com.makd.afinity.ui.components.heroGenres
@@ -85,6 +84,8 @@ import com.makd.afinity.ui.components.heroSplitArtworkWidth
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.tv.components.tvActionContainerColor
+import com.makd.afinity.ui.tv.components.tvActionContentColor
 import com.makd.afinity.ui.utils.bottomOverlap
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -349,8 +350,6 @@ private fun HeroControls(
     }
     val previousKey = if (isLtr) Key.DirectionLeft else Key.DirectionRight
     val nextKey = if (isLtr) Key.DirectionRight else Key.DirectionLeft
-    val (buttonContainer, buttonContent) = heroButtonColors()
-    val buttonColor = buttonContainer.copy(alpha = 0.8f)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -372,8 +371,6 @@ private fun HeroControls(
                 iconRes = R.drawable.ic_player_play_filled,
                 label = stringResource(R.string.hero_btn_watch_now),
                 onClick = { onPlayClick(item) },
-                containerColor = buttonColor,
-                iconTint = buttonContent,
                 modifier =
                     Modifier.onArrowKey(previousKey, enabled = canPage) { pageBy(-1) }
                         .focusRequester(playFocusRequester),
@@ -382,15 +379,11 @@ private fun HeroControls(
                 iconRes = R.drawable.ic_video,
                 label = stringResource(R.string.hero_btn_play_trailer),
                 onClick = { onPlayTrailerClick(item) },
-                containerColor = buttonColor,
-                iconTint = buttonContent,
             )
             HeroButton(
                 iconRes = R.drawable.ic_info,
                 label = stringResource(R.string.hero_btn_more_info),
                 onClick = { onMoreInformationClick(item) },
-                containerColor = buttonColor,
-                iconTint = buttonContent,
                 modifier = Modifier.onArrowKey(nextKey, enabled = canPage) { pageBy(1) },
             )
         }
@@ -429,8 +422,6 @@ private fun HeroButton(
     @DrawableRes iconRes: Int,
     label: String,
     onClick: () -> Unit,
-    containerColor: Color,
-    iconTint: Color,
     modifier: Modifier = Modifier,
 ) {
     val scale = heroButtonScale(ButtonSize)
@@ -440,7 +431,7 @@ private fun HeroButton(
         modifier =
             modifier
                 .size(ButtonSize * scale)
-                .background(if (isFocused) Color.White else containerColor, CircleShape)
+                .background(tvActionContainerColor(isFocused), CircleShape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -452,7 +443,7 @@ private fun HeroButton(
         Icon(
             painter = painterResource(id = iconRes),
             contentDescription = label,
-            tint = if (isFocused) Color.Black else iconTint,
+            tint = tvActionContentColor(isFocused),
             modifier = Modifier.size(ButtonIconSize * scale),
         )
     }

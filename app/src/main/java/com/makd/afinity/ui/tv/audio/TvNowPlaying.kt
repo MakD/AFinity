@@ -52,7 +52,8 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.player.AudioMiniPlayerActions
 import com.makd.afinity.ui.player.AudioMiniPlayerState
-import com.makd.afinity.ui.utils.tvFocusFill
+import com.makd.afinity.ui.tv.components.tvActionContainerColor
+import com.makd.afinity.ui.tv.components.tvActionContentColor
 
 private val ButtonHeight = 36.dp
 private val CoverSize = 28.dp
@@ -84,8 +85,7 @@ internal fun TvNowPlayingButton(nowPlaying: TvNowPlaying, isCompact: Boolean) {
         Row(
             modifier =
                 Modifier.height(ButtonHeight)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
-                    .tvFocusFill(interactionSource, CircleShape)
+                    .background(tvActionContainerColor(isFocused), CircleShape)
                     .combinedClickable(
                         interactionSource = interactionSource,
                         indication = null,
@@ -98,7 +98,11 @@ internal fun TvNowPlayingButton(nowPlaying: TvNowPlaying, isCompact: Boolean) {
                     .semantics { contentDescription = title },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProgressRing(progress = nowPlaying.progress, isPlaying = state.isPlaying) {
+            ProgressRing(
+                progress = nowPlaying.progress,
+                isPlaying = state.isPlaying,
+                isFocused = isFocused,
+            ) {
                 NowPlayingCover(state)
             }
             AnimatedVisibility(
@@ -106,7 +110,11 @@ internal fun TvNowPlayingButton(nowPlaying: TvNowPlaying, isCompact: Boolean) {
                 enter = fadeIn(tween(OPEN_MILLIS)) + expandHorizontally(tween(OPEN_MILLIS)),
                 exit = fadeOut(tween(OPEN_MILLIS)) + shrinkHorizontally(tween(OPEN_MILLIS)),
             ) {
-                NowPlayingTitle(title = title, isPlaying = state.isPlaying)
+                NowPlayingTitle(
+                    title = title,
+                    isPlaying = state.isPlaying,
+                    isFocused = isFocused,
+                )
             }
         }
         AfinityActionMenu(
@@ -126,7 +134,8 @@ internal fun TvNowPlayingButton(nowPlaying: TvNowPlaying, isCompact: Boolean) {
 }
 
 @Composable
-private fun NowPlayingTitle(title: String, isPlaying: Boolean) {
+private fun NowPlayingTitle(title: String, isPlaying: Boolean, isFocused: Boolean) {
+    val contentColor = tvActionContentColor(isFocused)
     Row(
         modifier = Modifier.padding(start = 6.dp, end = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -135,7 +144,7 @@ private fun NowPlayingTitle(title: String, isPlaying: Boolean) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = TitleMaxWidth),
@@ -146,7 +155,7 @@ private fun NowPlayingTitle(title: String, isPlaying: Boolean) {
                     if (isPlaying) R.drawable.ic_volume_up else R.drawable.ic_player_pause_filled,
                 ),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = if (isFocused) contentColor else MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -156,11 +165,18 @@ private fun NowPlayingTitle(title: String, isPlaying: Boolean) {
 private fun ProgressRing(
     progress: () -> Float,
     isPlaying: Boolean,
+    isFocused: Boolean,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val trackColor = colors.onSurface.copy(alpha = 0.2f)
-    val progressColor = if (isPlaying) colors.primary else colors.onSurfaceVariant
+    val contentColor = tvActionContentColor(isFocused)
+    val trackColor = contentColor.copy(alpha = 0.2f)
+    val progressColor =
+        when {
+            isFocused -> contentColor
+            isPlaying -> colors.primary
+            else -> colors.onSurfaceVariant
+        }
     Box(
         modifier =
             Modifier.size(ButtonHeight).drawBehind {

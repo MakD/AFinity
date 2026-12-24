@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -63,11 +64,12 @@ import com.makd.afinity.ui.tv.apps.TvClock
 import com.makd.afinity.ui.tv.apps.TvSystemButton
 import com.makd.afinity.ui.tv.audio.LocalTvNowPlaying
 import com.makd.afinity.ui.tv.audio.TvNowPlayingButton
+import com.makd.afinity.ui.tv.components.tvActionContainerColor
+import com.makd.afinity.ui.tv.components.tvActionContentColor
 import com.makd.afinity.ui.tv.navigation.LocalTvProfileMenuHost
 import com.makd.afinity.ui.tv.navigation.TvProfileMenu
 import com.makd.afinity.ui.tv.weather.TvWeather
 import com.makd.afinity.ui.utils.LocalIsTelevision
-import com.makd.afinity.ui.utils.tvFocusFill
 import com.makd.afinity.ui.utils.tvFocusOuterRing
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -424,22 +426,22 @@ fun AfinityTopBarButton(
     modifier: Modifier = Modifier,
 ) {
     val icon =
-        @Composable {
+        @Composable { tint: Color ->
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = contentDescription,
-                tint = Color.White,
+                tint = tint,
                 modifier = Modifier.size(22.dp),
             )
         }
     if (LocalIsTelevision.current) {
         val interactionSource = remember { MutableInteractionSource() }
+        val isFocused by interactionSource.collectIsFocusedAsState()
         Box(
             modifier =
                 modifier
                     .size(TopBarControlSize)
-                    .background(PillColor, CircleShape)
-                    .tvFocusFill(interactionSource, CircleShape)
+                    .background(tvActionContainerColor(isFocused), CircleShape)
                     .clickable(
                         interactionSource = interactionSource,
                         indication = null,
@@ -448,7 +450,7 @@ fun AfinityTopBarButton(
                     ),
             contentAlignment = Alignment.Center,
         ) {
-            icon()
+            icon(tvActionContentColor(isFocused))
         }
         return
     }
@@ -460,7 +462,7 @@ fun AfinityTopBarButton(
                     .clip(CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            icon()
+            icon(Color.White)
         }
     }
 }
