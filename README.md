@@ -35,6 +35,8 @@ AFinity runs on Android TV and Google TV. It's the same app as on your phone, wi
 
 - Home with your own rows, and tabs along the top.
 - Movies, shows, music with lyrics, Live TV with the full guide, Seerr requests and Audiobookshelf.
+- Hold OK on a movie, show or episode to play it, mark it as watched or add it to your favourites or watchlist.
+- Switch accounts from your profile picture.
 - AFinity can be your TV's home screen, with your apps, HDMI inputs and the weather.
 
 See [Install on a TV](#install-on-a-tv).
@@ -59,7 +61,7 @@ See [Install on a TV](#install-on-a-tv).
 
 Reorder, hide and add rows, or build your own from a library, genre, studio, collection, playlist or filter. Seasonal rows appear only within their date window. Your rows are saved to your Jellyfin account, so they also appear on your other phones, tablets and TVs. Ready-made rows include:
 
-- **Watch Paths**: watch orders for 25 franchises, such as Marvel, the Arrowverse and The Matrix. Follow one in release order, chronologically or by a shorter route, and see what's next and what your library is missing.
+- **Watch Paths**: watch orders for 26 franchises, such as Marvel, the Arrowverse and Doctor Who. Follow one in release order, chronologically or by a shorter route, and see what's next and what your library is missing.
 - **Universes & Sagas**: your movies and shows grouped into franchises, such as every Marvel or Star Wars title you own (needs Wikidata turned on).
 - **All-Time Greats** and **Legendary Series**: the IMDb Top 250 movies and series in your library, in ranked order.
 - **Popular Right Now** and **What Everyone's Bingeing**: titles trending worldwide that you already have.
@@ -105,6 +107,7 @@ Item pages show IMDb, Rotten Tomatoes (with Certified Fresh and Verified Hot), M
 - Critic reviews.
 - Award wins and nominations for films, shows and people from Wikidata, plus an awards summary from OMDb.
 - Which services stream, rent or sell the title in your region.
+- The well-known lists a title is on, such as the IMDb Top 250, the Criterion Collection or Oscar winners. Open a list to see which of its titles you have and which are missing.
 
 "Starring...", "More in..." and **Not in your library** rows show what's missing from a collection or a person's filmography. Connect Seerr and you can request those titles straight from the row.
 
@@ -123,7 +126,7 @@ Item pages show IMDb, Rotten Tomatoes (with Certified Fresh and Verified Hot), M
 The music player has:
 
 - Word-by-word karaoke lyrics.
-- Popular tracks ranked by **Last.fm** listeners.
+- Popular tracks ranked by **ListenBrainz** or **Last.fm** listeners.
 - Radio and Instant Mix.
 - Normalization gain and an equalizer.
 - Separate Album Artists and Artists views.
@@ -255,10 +258,11 @@ All optional. Turn any of them on under **Settings > Connect Services**:
 - **[Seerr](https://github.com/seerr-team/seerr):** requests, Discover and a synced watchlist
 - **[Audiobookshelf](https://github.com/advplyr/audiobookshelf):** audiobooks and podcasts
 - **[MDBList](https://mdblist.com/)** *(free key)*: IMDb, Rotten Tomatoes, Metacritic and Letterboxd ratings
-- **[TMDB](https://www.themoviedb.org/)** *(free key)*: critic reviews, Where to Watch, Not in your library
+- **[TMDB](https://www.themoviedb.org/)** *(free key)*: critic reviews, Where to Watch, Not in your library, and top rated, popular and trending lists
 - **[OMDb](https://www.omdbapi.com/)** *(free key)*: awards summary
-- **[Last.fm](https://www.last.fm/api)** *(free key)*: popular tracks
-- **[Wikidata](https://www.wikidata.org/):** award history, Universes & Sagas
+- **[ListenBrainz](https://listenbrainz.org/)** *(free user token)*: popular tracks
+- **[Last.fm](https://www.last.fm/api)** *(key, needs a Last.fm Pro subscription)*: popular tracks
+- **[Wikidata](https://www.wikidata.org/):** award history, Universes & Sagas, Oscar lists
 - **[TheSubtitleDB](https://thesubtitledb.org/):** online subtitle search
 
 AFinity also uses these Jellyfin features when your server has them: media segments, trickplay, subtitle and lyrics plugins, SyncPlay and Live TV recording.
@@ -345,7 +349,7 @@ Tap a section to expand it.
 
 - Browse by album, album artist, artist, genre and playlist with filters and saved sorting
 - Synced and word-by-word karaoke lyrics; plain lyrics shown as text
-- Popular tracks by Last.fm listeners, or by your own play count
+- Popular tracks by ListenBrainz or Last.fm listeners, or by your own play count
 - Radio, Instant Mix, queue management, normalization gain, equalizer and sleep timer
 - More from this artist, More like this, MusicBrainz and AudioDB links
 - Playlists: create and add from anywhere
@@ -401,7 +405,7 @@ Tap a section to expand it.
 
 - Reorder, hide and add rows; custom rows from a source with extra filters; seasonal rows
 - Custom rows, hidden rows and Discovery settings sync between your devices through your Jellyfin account; TVs can turn rows on and off, and you edit them on your phone
-- Watch Paths for 25 franchises: several watch orders, your progress, the characters you've met, requests for missing titles through Seerr, and saving a path as a playlist
+- Watch Paths for 26 franchises: several watch orders, your progress, the characters you've met, requests for missing titles through Seerr, and saving a path as a playlist
 - Universes & Sagas, All-Time Greats, Legendary Series, Popular Right Now, What Everyone's Bingeing
 - Watch Again, Because You Liked, highest rated, popular studios, box set highlights
 - Continue Reading, Continue Listening, Latest Books and Latest Audiobooks, plus rows for new home videos and music videos
@@ -419,6 +423,7 @@ Tap a section to expand it.
 - Where to Watch in your region
 - Starring..., More in..., similar items, special features, additional parts and collection membership
 - Not in your library rows for collections and people
+- 45 curated lists under Included In, with rankings, sorting, a filter for what you have or miss, and requests through Seerr. TMDB lists need a TMDB key or Seerr, and Oscar lists need Wikidata
 - Theme music on detail pages from your server's theme songs (Themerr and similar plugins): crossfades between titles, volume control, Wi-Fi only by default; off unless you turn it on
 - Collections show everything in them, like Jellyfin web: movies, shows, episodes, videos, albums, artists, songs, books, photos, audiobooks, playlists and nested collections
 - Play, shuffle and download whole collections; songs in a collection play as a queue
@@ -573,7 +578,7 @@ AFinity uses a custom `.afinityignore` file for Git ignore patterns. `setup-git.
 
 1. Open AFinity. Servers on your network appear automatically, or enter your server's address.
 2. Sign in with your Jellyfin account or Quick Connect.
-3. The **Connect Services** screen offers Seerr, Audiobookshelf, API keys (TMDB, MDBList, OMDb, Last.fm), Wikidata and TheSubtitleDB. All of them are optional, and you can come back to them anytime under **Settings > Connect Services**.
+3. The **Connect Services** screen offers Seerr, Audiobookshelf, API keys (TMDB, MDBList, OMDb, ListenBrainz, Last.fm), Wikidata and TheSubtitleDB. All of them are optional, and you can come back to them anytime under **Settings > Connect Services**.
 
 ### AFinity as the home screen on Android TV
 
@@ -591,7 +596,7 @@ Then turn AFinity Home Button on under Accessibility in the TV's settings, and s
 adb shell appops set com.makd.afinity.homebutton ACCESS_RESTRICTED_SETTINGS allow
 ```
 
-Updates of AFinity don't touch AFinity Home Button, so it stays on.
+Updates of AFinity don't touch AFinity Home Button, so it stays on. AFinity can't update it either: when a release has a newer version, download it and install it over the old one.
 
 <details>
 <summary><b>For advanced users: replace the TV's own home</b></summary>
@@ -630,12 +635,14 @@ You do this at your own risk.
 - Your data stays on your device and your own servers.
 - Outside services are used only after you turn them on, and each one receives only what it needs:
   - **MDBList, TMDB, OMDb and Last.fm:** the title's IDs or the artist's name, with your API key.
-  - **Wikidata:** the IDs of the item you open, and of your library's movies and shows to group franchises.
+  - **ListenBrainz:** the artist's MusicBrainz ID, with your user token.
+  - **Wikidata:** the IDs of the item you open, and of your library's movies and shows to group franchises. The Oscar lists are downloaded from here too.
   - **TheSubtitleDB:** the IMDb or TMDB ID, season and episode, and the language you pick.
   - **[Open-Meteo](https://open-meteo.com/)**, for the weather on a TV: the city name you search for, and the location of the city you choose.
-- These lookups run without a setting, and none of them send anything about you:
+- These lookups are on from the start, and none of them send anything about you:
   - **Audible ratings** on Audiobookshelf book pages: the book's ASIN goes to [Audnexus](https://audnex.us/).
   - **IMDb Top and trending rows:** public lists are downloaded from MDBList and Cinemeta and matched on your device.
+  - **Curated lists:** public lists are downloaded from MDBList, and from TMDB or your Seerr if you've set one up, and matched on your device. When you open a list, posters of titles you don't have load from TMDB or Metahub. You can turn this off with **Show curated lists** under **Settings > Appearance**.
 - None of these services receive your Jellyfin address, account or watch history. Like any web request, they do see your IP address.
 - Update checks are off until you turn them on.
 - The source code is open for full transparency.
@@ -725,8 +732,9 @@ AFinity stands on the shoulders of giants. Special thanks to:
 - [libass](https://github.com/libass/libass): subtitle rendering
 - [Seerr](https://github.com/seerr-team/seerr): media discovery and requests
 - [Audiobookshelf](https://github.com/advplyr/audiobookshelf): self-hosted audiobooks and podcasts
-- [TMDB](https://www.themoviedb.org/), [MDBList](https://mdblist.com/), [OMDb](https://www.omdbapi.com/), [Wikidata](https://www.wikidata.org/), [Last.fm](https://www.last.fm/), [Audnexus](https://audnex.us/) and [TheSubtitleDB](https://thesubtitledb.org/): ratings, awards, popularity and subtitles
+- [TMDB](https://www.themoviedb.org/), [MDBList](https://mdblist.com/), [OMDb](https://www.omdbapi.com/), [Wikidata](https://www.wikidata.org/), [ListenBrainz](https://listenbrainz.org/), [Last.fm](https://www.last.fm/), [Audnexus](https://audnex.us/) and [TheSubtitleDB](https://thesubtitledb.org/): ratings, awards, popularity and subtitles
 - [jellyfin-doomsday](https://github.com/tjklint/jellyfin-doomsday) by tjklint: the watch orders behind Watch Paths
+- [Silo](https://github.com/Silo-Server/silo-server): the idea for the curated lists
 - [Open-Meteo](https://open-meteo.com/): weather data for the TV home screen
 
 ## Disclaimer
@@ -760,7 +768,7 @@ If you've spent hours enjoying your library through AFinity and want to show som
 
 **Made with ❤️ for the Jellyfin community**
 
-*AFinity is an independent project and is not affiliated with Jellyfin, Audiobookshelf, Seerr, TMDB, MDBList, OMDb, Wikidata, Last.fm, Audnexus or TheSubtitleDB.*  
+*AFinity is an independent project and is not affiliated with Jellyfin, Audiobookshelf, Seerr, TMDB, MDBList, OMDb, Wikidata, ListenBrainz, Last.fm, Audnexus or TheSubtitleDB.*  
 *Jellyfin is a trademark of the Jellyfin project.*
 
 *AI usage: the poster art for the curated lists, such as Top Rated Movies and Oscar Winners, was generated with Gemini Nano Banana 3.*
