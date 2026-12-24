@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.item.components.shared
 
-import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,10 +21,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityExternalUrl
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.ui.utils.LocalLinksEnabled
 import kotlin.math.pow
 
@@ -70,10 +69,7 @@ fun ExternalLinksSection(externalUrls: List<AfinityExternalUrl>?) {
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                                 role = Role.Button,
-                                onClick = {
-                                    val intent = Intent(Intent.ACTION_VIEW, link.url.toUri())
-                                    context.startActivity(intent)
-                                },
+                                onClick = { IntentUtils.openWebLink(context, link.url) },
                             )
                             .padding(top = 8.dp, bottom = 8.dp, end = 16.dp),
                     contentAlignment = Alignment.Center,

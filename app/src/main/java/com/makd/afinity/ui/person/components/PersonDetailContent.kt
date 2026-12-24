@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.person.components
 
-import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,7 +47,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
@@ -685,10 +683,7 @@ private fun PersonActionsRow(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = tvFocusIndication(CircleShape),
                             role = Role.Button,
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-                                context.startActivity(intent)
-                            },
+                            onClick = { IntentUtils.openWebLink(context, url) },
                         )
                         .padding(8.dp),
                 contentAlignment = Alignment.Center,

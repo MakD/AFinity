@@ -229,6 +229,9 @@ constructor(
     lateinit var player: Player
         private set
 
+    val isPlayerCreated: Boolean
+        get() = ::player.isInitialized
+
     private val createdAtMs = SystemClock.elapsedRealtime()
     private var firstFrameRendered = false
 
@@ -4730,7 +4733,7 @@ constructor(
     }
 
     fun onPause() {
-        if (!_uiState.value.isCasting) {
+        if (isPlayerCreated && !_uiState.value.isCasting) {
             playStatus = player.isPlaying || isPausedForFocusLoss()
             player.pause()
         }

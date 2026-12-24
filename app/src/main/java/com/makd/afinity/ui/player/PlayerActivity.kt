@@ -167,6 +167,7 @@ class PlayerActivity : AppCompatActivity() {
         object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 Timber.d("PIP Receiver - Action received: ${intent?.action}")
+                if (!viewModel.isPlayerCreated) return
 
                 when (intent?.action) {
                     ACTION_PLAY_PAUSE -> {
@@ -237,7 +238,7 @@ class PlayerActivity : AppCompatActivity() {
             }
 
         try {
-            registerReceiver(pipReceiver, filter, RECEIVER_EXPORTED)
+            registerReceiver(pipReceiver, filter, RECEIVER_NOT_EXPORTED)
             Timber.d("PIP receiver registered successfully")
         } catch (e: Exception) {
             Timber.e(e, "Failed to register PIP receiver")
@@ -288,7 +289,7 @@ class PlayerActivity : AppCompatActivity() {
             LaunchedEffect(Unit) {
                 viewModel.enterPictureInPicture = { enterPictureInPicture() }
                 viewModel.updatePipParams = {
-                    if (isPipSupported) {
+                    if (isPipSupported && viewModel.isPlayerCreated) {
                         setPictureInPictureParams(buildPipParams())
                     }
                 }
@@ -643,7 +644,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     fun enterPictureInPicture() {
-        if (!isPipSupported) {
+        if (!isPipSupported || !viewModel.isPlayerCreated) {
             return
         }
 
@@ -742,7 +743,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
 
-        if (isPipSupported) {
+        if (isPipSupported && viewModel.isPlayerCreated) {
             setPictureInPictureParams(buildPipParams())
         }
     }

@@ -52,6 +52,20 @@ object IntentUtils {
             false
         }
 
+    fun openWebLink(context: Context, url: String) {
+        val uri = Uri.parse(url.trim())
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") {
+            Timber.w("Ignored external link with unsupported scheme: $scheme")
+            return
+        }
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (e: Exception) {
+            Timber.w(e, "No activity to open external link")
+        }
+    }
+
     fun openMapLocation(context: Context, location: String?, onError: (Int) -> Unit) {
         if (location.isNullOrBlank()) return
 
