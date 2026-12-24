@@ -15,6 +15,7 @@ import org.jellyfin.sdk.model.api.UserItemDataDto
 internal data class UserItemDataUpdateBody(
     @SerialName("PlaybackPositionTicks") val playbackPositionTicks: Long,
     @SerialName("LastPlayedDate") val lastPlayedDate: String? = null,
+    @SerialName("Played") val played: Boolean? = null,
 )
 
 fun DateTime.toUtcString(): String = atZone(ZoneId.systemDefault()).toInstant().toString()
@@ -24,6 +25,7 @@ suspend fun ApiClient.userDataUtc(
     userId: UUID,
     positionTicks: Long,
     lastPlayedAtMillis: Long?,
+    played: Boolean? = null,
 ): Response<UserItemDataDto> =
     post(
         pathTemplate = "/UserItems/{itemId}/UserData",
@@ -33,5 +35,6 @@ suspend fun ApiClient.userDataUtc(
             UserItemDataUpdateBody(
                 playbackPositionTicks = positionTicks,
                 lastPlayedDate = lastPlayedAtMillis?.let { Instant.ofEpochMilli(it).toString() },
+                played = played,
             ),
     )
