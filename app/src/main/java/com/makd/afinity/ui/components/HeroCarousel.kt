@@ -74,6 +74,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -83,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import coil3.asDrawable
@@ -129,6 +131,8 @@ private const val HeroSplitFadeReachX = 1f
 private const val HeroSplitFadeReachY = 1.4f
 private const val HeroSplitFadeSolid = 0.4f
 private const val HeroSplitDetailsFraction = 0.4f
+private const val HeroSlideZoom = 1.1f
+private const val HeroSlideFadeSpan = 0.75f
 private val HeroSplitArtworkAlignment = BiasAlignment(0.3f, -0.2f)
 private val HeroLogoHeight = 140.dp
 private const val HeroLogoPortraitWidthFraction = 0.8f
@@ -300,6 +304,7 @@ private fun heroTextTone(
             dimAlpha = HeroDimAlpha,
             pageArgb = pageColor.toArgb(),
             darkTextArgb = HeroDarkText.toArgb(),
+            zoom = HeroSlideZoom,
         )
         ?.tone
 }
@@ -706,6 +711,7 @@ internal fun HeroBackdrop(
     isLandscape: Boolean,
     pagesKeptReady: Int = 1,
 ) {
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
@@ -714,12 +720,16 @@ internal fun HeroBackdrop(
     ) { page ->
         val actualIndex = page % items.size
         val item = items[actualIndex]
+        val slide = { pagerState.offsetFrom(page) * direction }
+        val heldInPlace =
+            Modifier.fillMaxSize().graphicsLayer { translationX = slide() * size.width }
         if (isLandscape) {
             HeroSplitArtwork(
                 item = item,
                 width = heroSplitArtworkWidth(screenWidthDp),
                 height = height,
-                modifier = Modifier.fillMaxSize().wrapContentWidth(Alignment.End),
+                slide = slide,
+                modifier = heldInPlace.wrapContentWidth(Alignment.End),
             )
         } else {
             AsyncImage(
@@ -730,8 +740,11 @@ internal fun HeroBackdrop(
                 targetHeight = height,
                 contentScale = ContentScale.Crop,
                 modifier =
-                    Modifier.fillMaxSize()
-                        .graphicsLayer { alpha = 0.99f }
+                    heldInPlace
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.Offscreen
+                            alpha = heroSlideAlpha(slide())
+                        }
                         .drawWithCache {
                             val fadeStart =
                                 (size.height - HeroFadeHeight.toPx()).coerceAtLeast(
@@ -748,7 +761,8 @@ internal fun HeroBackdrop(
                                 drawRect(Color.Black.copy(alpha = HeroDimAlpha))
                                 drawRect(gradient, blendMode = BlendMode.DstIn)
                             }
-                        },
+                        }
+                        .heroDrift(slide),
             )
         }
     }
@@ -759,6 +773,7 @@ private fun HeroSplitArtwork(
     item: AfinityItem,
     width: Dp,
     height: Dp,
+    slide: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     AsyncImage(
@@ -772,7 +787,10 @@ private fun HeroSplitArtwork(
         modifier =
             modifier
                 .width(width)
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    alpha = heroSlideAlpha(slide())
+                }
                 .drawWithCache {
                     val center = Offset(size.width, size.height * HeroSplitFadeCenterY)
                     val radius = size.width * HeroSplitFadeReachX
@@ -808,8 +826,18 @@ private fun HeroSplitArtwork(
                         }
                         drawRect(vertical, blendMode = BlendMode.DstIn)
                     }
-                },
+                }
+                .heroDrift(slide),
     )
+}
+
+private fun heroSlideAlpha(slide: Float): Float =
+    ((1f - kotlin.math.abs(slide)) / HeroSlideFadeSpan).coerceIn(0f, 1f)
+
+private fun Modifier.heroDrift(slide: () -> Float): Modifier = graphicsLayer {
+    scaleX = HeroSlideZoom
+    scaleY = HeroSlideZoom
+    translationX = -slide().coerceIn(-1f, 1f) * size.width * (HeroSlideZoom - 1f) / 2f
 }
 
 @Composable
