@@ -60,11 +60,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -92,12 +94,14 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.DateFieldPickerDialog
+import com.makd.afinity.ui.components.FieldWithActions
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.SegmentedTab
 import com.makd.afinity.ui.components.UserAvatar
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
 import java.time.LocalDate
@@ -690,6 +694,8 @@ private fun ChipGroup(
     var adding by rememberSaveable { mutableStateOf(false) }
     val showField = adding || pendingText.isNotEmpty()
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val isTelevision = LocalIsTelevision.current
 
     LaunchedEffect(adding) { if (adding) focusRequester.requestFocus() }
 
@@ -698,10 +704,20 @@ private fun ChipGroup(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            chips.forEach { chip ->
+            chips.forEachIndexed { index, chip ->
                 InputChip(
                     selected = false,
-                    onClick = {},
+                    onClick = {
+                        if (isTelevision) {
+                            if (index == chips.lastIndex) {
+                                focusManager.moveFocus(
+                                    if (index > 0) FocusDirection.Previous
+                                    else FocusDirection.Next,
+                                )
+                            }
+                            onRemove(chip)
+                        }
+                    },
                     label = { Text(chip, style = MaterialTheme.typography.bodyMedium) },
                     shape = CircleShape,
                     colors =
@@ -710,15 +726,23 @@ private fun ChipGroup(
                         ),
                     border = null,
                     trailingIcon = {
-                        IconButton(
-                            onClick = { onRemove(chip) },
-                            modifier = Modifier.size(24.dp),
-                        ) {
+                        if (isTelevision) {
                             Icon(
                                 painterResource(R.drawable.ic_close),
                                 contentDescription = stringResource(R.string.cd_admin_remove),
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(24.dp).padding(5.dp),
                             )
+                        } else {
+                            IconButton(
+                                onClick = { onRemove(chip) },
+                                modifier = Modifier.size(24.dp),
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_close),
+                                    contentDescription = stringResource(R.string.cd_admin_remove),
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
                         }
                     },
                 )
@@ -1358,15 +1382,11 @@ private fun SuggestionField(
             (listOf(value) + suggestions).filter { it.isNotBlank() }.distinct()
         }
     Box(modifier = modifier) {
-        AfinityTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = label,
-            modifier = Modifier.fillMaxWidth(),
-            trailingIcon =
+        FieldWithActions(
+            actions =
                 if (suggestions.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { expanded = true }) {
+                    { actionsModifier ->
+                        IconButton(onClick = { expanded = true }, modifier = actionsModifier) {
                             Icon(
                                 painterResource(R.drawable.ic_keyboard_arrow_down),
                                 contentDescription = label,
@@ -1375,7 +1395,16 @@ private fun SuggestionField(
                         }
                     }
                 } else null,
-        )
+            modifier = Modifier.fillMaxWidth(),
+        ) { fieldModifier, trailingIcon ->
+            AfinityTextField(
+                value = value,
+                onValueChange = onValueChange,
+                label = label,
+                modifier = fieldModifier,
+                trailingIcon = trailingIcon,
+            )
+        }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },

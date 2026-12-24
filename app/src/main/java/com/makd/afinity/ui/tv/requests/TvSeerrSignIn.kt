@@ -56,6 +56,7 @@ import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityPasswordField
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.DiscoveredServicesSection
+import com.makd.afinity.ui.components.FieldWithActions
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.jellyseerr.JellyseerrLoginUiState
@@ -423,17 +424,12 @@ private fun TvSeerrPasswordStep(
                 },
             keyboardOnFocus = true,
         )
-        AfinityPasswordField(
-            value = uiState.password,
-            onValueChange = viewModel::updatePassword,
-            label =
-                stringResource(
-                    if (usesJellyfin) R.string.label_jellyfin_password
-                    else R.string.label_seerr_password,
-                ),
-            leadingIcon = painterResource(R.drawable.ic_lock_filled),
-            trailingIcon = {
-                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+        FieldWithActions(
+            actions = { actionsModifier ->
+                IconButton(
+                    onClick = { passwordVisible = !passwordVisible },
+                    modifier = actionsModifier,
+                ) {
                     Icon(
                         painter =
                             painterResource(
@@ -448,18 +444,34 @@ private fun TvSeerrPasswordStep(
                     )
                 }
             },
-            revealed = passwordVisible,
-            isError = uiState.passwordError != null,
-            supportingText = uiState.passwordError,
-            keyboardOptions =
-                KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            onImeAction = submit,
-            modifier =
-                Modifier.fillMaxWidth().focusRequester(passwordFocus).semantics {
-                    contentType = ContentType.Password
-                },
-            keyboardOnFocus = true,
-        )
+            modifier = Modifier.fillMaxWidth(),
+        ) { fieldModifier, trailingIcon ->
+            AfinityPasswordField(
+                value = uiState.password,
+                onValueChange = viewModel::updatePassword,
+                label =
+                    stringResource(
+                        if (usesJellyfin) R.string.label_jellyfin_password
+                        else R.string.label_seerr_password,
+                    ),
+                leadingIcon = painterResource(R.drawable.ic_lock_filled),
+                trailingIcon = trailingIcon,
+                revealed = passwordVisible,
+                isError = uiState.passwordError != null,
+                supportingText = uiState.passwordError,
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                onImeAction = submit,
+                modifier =
+                    fieldModifier.focusRequester(passwordFocus).semantics {
+                        contentType = ContentType.Password
+                    },
+                keyboardOnFocus = true,
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TvButton(
                 text = stringResource(R.string.btn_login),

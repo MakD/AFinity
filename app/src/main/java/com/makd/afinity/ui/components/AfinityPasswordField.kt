@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.makd.afinity.ui.utils.isTvKeyboardClosed
 import com.makd.afinity.ui.utils.moveFocusVerticallyOnTv
 import com.makd.afinity.ui.utils.rememberTvTextEditing
 
@@ -41,7 +42,10 @@ fun AfinityPasswordField(
     val container = MaterialTheme.colorScheme.surfaceContainerHighest
     SecureTextField(
         state = state,
-        modifier = modifier.then(tvEditing.modifier).moveFocusVerticallyOnTv(),
+        modifier =
+            modifier
+                .then(tvEditing.modifier)
+                .moveFocusVerticallyOnTv(sideways = isTvKeyboardClosed()),
         enabled = enabled,
         label = label?.let { { Text(it) } },
         leadingIcon = leadingIcon?.let { { Icon(painter = it, contentDescription = null) } },

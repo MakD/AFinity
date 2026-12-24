@@ -59,6 +59,7 @@ import com.makd.afinity.data.models.user.User
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityPasswordField
 import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.FieldWithActions
 import com.makd.afinity.ui.login.InsecureConnectionBanner
 import com.makd.afinity.ui.login.LoginErrorBanner
 import com.makd.afinity.ui.tv.components.TvButton
@@ -370,13 +371,12 @@ internal fun TvPasswordStep(
                     keyboardOnFocus = true,
                 )
             }
-            AfinityPasswordField(
-                value = password,
-                onValueChange = onPasswordChange,
-                label = stringResource(R.string.login_password_label),
-                leadingIcon = painterResource(R.drawable.ic_lock_filled),
-                trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+            FieldWithActions(
+                actions = { actionsModifier ->
+                    IconButton(
+                        onClick = { passwordVisible = !passwordVisible },
+                        modifier = actionsModifier,
+                    ) {
                         Icon(
                             painter =
                                 painterResource(
@@ -387,19 +387,28 @@ internal fun TvPasswordStep(
                         )
                     }
                 },
-                revealed = passwordVisible,
-                keyboardOptions =
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                    ),
-                onImeAction = submit,
-                modifier =
-                    Modifier.fillMaxWidth().focusRequester(passwordFocus).semantics {
-                        contentType = ContentType.Password
-                    },
-                keyboardOnFocus = true,
-            )
+                modifier = Modifier.fillMaxWidth(),
+            ) { fieldModifier, trailingIcon ->
+                AfinityPasswordField(
+                    value = password,
+                    onValueChange = onPasswordChange,
+                    label = stringResource(R.string.login_password_label),
+                    leadingIcon = painterResource(R.drawable.ic_lock_filled),
+                    trailingIcon = trailingIcon,
+                    revealed = passwordVisible,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                        ),
+                    onImeAction = submit,
+                    modifier =
+                        fieldModifier.focusRequester(passwordFocus).semantics {
+                            contentType = ContentType.Password
+                        },
+                    keyboardOnFocus = true,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TvButton(
                     text = stringResource(R.string.login_btn_sign_in),

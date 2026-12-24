@@ -65,6 +65,7 @@ import com.makd.afinity.ui.settings.servers.AudiobookshelfColor
 import com.makd.afinity.ui.settings.servers.JellyseerrColor
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
 import com.makd.afinity.ui.settings.servers.UserServiceInfo
+import com.makd.afinity.ui.utils.quietScrollStopOnTv
 
 @Composable
 internal fun SectionHeader(title: String, modifier: Modifier = Modifier) {
@@ -131,7 +132,7 @@ internal fun StatChip(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier,
+        modifier = modifier.quietScrollStopOnTv(RoundedCornerShape(16.dp)),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -498,7 +499,7 @@ internal fun UserServiceRow(userInfo: UserServiceInfo) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().quietScrollStopOnTv(RoundedCornerShape(16.dp)),
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(

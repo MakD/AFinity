@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -16,6 +17,8 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -80,27 +83,57 @@ fun Modifier.scrollStopOnTv(): Modifier {
 }
 
 @Composable
-fun Modifier.quietScrollStopOnTv(): Modifier {
+fun Modifier.quietScrollStopOnTv(shape: Shape = QuietStopShape): Modifier {
     if (!LocalIsTelevision.current) return this
     val interactionSource = remember { MutableInteractionSource() }
     return tvFocusFill(
             interactionSource = interactionSource,
-            shape = QuietStopShape,
+            shape = shape,
             fill = MaterialTheme.colorScheme.onSurface.copy(alpha = QUIET_STOP_ALPHA),
             isOnTop = true,
         )
         .focusable(interactionSource = interactionSource)
 }
 
+@Stable
+class TvSwapFocus internal constructor() {
+    internal val requester = FocusRequester()
+    internal var hasFocus = false
+    internal var isPending = false
+
+    val modifier: Modifier =
+        Modifier.focusRequester(requester).onFocusChanged { hasFocus = it.hasFocus }
+
+    fun requestFocus() {
+        requester.requestFocus()
+    }
+}
+
 @Composable
-fun Modifier.moveFocusVerticallyOnTv(): Modifier {
+fun rememberTvSwapFocus(shown: Any?): TvSwapFocus? {
+    if (!LocalIsTelevision.current) return null
+    val focus = remember { TvSwapFocus() }
+    val hadFocus = remember(shown) { focus.hasFocus || focus.isPending }
+    LaunchedEffect(shown) {
+        if (!hadFocus) return@LaunchedEffect
+        focus.isPending = true
+        focus.requester.requestFocusWhenReady()
+        focus.isPending = false
+    }
+    return focus
+}
+
+@Composable
+fun Modifier.moveFocusVerticallyOnTv(sideways: Boolean = false): Modifier {
     if (!LocalIsTelevision.current) return this
     val focusManager = LocalFocusManager.current
     return onPreviewKeyEvent { event ->
         val direction =
-            when (event.key) {
-                Key.DirectionUp -> FocusDirection.Up
-                Key.DirectionDown -> FocusDirection.Down
+            when {
+                event.key == Key.DirectionUp -> FocusDirection.Up
+                event.key == Key.DirectionDown -> FocusDirection.Down
+                sideways && event.key == Key.DirectionLeft -> FocusDirection.Left
+                sideways && event.key == Key.DirectionRight -> FocusDirection.Right
                 else -> return@onPreviewKeyEvent false
             }
         if (event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)

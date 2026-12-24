@@ -33,6 +33,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ServerFolder
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.FieldWithActions
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.afinityDialogProperties
 
@@ -64,19 +65,12 @@ internal fun ServerFolderPickerDialog(
         title = { AfinityDialogTitle(text = stringResource(R.string.library_folder_add)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AfinityTextField(
-                    value = pathText,
-                    onValueChange = { pathText = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.library_folder_path_label),
-                    isError = duplicate,
-                    supportingText =
-                        if (duplicate) stringResource(R.string.library_folder_duplicate)
-                        else stringResource(R.string.library_folder_browse_hint),
-                    trailingIcon = {
+                FieldWithActions(
+                    actions = { actionsModifier ->
                         IconButton(
                             onClick = { visited = listOf(pathText.trim()) },
                             enabled = pathText.isNotBlank(),
+                            modifier = actionsModifier,
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_chevron_right),
@@ -84,7 +78,20 @@ internal fun ServerFolderPickerDialog(
                             )
                         }
                     },
-                )
+                    modifier = Modifier.fillMaxWidth(),
+                ) { fieldModifier, trailingIcon ->
+                    AfinityTextField(
+                        value = pathText,
+                        onValueChange = { pathText = it },
+                        modifier = fieldModifier,
+                        label = stringResource(R.string.library_folder_path_label),
+                        isError = duplicate,
+                        supportingText =
+                            if (duplicate) stringResource(R.string.library_folder_duplicate)
+                            else stringResource(R.string.library_folder_browse_hint),
+                        trailingIcon = trailingIcon,
+                    )
+                }
                 FolderList(
                     folders = folders,
                     failed = failed,

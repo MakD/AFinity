@@ -44,7 +44,13 @@ fun AfinityTextField(
         modifier =
             modifier
                 .then(tvEditing.modifier)
-                .then(if (singleLine) Modifier.moveFocusVerticallyOnTv() else Modifier),
+                .then(
+                    if (singleLine) {
+                        Modifier.moveFocusVerticallyOnTv(sideways = tvEditing.waitsForOk)
+                    } else {
+                        Modifier
+                    },
+                ),
         enabled = enabled,
         readOnly = tvEditing.waitsForOk,
         singleLine = singleLine,

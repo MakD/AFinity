@@ -31,6 +31,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -62,6 +64,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -80,6 +83,7 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.DisclosureBlock
+import com.makd.afinity.ui.components.FieldWithActions
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
@@ -103,6 +107,8 @@ import com.makd.afinity.ui.settings.servers.omdbColor
 import com.makd.afinity.ui.settings.servers.tmdbColor
 import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.rememberHideKeyboard
+import com.makd.afinity.ui.utils.rememberTvSwapFocus
 import com.makd.afinity.ui.utils.takeFocusOnTv
 import com.makd.afinity.util.isLocalAddress
 import com.makd.afinity.util.isTailscaleAddress
@@ -1084,15 +1090,18 @@ private fun AddAddressBar(
     onLocalNetworkPermissionGranted: () -> Unit = {},
 ) {
     var input by remember { mutableStateOf("") }
+    val isTelevision = LocalIsTelevision.current
+    val tvFocus = rememberTvSwapFocus(Unit)
+    val add = {
+        tvFocus?.requestFocus()
+        onAdd(input.trim())
+        input = ""
+    }
     Column {
-        AfinityTextField(
-            value = input,
-            onValueChange = { input = it },
-            placeholder = stringResource(R.string.services_hub_add_address_placeholder),
-            enabled = !verifying,
-            trailingIcon = {
+        FieldWithActions(
+            actions = { actionsModifier ->
                 Row(
-                    modifier = Modifier.padding(end = 12.dp),
+                    modifier = actionsModifier,
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1108,10 +1117,7 @@ private fun AddAddressBar(
                         }
                     } else {
                         IconButton(
-                            onClick = {
-                                onAdd(input.trim())
-                                input = ""
-                            },
+                            onClick = add,
                             enabled = input.isNotBlank(),
                             modifier = Modifier.size(36.dp),
                         ) {
@@ -1128,8 +1134,20 @@ private fun AddAddressBar(
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
-        )
+            modifier = Modifier.fillMaxWidth().then(tvFocus?.modifier ?: Modifier),
+            insidePadding = PaddingValues(end = 12.dp),
+        ) { fieldModifier, trailingIcon ->
+            AfinityTextField(
+                value = input,
+                onValueChange = { input = it },
+                placeholder = stringResource(R.string.services_hub_add_address_placeholder),
+                enabled = !verifying || isTelevision,
+                keyboardOptions = tvDoneKeyboardOptions(),
+                keyboardActions = tvDoneKeyboardActions { if (input.isNotBlank()) add() },
+                trailingIcon = trailingIcon,
+                modifier = fieldModifier,
+            )
+        }
         if (needsLocalNetworkPermission) {
             Spacer(Modifier.height(10.dp))
             LocalNetworkPermissionCard(onGranted = onLocalNetworkPermissionGranted)
@@ -1287,11 +1305,21 @@ private fun RatingKeyRow(
 
     LaunchedEffect(editing) { if (!editing) input = currentKey }
 
-    if (currentKey.isNotBlank() && !editing && !validating) {
+    val isTelevision = LocalIsTelevision.current
+    val showsSavedKey = currentKey.isNotBlank() && !editing && !validating
+    val tvFocus = rememberTvSwapFocus(showsSavedKey)
+    val tvFocusModifier = tvFocus?.modifier ?: Modifier
+    val save = {
+        tvFocus?.requestFocus()
+        onSave(input.trim())
+    }
+
+    if (showsSavedKey) {
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            modifier = Modifier.fillMaxWidth().clickable { onEditingChange(true) },
+            modifier =
+                Modifier.fillMaxWidth().then(tvFocusModifier).clickable { onEditingChange(true) },
         ) {
             Row(
                 modifier = Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 12.dp),
@@ -1332,21 +1360,11 @@ private fun RatingKeyRow(
             }
         }
     } else {
-        AfinityTextField(
-            value = input,
-            onValueChange = {
-                input = it
-                if (!editing) onEditingChange(true)
-            },
-            label = label,
-            labelColor = labelColor,
-            isError = error != null,
-            enabled = !validating,
-            supportingText = error ?: hint,
-            trailingIcon = {
+        FieldWithActions(
+            actions = { actionsModifier ->
                 if (validating) {
                     Box(
-                        modifier = Modifier.padding(end = 12.dp).size(36.dp),
+                        modifier = actionsModifier.size(36.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(
@@ -1356,12 +1374,15 @@ private fun RatingKeyRow(
                     }
                 } else if (editing) {
                     Row(
-                        modifier = Modifier.padding(end = 12.dp),
+                        modifier = actionsModifier,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (input.isNotBlank()) {
                             IconButton(
-                                onClick = { input = "" },
+                                onClick = {
+                                    tvFocus?.requestFocus()
+                                    input = ""
+                                },
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
@@ -1373,7 +1394,10 @@ private fun RatingKeyRow(
                             }
                         }
                         IconButton(
-                            onClick = { onEditingChange(false) },
+                            onClick = {
+                                tvFocus?.requestFocus()
+                                onEditingChange(false)
+                            },
                             modifier = Modifier.size(36.dp),
                         ) {
                             Icon(
@@ -1384,7 +1408,7 @@ private fun RatingKeyRow(
                             )
                         }
                         IconButton(
-                            onClick = { onSave(input.trim()) },
+                            onClick = save,
                             enabled = input.trim() != currentKey,
                             modifier = Modifier.size(36.dp),
                         ) {
@@ -1400,8 +1424,46 @@ private fun RatingKeyRow(
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(tvFocusModifier),
+            insidePadding = PaddingValues(end = 12.dp),
+        ) { fieldModifier, trailingIcon ->
+            AfinityTextField(
+                value = input,
+                onValueChange = {
+                    input = it
+                    if (!editing) onEditingChange(true)
+                },
+                label = label,
+                labelColor = labelColor,
+                isError = error != null,
+                enabled = !validating || isTelevision,
+                supportingText = error ?: hint,
+                keyboardOptions = tvDoneKeyboardOptions(),
+                keyboardActions = tvDoneKeyboardActions { if (input.trim() != currentKey) save() },
+                trailingIcon = trailingIcon,
+                modifier = fieldModifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun tvDoneKeyboardOptions(): KeyboardOptions =
+    if (LocalIsTelevision.current) KeyboardOptions(imeAction = ImeAction.Done)
+    else KeyboardOptions.Default
+
+@Composable
+private fun tvDoneKeyboardActions(onDone: () -> Unit): KeyboardActions {
+    val hideKeyboard = rememberHideKeyboard()
+    return if (LocalIsTelevision.current) {
+        KeyboardActions(
+            onDone = {
+                hideKeyboard()
+                onDone()
+            },
         )
+    } else {
+        KeyboardActions.Default
     }
 }
 
