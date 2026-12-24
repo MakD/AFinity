@@ -38,6 +38,7 @@ import com.makd.afinity.data.updater.UpdateScheduler
 import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.di.ImageClient
 import com.makd.afinity.homebutton.HomeButtonManager
+import com.makd.afinity.homebutton.HomePressReporter
 import com.makd.afinity.ui.components.IMAGE_CROSSFADE_MILLIS
 import com.makd.afinity.util.CancelledLoadInterceptor
 import com.makd.afinity.util.logging.CrashFileExporter
@@ -96,6 +97,8 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
 
     @Inject lateinit var homeButtonManager: dagger.Lazy<HomeButtonManager>
 
+    @Inject lateinit var homePressReporter: dagger.Lazy<HomePressReporter>
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     var ringBufferTree: RingBufferTree? = null
         private set
@@ -153,6 +156,8 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
             if (deviceFeatures.homeButton) {
                 runCatching { homeButtonManager.get().prepareOnTv() }
                     .onFailure { Timber.w(it, "Failed to prepare the Home button service") }
+                runCatching { homePressReporter.get().start() }
+                    .onFailure { Timber.w(it, "Failed to start listening for Home presses") }
             }
         }
 

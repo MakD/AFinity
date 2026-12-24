@@ -12,10 +12,16 @@ interface HomeButtonControls {
     fun onStopNoticeSeen()
 
     fun stayOnTvHome()
+
+    fun homePressedInAfinity()
+
+    fun useCoverColor(color: Int)
 }
 
 sealed interface HomeButtonReply {
     data class State(val state: HelperState) : HomeButtonReply
+
+    data object Done : HomeButtonReply
 
     data object Refused : HomeButtonReply
 
@@ -24,7 +30,12 @@ sealed interface HomeButtonReply {
 
 class HomeButtonCalls(private val controls: HomeButtonControls) {
 
-    fun handle(method: String, caller: String?, isSameSigner: Boolean): HomeButtonReply {
+    fun handle(
+        method: String,
+        caller: String?,
+        isSameSigner: Boolean,
+        value: String? = null,
+    ): HomeButtonReply {
         if (!isSameSigner) return HomeButtonReply.Refused
         when (method) {
             HomeButtonProtocol.METHOD_STATE -> Unit
@@ -33,6 +44,14 @@ class HomeButtonCalls(private val controls: HomeButtonControls) {
             HomeButtonProtocol.METHOD_TURN_OFF -> controls.turnOff()
             HomeButtonProtocol.METHOD_STOP_NOTICE_SEEN -> controls.onStopNoticeSeen()
             HomeButtonProtocol.METHOD_STAY_ON_TV_HOME -> controls.stayOnTvHome()
+            HomeButtonProtocol.METHOD_HOME_PRESSED -> {
+                controls.homePressedInAfinity()
+                return HomeButtonReply.Done
+            }
+            HomeButtonProtocol.METHOD_COVER_COLOR -> {
+                value?.toIntOrNull()?.let(controls::useCoverColor)
+                return HomeButtonReply.Done
+            }
             else -> return HomeButtonReply.UnknownMethod
         }
         return HomeButtonReply.State(controls.state())

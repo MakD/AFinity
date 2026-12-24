@@ -43,7 +43,11 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     private val _afinityIsHome = MutableStateFlow(false)
     val afinityIsHome: StateFlow<Boolean> = _afinityIsHome.asStateFlow()
 
+    private val _coverColor = MutableStateFlow(store.coverColor)
+    val coverColor: StateFlow<Int> = _coverColor.asStateFlow()
+
     val windows = HomeButtonWindows()
+    var onPressInAfinity: (() -> Unit)? = null
     private val crashes = HomeButtonCrashes()
 
     val afinityPackage: String
@@ -126,6 +130,16 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
         confirmStart()
     }
 
+    override fun homePressedInAfinity() {
+        onPressInAfinity?.invoke()
+    }
+
+    override fun useCoverColor(color: Int) {
+        if (color == coverColor.value) return
+        store.coverColor = color
+        _coverColor.value = color
+    }
+
     private fun rememberAfinity(caller: String?) {
         if (caller == null || caller !in HomeButtonProtocol.AfinityPackages) return
         if (caller != store.afinityPackage) store.afinityPackage = caller
@@ -155,6 +169,11 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     fun onAfinityOpened() {
         if (isAfinityInFront) return
         isAfinityInFront = true
+        Log.i(TAG, "AFinity is in front")
+        confirmStartSoon()
+    }
+
+    fun confirmStartSoon() {
         openedJob?.cancel()
         openedJob = scope.launch {
             delay(STABLE_TIME)

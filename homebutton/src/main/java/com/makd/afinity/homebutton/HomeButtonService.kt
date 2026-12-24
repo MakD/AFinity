@@ -13,6 +13,8 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import com.makd.afinity.homebutton.shared.FrontWindow
 import com.makd.afinity.homebutton.shared.HomeButtonProtocol
+import com.makd.afinity.homebutton.shared.HomePressSignals
+import com.makd.afinity.homebutton.shared.HomePressSource
 import com.makd.afinity.homebutton.shared.TvHomeApp
 import com.makd.afinity.homebutton.shared.WindowReaction
 import com.makd.afinity.homebutton.shared.findTvHomeApp
@@ -43,11 +45,14 @@ class HomeButtonService : AccessibilityService() {
     private var somethingElseOpened = false
     private var isListening = false
     private var lastHomePress = 0L
+    private val pressSignals = HomePressSignals()
+    private val cover by lazy { HomeCover(this, scope) }
 
     private val homePresses =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (intent.getStringExtra(EXTRA_REASON) == REASON_HOME_KEY) onHomePressed()
+                if (intent.getStringExtra(EXTRA_REASON) != REASON_HOME_KEY) return
+                onHomePressed(HomePressSource.ANDROID)
             }
         }
 
@@ -63,6 +68,7 @@ class HomeButtonService : AccessibilityService() {
         manager.onServiceConnected()
         settingJob?.cancel()
         settingJob = scope.launch {
+            launch { manager.coverColor.collect { cover.setColor(it) } }
             combine(manager.state, manager.afinityIsHome) { state, afinityIsHome ->
                     state.isAllowed && state.isOn && !afinityIsHome
                 }
@@ -75,6 +81,8 @@ class HomeButtonService : AccessibilityService() {
         settingJob?.cancel()
         openJob?.cancel()
         listenToSystem(false)
+        manager.onPressInAfinity = null
+        cover.detach()
         manager.onServiceDisconnected()
         return super.onUnbind(intent)
     }
@@ -95,6 +103,8 @@ class HomeButtonService : AccessibilityService() {
                 if (isRedirecting) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else NO_EVENTS
         }
         listenToSystem(tvHome != null)
+        manager.onPressInAfinity = { if (tvHome != null) onHomePressed(HomePressSource.AFINITY) }
+        if (tvHome != null) cover.attach() else cover.detach()
         if (tvHome != null) checkScreenAfterBoot()
     }
 
@@ -141,17 +151,26 @@ class HomeButtonService : AccessibilityService() {
             somethingElseOpened = true
         }
         when {
-            packageName in HomeButtonProtocol.AfinityPackages -> manager.onAfinityOpened()
+            packageName in HomeButtonProtocol.AfinityPackages -> {
+                manager.onAfinityOpened()
+                cover.hideSoon()
+            }
             window != FrontWindow.PANEL ->
                 manager.onAfinityLeft(
                     mayHaveCrashed = manager.windows.isCrashOfAfinity(window, now, lastHomePress),
                 )
         }
         when (manager.windows.onWindow(window, now)) {
-            WindowReaction.OPEN_AFINITY -> openAfinitySoon()
+            WindowReaction.OPEN_AFINITY -> {
+                Log.i(TAG, "The TV's home is in front")
+                val opensFromOtherApp = !pressSignals.wasPressedInAfinity(now)
+                if (opensFromOtherApp && manager.windows.willOpen(now)) cover.show()
+                openAfinitySoon()
+            }
             WindowReaction.LEAVE_IT -> {
                 somethingElseOpened = true
                 openJob?.cancel()
+                cover.hide("something else opened")
             }
             WindowReaction.NOTHING -> Unit
         }
@@ -185,11 +204,20 @@ class HomeButtonService : AccessibilityService() {
             false
         }
 
-    private fun onHomePressed() {
+    private fun onHomePressed(source: HomePressSource) {
         lastHomePress = SystemClock.elapsedRealtime()
         manager.onHomePressed()
+        val isNew =
+            pressSignals.isNewPress(source, lastHomePress) &&
+                !(source == HomePressSource.ANDROID &&
+                    manager.windows.isAlreadyCounted(lastHomePress))
+        Log.i(TAG, "Home press from $source, new: $isNew")
+        if (!isNew) return
         openJob?.cancel()
-        if (!manager.windows.mayOpenOnPress(lastHomePress)) return
+        if (!manager.windows.mayOpenOnPress(lastHomePress)) {
+            cover.hide("staying on the TV's home")
+            return
+        }
         openJob = scope.launch {
             delay(TvHomeStartWait)
             openAfinityAndCheck()
@@ -206,7 +234,10 @@ class HomeButtonService : AccessibilityService() {
         openJob = scope.launch {
             delay(OtherAppWait)
             if (manager.isAfinityInFront) return@launch
-            if (!manager.windows.mayOpen(SystemClock.elapsedRealtime())) return@launch
+            if (!manager.windows.mayOpen(SystemClock.elapsedRealtime())) {
+                cover.hide("staying on the TV's home")
+                return@launch
+            }
             openAfinityAndCheck()
         }
     }
@@ -216,13 +247,18 @@ class HomeButtonService : AccessibilityService() {
         openAfinity()
         repeat(SECOND_LOOKS) {
             delay(SecondLookWait)
-            if (manager.isAfinityInFront || somethingElseOpened) return
+            if (manager.isAfinityInFront) {
+                manager.confirmStartSoon()
+                return
+            }
+            if (somethingElseOpened) return
             openAfinity()
         }
     }
 
     private fun openAfinity() {
         if (!manager.mayStart()) return
+        Log.i(TAG, "Opening AFinity")
         tryToStart(
             Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
