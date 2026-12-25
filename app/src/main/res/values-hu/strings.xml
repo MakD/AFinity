@@ -960,7 +960,6 @@
     <string name="empty_sessions_message">Jelentkezzen be egy szerverre munkamenet létrehozásához</string>
     <string name="cd_user_avatar">Felhasználói avatar</string>
     <string name="cd_current_session">Jelenlegi munkamenet</string>
-    <string name="error_switch_session_failed_fmt">Nem sikerült munkamenetet váltani: %1$s</string>
     <string name="settings_title">Beállítások</string>
     <string name="unknown_user">Ismeretlen felhasználó</string>
     <string name="unknown_server">Ismeretlen szerver</string>

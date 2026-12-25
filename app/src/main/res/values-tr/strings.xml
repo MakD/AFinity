@@ -509,7 +509,6 @@
     <string name="empty_sessions_message">Oturum açmak için bir sunucuya bağlanın</string>
     <string name="cd_user_avatar">Kullanıcı Avatarı</string>
     <string name="cd_current_session">Şu anki Oturum</string>
-    <string name="error_switch_session_failed_fmt">Oturum değiştirme başarısız oldu:%1$s</string>
     <string name="settings_title">Ayarlar</string>
     <string name="unknown_user">Bilinmeyen Kullanıcı</string>
     <string name="unknown_server">Bilinmeyen Sunucu</string>

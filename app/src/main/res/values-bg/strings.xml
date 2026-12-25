@@ -498,7 +498,6 @@
     <string name="empty_sessions_message">Влезте в сървър, за да създадете сесия</string>
     <string name="cd_user_avatar">Аватар на потребителя</string>
     <string name="cd_current_session">Текуща сесия</string>
-    <string name="error_switch_session_failed_fmt">Грешка при смяна на сесията: %1$s</string>
     <string name="settings_title">Настройки</string>
     <string name="unknown_user">Неизвестен потребител</string>
     <string name="unknown_server">Неизвестен сървър</string>

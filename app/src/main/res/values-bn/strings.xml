@@ -486,7 +486,6 @@
     <string name="empty_sessions_message">একটি সেশন তৈরি করতে একটি সার্ভারে লগইন করুন৷</string>
     <string name="cd_user_avatar">ব্যবহারকারী অবতার</string>
     <string name="cd_current_session">বর্তমান অধিবেশন</string>
-    <string name="error_switch_session_failed_fmt">সেশন স্যুইচ করতে ব্যর্থ হয়েছে: %1$s</string>
     <string name="settings_title">সেটিংস</string>
     <string name="unknown_user">অজানা ব্যবহারকারী</string>
     <string name="unknown_server">অজানা সার্ভার</string>

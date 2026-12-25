@@ -469,7 +469,6 @@
     <string name="empty_sessions_message">Connectez-vous à un serveur pour créer une session</string>
     <string name="cd_user_avatar">Avatar de l\'utilisateur</string>
     <string name="cd_current_session">Session actuelle</string>
-    <string name="error_switch_session_failed_fmt">Échec du changement de session : %1$s</string>
     <string name="settings_title">Paramètres</string>
     <string name="unknown_user">Utilisateur inconnu</string>
     <string name="unknown_server">Serveur inconnu</string>

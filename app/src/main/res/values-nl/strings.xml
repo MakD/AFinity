@@ -488,7 +488,6 @@
     <string name="empty_sessions_message">Log in op een server om een sessie aan te maken</string>
     <string name="cd_user_avatar">Gebruikersavatar</string>
     <string name="cd_current_session">Huidige sessie</string>
-    <string name="error_switch_session_failed_fmt">Kan niet van sessie wisselen: %1$s</string>
     <string name="settings_title">Instellingen</string>
     <string name="unknown_user">Onbekende gebruiker</string>
     <string name="unknown_server">Onbekende server</string>

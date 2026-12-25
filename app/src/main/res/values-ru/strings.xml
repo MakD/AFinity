@@ -532,7 +532,6 @@
     <string name="empty_sessions_message">Войдите на сервер, чтобы создать сессию</string>
     <string name="cd_user_avatar">Аватар пользователя</string>
     <string name="cd_current_session">Текущая сессия</string>
-    <string name="error_switch_session_failed_fmt">Не удалось сменить сессию: %1$s</string>
     <string name="settings_title">Настройки</string>
     <string name="unknown_user">Неизвестный пользователь</string>
     <string name="unknown_server">Неизвестный сервер</string>
@@ -4667,4 +4666,86 @@
     <string name="listenbrainz_token_hint">Ваш бесплатный токен пользователя с listenbrainz.org/settings</string>
     <string name="error_invalid_listenbrainz_token">Неверный токен ListenBrainz</string>
     <string name="error_lastfm_pro_required">В Last.fm это разрешено только с подпиской Pro. ListenBrainz – бесплатный.</string>
+    <string name="calendar_title">Календарь</string>
+    <string name="calendar_show_month">Показать весь месяц</string>
+    <string name="calendar_show_weeks">Показать 2 недели</string>
+    <string name="calendar_empty">В этот промежуток времени релизов нет</string>
+    <string name="calendar_release_digital">Цифровой</string>
+    <string name="calendar_release_disc">На дисках</string>
+    <string name="calendar_filter_requested">Запрошенные</string>
+    <plurals name="calendar_releases_on_day">
+        <item quantity="one">%1$d релиз</item>
+        <item quantity="few">%1$d релиза</item>
+        <item quantity="many">%1$d релизов</item>
+        <item quantity="other">%1$d releases</item>
+    </plurals>
+    <string name="home_row_seasonal">Праздники</string>
+    <string name="home_row_seasonal_summary">Фильмы и сериалы на Рождество, Хэллоуин и другие праздники, отображаются только в эти дни.</string>
+    <string name="home_row_weekend">Выходные</string>
+    <string name="home_row_weekend_summary">Мультфильмы утром по субботам, семейные фильмы вечером в пятницу и субботу.</string>
+    <string name="home_theme_valentines">Избранное ко Дню святого Валентина</string>
+    <string name="home_theme_st_patricks">День святого Патрика</string>
+    <string name="home_theme_easter">Избранное к Пасхе</string>
+    <string name="home_theme_summer">Избранное к лету</string>
+    <string name="home_theme_halloween">Избранное на Хэллоуин</string>
+    <string name="home_theme_thanksgiving">Избранное ко Дню благодарения</string>
+    <string name="home_theme_christmas">Избранное к Рождеству</string>
+    <string name="home_theme_new_year">Избранное к Новому Году</string>
+    <string name="home_theme_saturday_morning">Утренние мультфильмы по субботам</string>
+    <string name="home_theme_family_movie_night">Вечер семейного кино</string>
+    <string name="cd_back_to_today">Сегодняшний день</string>
+    <string name="sort_option_series">Сериалы</string>
+    <string name="random_item_surprise">Удиви меня</string>
+    <string name="lockdown_title">Блокировка Android</string>
+    <string name="lockdown_notice_title">Android станет заблокированной платформой через</string>
+    <string name="lockdown_notice_reason">Google планирует блокировать приложения на сертифицированных Android-устройствах, если разработчик не предоставит корпорации подтвержение своей личности. Это касается приложений извне Play Маркета, вроде AFinity.</string>
+    <string name="lockdown_notice_effect">Для установки и обновления AFinity могут потребоваться дополнительные шаги.</string>
+    <string name="lockdown_notice_date_source">Это дата обратного отсчета от Keep Android Open. Google сообщили только про 2027 год.</string>
+    <string name="lockdown_read_more_at">Узнайте больше на %1$s</string>
+    <string name="lockdown_until">до %1$s</string>
+    <string name="lockdown_summary">%1$s. %2$s</string>
+    <string name="lockdown_last_day">Осталось меньше дня</string>
+    <plurals name="lockdown_days_left">
+        <item quantity="one">Остался %1$d день</item>
+        <item quantity="few">Осталось %1$d дня</item>
+        <item quantity="many">Осталось %1$d дней</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="lockdown_unit_days">
+        <item quantity="one">день</item>
+        <item quantity="few">дня</item>
+        <item quantity="many">дней</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="lockdown_unit_hours">
+        <item quantity="one">час</item>
+        <item quantity="few">часа</item>
+        <item quantity="many">часов</item>
+        <item quantity="other">hours</item>
+    </plurals>
+    <plurals name="lockdown_unit_minutes">
+        <item quantity="one">минута</item>
+        <item quantity="few">минуты</item>
+        <item quantity="many">минут</item>
+        <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="lockdown_unit_seconds">
+        <item quantity="one">секунда</item>
+        <item quantity="few">секунды</item>
+        <item quantity="many">секунд</item>
+        <item quantity="other">seconds</item>
+    </plurals>
+    <string name="lockdown_change_title">Что изменится</string>
+    <string name="lockdown_change_body">Google планирует проверять, кто создал каждое приложение, установленное на сертифицированных Android-устройствах. Это началось в сентябре 2026 года в нескольких странах и магазинах приложений, и будет работать повсеместно в 2027 году.</string>
+    <string name="lockdown_effect_title">Что это значит для AFinity</string>
+    <string name="lockdown_effect_body">AFinity выпускается на GitHub, не в Play Маркете. Установки и обновления могут быть заблокированы, если вы не выполните один из шагов, указанных ниже. Google не заявляли, что установленные приложения будут удалены.</string>
+    <string name="lockdown_options_title">Что можете сделать вы</string>
+    <string name="lockdown_options_body">Включите продвинутый режим от Google, выполнив одноразовую настройку с ожиданием в течение суток, или установите AFinity с компьютера через ADB.</string>
+    <string name="lockdown_date_title">Об этой дате</string>
+    <string name="lockdown_date_body">%1$s – дата обратного отсчета от Keep Android Open. Google не называли точной даты.</string>
+    <string name="lockdown_ended">Время до %1$s истекло</string>
+    <string name="lockdown_ended_change_body">Google запускают проверку разработчиков на сертифицированных Android-устройствах повсеместно в течение 2027 года.</string>
+    <string name="lockdown_ended_options_title">Если AFinity не установится или не обновится</string>
+    <string name="action_got_it">Понятно</string>
+    <string name="action_learn_more">Узнать больше</string>
 </resources>
