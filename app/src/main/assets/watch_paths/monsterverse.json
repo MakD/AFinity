@@ -1,0 +1,48 @@
+{
+  "$schema": "./schema.json",
+  "id": "monsterverse",
+  "name": "MonsterVerse",
+  "shortName": "MonsterVerse",
+  "version": 1,
+  "category": "sci-fi",
+  "popularity": 55,
+  "theme": { "accent": "#38d6ff", "emblem": "footprint" },
+  "nodes": [
+    { "key": "godzilla-2014", "tmdb": 124905, "imdb": "tt0831387", "type": "movie", "title": "Godzilla", "year": 2014, "group": "Monarch awakens",
+      "introduces": [{ "name": "Godzilla", "actor": "T.J. Storm" }, { "name": "MUTO", "actor": "CGI" }, { "name": "Ford Brody", "actor": "Aaron Taylor-Johnson" }, { "name": "Ishiro Serizawa", "actor": "Ken Watanabe" }, { "name": "Elle Brody", "actor": "Elizabeth Olsen" }, { "name": "Joe Brody", "actor": "Bryan Cranston" }, { "name": "Vivienne Graham", "actor": "Sally Hawkins" }] },
+    { "key": "kong-skull-island", "tmdb": 293167, "imdb": "tt3731562", "type": "movie", "title": "Kong: Skull Island", "year": 2017, "group": "Monarch awakens",
+      "introduces": [{ "name": "Kong", "actor": "Terry Notary" }, { "name": "Skullcrawler", "actor": "CGI" }, { "name": "James Conrad", "actor": "Tom Hiddleston" }, { "name": "Preston Packard", "actor": "Samuel L. Jackson" }, { "name": "Bill Randa", "actor": "John Goodman" }, { "name": "Mason Weaver", "actor": "Brie Larson" }, { "name": "Hank Marlow", "actor": "John C. Reilly" }, { "name": "Houston Brooks", "actor": "Corey Hawkins" }] },
+
+    { "key": "king-of-the-monsters", "tmdb": 373571, "imdb": "tt3741700", "type": "movie", "title": "Godzilla: King of the Monsters", "year": 2019, "group": "Titans rising",
+      "introduces": [{ "name": "King Ghidorah", "actor": "CGI" }, { "name": "Mothra", "actor": "CGI" }, { "name": "Rodan", "actor": "CGI" }, { "name": "Mark Russell", "actor": "Kyle Chandler" }, { "name": "Emma Russell", "actor": "Vera Farmiga" }, { "name": "Madison Russell", "actor": "Millie Bobby Brown" }, { "name": "Alan Jonah", "actor": "Charles Dance" }, { "name": "Ilene Chen", "actor": "Zhang Ziyi" }] },
+    { "key": "godzilla-vs-kong", "tmdb": 399566, "imdb": "tt5034838", "type": "movie", "title": "Godzilla vs. Kong", "year": 2021, "group": "Titans rising",
+      "introduces": [{ "name": "Mechagodzilla", "actor": "CGI" }, { "name": "Nathan Lind", "actor": "Alexander Skarsgård" }, { "name": "Ilene Andrews", "actor": "Rebecca Hall" }, { "name": "Bernie Hayes", "actor": "Brian Tyree Henry" }, { "name": "Jia", "actor": "Kaylee Hottle" }, { "name": "Walter Simmons", "actor": "Demián Bichir" }, { "name": "Ren Serizawa", "actor": "Shun Oguri" }] },
+
+    { "key": "skull-island-series", "tmdb": 117678, "imdb": "tt13929756", "tvdb": 421104, "type": "tv", "seasons": [1], "title": "Skull Island", "year": 2023, "group": "Hollow Earth",
+      "introduces": [{ "name": "Charlie", "actor": "Nicolas Cantu" }, { "name": "Annie", "actor": "Mae Whitman" }, { "name": "Mike", "actor": "Darren Barnet" }, { "name": "Cap", "actor": "Benjamin Bratt" }, { "name": "Irene", "actor": "Betty Gilpin" }] },
+    { "key": "monarch-s1", "tmdb": 202411, "imdb": "tt17220216", "tvdb": 422598, "type": "tv", "seasons": [1], "title": "Monarch: Legacy of Monsters (Season 1)", "year": 2023, "group": "Hollow Earth",
+      "introduces": [{ "name": "Cate Randa", "actor": "Anna Sawai" }, { "name": "Kentaro Randa", "actor": "Ren Watabe" }, { "name": "May Olowe-Hewitt", "actor": "Kiersey Clemons" }, { "name": "Lee Shaw", "actor": "Kurt Russell" }, { "name": "Keiko Miura", "actor": "Mari Yamamoto" }] },
+    { "key": "new-empire", "tmdb": 823464, "imdb": "tt14539740", "type": "movie", "title": "Godzilla x Kong: The New Empire", "year": 2024, "group": "Hollow Earth",
+      "introduces": [{ "name": "Skar King", "actor": "CGI" }, { "name": "Shimo", "actor": "CGI" }, { "name": "Suko", "actor": "CGI" }, { "name": "Trapper", "actor": "Dan Stevens" }] },
+    { "key": "monarch-s2", "tmdb": 202411, "imdb": "tt17220216", "tvdb": 422598, "type": "tv", "seasons": [2], "title": "Monarch: Legacy of Monsters (Season 2)", "year": 2026, "group": "Hollow Earth" }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every film and series, in the order it first came out.",
+      "keys": [
+        "godzilla-2014", "kong-skull-island", "king-of-the-monsters", "godzilla-vs-kong",
+        "skull-island-series", "monarch-s1", "new-empire", "monarch-s2"
+      ]
+    },
+    "chronological": {
+      "name": "In-universe",
+      "tagline": "In story order",
+      "description": "Story order by each title's present-day setting: Kong: Skull Island in 1973, the animated Skull Island in the 1990s, Godzilla in 2014, Monarch's first season in 2015 and its second in 2017, then King of the Monsters, Godzilla vs. Kong and The New Empire. Monarch's 1950s flashbacks are watched with their seasons, as most guides place them.",
+      "keys": [
+        "kong-skull-island", "skull-island-series", "godzilla-2014", "monarch-s1", "monarch-s2",
+        "king-of-the-monsters", "godzilla-vs-kong", "new-empire"
+      ]
+    }
+  }
+}

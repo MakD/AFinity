@@ -1,0 +1,55 @@
+{
+  "$schema": "./schema.json",
+  "id": "breaking-bad",
+  "name": "Breaking Bad",
+  "shortName": "Breaking Bad",
+  "version": 1,
+  "category": "other",
+  "popularity": 72,
+  "theme": {"accent": "#6fbf4a", "emblem": "bubbling-flask"},
+  "nodes": [
+    { "key": "breaking-bad-s1", "tmdb": 1396, "imdb": "tt0903747", "tvdb": 81189, "type": "tv", "seasons": [1], "title": "Breaking Bad", "year": 2008, "group": "Walter White",
+      "introduces": [{"name": "Walter White", "actor": "Bryan Cranston"}, {"name": "Jesse Pinkman", "actor": "Aaron Paul"}, {"name": "Skyler White", "actor": "Anna Gunn"}, {"name": "Hank Schrader", "actor": "Dean Norris"}, {"name": "Marie Schrader", "actor": "Betsy Brandt"}, {"name": "Walter White Jr.", "actor": "RJ Mitte"}, {"name": "Tuco Salamanca", "actor": "Raymond Cruz"}] },
+    { "key": "breaking-bad-s2", "tmdb": 1396, "imdb": "tt0903747", "tvdb": 81189, "type": "tv", "seasons": [2], "title": "Breaking Bad", "year": 2009, "group": "Walter White",
+      "introduces": [{"name": "Saul Goodman", "actor": "Bob Odenkirk"}, {"name": "Mike Ehrmantraut", "actor": "Jonathan Banks"}, {"name": "Gus Fring", "actor": "Giancarlo Esposito"}, {"name": "Hector Salamanca", "actor": "Mark Margolis"}, {"name": "Jane Margolis", "actor": "Krysten Ritter"}] },
+    { "key": "breaking-bad-s3", "tmdb": 1396, "imdb": "tt0903747", "tvdb": 81189, "type": "tv", "seasons": [3], "title": "Breaking Bad", "year": 2010, "group": "Walter White",
+      "introduces": [{"name": "Gale Boetticher", "actor": "David Costabile"}, {"name": "Leonel Salamanca", "actor": "Daniel Moncada"}, {"name": "Marco Salamanca", "actor": "Luis Moncada"}] },
+    { "key": "breaking-bad-s4", "tmdb": 1396, "imdb": "tt0903747", "tvdb": 81189, "type": "tv", "seasons": [4], "title": "Breaking Bad", "year": 2011, "group": "Walter White" },
+    { "key": "breaking-bad-s5", "tmdb": 1396, "imdb": "tt0903747", "tvdb": 81189, "type": "tv", "seasons": [5], "title": "Breaking Bad", "year": 2012, "group": "Walter White",
+      "introduces": [{"name": "Lydia Rodarte-Quayle", "actor": "Laura Fraser"}, {"name": "Todd Alquist", "actor": "Jesse Plemons"}] },
+
+    { "key": "better-call-saul-s1", "tmdb": 60059, "imdb": "tt3032476", "tvdb": 273181, "type": "tv", "seasons": [1], "title": "Better Call Saul", "year": 2015, "group": "Jimmy McGill",
+      "introduces": [{"name": "Kim Wexler", "actor": "Rhea Seehorn"}, {"name": "Chuck McGill", "actor": "Michael McKean"}, {"name": "Howard Hamlin", "actor": "Patrick Fabian"}, {"name": "Nacho Varga", "actor": "Michael Mando"}] },
+    { "key": "better-call-saul-s2", "tmdb": 60059, "imdb": "tt3032476", "tvdb": 273181, "type": "tv", "seasons": [2], "title": "Better Call Saul", "year": 2016, "group": "Jimmy McGill" },
+    { "key": "better-call-saul-s3", "tmdb": 60059, "imdb": "tt3032476", "tvdb": 273181, "type": "tv", "seasons": [3], "title": "Better Call Saul", "year": 2017, "group": "Jimmy McGill" },
+    { "key": "better-call-saul-s4", "tmdb": 60059, "imdb": "tt3032476", "tvdb": 273181, "type": "tv", "seasons": [4], "title": "Better Call Saul", "year": 2018, "group": "Jimmy McGill",
+      "introduces": [{"name": "Lalo Salamanca", "actor": "Tony Dalton"}] },
+
+    { "key": "el-camino", "tmdb": 559969, "imdb": "tt9243946", "type": "movie", "title": "El Camino: A Breaking Bad Movie", "year": 2019, "group": "Jesse Pinkman" },
+
+    { "key": "better-call-saul-s5", "tmdb": 60059, "imdb": "tt3032476", "tvdb": 273181, "type": "tv", "seasons": [5], "title": "Better Call Saul", "year": 2020, "group": "Saul Goodman" },
+    { "key": "better-call-saul-s6-e1-9", "tmdb": 60059, "imdb": "tt3032476", "tvdb": 273181, "type": "tv", "seasons": [6], "episodeRange": {"from": 1, "to": 9}, "title": "Better Call Saul", "year": 2022, "group": "Saul Goodman" },
+
+    { "key": "better-call-saul-s6-e10-end", "tmdb": 60059, "imdb": "tt3032476", "tvdb": 273181, "type": "tv", "seasons": [6], "episodeRange": {"from": 10}, "title": "Better Call Saul", "year": 2022, "group": "Gene Takavic" }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Breaking Bad, then Better Call Saul and El Camino as they came out.",
+      "keys": [
+        "breaking-bad-s1", "breaking-bad-s2", "breaking-bad-s3", "breaking-bad-s4", "breaking-bad-s5",
+        "better-call-saul-s1", "better-call-saul-s2", "better-call-saul-s3", "better-call-saul-s4", "el-camino",
+        "better-call-saul-s5", "better-call-saul-s6-e1-9", "better-call-saul-s6-e10-end"
+      ]
+    },
+    "chronological": {
+      "name": "Story order",
+      "description": "Jimmy McGill's story first, through Better Call Saul season 6 episode 9, then Breaking Bad and El Camino, then the last four episodes of Better Call Saul, set after them.",
+      "keys": [
+        "better-call-saul-s1", "better-call-saul-s2", "better-call-saul-s3", "better-call-saul-s4", "better-call-saul-s5",
+        "better-call-saul-s6-e1-9", "breaking-bad-s1", "breaking-bad-s2", "breaking-bad-s3", "breaking-bad-s4",
+        "breaking-bad-s5", "el-camino", "better-call-saul-s6-e10-end"
+      ]
+    }
+  }
+}

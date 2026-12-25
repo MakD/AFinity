@@ -18,6 +18,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityMovie
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.util.UUID
 
 enum class CalendarKind {
@@ -85,30 +86,48 @@ data class CalendarContent(
     val requestedMovies: List<RequestedMovie> = emptyList(),
     val requested: RequestedIds = RequestedIds(),
 ) {
-    fun daysIn(window: CalendarWindow, filters: CalendarFilters): List<CalendarDay> =
-        (episodeEntries() + requestedEpisodeEntries() + movieEntries() + requestedMovieEntries())
+    fun daysIn(
+        window: CalendarWindow,
+        filters: CalendarFilters,
+        deviceZone: ZoneId = ZoneId.systemDefault(),
+    ): List<CalendarDay> =
+        (episodeEntries(deviceZone) +
+                requestedEpisodeEntries() +
+                movieEntries() +
+                requestedMovieEntries())
             .filter { it.date in window && filters.allows(it) }
             .distinctBy { it.key }
             .groupBy { it.date }
             .map { (date, entries) -> CalendarDay(date, entries.sortedWith(EntryOrder)) }
             .sortedBy { it.date }
 
-    private fun episodeEntries(): List<CalendarEntry> {
-        val shows = library.shows.associateBy { it.id }
+    private fun episodeEntries(deviceZone: ZoneId): List<CalendarEntry> {
+        val shows = library.shows.associateBy { it.show.id }
         return library.episodes
-            .groupBy {
-                Triple(it.episode.seriesId, it.moment.date, it.episode.parentIndexNumber)
+            .mapNotNull { episode ->
+                val scheduled = shows[episode.seriesId]
+                val moment =
+                    airMoment(
+                        premiereDate = episode.premiereDate ?: return@mapNotNull null,
+                        airTime = scheduled?.airTime,
+                        showZone = scheduled?.zone,
+                        deviceZone = deviceZone,
+                    )
+                moment to episode
             }
-            .map { (group, scheduled) ->
+            .groupBy { (moment, episode) ->
+                Triple(episode.seriesId, moment.date, episode.parentIndexNumber)
+            }
+            .map { (group, timed) ->
                 val (seriesId, date, season) = group
-                val episodes = scheduled.sortedBy { it.episode.indexNumber }.map { it.episode }
+                val episodes = timed.map { it.second }.sortedBy { it.indexNumber }
                 val first = episodes.first()
-                val show = shows[seriesId]
+                val show = shows[seriesId]?.show
                 val images = first.images
                 CalendarEntry(
                     key = "episode_${seriesId}_${date}_$season",
                     date = date,
-                    time = scheduled.mapNotNull { it.moment.time }.minOrNull(),
+                    time = timed.mapNotNull { it.first.time }.minOrNull(),
                     kind = CalendarKind.EPISODE,
                     title = first.seriesName,
                     imageUrl =
@@ -149,8 +168,8 @@ data class CalendarContent(
         }
 
     private fun requestedEpisodeEntries(): List<CalendarEntry> {
-        val libraryTvdbIds = library.shows.mapNotNullTo(HashSet()) { it.externalId("tvdb") }
-        val libraryTmdbIds = library.shows.mapNotNullTo(HashSet()) { it.externalId("tmdb") }
+        val libraryTvdbIds = library.shows.mapNotNullTo(HashSet()) { it.show.externalId("tvdb") }
+        val libraryTmdbIds = library.shows.mapNotNullTo(HashSet()) { it.show.externalId("tmdb") }
         return requestedEpisodes
             .filter {
                 it.show.tvdbId !in libraryTvdbIds && it.show.tmdbId.toString() !in libraryTmdbIds

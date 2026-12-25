@@ -1,9 +1,12 @@
 package com.makd.afinity.data.repository.calendar
 
-import com.makd.afinity.data.models.calendar.CalendarEpisode
+import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.models.calendar.CalendarContent
 import com.makd.afinity.data.models.calendar.CalendarEpisodes
 import com.makd.afinity.data.models.calendar.CalendarMovie
+import com.makd.afinity.data.models.calendar.CalendarShow
 import com.makd.afinity.data.models.calendar.CalendarWindow
+import com.makd.afinity.data.models.calendar.MonthRange
 import com.makd.afinity.data.models.calendar.RequestedEpisode
 import com.makd.afinity.data.models.calendar.RequestedMovie
 import com.makd.afinity.data.models.calendar.RequestedTitle
@@ -12,6 +15,7 @@ import com.makd.afinity.data.models.calendar.awaited
 import com.makd.afinity.data.models.calendar.externalId
 import com.makd.afinity.data.models.calendar.notDeclined
 import com.makd.afinity.data.models.calendar.toMovieReleases
+import com.makd.afinity.data.models.calendar.withoutDuplicates
 import com.makd.afinity.data.models.extensions.toAfinityShow
 import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
 import com.makd.afinity.data.models.jellyseerr.MediaDetails
@@ -28,7 +32,6 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -37,16 +40,27 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.ItemFields
 import timber.log.Timber
+
+data class CalendarOwner(val serverId: String, val userId: UUID)
+
+data class CalendarSnapshot(
+    val owner: CalendarOwner,
+    val months: MonthRange,
+    val content: CalendarContent,
+)
 
 @Singleton
 class CalendarRepository
 @Inject
 constructor(
+    private val sessionManager: SessionManager,
     private val mediaRepository: MediaRepository,
     private val jellyseerrRepository: JellyseerrRepository,
     private val showScheduleRepository: ShowScheduleRepository,
@@ -70,28 +84,42 @@ constructor(
         val airStamp: String?,
     )
 
-    private class ScheduledShow(val show: AfinityShow, val airTime: String?)
-
     private val requestedShows = ConcurrentHashMap<Int, RequestedShow>()
     private val seerrPermits = Semaphore(PARALLEL_SEERR_LOOKUPS)
+    private val zoneLookups = Mutex()
+    @Volatile private var snapshot: CalendarSnapshot? = null
 
-    fun libraryEpisodes(window: CalendarWindow): Flow<CalendarEpisodes> = flow {
-        val episodes = loadEpisodes(window)
-        val scheduled = loadShows(episodes)
-        val shows = scheduled.map { it.show }
-        val timedShows = scheduled.filter { it.airTime != null }.map { it.show }
-        coroutineScope {
-            val lookup = async { showScheduleRepository.zones(timedShows) }
-            val inTime = withTimeoutOrNull(ZONE_WAIT) { lookup.await() }
-            if (inTime == null) {
-                val saved = showScheduleRepository.savedZones(timedShows)
-                emit(CalendarEpisodes(episodes.scheduled(scheduled, saved), shows))
-            }
-            val zones = inTime ?: lookup.await()
-            emit(CalendarEpisodes(episodes.scheduled(scheduled, zones), shows))
+    fun currentOwner(): CalendarOwner? =
+        sessionManager.currentSession.value?.let { CalendarOwner(it.serverId, it.userId) }
+
+    fun savedCalendar(owner: CalendarOwner?): CalendarSnapshot? = snapshot?.takeIf {
+        it.owner == owner
+    }
+
+    fun saveCalendar(calendar: CalendarSnapshot) {
+        if (calendar.owner == currentOwner()) snapshot = calendar
+    }
+
+    suspend fun libraryEpisodes(months: MonthRange): CalendarEpisodes =
+        withContext(Dispatchers.Default) {
+            val episodes = loadEpisodes(months.window)
+            val shows = loadShows(episodes)
+            val saved = showScheduleRepository.savedZones(shows.toLookUp())
+            CalendarEpisodes(episodes, shows).withZones(saved)
+        }
+
+    suspend fun lookUpZones(shows: List<CalendarShow>): Map<UUID, ZoneId> {
+        val unknown = shows.toLookUp()
+        if (unknown.isEmpty()) return emptyMap()
+        return withContext(Dispatchers.Default) {
+            zoneLookups.withLock { showScheduleRepository.zones(unknown) }
         }
     }
-        .flowOn(Dispatchers.Default)
+
+    private fun List<CalendarShow>.toLookUp(): List<AfinityShow> = filter {
+        it.needsZoneLookup
+    }
+        .map { it.show }
 
     fun libraryMovies(): Flow<List<CalendarMovie>> = flow {
         val since = LocalDate.now().minusMonths(MOVIE_MONTHS).atStartOfDay()
@@ -112,13 +140,13 @@ constructor(
     }
         .flowOn(Dispatchers.Default)
 
-    suspend fun requests(): List<JellyseerrRequest> {
+    suspend fun requests(): List<JellyseerrRequest>? {
         if (!jellyseerrRepository.isAuthenticated.value) return emptyList()
         return jellyseerrRepository
             .getRequests()
             .onFailure { Timber.w(it, "Failed to load requests for the calendar") }
-            .getOrDefault(emptyList())
-            .notDeclined()
+            .getOrNull()
+            ?.notDeclined()
     }
 
     suspend fun requestedEpisodes(requests: List<JellyseerrRequest>): List<RequestedEpisode> {
@@ -166,12 +194,9 @@ constructor(
                 to = window.end.plusDays(DATE_MARGIN_DAYS).atStartOfDay(),
             )
             .getOrThrow()
-            .sortedBy { it.missing }
-            .distinctBy {
-                Triple(it.seriesName.lowercase(), it.parentIndexNumber, it.indexNumber)
-            }
+            .withoutDuplicates()
 
-    private suspend fun loadShows(episodes: List<AfinityEpisode>): List<ScheduledShow> {
+    private suspend fun loadShows(episodes: List<AfinityEpisode>): List<CalendarShow> {
         val baseUrl = mediaRepository.getBaseUrl()
         return episodes
             .map { it.seriesId }
@@ -181,33 +206,19 @@ constructor(
                 mediaRepository
                     .getItemsByIdsResult(
                         ids = ids,
-                        fields = listOf(ItemFields.PROVIDER_IDS),
+                        fields = listOf(ItemFields.PROVIDER_IDS, ItemFields.STUDIOS),
                         enableUserData = true,
                     )
                     .getOrThrow()
             }
-            .map { ScheduledShow(it.toAfinityShow(baseUrl), it.airTime?.ifBlank { null }) }
-    }
-
-    private fun List<AfinityEpisode>.scheduled(
-        shows: List<ScheduledShow>,
-        zones: Map<UUID, ZoneId>,
-    ): List<CalendarEpisode> {
-        val deviceZone = ZoneId.systemDefault()
-        val airTimes = shows.associate { it.show.id to it.airTime }
-        return mapNotNull { episode ->
-            val premiereDate = episode.premiereDate ?: return@mapNotNull null
-            CalendarEpisode(
-                moment =
-                    airMoment(
-                        premiereDate = premiereDate,
-                        airTime = airTimes[episode.seriesId],
-                        showZone = zones[episode.seriesId],
-                        deviceZone = deviceZone,
-                    ),
-                episode = episode,
-            )
-        }
+            .map { item ->
+                CalendarShow(
+                    show = item.toAfinityShow(baseUrl),
+                    airTime = item.airTime?.ifBlank { null },
+                    network = item.studios?.firstOrNull()?.name,
+                    language = item.originalLanguage?.ifBlank { null },
+                )
+            }
     }
 
     private suspend fun requestedShow(request: JellyseerrRequest, tmdbId: Int): RequestedShow? {
@@ -285,7 +296,6 @@ constructor(
         const val SHOWS_PER_QUERY = 50
         const val PARALLEL_SEERR_LOOKUPS = 4
         const val MAX_REQUESTED_TITLES = 100
-        val ZONE_WAIT = 3.seconds
         val SHOW_TTL_MS = 6.hours.inWholeMilliseconds
     }
 }

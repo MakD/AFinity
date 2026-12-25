@@ -44,7 +44,7 @@ constructor(
     homeCacheRepository: HomeCacheRepository,
 ) {
     private val cache =
-        PublicLookupCache(homeCacheRepository, "show_zones", StoredZone.serializer())
+        PublicLookupCache(homeCacheRepository, "show_time_zones", StoredZone.serializer())
     private val permits = Semaphore(PARALLEL_LOOKUPS)
 
     suspend fun savedZones(shows: List<AfinityShow>): Map<UUID, ZoneId> =

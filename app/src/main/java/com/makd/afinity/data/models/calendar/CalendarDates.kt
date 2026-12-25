@@ -32,6 +32,30 @@ data class CalendarWindow(val start: LocalDate, val end: LocalDate) {
     operator fun contains(date: LocalDate): Boolean = date in start..end
 }
 
+data class MonthRange(val first: YearMonth, val last: YearMonth) {
+    val window: CalendarWindow
+        get() = CalendarWindow(first.atDay(1), last.atEndOfMonth())
+
+    operator fun contains(month: YearMonth): Boolean = month in first..last
+
+    fun including(month: YearMonth): MonthRange =
+        MonthRange(minOf(first, month), maxOf(last, month))
+
+    fun including(other: MonthRange): MonthRange = including(other.first).including(other.last)
+
+    fun missingFrom(loaded: MonthRange): MonthRange? =
+        when {
+            last > loaded.last -> MonthRange(loaded.last.plusMonths(1), last)
+            first < loaded.first -> MonthRange(first, loaded.first.minusMonths(1))
+            else -> null
+        }
+
+    companion object {
+        fun around(month: YearMonth): MonthRange =
+            MonthRange(month.minusMonths(1), month.plusMonths(1))
+    }
+}
+
 fun weekStart(date: LocalDate, firstDayOfWeek: DayOfWeek): LocalDate =
     date.with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
 
@@ -60,6 +84,15 @@ fun compactStart(
 ): LocalDate {
     val latest = window.end.minusDays(COMPACT_WEEKS * DAYS_IN_WEEK - 1L)
     return weekStart(selected, firstDayOfWeek).coerceIn(window.start, latest)
+}
+
+fun compactWindow(
+    selected: LocalDate,
+    window: CalendarWindow,
+    firstDayOfWeek: DayOfWeek,
+): CalendarWindow {
+    val start = compactStart(selected, window, firstDayOfWeek)
+    return CalendarWindow(start, start.plusDays(COMPACT_WEEKS * DAYS_IN_WEEK - 1L))
 }
 
 fun nominalAirDate(premiereDate: LocalDateTime, deviceZone: ZoneId): LocalDate =

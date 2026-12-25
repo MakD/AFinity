@@ -1,0 +1,50 @@
+{
+  "$schema": "./schema.json",
+  "id": "evil-dead",
+  "name": "Evil Dead",
+  "shortName": "Evil Dead",
+  "version": 1,
+  "category": "horror",
+  "popularity": 55,
+  "theme": {"accent": "#b8322a", "emblem": "chainsaw"},
+  "nodes": [
+    { "key": "the-evil-dead", "tmdb": 764, "imdb": "tt0083907", "type": "movie", "title": "The Evil Dead", "year": 1981, "group": "The cabin",
+      "introduces": [{"name": "Ash Williams", "actor": "Bruce Campbell"}, {"name": "Cheryl Williams", "actor": "Ellen Sandweiss"}, {"name": "Linda", "actor": "Betsy Baker"}, {"name": "Scott", "actor": "Hal Delrich"}, {"name": "Shelly", "actor": "Sarah York"}] },
+    { "key": "evil-dead-ii", "tmdb": 765, "imdb": "tt0092991", "type": "movie", "title": "Evil Dead II", "year": 1987, "group": "The cabin",
+      "introduces": [{"name": "Annie Knowby", "actor": "Sarah Berry"}, {"name": "Henrietta Knowby", "actor": "Ted Raimi"}] },
+    { "key": "army-of-darkness", "tmdb": 766, "imdb": "tt0106308", "type": "movie", "title": "Army of Darkness", "year": 1992, "group": "The cabin",
+      "introduces": [{"name": "Sheila", "actor": "Embeth Davidtz"}, {"name": "Evil Ash", "actor": "Bruce Campbell"}] },
+
+    { "key": "evil-dead-2013", "tmdb": 109428, "imdb": "tt1288558", "type": "movie", "title": "Evil Dead", "year": 2013, "group": "The Book of the Dead returns",
+      "introduces": [{"name": "Mia Allen", "actor": "Jane Levy"}, {"name": "David Allen", "actor": "Shiloh Fernandez"}] },
+
+    { "key": "ash-vs-evil-dead-s1", "tmdb": 62264, "imdb": "tt4189022", "tvdb": 296295, "type": "tv", "seasons": [1], "title": "Ash vs Evil Dead", "year": 2015, "group": "Ash vs Evil Dead",
+      "introduces": [{"name": "Pablo Simon Bolivar", "actor": "Ray Santiago"}, {"name": "Kelly Maxwell", "actor": "Dana DeLorenzo"}, {"name": "Ruby Knowby", "actor": "Lucy Lawless"}, {"name": "Amanda Fisher", "actor": "Jill Marie Jones"}] },
+    { "key": "ash-vs-evil-dead-s2", "tmdb": 62264, "imdb": "tt4189022", "tvdb": 296295, "type": "tv", "seasons": [2], "title": "Ash vs Evil Dead", "year": 2016, "group": "Ash vs Evil Dead",
+      "introduces": [{"name": "Brock Williams", "actor": "Lee Majors"}, {"name": "Baal", "actor": "Joel Tobeck"}] },
+    { "key": "ash-vs-evil-dead-s3", "tmdb": 62264, "imdb": "tt4189022", "tvdb": 296295, "type": "tv", "seasons": [3], "title": "Ash vs Evil Dead", "year": 2018, "group": "Ash vs Evil Dead",
+      "introduces": [{"name": "Brandy Barr", "actor": "Arielle Carver-O'Neill"}] },
+
+    { "key": "evil-dead-rise", "tmdb": 713704, "imdb": "tt13345606", "type": "movie", "title": "Evil Dead Rise", "year": 2023, "group": "Rise",
+      "introduces": [{"name": "Beth", "actor": "Lily Sullivan"}, {"name": "Ellie", "actor": "Alyssa Sutherland"}] }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every film and the series as they came out; the story runs in the same order.",
+      "keys": [
+        "the-evil-dead", "evil-dead-ii", "army-of-darkness", "evil-dead-2013", "ash-vs-evil-dead-s1",
+        "ash-vs-evil-dead-s2", "ash-vs-evil-dead-s3", "evil-dead-rise"
+      ]
+    },
+    "ash": {
+      "name": "Just Ash",
+      "tagline": "Bruce Campbell only",
+      "description": "Ash Williams' story: the original trilogy, then Ash vs Evil Dead, thirty years on.",
+      "keys": [
+        "the-evil-dead", "evil-dead-ii", "army-of-darkness", "ash-vs-evil-dead-s1", "ash-vs-evil-dead-s2",
+        "ash-vs-evil-dead-s3"
+      ]
+    }
+  }
+}

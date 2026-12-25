@@ -1,0 +1,27 @@
+{
+  "$schema": "./schema.json",
+  "id": "unbreakable",
+  "name": "Unbreakable Trilogy",
+  "shortName": "Unbreakable",
+  "version": 1,
+  "category": "superheroes",
+  "popularity": 40,
+  "theme": {"accent": "#4f9d6b", "emblem": "cracked-glass"},
+  "nodes": [
+    { "key": "unbreakable", "tmdb": 9741, "imdb": "tt0217869", "type": "movie", "title": "Unbreakable", "year": 2000, "group": "Eastrail 177",
+      "introduces": [{"name": "David Dunn", "actor": "Bruce Willis"}, {"name": "Elijah Price", "actor": "Samuel L. Jackson"}, {"name": "Joseph Dunn", "actor": "Spencer Treat Clark"}, {"name": "Audrey Dunn", "actor": "Robin Wright"}] },
+    { "key": "split", "tmdb": 381288, "imdb": "tt4972582", "type": "movie", "title": "Split", "year": 2017, "group": "Eastrail 177",
+      "introduces": [{"name": "Kevin Wendell Crumb", "actor": "James McAvoy"}, {"name": "Casey Cooke", "actor": "Anya Taylor-Joy"}, {"name": "Dr. Karen Fletcher", "actor": "Betty Buckley"}] },
+    { "key": "glass", "tmdb": 450465, "imdb": "tt6823368", "type": "movie", "title": "Glass", "year": 2019, "group": "Eastrail 177",
+      "introduces": [{"name": "Dr. Ellie Staple", "actor": "Sarah Paulson"}] }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "M. Night Shyamalan's Eastrail 177 trilogy, in the order it came out, which is also the story's.",
+      "keys": [
+        "unbreakable", "split", "glass"
+      ]
+    }
+  }
+}

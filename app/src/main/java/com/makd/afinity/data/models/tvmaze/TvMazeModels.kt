@@ -1,12 +1,12 @@
 package com.makd.afinity.data.models.tvmaze
 
+import com.makd.afinity.data.models.calendar.languageZone
 import kotlinx.serialization.Serializable
-
-private const val GLOBAL_STREAMING_ZONE = "America/New_York"
 
 @Serializable
 data class TvMazeShow(
     val id: Int,
+    val language: String? = null,
     val network: TvMazeChannel? = null,
     val webChannel: TvMazeChannel? = null,
 ) {
@@ -14,7 +14,7 @@ data class TvMazeShow(
         get() =
             network?.country?.timezone
                 ?: webChannel?.country?.timezone
-                ?: webChannel?.let { GLOBAL_STREAMING_ZONE }
+                ?: webChannel?.let { languageZone(language).id }
 }
 
 @Serializable data class TvMazeChannel(val country: TvMazeCountry? = null)

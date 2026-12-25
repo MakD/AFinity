@@ -10,6 +10,8 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
 import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
 
 private const val TMDB_RELEASE_DIGITAL = 4
 private const val TMDB_RELEASE_PHYSICAL = 5
@@ -30,12 +32,47 @@ data class MovieReleases(val digital: LocalDate? = null, val disc: LocalDate? = 
                 .mapValues { it.value.toSet() }
 }
 
-data class CalendarEpisode(val moment: CalendarMoment, val episode: AfinityEpisode)
+data class CalendarShow(
+    val show: AfinityShow,
+    val airTime: String? = null,
+    val network: String? = null,
+    val language: String? = null,
+    val lookedUpZone: ZoneId? = null,
+) {
+    private val knownZone: ZoneId? = knownZone(network, language)
+
+    val zone: ZoneId
+        get() = knownZone ?: lookedUpZone ?: languageZone(language)
+
+    val needsZoneLookup: Boolean
+        get() = airTime != null && knownZone == null
+}
 
 data class CalendarEpisodes(
-    val episodes: List<CalendarEpisode> = emptyList(),
-    val shows: List<AfinityShow> = emptyList(),
-)
+    val episodes: List<AfinityEpisode> = emptyList(),
+    val shows: List<CalendarShow> = emptyList(),
+) {
+    operator fun plus(other: CalendarEpisodes): CalendarEpisodes =
+        CalendarEpisodes(
+            episodes = (episodes + other.episodes).withoutDuplicates(),
+            shows = (shows + other.shows).distinctBy { it.show.id },
+        )
+
+    fun withZones(zones: Map<UUID, ZoneId>): CalendarEpisodes {
+        val isChanged = shows.any { show ->
+            zones[show.show.id].let { it != null && it != show.lookedUpZone }
+        }
+        if (!isChanged) return this
+        return copy(
+            shows = shows.map { it.copy(lookedUpZone = zones[it.show.id] ?: it.lookedUpZone) },
+        )
+    }
+}
+
+fun List<AfinityEpisode>.withoutDuplicates(): List<AfinityEpisode> = sortedBy {
+    it.missing
+}
+    .distinctBy { Triple(it.seriesName.lowercase(), it.parentIndexNumber, it.indexNumber) }
 
 data class CalendarMovie(val releases: MovieReleases, val movie: AfinityMovie)
 

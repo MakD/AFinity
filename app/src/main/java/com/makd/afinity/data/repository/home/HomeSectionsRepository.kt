@@ -706,6 +706,7 @@ constructor(
 
     fun restoreCachedLayout() {
         val sk = sessionKey() ?: return
+        homeThemedRows.restore()
         if (!_watchPathsLoaded.value && _watchPaths.value.isEmpty()) {
             scope.launch(Dispatchers.IO) {
                 if (!isRowHidden(HomeRow.WATCH_PATHS)) restoreWatchPaths()

@@ -9,12 +9,12 @@ import com.makd.afinity.data.models.calendar.CalendarContent
 import com.makd.afinity.data.models.calendar.CalendarDay
 import com.makd.afinity.data.models.calendar.CalendarEpisodes
 import com.makd.afinity.data.models.calendar.CalendarFilters
-import com.makd.afinity.data.models.calendar.CalendarWindow
-import com.makd.afinity.data.models.calendar.calendarWindow
+import com.makd.afinity.data.models.calendar.MonthRange
 import com.makd.afinity.data.models.calendar.toRequestedIds
 import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.calendar.CalendarRepository
+import com.makd.afinity.data.repository.calendar.CalendarSnapshot
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
@@ -53,17 +53,20 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 data class CalendarUiState(
-    val month: YearMonth,
     val today: LocalDate,
     val firstDayOfWeek: DayOfWeek,
+    val wantedMonths: MonthRange,
+    val months: MonthRange? = null,
     val content: CalendarContent = CalendarContent(),
     val filters: CalendarFilters = CalendarFilters(),
-    val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
     val days: List<CalendarDay> = emptyList(),
 ) {
-    val window: CalendarWindow = calendarWindow(month, today, firstDayOfWeek)
-    val currentMonth: YearMonth = YearMonth.from(today)
+    val isLoadingLater: Boolean
+        get() = months != null && wantedMonths.last > months.last
+
+    fun withDays(): CalendarUiState =
+        copy(days = months?.let { content.daysIn(it.window, filters) }.orEmpty())
 }
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -82,8 +85,8 @@ constructor(
     downloadPermissions: DownloadPermissions,
 ) : ViewModel() {
 
-    private val loadedMonths = HashMap<YearMonth, CalendarEpisodes>()
-    private val monthJobs = HashMap<YearMonth, Job>()
+    private val owner = calendarRepository.currentOwner()
+    private var monthsJob: Job? = null
     private var moviesJob: Job? = null
     private var requestsJob: Job? = null
 
@@ -93,11 +96,11 @@ constructor(
         itemStore.project(viewModelScope, _uiState) { state ->
             val content = state.content
             val library = content.library
-            val episodes =
-                liveEach(library.episodes, { it.episode }) { scheduled, episode ->
-                    scheduled.copy(episode = episode)
+            val episodes = live(library.episodes)
+            val shows =
+                liveEach(library.shows, { it.show }) { scheduled, show ->
+                    scheduled.copy(show = show)
                 }
-            val shows = live(library.shows)
             val movies =
                 liveEach(content.movies, { it.movie }) { scheduled, movie ->
                     scheduled.copy(movie = movie)
@@ -118,7 +121,7 @@ constructor(
 
     val uiState: StateFlow<CalendarUiState> =
         liveState
-            .map { it.copy(days = it.content.daysIn(it.window, it.filters)) }
+            .map { it.withDays() }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _uiState.value)
 
@@ -162,6 +165,15 @@ constructor(
                 .drop(1)
                 .collect { refresh.invalidate() }
         }
+        if (owner != null) {
+            viewModelScope.launch {
+                _uiState.collect { state ->
+                    state.months?.let {
+                        calendarRepository.saveCalendar(CalendarSnapshot(owner, it, state.content))
+                    }
+                }
+            }
+        }
     }
 
     fun setScreenVisible(visible: Boolean) {
@@ -170,17 +182,21 @@ constructor(
     }
 
     fun showMonth(month: YearMonth) {
-        if (month == _uiState.value.month) return
-        val loaded = loadedMonths[month]
-        _uiState.update {
-            it.copy(
-                month = month,
-                content = it.content.copy(library = loaded ?: CalendarEpisodes()),
-                isLoading = loaded == null,
-                loadFailed = false,
+        want(_uiState.value.wantedMonths.including(MonthRange.around(month)))
+    }
+
+    fun onMonthsVisible(visible: MonthRange) {
+        val currentMonth = YearMonth.from(_uiState.value.today)
+        val scrollable =
+            MonthRange(
+                currentMonth.minusMonths(SCROLLABLE_MONTHS),
+                currentMonth.plusMonths(SCROLLABLE_MONTHS),
             )
-        }
-        if (loaded == null && monthJobs[month]?.isActive != true) loadEpisodes()
+        want(
+            listOf(visible.first.minusMonths(1), visible.last.plusMonths(1))
+                .filter { it in scrollable }
+                .fold(_uiState.value.wantedMonths) { months, month -> months.including(month) },
+        )
     }
 
     fun setFilters(filters: CalendarFilters) {
@@ -188,16 +204,22 @@ constructor(
     }
 
     fun retry() {
-        _uiState.update { it.copy(isLoading = true, loadFailed = false) }
-        refresh.invalidate()
+        if (_uiState.value.months == null) refresh.invalidate() else loadMonths(refreshes = false)
+    }
+
+    private fun want(months: MonthRange) {
+        _uiState.update { it.copy(wantedMonths = months) }
+        val state = _uiState.value
+        val hasStarted = state.months != null || state.loadFailed
+        val isComplete = state.months?.let { months.missingFrom(it) == null } == true
+        if (hasStarted && !isComplete && monthsJob?.isActive != true) {
+            loadMonths(refreshes = false)
+        }
     }
 
     private fun reload() {
         updateToday()
-        monthJobs.values.forEach { it.cancel() }
-        monthJobs.clear()
-        loadedMonths.clear()
-        loadEpisodes()
+        loadMonths(refreshes = true)
         loadMovies()
         loadRequests()
     }
@@ -205,41 +227,64 @@ constructor(
     private fun updateToday(): Boolean {
         val today = LocalDate.now()
         if (today == _uiState.value.today) return false
-        _uiState.update { it.copy(today = today) }
+        _uiState.update {
+            it.copy(
+                today = today,
+                wantedMonths = it.wantedMonths.including(MonthRange.around(YearMonth.from(today))),
+            )
+        }
         return true
     }
 
-    private fun loadEpisodes() {
-        val month = _uiState.value.month
-        val window = _uiState.value.window
-        monthJobs[month] = viewModelScope.launch {
+    private fun loadMonths(refreshes: Boolean) {
+        monthsJob?.cancel()
+        monthsJob = viewModelScope.launch {
+            _uiState.update { it.copy(loadFailed = false) }
             try {
-                calendarRepository.libraryEpisodes(window).collect { episodes ->
-                    loadedMonths[month] = episodes
-                    updateIfShown(month) {
-                        it.copy(
-                            content = it.content.copy(library = episodes),
-                            isLoading = false,
-                            loadFailed = false,
-                        )
+                if (refreshes && _uiState.value.months != null) {
+                    val months = _uiState.value.wantedMonths
+                    val refreshed = calendarRepository.libraryEpisodes(months)
+                    showEpisodes(months) { refreshed }
+                }
+                while (true) {
+                    val state = _uiState.value
+                    val loaded = state.months
+                    if (loaded == null) {
+                        val current = YearMonth.from(state.today)
+                        val months = MonthRange(current, current)
+                        val episodes = calendarRepository.libraryEpisodes(months)
+                        showEpisodes(months) { episodes }
+                    } else {
+                        val months = state.wantedMonths.missingFrom(loaded) ?: break
+                        val episodes = calendarRepository.libraryEpisodes(months)
+                        showEpisodes(loaded.including(months)) { it + episodes }
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (e !is NoActiveSessionException) Timber.e(e, "Failed to load the calendar")
-                updateIfShown(month) {
-                    it.copy(
-                        isLoading = false,
-                        loadFailed = it.content.library.episodes.isEmpty(),
-                    )
-                }
+                _uiState.update { it.copy(loadFailed = true) }
             }
         }
     }
 
-    private fun updateIfShown(month: YearMonth, change: (CalendarUiState) -> CalendarUiState) {
-        _uiState.update { if (it.month == month) change(it) else it }
+    private fun showEpisodes(
+        months: MonthRange,
+        change: (CalendarEpisodes) -> CalendarEpisodes,
+    ) {
+        _uiState.update {
+            it.copy(
+                months = months,
+                content = it.content.copy(library = change(it.content.library)),
+            )
+        }
+        viewModelScope.launch {
+            val zones = calendarRepository.lookUpZones(_uiState.value.content.library.shows)
+            _uiState.update {
+                it.copy(content = it.content.copy(library = it.content.library.withZones(zones)))
+            }
+        }
     }
 
     private fun loadMovies() {
@@ -262,7 +307,7 @@ constructor(
     private fun loadRequests() {
         requestsJob?.cancel()
         requestsJob = viewModelScope.launch {
-            val requests = calendarRepository.requests()
+            val requests = calendarRepository.requests() ?: return@launch
             _uiState.update {
                 it.copy(content = it.content.copy(requested = requests.toRequestedIds()))
             }
@@ -279,17 +324,30 @@ constructor(
         }
     }
 
+    private fun initialState(): CalendarUiState {
+        val today = LocalDate.now()
+        val currentMonth = YearMonth.from(today)
+        val state =
+            CalendarUiState(
+                today = today,
+                firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
+                wantedMonths = MonthRange.around(currentMonth),
+            )
+        val saved =
+            calendarRepository.savedCalendar(owner)?.takeIf { currentMonth in it.months }
+                ?: return state
+        val content = saved.content
+        itemStore.putCached(
+            content.library.episodes +
+                content.library.shows.map { it.show } +
+                content.movies.map { it.movie },
+        )
+        return state.copy(months = saved.months, content = content).withDays()
+    }
+
     private companion object {
         val REFRESH_INTERVAL = 30.minutes
         val CHANGE_DEBOUNCE = 2.seconds
-
-        fun initialState(): CalendarUiState {
-            val today = LocalDate.now()
-            return CalendarUiState(
-                month = YearMonth.from(today),
-                today = today,
-                firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
-            )
-        }
+        const val SCROLLABLE_MONTHS = 12L
     }
 }

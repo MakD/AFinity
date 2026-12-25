@@ -39,6 +39,7 @@ import com.makd.afinity.data.models.curated.CuratedListEntry
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.MediaItemGridCard
+import com.makd.afinity.ui.components.coverTextStyle
 import com.makd.afinity.ui.theme.CardDimensions
 
 @Composable

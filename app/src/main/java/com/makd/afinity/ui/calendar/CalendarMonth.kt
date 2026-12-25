@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,11 +22,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -68,6 +74,7 @@ import com.makd.afinity.data.models.calendar.DAYS_IN_WEEK
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.theme.isDarkSurface
 import com.makd.afinity.ui.utils.LocalIsTelevision
+import com.makd.afinity.ui.utils.tvFocusFill
 import com.makd.afinity.ui.utils.tvFocusOuterRing
 import com.makd.afinity.util.DateSkeleton
 import com.makd.afinity.util.localizedDateFormatter
@@ -108,6 +115,7 @@ class CalendarMonthActions(
     val onDayFocused: (LocalDate) -> Unit,
     val onLeaveToEntries: () -> Unit,
     val onToggleMonth: (() -> Unit)? = null,
+    val onToday: (() -> Unit)? = null,
 )
 
 @Composable
@@ -262,6 +270,7 @@ private fun MonthHeader(month: YearMonth, isWholeMonth: Boolean, actions: Calend
             }
         }
         Spacer(modifier = Modifier.weight(1f))
+        if (actions.onToday != null) TodayButton(onClick = actions.onToday)
         MonthArrow(
             onClick = actions.onPreviousMonth,
             iconRes = R.drawable.ic_chevron_left,
@@ -272,6 +281,37 @@ private fun MonthHeader(month: YearMonth, isWholeMonth: Boolean, actions: Calend
             iconRes = R.drawable.ic_chevron_right,
             contentDescription = stringResource(R.string.cd_next_month),
         )
+    }
+}
+
+@Composable
+private fun TodayButton(onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    CompositionLocalProvider(
+        LocalRippleConfiguration provides null,
+        LocalMinimumInteractiveComponentSize provides 0.dp,
+    ) {
+        Button(
+            onClick = onClick,
+            modifier =
+                Modifier.padding(end = 4.dp)
+                    .height(36.dp)
+                    .tvFocusFill(interactionSource, CircleShape, isOnTop = true),
+            shape = CircleShape,
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            contentPadding = PaddingValues(horizontal = 14.dp),
+            interactionSource = interactionSource,
+        ) {
+            Text(
+                text = stringResource(R.string.time_today),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+            )
+        }
     }
 }
 

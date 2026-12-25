@@ -4,6 +4,8 @@ import com.makd.afinity.data.models.jellyseerr.MediaStatus
 import com.makd.afinity.data.models.jellyseerr.ReleaseDate
 import com.makd.afinity.data.models.jellyseerr.ReleaseResult
 import com.makd.afinity.data.models.jellyseerr.Releases
+import com.makd.afinity.data.models.media.AfinityImages
+import com.makd.afinity.data.models.media.AfinityShow
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -11,6 +13,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
+import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -109,6 +112,99 @@ class CalendarTest {
         assertEquals(date("2026-12-21"), compactStart(date("2026-12-31"), window, monday))
         assertEquals(date("2026-11-30"), compactStart(date("2026-10-01"), window, monday))
     }
+
+    @Test
+    fun `network name decides the zone`() {
+        assertEquals("Asia/Kolkata", knownZone("JioHotstar", null)?.id)
+        assertEquals("Asia/Kolkata", knownZone("SonyLIV", "en")?.id)
+        assertEquals("Asia/Kolkata", knownZone("hoichoi", null)?.id)
+        assertEquals("Europe/London", knownZone("BBC One", null)?.id)
+        assertEquals("Europe/London", knownZone("Sky Atlantic (UK)", null)?.id)
+        assertEquals("Europe/London", knownZone("Some Channel (UK)", null)?.id)
+        assertEquals("America/Toronto", knownZone("CBC", "en")?.id)
+        assertEquals("America/New_York", knownZone("HBO", null)?.id)
+        assertNull(knownZone("Unknown Channel", "hi"))
+        assertNull(knownZone(null, "hi"))
+    }
+
+    @Test
+    fun `language decides the zone on worldwide streamers`() {
+        assertEquals("Asia/Kolkata", knownZone("Netflix", "hi")?.id)
+        assertEquals("Asia/Kolkata", knownZone("Prime Video", "ta-IN")?.id)
+        assertEquals("America/New_York", knownZone("Netflix", "en")?.id)
+        assertNull(knownZone("Netflix", null))
+        assertEquals("Asia/Kolkata", languageZone("Hindi").id)
+        assertEquals("America/New_York", languageZone(null).id)
+    }
+
+    @Test
+    fun `looked up zones only fill in what the network cannot tell`() {
+        fun show(network: String) =
+            CalendarShow(show = plainShow(), airTime = "20:00", network = network)
+
+        assertEquals(newYork, show("Netflix").zone)
+        assertTrue(show("Netflix").needsZoneLookup)
+        assertEquals(india, show("Netflix").copy(lookedUpZone = india).zone)
+        assertEquals(newYork, show("HBO").copy(lookedUpZone = india).zone)
+        assertTrue(!show("HBO").needsZoneLookup)
+        assertTrue(!show("Netflix").copy(airTime = null).needsZoneLookup)
+    }
+
+    @Test
+    fun `months grow until they cover what is wanted`() {
+        val december = YearMonth.of(2026, 12)
+        val wanted = MonthRange.around(december)
+        assertEquals(MonthRange(YearMonth.of(2026, 11), YearMonth.of(2027, 1)), wanted)
+        assertEquals(CalendarWindow(date("2026-11-01"), date("2027-01-31")), wanted.window)
+
+        var loaded = MonthRange(december, december)
+        val steps = ArrayList<MonthRange>()
+        while (true) {
+            val step = wanted.missingFrom(loaded) ?: break
+            steps += step
+            loaded = loaded.including(step)
+        }
+        assertEquals(
+            listOf(YearMonth.of(2027, 1), YearMonth.of(2026, 11)),
+            steps.map { it.first },
+        )
+        assertEquals(wanted, loaded)
+        assertNull(MonthRange(december, december).missingFrom(wanted))
+    }
+
+    private fun plainShow() =
+        AfinityShow(
+            id = UUID(0, 1),
+            name = "Show",
+            originalTitle = null,
+            overview = "",
+            sources = emptyList(),
+            seasons = emptyList(),
+            played = false,
+            favorite = false,
+            liked = false,
+            canPlay = false,
+            canDownload = false,
+            unplayedItemCount = null,
+            genres = emptyList(),
+            people = emptyList(),
+            runtimeTicks = 0,
+            communityRating = null,
+            officialRating = null,
+            status = "",
+            productionYear = null,
+            premiereDate = null,
+            dateCreated = null,
+            dateLastContentAdded = null,
+            endDate = null,
+            trailer = null,
+            tagline = null,
+            seasonCount = null,
+            episodeCount = null,
+            images = AfinityImages(),
+            providerIds = null,
+            externalUrls = null,
+        )
 
     @Test
     fun `earliest home release in any country counts`() {

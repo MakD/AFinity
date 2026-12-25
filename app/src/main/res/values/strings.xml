@@ -496,6 +496,7 @@
     <string name="custom_sections_preset_range_fmt">Seasonal · %1$s – %2$s</string>
     <string name="cd_previous_month">Previous month</string>
     <string name="cd_next_month">Next month</string>
+    <string name="cd_back_to_today">Back to today</string>
     <string name="custom_sections_sources_loading">Loading sources…</string>
     <string name="custom_sections_sources_failed">Couldn\'t load sources. Check your connection.</string>
     <string name="custom_sections_sources_empty">No sources of this kind were found on your server.</string>

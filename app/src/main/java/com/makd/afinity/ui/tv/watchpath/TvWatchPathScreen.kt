@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -69,9 +70,11 @@ import com.makd.afinity.ui.watchpath.WatchPathUiState
 import com.makd.afinity.ui.watchpath.WatchPathViewModel
 import com.makd.afinity.ui.watchpath.rememberSettledState
 import com.makd.afinity.ui.watchpath.watchPathAccent
+import com.makd.afinity.ui.watchpath.watchPathHeroTextHeight
 
 private val StripPosterWidth = 96.dp
 private val TextMaxWidth = 620.dp
+private const val OVERVIEW_LINES = 2
 private val OkKeys =
     setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlay, Key.MediaPlayPause)
 
@@ -236,12 +239,16 @@ private fun TvWatchPathText(state: WatchPathUiState) {
                         stop = stop,
                         stopIndex = entry.index,
                         titleLines = 1,
-                        overviewLines = 2,
+                        overviewLines = OVERVIEW_LINES,
                     )
                 }
             is WatchPathEntry.Divider ->
                 state.phases.getOrNull(entry.phaseIndex)?.let { phase ->
-                    PhaseHeroText(state = state, phase = phase)
+                    PhaseHeroText(
+                        state = state,
+                        phase = phase,
+                        modifier = Modifier.height(watchPathHeroTextHeight(OVERVIEW_LINES)),
+                    )
                 }
             null -> Unit
         }

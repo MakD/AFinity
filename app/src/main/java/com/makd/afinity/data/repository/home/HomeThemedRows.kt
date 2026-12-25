@@ -42,6 +42,25 @@ constructor(
     val weekend: StateFlow<ThemedRow> = weekendSlot.shown.asStateFlow()
 
     @Volatile private var isStarted = false
+    @Volatile private var orderSeed = System.currentTimeMillis()
+
+    fun restore() {
+        val sessionKey = sessionKey() ?: return
+        slots.forEach { slot ->
+            if (slot.shown.value.items.isNotEmpty()) return@forEach
+            slot.restoreJob?.cancel()
+            slot.restoreJob =
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        restore(slot, sessionKey)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.w(e, "Failed to restore the ${slot.row.key} row")
+                    }
+                }
+        }
+    }
 
     fun ensure(force: Boolean) {
         val sessionKey = sessionKey() ?: return
@@ -78,7 +97,9 @@ constructor(
 
     fun clear() {
         isStarted = false
+        orderSeed = System.currentTimeMillis()
         slots.forEach { slot ->
+            slot.restoreJob?.cancel()
             slot.job?.cancel()
             slot.loadedPeriod = null
             slot.shown.value = ThemedRow()
@@ -98,6 +119,17 @@ constructor(
                     Timber.e(e, "Failed to load the ${slot.row.key} row")
                 }
             }
+    }
+
+    private suspend fun restore(slot: Slot, sessionKey: String) {
+        if (slot.row in homeLayoutPreferencesRepository.getHiddenRows()) return
+        val now = LocalDateTime.now()
+        for (theme in slot.themesAt(now)) {
+            val cached = loader.cached(sessionKey, theme, now.toLocalDate()) ?: continue
+            currentCoroutineContext().ensureActive()
+            slot.shown.compareAndSet(ThemedRow(), ThemedRow(theme, cached.items.shuffledOnce()))
+            return
+        }
     }
 
     private suspend fun refresh(slot: Slot, sessionKey: String, force: Boolean) {
@@ -141,8 +173,11 @@ constructor(
 
     private suspend fun publish(slot: Slot, row: ThemedRow) {
         currentCoroutineContext().ensureActive()
-        slot.shown.value = row
+        slot.shown.value = row.copy(items = row.items.shuffledOnce())
     }
+
+    private fun List<AfinityItem>.shuffledOnce(): List<AfinityItem> =
+        inRandomOrder(orderSeed) { it.id }
 
     private fun sessionKey(): String? {
         val session = sessionManager.currentSession.value ?: return null
@@ -162,5 +197,7 @@ constructor(
         @Volatile var loadedPeriod: Period? = null
 
         @Volatile var job: Job? = null
+
+        @Volatile var restoreJob: Job? = null
     }
 }

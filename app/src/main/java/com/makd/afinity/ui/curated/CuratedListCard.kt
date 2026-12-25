@@ -20,27 +20,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.makd.afinity.R
 import com.makd.afinity.data.models.curated.CuratedList
 import com.makd.afinity.data.models.curated.CuratedPlacement
+import com.makd.afinity.ui.components.CoverLettering
+import com.makd.afinity.ui.components.coverTextStyle
 import com.makd.afinity.ui.theme.CardDimensions
-import com.makd.afinity.ui.theme.IBMPlexSansCondensed
 
 data class CuratedListCardState(val placement: CuratedPlacement, val ownedCount: Int? = null)
 
@@ -132,16 +127,11 @@ fun CuratedListLettering(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        style.bigText.lines().take(MAX_TITLE_LINES).forEach { line ->
-            Text(
-                text = line,
-                style = coverTextStyle(size = bigSize, line = bigSize),
-                color = Color.White,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.narrowToFit(),
-            )
-        }
+        CoverLettering(
+            lines = style.bigText.lines().take(MAX_TITLE_LINES),
+            size = bigSize,
+            color = Color.White,
+        )
     }
 }
 
@@ -164,33 +154,6 @@ fun CuratedListArtwork(list: CuratedList, modifier: Modifier = Modifier) {
                     ),
                 ),
         )
-    }
-}
-
-@Composable
-internal fun coverTextStyle(size: Dp, line: Dp): TextStyle =
-    with(LocalDensity.current) {
-        MaterialTheme.typography.titleMedium.copy(
-            fontFamily = IBMPlexSansCondensed,
-            fontWeight = FontWeight.Bold,
-            fontSize = size.toSp(),
-            lineHeight = line.toSp(),
-            letterSpacing = 0.dp.toSp(),
-        )
-    }
-
-private fun Modifier.narrowToFit(): Modifier = layout { measurable, constraints ->
-    val placeable =
-        measurable.measure(
-            Constraints(minHeight = constraints.minHeight, maxHeight = constraints.maxHeight),
-        )
-    val available = constraints.maxWidth
-    val squeeze = if (placeable.width > available) available / placeable.width.toFloat() else 1f
-    layout(minOf(placeable.width, available), placeable.height) {
-        placeable.placeWithLayer(0, 0) {
-            scaleX = squeeze
-            transformOrigin = TransformOrigin(0f, 0.5f)
-        }
     }
 }
 

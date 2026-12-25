@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,14 @@ fun rememberFilterSortToolbarScrollBehavior(): FloatingToolbarScrollBehavior =
     FloatingToolbarDefaults.exitAlwaysScrollBehavior(
         exitDirection = FloatingToolbarExitDirection.Bottom,
     )
+
+private fun Modifier.fadesAsItLeaves(scrollBehavior: FloatingToolbarScrollBehavior): Modifier =
+    graphicsLayer {
+        val limit = scrollBehavior.state.offsetLimit
+        val hidden = if (limit == 0f) 0f else (scrollBehavior.state.offset / limit).coerceIn(0f, 1f)
+        alpha = 1f - hidden
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
 
 @Composable
 fun FilterSortToolbar(
@@ -71,7 +81,8 @@ fun FilterSortToolbar(
     if (!visible) return
     HorizontalFloatingToolbar(
         expanded = true,
-        modifier = modifier,
+        modifier =
+            if (scrollBehavior == null) modifier else modifier.fadesAsItLeaves(scrollBehavior),
         colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
         scrollBehavior = scrollBehavior,
     ) {

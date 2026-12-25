@@ -1,0 +1,45 @@
+{
+  "$schema": "./schema.json",
+  "id": "blade-runner",
+  "name": "Blade Runner",
+  "shortName": "Blade Runner",
+  "version": 1,
+  "category": "sci-fi",
+  "popularity": 40,
+  "theme": { "accent": "#ff8a3d", "emblem": "unicorn" },
+  "nodes": [
+    { "key": "blade-runner", "tmdb": 78, "imdb": "tt0083658", "type": "movie", "title": "Blade Runner", "year": 1982, "group": "Los Angeles, 2019",
+      "introduces": [{ "name": "Rick Deckard", "actor": "Harrison Ford" }, { "name": "Roy Batty", "actor": "Rutger Hauer" }, { "name": "Rachael", "actor": "Sean Young" }, { "name": "Gaff", "actor": "Edward James Olmos" }, { "name": "Pris", "actor": "Daryl Hannah" }, { "name": "Eldon Tyrell", "actor": "Joe Turkel" }, { "name": "J.F. Sebastian", "actor": "William Sanderson" }, { "name": "Leon Kowalski", "actor": "Brion James" }, { "name": "Zhora", "actor": "Joanna Cassidy" }] },
+
+    { "key": "nexus-dawn", "tmdb": 473072, "imdb": "tt7326248", "type": "movie", "title": "2036: Nexus Dawn", "year": 2017, "group": "The road to 2049",
+      "introduces": [{ "name": "Niander Wallace", "actor": "Jared Leto" }] },
+    { "key": "nowhere-to-run", "tmdb": 475759, "imdb": "tt7387408", "type": "movie", "title": "2048: Nowhere to Run", "year": 2017, "group": "The road to 2049",
+      "introduces": [{ "name": "Sapper Morton", "actor": "Dave Bautista" }] },
+    { "key": "black-out-2022", "tmdb": 475946, "imdb": "tt7428594", "type": "movie", "title": "Blade Runner: Black Out 2022", "year": 2017, "group": "The road to 2049" },
+    { "key": "blade-runner-2049", "tmdb": 335984, "imdb": "tt1856101", "type": "movie", "title": "Blade Runner 2049", "year": 2017, "group": "The road to 2049",
+      "introduces": [{ "name": "K", "actor": "Ryan Gosling" }, { "name": "Joi", "actor": "Ana de Armas" }, { "name": "Luv", "actor": "Sylvia Hoeks" }, { "name": "Lieutenant Joshi", "actor": "Robin Wright" }, { "name": "Mariette", "actor": "Mackenzie Davis" }, { "name": "Ana Stelline", "actor": "Carla Juri" }] },
+
+    { "key": "black-lotus", "tmdb": 84553, "imdb": "tt9359796", "tvdb": 356155, "type": "tv", "seasons": [1], "title": "Blade Runner: Black Lotus", "year": 2021, "group": "Black Lotus",
+      "introduces": [{ "name": "Elle", "actor": "Jessica Henwick" }, { "name": "Joseph", "actor": "Will Yun Lee" }, { "name": "Niander Wallace Jr.", "actor": "Wes Bentley" }, { "name": "Alani Davis", "actor": "Samira Wiley" }, { "name": "Marlowe", "actor": "Josh Duhamel" }, { "name": "Earl Grant", "actor": "Stephen Root" }, { "name": "Niander Wallace Sr.", "actor": "Brian Cox" }] },
+
+    { "key": "blade-runner-2099", "tmdb": 171802, "imdb": "tt18224594", "tvdb": 424855, "type": "tv", "seasons": [1], "title": "Blade Runner 2099", "year": 2026, "group": "2099",
+      "introduces": [{ "name": "Olwen", "actor": "Michelle Yeoh" }, { "name": "Cora", "actor": "Hunter Schafer" }] }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every film, short and series in the order it first came out, with the three prequel shorts in their 2017 premiere order ahead of 2049.",
+      "keys": [
+        "blade-runner", "nexus-dawn", "nowhere-to-run", "black-out-2022", "blade-runner-2049", "black-lotus", "blade-runner-2099"
+      ]
+    },
+    "chronological": {
+      "name": "In-universe",
+      "tagline": "2019 to 2099",
+      "description": "In story order by the year each is set: 2019, the 2022 blackout, 2032, 2036, 2048, 2049 and 2099.",
+      "keys": [
+        "blade-runner", "black-out-2022", "black-lotus", "nexus-dawn", "nowhere-to-run", "blade-runner-2049", "blade-runner-2099"
+      ]
+    }
+  }
+}

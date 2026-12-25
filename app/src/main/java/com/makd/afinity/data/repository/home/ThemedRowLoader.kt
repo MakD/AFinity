@@ -23,6 +23,12 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import timber.log.Timber
 
+internal fun <T> List<T>.inRandomOrder(seed: Long, id: (T) -> UUID): List<T> = map { item ->
+    item to Random(seed xor id(item).mostSignificantBits).nextLong()
+}
+    .sortedBy { (_, rank) -> rank }
+    .map { (item, _) -> item }
+
 @Singleton
 class ThemedRowLoader
 @Inject
@@ -113,11 +119,7 @@ constructor(
 
     private fun pick(ids: List<UUID>, theme: HomeTheme, date: LocalDate): List<UUID> {
         val seed = date.toEpochDay() * HomeTheme.entries.size + theme.ordinal
-        return ids.distinct()
-            .map { id -> id to Random(seed xor id.mostSignificantBits).nextLong() }
-            .sortedBy { (_, rank) -> rank }
-            .take(ROW_SIZE)
-            .map { (id, _) -> id }
+        return ids.distinct().inRandomOrder(seed) { it }.take(ROW_SIZE)
     }
 
     private fun cacheKey(sessionKey: String, theme: HomeTheme) =

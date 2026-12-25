@@ -253,11 +253,14 @@ private fun WatchPathContent(
                 RoutePickerButton(state = state, onRouteSelected = onRouteSelected)
             },
             sidePanel = {
-                WatchPathCharacters(
-                    state = heroState,
-                    onCharactersClick = onCharactersClick,
-                    modifier = Modifier.width(WIDE_SIDE_PANEL_WIDTH),
-                )
+                if (heroState.characters.isNotEmpty()) {
+                    Box(modifier = Modifier.width(WIDE_SIDE_PANEL_WIDTH)) {
+                        WatchPathCharacters(
+                            state = heroState,
+                            onCharactersClick = onCharactersClick,
+                        )
+                    }
+                }
             },
         )
     }

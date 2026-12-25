@@ -1,0 +1,56 @@
+{
+  "$schema": "./schema.json",
+  "id": "battlestar-galactica",
+  "name": "Battlestar Galactica",
+  "shortName": "BSG",
+  "version": 1,
+  "category": "sci-fi",
+  "popularity": 50,
+  "theme": { "accent": "#ff3b30", "emblem": "robot-helmet" },
+  "nodes": [
+    { "key": "bsg-1978", "tmdb": 501, "imdb": "tt0076984", "tvdb": 71173, "type": "tv", "seasons": [1], "title": "Battlestar Galactica (1978)", "year": 1978, "group": "The original series (1978)",
+      "introduces": [{ "name": "Commander Adama (1978)", "actor": "Lorne Greene" }, { "name": "Apollo (1978)", "actor": "Richard Hatch" }, { "name": "Starbuck (1978)", "actor": "Dirk Benedict" }, { "name": "Boomer (1978)", "actor": "Herbert Jefferson Jr." }, { "name": "Athena (1978)", "actor": "Maren Jensen" }, { "name": "Colonel Tigh (1978)", "actor": "Terry Carter" }, { "name": "Boxey (1978)", "actor": "Noah Hathaway" }, { "name": "Cassiopeia", "actor": "Laurette Spang" }, { "name": "Count Baltar", "actor": "John Colicos" }, { "name": "Sheba", "actor": "Anne Lockhart" }, { "name": "Commander Cain (1978)", "actor": "Lloyd Bridges" }] },
+    { "key": "galactica-1980", "tmdb": 4621, "imdb": "tt0080221", "tvdb": 71170, "type": "tv", "seasons": [1], "title": "Galactica 1980", "year": 1980, "group": "The original series (1978)",
+      "introduces": [{ "name": "Troy", "actor": "Kent McCord" }, { "name": "Dillon", "actor": "Barry Van Dyke" }, { "name": "Jamie Hamilton", "actor": "Robyn Douglass" }, { "name": "Dr. Zee", "actor": "Robbie Rist" }] },
+
+    { "key": "bsg-s1", "tmdb": 1972, "imdb": "tt0407362", "tvdb": 73545, "type": "tv", "seasons": [1], "title": "Battlestar Galactica (Season 1)", "year": 2005, "group": "The reimagined series (2003)",
+      "introduces": [{ "name": "Tom Zarek", "actor": "Richard Hatch" }, { "name": "Ellen Tigh", "actor": "Kate Vernon" }] },
+    { "key": "bsg-s2-e1-18", "tmdb": 1972, "imdb": "tt0407362", "tvdb": 73545, "type": "tv", "seasons": [2], "episodeRange": { "from": 1, "to": 18 }, "title": "Battlestar Galactica (Season 2)", "year": 2005, "group": "The reimagined series (2003)",
+      "introduces": [{ "name": "Samuel Anders", "actor": "Michael Trucco" }, { "name": "D'Anna Biers", "actor": "Lucy Lawless" }, { "name": "Helena Cain", "actor": "Michelle Forbes" }] },
+    { "key": "bsg-s2-e19-20", "tmdb": 1972, "imdb": "tt0407362", "tvdb": 73545, "type": "tv", "seasons": [2], "episodeRange": { "from": 19, "to": 20 }, "title": "Battlestar Galactica: Lay Down Your Burdens", "year": 2006, "group": "The reimagined series (2003)",
+      "introduces": [{ "name": "Brother Cavil", "actor": "Dean Stockwell" }] },
+    { "key": "bsg-s3", "tmdb": 1972, "imdb": "tt0407362", "tvdb": 73545, "type": "tv", "seasons": [3], "title": "Battlestar Galactica (Season 3)", "year": 2006, "group": "The reimagined series (2003)",
+      "introduces": [{ "name": "Romo Lampkin", "actor": "Mark Sheppard" }] },
+    { "key": "bsg-s4", "tmdb": 1972, "imdb": "tt0407362", "tvdb": 73545, "type": "tv", "seasons": [4], "title": "Battlestar Galactica (Season 4)", "year": 2008, "group": "The reimagined series (2003)" },
+    { "key": "miniseries", "tmdb": 71365, "imdb": "tt0314979", "type": "tv", "seasons": [1], "title": "Battlestar Galactica: The Miniseries", "year": 2003, "group": "The reimagined series (2003)",
+      "introduces": [{ "name": "William Adama", "actor": "Edward James Olmos" }, { "name": "Laura Roslin", "actor": "Mary McDonnell" }, { "name": "Lee 'Apollo' Adama", "actor": "Jamie Bamber" }, { "name": "Kara 'Starbuck' Thrace", "actor": "Katee Sackhoff" }, { "name": "Gaius Baltar", "actor": "James Callis" }, { "name": "Number Six", "actor": "Tricia Helfer" }, { "name": "Saul Tigh", "actor": "Michael Hogan" }, { "name": "Sharon 'Boomer' Valerii", "actor": "Grace Park" }, { "name": "Karl 'Helo' Agathon", "actor": "Tahmoh Penikett" }, { "name": "Galen Tyrol", "actor": "Aaron Douglas" }, { "name": "Felix Gaeta", "actor": "Alessandro Juliani" }, { "name": "Anastasia Dualla", "actor": "Kandyse McClure" }, { "name": "Billy Keikeya", "actor": "Paul Campbell" }, { "name": "Leoben Conoy", "actor": "Callum Keith Rennie" }] },
+    { "key": "razor", "tmdb": 69315, "imdb": "tt0991178", "type": "movie", "title": "Battlestar Galactica: Razor", "year": 2007, "group": "The reimagined series (2003)",
+      "introduces": [{ "name": "Kendra Shaw", "actor": "Stephanie Jacobsen" }] },
+    { "key": "the-plan", "tmdb": 105077, "imdb": "tt1286130", "type": "movie", "title": "Battlestar Galactica: The Plan", "year": 2009, "group": "The reimagined series (2003)" },
+
+    { "key": "caprica", "tmdb": 877, "imdb": "tt0799862", "tvdb": 85040, "type": "tv", "seasons": [1], "title": "Caprica", "year": 2010, "group": "The prequels",
+      "introduces": [{ "name": "Daniel Graystone", "actor": "Eric Stoltz" }, { "name": "Amanda Graystone", "actor": "Paula Malcomson" }, { "name": "Zoe Graystone", "actor": "Alessandra Torresani" }, { "name": "Joseph Adama", "actor": "Esai Morales" }, { "name": "Sam Adama", "actor": "Sasha Roiz" }, { "name": "Willie Adama", "actor": "Sina Najafi" }, { "name": "Tamara Adama", "actor": "Genevieve Buechner" }, { "name": "Lacy Rand", "actor": "Magda Apanowicz" }, { "name": "Clarice Willow", "actor": "Polly Walker" }] },
+    { "key": "blood-and-chrome", "tmdb": 257368, "imdb": "tt1704292", "type": "movie", "title": "Battlestar Galactica: Blood & Chrome", "year": 2012, "group": "The prequels",
+      "introduces": [{ "name": "Ensign William Adama", "actor": "Luke Pasqualino" }, { "name": "Coker Fasjovik", "actor": "Ben Cotton" }, { "name": "Becca Kelly", "actor": "Lili Bordán" }] }
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Both continuities and the prequels, in the order they first aired.",
+      "keys": [
+        "bsg-1978", "galactica-1980",
+        "miniseries", "bsg-s1", "bsg-s2-e1-18", "bsg-s2-e19-20", "bsg-s3", "razor", "bsg-s4", "the-plan",
+        "caprica", "blood-and-chrome"
+      ]
+    },
+    "chronological": {
+      "name": "Story order",
+      "description": "The reimagined continuity from Caprica, 58 years before the fall, through the First Cylon War of Blood & Chrome, to the end of the fleet's journey. Razor sits where its present-day story is set, between \"Downloaded\" and \"Lay Down Your Burdens\" in season 2. The Plan retells the miniseries through season 2 from the Cylons' side and gives away the Final Five, so it goes after the finale, as most guides suggest. The separate 1978 continuity follows on its own.",
+      "keys": [
+        "caprica", "blood-and-chrome",
+        "miniseries", "bsg-s1", "bsg-s2-e1-18", "razor", "bsg-s2-e19-20", "bsg-s3", "bsg-s4", "the-plan",
+        "bsg-1978", "galactica-1980"
+      ]
+    }
+  }
+}

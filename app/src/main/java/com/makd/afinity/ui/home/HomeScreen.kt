@@ -3,11 +3,6 @@
 package com.makd.afinity.ui.home
 
 import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,8 +27,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -87,6 +80,7 @@ import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.HeroCarousel
+import com.makd.afinity.ui.components.JumpFab
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.heroCarouselLayoutHeight
 import com.makd.afinity.ui.downloads.DownloadedCategory
@@ -370,10 +364,17 @@ fun HomeScreen(
                     )
                 }
 
-                AnimatedVisibility(
+                JumpFab(
                     visible = showScrollToTop,
-                    enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut(),
+                    label = stringResource(R.string.cd_scroll_to_top),
+                    onClick = {
+                        scrollToTopScope.launch {
+                            if (lazyListState.firstVisibleItemIndex > 3) {
+                                lazyListState.scrollToItem(3)
+                            }
+                            lazyListState.animateScrollToItem(0)
+                        }
+                    },
                     modifier =
                         Modifier.align(Alignment.BottomEnd)
                             .windowInsetsPadding(
@@ -383,25 +384,7 @@ fun HomeScreen(
                                 end = 16.dp,
                                 bottom = max(bottomPadding, playerOffset) + 16.dp,
                             ),
-                ) {
-                    FloatingActionButton(
-                        onClick = {
-                            scrollToTopScope.launch {
-                                if (lazyListState.firstVisibleItemIndex > 3) {
-                                    lazyListState.scrollToItem(3)
-                                }
-                                lazyListState.animateScrollToItem(0)
-                            }
-                        },
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_keyboard_arrow_up),
-                            contentDescription = stringResource(R.string.cd_scroll_to_top),
-                        )
-                    }
-                }
+                )
             }
         }
 
