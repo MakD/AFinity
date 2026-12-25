@@ -4667,4 +4667,33 @@
     <string name="listenbrainz_token_hint">Ваш бесплатный токен пользователя с listenbrainz.org/settings</string>
     <string name="error_invalid_listenbrainz_token">Неверный токен ListenBrainz</string>
     <string name="error_lastfm_pro_required">В Last.fm это разрешено только с подпиской Pro. ListenBrainz – бесплатный.</string>
+    <string name="calendar_title">Календарь</string>
+    <string name="calendar_show_month">Показать весь месяц</string>
+    <string name="calendar_show_weeks">Показать 2 недели</string>
+    <string name="calendar_empty">В этот промежуток времени релизов нет</string>
+    <string name="calendar_release_digital">Цифровой</string>
+    <string name="calendar_release_disc">На дисках</string>
+    <string name="calendar_filter_requested">Запрошенные</string>
+    <plurals name="calendar_releases_on_day">
+        <item quantity="one">%1$d релиз</item>
+        <item quantity="few">%1$d релиза</item>
+        <item quantity="many">%1$d релизов</item>
+        <item quantity="other">%1$d releases</item>
+    </plurals>
+    <string name="home_row_seasonal">Праздники</string>
+    <string name="home_row_seasonal_summary">Фильмы и сериалы на Рождество, Хэллоуин и другие праздники, отображаются только в эти дни.</string>
+    <string name="home_row_weekend">Выходные</string>
+    <string name="home_row_weekend_summary">Мультфильмы утром по субботам, семейные фильмы вечером в пятницу и субботу.</string>
+    <string name="home_theme_valentines">Избранное ко Дню святого Валентина</string>
+    <string name="home_theme_st_patricks">День святого Патрика</string>
+    <string name="home_theme_easter">Избранное к Пасхе</string>
+    <string name="home_theme_summer">Избранное к лету</string>
+    <string name="home_theme_halloween">Избранное на Хэллоуин</string>
+    <string name="home_theme_thanksgiving">Избранное ко Дню благодарения</string>
+    <string name="home_theme_christmas">Избранное к Рождеству</string>
+    <string name="home_theme_new_year">Избранное к Новому Году</string>
+    <string name="home_theme_saturday_morning">Утренние мультфильмы по субботам</string>
+    <string name="home_theme_family_movie_night">Вечер семейного кино</string>
+    <string name="cd_back_to_today">Сегодняшний день</string>
+    <string name="sort_option_series">Сериалы</string>
 </resources>
