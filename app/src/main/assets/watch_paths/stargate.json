@@ -1,0 +1,85 @@
+{
+  "$schema": "./schema.json",
+  "id": "stargate",
+  "name": "Stargate",
+  "shortName": "Stargate",
+  "version": 1,
+  "category": "sci-fi",
+  "popularity": 50,
+  "theme": {"accent": "#f0a23b", "emblem": "portal"},
+  "nodes": [
+    { "key": "stargate-1994", "tmdb": 2164, "imdb": "tt0111282", "type": "movie", "title": "Stargate", "year": 1994, "group": "The Gate",
+      "introduces": [{"name": "Jack O'Neil", "actor": "Kurt Russell"}, {"name": "Daniel Jackson", "actor": "James Spader"}, {"name": "Ra", "actor": "Jaye Davidson"}, {"name": "Catherine Langford", "actor": "Viveca Lindfors"}, {"name": "Skaara", "actor": "Alexis Cruz"}, {"name": "Sha're", "actor": "Mili Avital"}, {"name": "Kasuf", "actor": "Erick Avari"}] },
+
+    { "key": "sg1-s1", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [1], "title": "Stargate SG-1", "year": 1997, "group": "System Lords",
+      "introduces": [{"name": "Jack O'Neill", "actor": "Richard Dean Anderson"}, {"name": "Samantha Carter", "actor": "Amanda Tapping"}, {"name": "Teal'c", "actor": "Christopher Judge"}, {"name": "George Hammond", "actor": "Don S. Davis"}, {"name": "Apophis", "actor": "Peter Williams"}, {"name": "Janet Fraiser", "actor": "Teryl Rothery"}, {"name": "Bra'tac", "actor": "Tony Amendola"}, {"name": "Harry Maybourne", "actor": "Tom McBeath"}, {"name": "Robert Kinsey", "actor": "Ronny Cox"}] },
+    { "key": "sg1-s2", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [2], "title": "Stargate SG-1", "year": 1998, "group": "System Lords",
+      "introduces": [{"name": "Jacob Carter", "actor": "Carmen Argenziano"}] },
+    { "key": "sg1-s3", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [3], "title": "Stargate SG-1", "year": 1999, "group": "System Lords" },
+    { "key": "sg1-s4", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [4], "title": "Stargate SG-1", "year": 2000, "group": "System Lords" },
+    { "key": "sg1-s5", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [5], "title": "Stargate SG-1", "year": 2001, "group": "System Lords",
+      "introduces": [{"name": "Rodney McKay", "actor": "David Hewlett"}, {"name": "Ba'al", "actor": "Cliff Simon"}, {"name": "Jonas Quinn", "actor": "Corin Nemec"}, {"name": "Anubis", "actor": "David Palffy"}] },
+    { "key": "sg1-s6", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [6], "title": "Stargate SG-1", "year": 2002, "group": "System Lords" },
+    { "key": "sg1-s7", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [7], "title": "Stargate SG-1", "year": 2003, "group": "System Lords",
+      "introduces": [{"name": "Richard Woolsey", "actor": "Robert Picardo"}, {"name": "Elizabeth Weir", "actor": "Jessica Steen"}] },
+
+    { "key": "sg1-s8-e1-2", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [8], "episodeRange": {"from": 1, "to": 2}, "title": "Stargate SG-1: New Order", "year": 2004, "group": "Atlantis Rising" },
+    { "key": "sga-s1-e1-2", "tmdb": 2290, "imdb": "tt0374455", "tvdb": 70851, "type": "tv", "seasons": [1], "episodeRange": {"from": 1, "to": 2}, "title": "Stargate Atlantis: Rising", "year": 2004, "group": "Atlantis Rising",
+      "introduces": [{"name": "John Sheppard", "actor": "Joe Flanigan"}, {"name": "Teyla Emmagan", "actor": "Rachel Luttrell"}, {"name": "Aiden Ford", "actor": "Rainbow Sun Francks"}, {"name": "Carson Beckett", "actor": "Paul McGillion"}] },
+    { "key": "sg1-s8-e3-end", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [8], "episodeRange": {"from": 3}, "title": "Stargate SG-1", "year": 2004, "group": "Atlantis Rising",
+      "introduces": [{"name": "Vala Mal Doran", "actor": "Claudia Black"}] },
+    { "key": "sga-s1-e3-end", "tmdb": 2290, "imdb": "tt0374455", "tvdb": 70851, "type": "tv", "seasons": [1], "episodeRange": {"from": 3}, "title": "Stargate Atlantis", "year": 2004, "group": "Atlantis Rising",
+      "introduces": [{"name": "Radek Zelenka", "actor": "David Nykl"}, {"name": "Acastus Kolya", "actor": "Robert Davi"}] },
+
+    { "key": "sg1-s9", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [9], "title": "Stargate SG-1", "year": 2005, "group": "Two Galaxies",
+      "introduces": [{"name": "Cameron Mitchell", "actor": "Ben Browder"}, {"name": "Hank Landry", "actor": "Beau Bridges"}, {"name": "Carolyn Lam", "actor": "Lexa Doig"}] },
+    { "key": "sga-s2", "tmdb": 2290, "imdb": "tt0374455", "tvdb": 70851, "type": "tv", "seasons": [2], "title": "Stargate Atlantis", "year": 2005, "group": "Two Galaxies",
+      "introduces": [{"name": "Ronon Dex", "actor": "Jason Momoa"}, {"name": "Steven Caldwell", "actor": "Mitch Pileggi"}, {"name": "Michael", "actor": "Connor Trinneer"}] },
+    { "key": "sg1-s10-e1-2", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [10], "episodeRange": {"from": 1, "to": 2}, "title": "Stargate SG-1", "year": 2006, "group": "Two Galaxies",
+      "introduces": [{"name": "Adria", "actor": "Morena Baccarin"}] },
+    { "key": "sga-s3-e1-2", "tmdb": 2290, "imdb": "tt0374455", "tvdb": 70851, "type": "tv", "seasons": [3], "episodeRange": {"from": 1, "to": 2}, "title": "Stargate Atlantis: No Man's Land", "year": 2006, "group": "Two Galaxies" },
+    { "key": "sg1-s10-e3", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [10], "episodeRange": {"from": 3, "to": 3}, "title": "Stargate SG-1: The Pegasus Project", "year": 2006, "group": "Two Galaxies" },
+    { "key": "sg1-s10-e4-end", "tmdb": 4629, "imdb": "tt0118480", "tvdb": 72449, "type": "tv", "seasons": [10], "episodeRange": {"from": 4}, "title": "Stargate SG-1", "year": 2006, "group": "Two Galaxies" },
+    { "key": "sga-s3-e3-19", "tmdb": 2290, "imdb": "tt0374455", "tvdb": 70851, "type": "tv", "seasons": [3], "episodeRange": {"from": 3, "to": 19}, "title": "Stargate Atlantis", "year": 2006, "group": "Two Galaxies",
+      "introduces": [{"name": "Todd", "actor": "Christopher Heyerdahl"}, {"name": "Jeannie Miller", "actor": "Kate Hewlett"}] },
+    { "key": "sga-s3-e20", "tmdb": 2290, "imdb": "tt0374455", "tvdb": 70851, "type": "tv", "seasons": [3], "episodeRange": {"from": 20, "to": 20}, "title": "Stargate Atlantis: First Strike", "year": 2007, "group": "Two Galaxies",
+      "introduces": [{"name": "Jennifer Keller", "actor": "Jewel Staite"}] },
+
+    { "key": "sga-s4", "tmdb": 2290, "imdb": "tt0374455", "tvdb": 70851, "type": "tv", "seasons": [4], "title": "Stargate Atlantis", "year": 2007, "group": "After SG-1" },
+    { "key": "ark-of-truth", "tmdb": 13001, "imdb": "tt0942903", "type": "movie", "title": "Stargate: The Ark of Truth", "year": 2008, "group": "After SG-1" },
+    { "key": "sga-s5-e1", "tmdb": 2290, "imdb": "tt0374455", "tvdb": 70851, "type": "tv", "seasons": [5], "episodeRange": {"from": 1, "to": 1}, "title": "Stargate Atlantis: Search and Rescue", "year": 2008, "group": "After SG-1" },
+    { "key": "continuum", "tmdb": 12914, "imdb": "tt0929629", "type": "movie", "title": "Stargate: Continuum", "year": 2008, "group": "After SG-1" },
+    { "key": "sga-s5-e2-end", "tmdb": 2290, "imdb": "tt0374455", "tvdb": 70851, "type": "tv", "seasons": [5], "episodeRange": {"from": 2}, "title": "Stargate Atlantis", "year": 2008, "group": "After SG-1" },
+
+    { "key": "sgu-s1", "tmdb": 5148, "imdb": "tt1286039", "tvdb": 83237, "type": "tv", "seasons": [1], "title": "Stargate Universe", "year": 2009, "group": "Destiny",
+      "introduces": [{"name": "Everett Young", "actor": "Louis Ferreira"}, {"name": "Nicholas Rush", "actor": "Robert Carlyle"}, {"name": "Eli Wallace", "actor": "David Blue"}, {"name": "Matthew Scott", "actor": "Brian J. Smith"}, {"name": "Chloe Armstrong", "actor": "Elyse Levesque"}, {"name": "Ronald Greer", "actor": "Jamil Walker Smith"}, {"name": "Tamara Johansen", "actor": "Alaina Huffman"}, {"name": "Camile Wray", "actor": "Ming-Na Wen"}] },
+    { "key": "sgu-s2", "tmdb": 5148, "imdb": "tt1286039", "tvdb": 83237, "type": "tv", "seasons": [2], "title": "Stargate Universe", "year": 2010, "group": "Destiny" }
+  ],
+  "routes": {
+    "release": {
+      "name": "Air order",
+      "description": "Everything in the order it first aired. SG-1 and Atlantis shared Friday nights from 2004 to 2007, so their seasons are interleaved where they cross over: New Order before Rising, and No Man's Land before The Pegasus Project. The films sit at their DVD release dates.",
+      "keys": [
+        "stargate-1994",
+        "sg1-s1", "sg1-s2", "sg1-s3", "sg1-s4", "sg1-s5", "sg1-s6", "sg1-s7",
+        "sg1-s8-e1-2", "sga-s1-e1-2", "sg1-s8-e3-end", "sga-s1-e3-end",
+        "sg1-s9", "sga-s2", "sg1-s10-e1-2", "sga-s3-e1-2", "sg1-s10-e3", "sg1-s10-e4-end", "sga-s3-e3-19", "sga-s3-e20",
+        "sga-s4", "ark-of-truth", "sga-s5-e1", "continuum", "sga-s5-e2-end",
+        "sgu-s1", "sgu-s2"
+      ]
+    },
+    "chronological": {
+      "name": "Story order",
+      "description": "Air order, with the two SG-1 films moved to where their stories happen: The Ark of Truth after the SG-1 finale and before Atlantis's third-season finale, and Continuum after Atlantis's fifth-season premiere, Search and Rescue.",
+      "keys": [
+        "stargate-1994",
+        "sg1-s1", "sg1-s2", "sg1-s3", "sg1-s4", "sg1-s5", "sg1-s6", "sg1-s7",
+        "sg1-s8-e1-2", "sga-s1-e1-2", "sg1-s8-e3-end", "sga-s1-e3-end",
+        "sg1-s9", "sga-s2", "sg1-s10-e1-2", "sga-s3-e1-2", "sg1-s10-e3", "sg1-s10-e4-end", "sga-s3-e3-19",
+        "ark-of-truth", "sga-s3-e20",
+        "sga-s4", "sga-s5-e1", "continuum", "sga-s5-e2-end",
+        "sgu-s1", "sgu-s2"
+      ]
+    }
+  }
+}

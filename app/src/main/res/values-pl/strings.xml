@@ -527,7 +527,6 @@
     <string name="empty_sessions_message">Zaloguj się do serwera, aby utworzyć sesję</string>
     <string name="cd_user_avatar">Awatar użytkownika</string>
     <string name="cd_current_session">Aktualna sesja</string>
-    <string name="error_switch_session_failed_fmt">Nie udało się przejść na inną sesję: %1$s</string>
     <string name="settings_title">Ustawienia</string>
     <string name="unknown_user">Nieznany użytkownik</string>
     <string name="unknown_server">Nieznany serwer</string>

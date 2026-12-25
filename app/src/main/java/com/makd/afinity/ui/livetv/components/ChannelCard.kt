@@ -39,6 +39,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.tvFocusRing
@@ -147,9 +148,17 @@ fun ChannelCard(
                 }
 
                 if (!isTelevision) {
+                    val pop = rememberTogglePop(channel.favorite)
                     IconButton(
-                        onClick = onFavoriteClick,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(28.dp),
+                        onClick = {
+                            pop.onTap()
+                            onFavoriteClick()
+                        },
+                        modifier =
+                            Modifier.align(Alignment.TopEnd)
+                                .padding(4.dp)
+                                .size(28.dp)
+                                .then(pop.ring(androidx.compose.ui.graphics.Color.Red, 16.dp)),
                         colors =
                             IconButtonDefaults.iconButtonColors(
                                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -166,7 +175,7 @@ fun ChannelCard(
                                         else R.drawable.ic_favorite,
                                 ),
                             contentDescription = stringResource(R.string.cd_favorite),
-                            modifier = Modifier.size(16.dp),
+                            modifier = pop.icon().size(16.dp),
                         )
                     }
                 } else if (channel.favorite) {

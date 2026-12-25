@@ -41,6 +41,9 @@ import com.makd.afinity.data.models.music.AfinityMusicGenre
 import com.makd.afinity.data.models.music.AfinityPlaylist
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.GridCardArtworkFallbackWidth
+import com.makd.afinity.ui.components.LocalCoverMotion
+import com.makd.afinity.ui.components.coverKey
+import com.makd.afinity.ui.components.flyingCover
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.tvFocusRing
 
@@ -103,6 +106,9 @@ fun MusicPlaylistCard(
     )
 }
 
+fun albumCoverKey(album: AfinityAlbum, place: String?): String? =
+    if (place != null && album.images.primary != null) coverKey(place, album.id) else null
+
 @Composable
 fun MusicAlbumCard(
     album: AfinityAlbum,
@@ -110,8 +116,11 @@ fun MusicAlbumCard(
     modifier: Modifier = Modifier,
     showArtist: Boolean = true,
     artworkWidth: Dp = GridCardArtworkFallbackWidth,
+    coverPlace: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val coverKey = albumCoverKey(album, coverPlace)
+    val coverMotion = LocalCoverMotion.current
     Column(
         modifier =
             modifier
@@ -120,13 +129,17 @@ fun MusicAlbumCard(
                     indication = null,
                     interactionSource = interactionSource,
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = {
+                        if (coverPlace != null) coverMotion?.onCardTapped(album, coverKey)
+                        onClick()
+                    },
                 ),
         verticalArrangement = Arrangement.spacedBy(CardDimensions.CardTextSpacing),
     ) {
         Card(
             modifier =
-                Modifier.fillMaxWidth()
+                Modifier.flyingCover(coverKey)
+                    .fillMaxWidth()
                     .aspectRatio(1f)
                     .tvFocusRing(interactionSource, MaterialTheme.shapes.medium),
             shape = MaterialTheme.shapes.medium,

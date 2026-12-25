@@ -14,6 +14,8 @@ object HomeButtonProtocol {
     const val METHOD_TURN_OFF = "turnOff"
     const val METHOD_STOP_NOTICE_SEEN = "stopNoticeSeen"
     const val METHOD_STAY_ON_TV_HOME = "stayOnTvHome"
+    const val METHOD_HOME_PRESSED = "homePressed"
+    const val METHOD_COVER_COLOR = "coverColor"
 
     val AfinityPackages =
         setOf(AFINITY_PACKAGE, "$AFINITY_PACKAGE.nightly", "$AFINITY_PACKAGE.debug")

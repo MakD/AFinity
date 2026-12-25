@@ -9,6 +9,9 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadQuality
 import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.data.models.download.combinedSecondsLeft
+import com.makd.afinity.data.models.download.expectedTotalBytes
+import com.makd.afinity.data.models.download.hasEstimatedTotal
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.models.music.AfinityAlbum
@@ -101,7 +104,8 @@ constructor(
 
     val canDownloadOnNetwork: StateFlow<Boolean> = downloadPermissions.isAllowedOnNetwork
 
-    private val _uiState = MutableStateFlow(MusicAlbumUiState())
+    private val _uiState =
+        MutableStateFlow(MusicAlbumUiState(album = itemStore.getAs<AfinityAlbum>(albumId)))
     val uiState: StateFlow<MusicAlbumUiState> =
         itemStore.project(viewModelScope, _uiState) { state ->
             val album = state.album?.let { liveOwner(it) }
@@ -205,7 +209,13 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load album $albumId")
-                _uiState.update { it.copy(isLoading = false, loadFailed = true) }
+                _uiState.update {
+                    it.copy(
+                        album = if (it.tracks.isEmpty()) null else it.album,
+                        isLoading = false,
+                        loadFailed = true,
+                    )
+                }
             }
         }
     }
@@ -369,13 +379,15 @@ constructor(
             status = status,
             progress = downloads.map { it.progress }.average().toFloat(),
             bytesDownloaded = downloads.sumOf { it.bytesDownloaded },
-            totalBytes = downloads.sumOf { it.totalBytes },
+            totalBytes = downloads.expectedTotalBytes(),
             filePath = null,
             error = null,
             createdAt = downloads.minOf { it.createdAt },
             updatedAt = downloads.maxOf { it.updatedAt },
             serverId = first.serverId,
             userId = first.userId,
+            isTotalEstimated = downloads.hasEstimatedTotal(),
+            secondsLeft = downloads.combinedSecondsLeft(),
         )
     }
 

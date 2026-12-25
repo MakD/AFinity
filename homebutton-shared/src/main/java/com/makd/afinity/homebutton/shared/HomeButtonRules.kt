@@ -21,6 +21,9 @@ class HomeButtonWindows {
     private val recentOpens = ArrayDeque<Long>()
     private var openedOnPurposeUntil = 0L
     private var hasLeftTvHome = true
+    private var lastPressToStay: Long? = null
+    private var lastOpenWasPress = false
+    private var countedByWindowAt: Long? = null
     private var inFront: FrontWindow? = null
 
     var staysOnTvHome = false
@@ -51,7 +54,7 @@ class HomeButtonWindows {
                 WindowReaction.LEAVE_IT
             }
             FrontWindow.AFINITY -> {
-                onTvHomeLeft()
+                if (!isFromAnEarlierPress(now)) onTvHomeLeft()
                 WindowReaction.NOTHING
             }
             FrontWindow.PANEL -> WindowReaction.NOTHING
@@ -74,10 +77,29 @@ class HomeButtonWindows {
             !staysOnTvHome &&
             now - lastHomePress > HOME_PRESS_MILLIS
 
-    fun mayOpen(now: Long): Boolean = isSamePress(now) || countOpen(now)
+    fun mayOpen(now: Long): Boolean {
+        if (isSamePress(now)) return true
+        val mayOpen = countOpen(now)
+        lastOpenWasPress = false
+        countedByWindowAt = now
+        return mayOpen
+    }
+
+    fun isAlreadyCounted(now: Long): Boolean {
+        val countedAt = countedByWindowAt ?: return false
+        countedByWindowAt = null
+        return now - countedAt <= LATE_PRESS_MILLIS
+    }
+
+    fun willOpen(now: Long): Boolean =
+        !staysOnTvHome &&
+            (isSamePress(now) ||
+                recentOpens.count { now - it <= QUICK_PRESSES_MILLIS } < PRESSES_TO_STAY - 1)
 
     fun mayOpenOnPress(now: Long): Boolean {
         openedOnPurposeUntil = 0L
+        lastOpenWasPress = true
+        countedByWindowAt = null
         return !staysOnTvHome && countOpen(now)
     }
 
@@ -87,6 +109,7 @@ class HomeButtonWindows {
         }
         if (recentOpens.size >= PRESSES_TO_STAY - 1) {
             stayOnTvHome()
+            lastPressToStay = now
             return false
         }
         recentOpens.addLast(now)
@@ -96,12 +119,18 @@ class HomeButtonWindows {
 
     private fun isSamePress(now: Long): Boolean {
         val lastOpen = recentOpens.lastOrNull() ?: return false
-        return !hasLeftTvHome && now - lastOpen <= REPEATED_WINDOW_MILLIS
+        return (lastOpenWasPress || !hasLeftTvHome) && now - lastOpen <= REPEATED_WINDOW_MILLIS
     }
 
     fun stayOnTvHome() {
         recentOpens.clear()
         staysOnTvHome = true
+        lastPressToStay = null
+    }
+
+    private fun isFromAnEarlierPress(now: Long): Boolean {
+        val pressToStay = lastPressToStay ?: return false
+        return staysOnTvHome && now - pressToStay <= EARLIER_WINDOW_MILLIS
     }
 
     companion object {
@@ -110,6 +139,43 @@ class HomeButtonWindows {
         const val ON_PURPOSE_MILLIS = 5_000L
         const val REPEATED_WINDOW_MILLIS = 1_500L
         const val HOME_PRESS_MILLIS = 1_500L
+        const val EARLIER_WINDOW_MILLIS = 1_000L
+        const val LATE_PRESS_MILLIS = 500L
+    }
+}
+
+enum class HomePressSource {
+    AFINITY,
+    ANDROID,
+}
+
+class HomePressSignals {
+    private var lastFromAfinity: Long? = null
+    private var lastFromAndroid: Long? = null
+
+    fun isNewPress(source: HomePressSource, now: Long): Boolean =
+        when (source) {
+            HomePressSource.AFINITY -> {
+                val isNew = !isWithin(lastFromAndroid, now, AFINITY_LATE_MILLIS)
+                if (isNew) lastFromAfinity = now
+                isNew
+            }
+            HomePressSource.ANDROID -> {
+                val isNew = !isWithin(lastFromAfinity, now, ANDROID_LATE_MILLIS)
+                if (isNew) lastFromAndroid = now
+                isNew
+            }
+        }
+
+    fun wasPressedInAfinity(now: Long): Boolean =
+        isWithin(lastFromAfinity, now, ANDROID_LATE_MILLIS)
+
+    private fun isWithin(last: Long?, now: Long, millis: Long): Boolean =
+        last != null && now - last <= millis
+
+    companion object {
+        const val AFINITY_LATE_MILLIS = 500L
+        const val ANDROID_LATE_MILLIS = 1_500L
     }
 }
 

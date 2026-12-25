@@ -48,19 +48,12 @@ fun MediaCategoryGrid(
     val sortedItems =
         remember(items, sortBy, descending) { items.sortedForCategory(sortBy, descending) }
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
-    val cellWidth = rememberGridCellWidth()
-    val gridState = rememberLazyGridState()
-    val tvFocus = rememberTvGridFocus(gridState)
 
     Box(modifier = modifier.fillMaxSize().nestedScroll(toolbarScroll)) {
-        LazyVerticalGrid(
-            columns =
-                cellWidth.track(
-                    if (landscape) CardDimensions.landscapeGridCells()
-                    else CardDimensions.gridCells(),
-                ),
-            modifier = Modifier.fillMaxSize().tvGridFocus(tvFocus),
-            state = gridState,
+        MediaItemsGrid(
+            items = sortedItems,
+            landscape = landscape,
+            widthSizeClass = widthSizeClass,
             contentPadding =
                 PaddingValues(
                     start = 16.dp,
@@ -68,28 +61,8 @@ fun MediaCategoryGrid(
                     end = 16.dp,
                     bottom = FAB_CONTENT_BOTTOM_PADDING + playerClearance,
                 ),
-            horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
-            verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-        ) {
-            itemsIndexed(items = sortedItems, key = { _, item -> item.id }) { index, item ->
-                TvGridCard(tvFocus, index) {
-                    if (landscape) {
-                        ContinueWatchingCard(
-                            item = item,
-                            onClick = { onItemClick(item) },
-                            cardWidth = widthSizeClass.scaledLandscapeWidth,
-                            fillWidth = true,
-                        )
-                    } else {
-                        MediaItemGridCard(
-                            item = item,
-                            onClick = { onItemClick(item) },
-                            artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
-                        )
-                    }
-                }
-            }
-        }
+            onItemClick = onItemClick,
+        )
 
         FilterSortToolbar(
             modifier =
@@ -113,6 +86,51 @@ fun MediaCategoryGrid(
                 showSortDialog = false
             },
         )
+    }
+}
+
+@Composable
+internal fun MediaItemsGrid(
+    items: List<AfinityItem>,
+    landscape: Boolean,
+    widthSizeClass: WindowWidthSizeClass,
+    contentPadding: PaddingValues,
+    onItemClick: (AfinityItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cellWidth = rememberGridCellWidth()
+    val gridState = rememberLazyGridState()
+    val tvFocus = rememberTvGridFocus(gridState)
+
+    LazyVerticalGrid(
+        columns =
+            cellWidth.track(
+                if (landscape) CardDimensions.landscapeGridCells() else CardDimensions.gridCells(),
+            ),
+        modifier = modifier.fillMaxSize().tvGridFocus(tvFocus),
+        state = gridState,
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
+        verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
+    ) {
+        itemsIndexed(items = items, key = { _, item -> item.id }) { index, item ->
+            TvGridCard(tvFocus, index) {
+                if (landscape) {
+                    ContinueWatchingCard(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        cardWidth = widthSizeClass.scaledLandscapeWidth,
+                        fillWidth = true,
+                    )
+                } else {
+                    MediaItemGridCard(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
+                    )
+                }
+            }
+        }
     }
 }
 

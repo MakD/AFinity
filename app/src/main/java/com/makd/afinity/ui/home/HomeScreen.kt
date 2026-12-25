@@ -3,11 +3,6 @@
 package com.makd.afinity.ui.home
 
 import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,21 +27,22 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +56,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.R.drawable.ic_launcher_monochrome
@@ -85,6 +82,11 @@ import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.HeroCarousel
+import com.makd.afinity.ui.components.JumpFab
+import com.makd.afinity.ui.components.LocalHeroPictureShown
+import com.makd.afinity.ui.components.ReportHomeReady
+import com.makd.afinity.ui.components.TopBarControlColor
+import com.makd.afinity.ui.components.TopBarControlSize
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.heroCarouselLayoutHeight
 import com.makd.afinity.ui.downloads.DownloadedCategory
@@ -124,6 +126,7 @@ import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 internal class HomeRowsState(
@@ -208,6 +211,24 @@ internal fun HomeScreenEffects(viewModel: HomeViewModel) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.keepThemedRowsCurrent()
+        }
+    }
+}
+
+@Composable
+internal fun rememberHomeReadiness(uiState: HomeUiState): (UUID) -> Unit {
+    var shownHeroId by remember { mutableStateOf<UUID?>(null) }
+    val heroEnabled =
+        !uiState.isOffline && uiState.error == null && HomeRow.HERO_CAROUSEL !in uiState.hiddenRows
+    val isHeroMissing =
+        if (uiState.heroCarouselItems.isEmpty()) !uiState.heroLoaded
+        else uiState.heroCarouselItems.none { it.id == shownHeroId }
+    ReportHomeReady(isReady = !uiState.isLoading && !(heroEnabled && isHeroMissing))
+    return remember { { heroId -> shownHeroId = heroId } }
 }
 
 @Composable
@@ -225,11 +246,9 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val yearBanner by yearEntryViewModel.banner.collectAsStateWithLifecycle()
-    val isFetchingRandom by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val playerOffset = LocalPlayerOffset.current
-    val randomNoneMessage = stringResource(R.string.random_item_none)
 
     val lazyListState = rememberLazyListState()
     val scrollToTopScope = rememberCoroutineScope()
@@ -239,6 +258,7 @@ fun HomeScreen(
     val topBarOpacity by rememberTopBarOpacity(lazyListState)
 
     HomeScreenEffects(viewModel)
+    val onHeroShown = rememberHomeReadiness(uiState)
 
     val isScrolling = lazyListState.isScrollInProgress
 
@@ -249,15 +269,15 @@ fun HomeScreen(
                     if (onMenuClick == null && widthSizeClass == WindowWidthSizeClass.Compact) {
                         Box(
                             modifier =
-                                Modifier.size(32.dp)
-                                    .background(Color.Black.copy(alpha = 0.3f), CircleShape)
+                                Modifier.size(TopBarControlSize)
+                                    .background(TopBarControlColor, CircleShape)
                                     .clip(CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(
                                 painter = painterResource(id = ic_launcher_monochrome),
                                 contentDescription = stringResource(R.string.cd_app_logo),
-                                modifier = Modifier.size(46.dp).fillMaxSize(),
+                                modifier = Modifier.fillMaxSize(),
                                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                                 contentScale = ContentScale.Fit,
                             )
@@ -266,16 +286,7 @@ fun HomeScreen(
                 },
                 onMenuClick = onMenuClick,
                 onSearchClick = actions.onSearchClick,
-                onRandomClick = {
-                    scrollToTopScope.launch {
-                        val item = viewModel.getRandomUnwatchedItem()
-                        if (item != null) {
-                            actions.onItemClick(item)
-                        } else {
-                            snackbarHostState.showSnackbar(randomNoneMessage)
-                        }
-                    }
-                },
+                onCalendarClick = actions.onCalendarClick,
                 profile =
                     AppBarProfile(
                         onClick = actions.onProfileClick,
@@ -283,7 +294,6 @@ fun HomeScreen(
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
                 backgroundOpacity = backgroundOpacity,
-                isFetchingRandom = isFetchingRandom,
             )
         },
         modifier = modifier,
@@ -324,23 +334,25 @@ fun HomeScreen(
                 ) {
                     item(key = "hero_carousel") {
                         if (showCarousel) {
-                            HeroCarousel(
-                                items = uiState.heroCarouselItems,
-                                slideSeconds = uiState.heroSettings.slideSeconds,
-                                indicator = uiState.heroSettings.indicator,
-                                isScrolling = isScrolling,
-                                onWatchNowClick = actions.onPlayClick,
-                                onPlayTrailerClick = { item ->
-                                    viewModel.onPlayTrailerClick(context, item) { messageRes ->
-                                        scrollToTopScope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                resources.getString(messageRes),
-                                            )
+                            CompositionLocalProvider(LocalHeroPictureShown provides onHeroShown) {
+                                HeroCarousel(
+                                    items = uiState.heroCarouselItems,
+                                    slideSeconds = uiState.heroSettings.slideSeconds,
+                                    indicator = uiState.heroSettings.indicator,
+                                    isScrolling = isScrolling,
+                                    onWatchNowClick = actions.onPlayClick,
+                                    onPlayTrailerClick = { item ->
+                                        viewModel.onPlayTrailerClick(context, item) { messageRes ->
+                                            scrollToTopScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    resources.getString(messageRes),
+                                                )
+                                            }
                                         }
-                                    }
-                                },
-                                onMoreInformationClick = actions.onItemClick,
-                            )
+                                    },
+                                    onMoreInformationClick = actions.onItemClick,
+                                )
+                            }
                         } else if (heroPending) {
                             Spacer(modifier = Modifier.fillMaxWidth().height(heroHeight))
                         }
@@ -361,10 +373,17 @@ fun HomeScreen(
                     )
                 }
 
-                AnimatedVisibility(
+                JumpFab(
                     visible = showScrollToTop,
-                    enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut(),
+                    label = stringResource(R.string.cd_scroll_to_top),
+                    onClick = {
+                        scrollToTopScope.launch {
+                            if (lazyListState.firstVisibleItemIndex > 3) {
+                                lazyListState.scrollToItem(3)
+                            }
+                            lazyListState.animateScrollToItem(0)
+                        }
+                    },
                     modifier =
                         Modifier.align(Alignment.BottomEnd)
                             .windowInsetsPadding(
@@ -374,25 +393,7 @@ fun HomeScreen(
                                 end = 16.dp,
                                 bottom = max(bottomPadding, playerOffset) + 16.dp,
                             ),
-                ) {
-                    FloatingActionButton(
-                        onClick = {
-                            scrollToTopScope.launch {
-                                if (lazyListState.firstVisibleItemIndex > 3) {
-                                    lazyListState.scrollToItem(3)
-                                }
-                                lazyListState.animateScrollToItem(0)
-                            }
-                        },
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_keyboard_arrow_up),
-                            contentDescription = stringResource(R.string.cd_scroll_to_top),
-                        )
-                    }
-                }
+                )
             }
         }
 
@@ -843,6 +844,44 @@ internal fun LazyListScope.homeRows(
                             aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
                         )
                     }
+                }
+            }
+        }
+
+        val seasonalRow = uiState.seasonalRow
+        if (
+            !uiState.isOffline &&
+                HomeRow.SEASONAL !in uiState.hiddenRows &&
+                seasonalRow.theme != null &&
+                seasonalRow.items.isNotEmpty()
+        ) {
+            item(key = "seasonal_row") {
+                Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
+                    SpotlightCarousel(
+                        title = stringResource(seasonalRow.theme.titleRes),
+                        items = seasonalRow.items,
+                        onItemClick = onItemClick,
+                        onPlayClick = onPlayClick,
+                    )
+                }
+            }
+        }
+
+        val weekendRow = uiState.weekendRow
+        if (
+            !uiState.isOffline &&
+                HomeRow.WEEKEND !in uiState.hiddenRows &&
+                weekendRow.theme != null &&
+                weekendRow.items.isNotEmpty()
+        ) {
+            item(key = "weekend_row") {
+                Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
+                    ItemsRowSection(
+                        title = stringResource(weekendRow.theme.titleRes),
+                        items = weekendRow.items,
+                        sectionKey = "weekend_row",
+                        onItemClick = onItemClick,
+                    )
                 }
             }
         }

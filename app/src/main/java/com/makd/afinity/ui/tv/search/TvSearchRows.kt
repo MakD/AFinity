@@ -145,6 +145,7 @@ internal fun TvSearchRows(
                             album = album,
                             onClick = { actions.onMusicAlbumClick(album.id.toString()) },
                             modifier = Modifier.width(posterWidth),
+                            coverPlace = "search",
                         )
                     }
                 }

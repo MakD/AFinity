@@ -52,6 +52,142 @@ class HomeButtonRulesTest {
     }
 
     @Test
+    fun aLateAfinityWindowDoesNotUndoTheThirdPress() {
+        val windows = HomeButtonWindows()
+        windows.mayOpenOnPress(now = 100_000)
+        windows.mayOpenOnPress(now = 100_300)
+        assertFalse(windows.mayOpenOnPress(now = 100_600))
+
+        windows.onWindow(FrontWindow.AFINITY, now = 100_700)
+
+        assertEquals(
+            WindowReaction.NOTHING,
+            windows.onWindow(FrontWindow.TV_HOME, now = 100_900),
+        )
+    }
+
+    @Test
+    fun openingAfinityLaterEndsStayingOnTvHome() {
+        val windows = HomeButtonWindows()
+        repeat(3) { press -> windows.mayOpenOnPress(now = 100_000L + press * 300L) }
+
+        windows.onWindow(FrontWindow.AFINITY, now = 103_000)
+
+        assertFalse(windows.staysOnTvHome)
+    }
+
+    @Test
+    fun aPressReportedByAfinityAndAndroidCountsOnce() {
+        val signals = HomePressSignals()
+
+        assertTrue(signals.isNewPress(HomePressSource.AFINITY, now = 100_000))
+        assertFalse(signals.isNewPress(HomePressSource.ANDROID, now = 100_502))
+    }
+
+    @Test
+    fun aPressReportedByAndroidFirstCountsOnce() {
+        val signals = HomePressSignals()
+
+        assertTrue(signals.isNewPress(HomePressSource.ANDROID, now = 100_000))
+        assertFalse(signals.isNewPress(HomePressSource.AFINITY, now = 100_100))
+    }
+
+    @Test
+    fun quickPressesInAfinityAllCount() {
+        val signals = HomePressSignals()
+
+        assertTrue(signals.isNewPress(HomePressSource.AFINITY, now = 100_000))
+        assertTrue(signals.isNewPress(HomePressSource.AFINITY, now = 100_400))
+        assertFalse(signals.isNewPress(HomePressSource.ANDROID, now = 100_502))
+        assertTrue(signals.isNewPress(HomePressSource.AFINITY, now = 100_800))
+        assertFalse(signals.isNewPress(HomePressSource.ANDROID, now = 101_302))
+    }
+
+    @Test
+    fun askingWhetherAfinityWillOpenDoesNotCountAsAPress() {
+        val windows = HomeButtonWindows()
+
+        repeat(5) { assertTrue(windows.willOpen(now = 100_000)) }
+
+        assertTrue(windows.mayOpen(now = 100_000))
+    }
+
+    @Test
+    fun theThirdQuickPressWillNotOpenAfinity() {
+        val windows = HomeButtonWindows()
+        windows.mayOpen(now = 100_000)
+        windows.onWindow(FrontWindow.AFINITY, now = 100_500)
+        assertTrue(windows.willOpen(now = 101_000))
+        windows.mayOpen(now = 101_000)
+        windows.onWindow(FrontWindow.AFINITY, now = 101_500)
+
+        assertFalse(windows.willOpen(now = 102_000))
+        assertTrue(windows.willOpen(now = 107_000))
+    }
+
+    @Test
+    fun aLatePressAfterItsWindowCountsOnce() {
+        val windows = HomeButtonWindows()
+
+        assertTrue(windows.mayOpen(now = 100_450))
+        assertTrue(windows.isAlreadyCounted(now = 100_500))
+        windows.onWindow(FrontWindow.AFINITY, now = 101_000)
+
+        assertTrue(windows.mayOpenOnPress(now = 102_000))
+        windows.onWindow(FrontWindow.AFINITY, now = 102_500)
+        assertFalse(windows.mayOpenOnPress(now = 103_500))
+    }
+
+    @Test
+    fun onlyOneLatePressIsSkippedPerWindow() {
+        val windows = HomeButtonWindows()
+        windows.mayOpen(now = 100_450)
+
+        assertTrue(windows.isAlreadyCounted(now = 100_500))
+        assertFalse(windows.isAlreadyCounted(now = 100_900))
+    }
+
+    @Test
+    fun aMuchLaterPressIsNotSkipped() {
+        val windows = HomeButtonWindows()
+        windows.mayOpen(now = 100_450)
+
+        assertFalse(windows.isAlreadyCounted(now = 101_000))
+    }
+
+    @Test
+    fun aPressAndTheTvHomeAfterItCountOnce() {
+        val windows = HomeButtonWindows()
+
+        assertTrue(windows.mayOpenOnPress(now = 100_000))
+        windows.onWindow(FrontWindow.AFINITY, now = 100_100)
+        windows.onWindow(FrontWindow.TV_HOME, now = 100_250)
+        assertTrue(windows.mayOpen(now = 100_400))
+
+        assertTrue(windows.mayOpenOnPress(now = 102_000))
+    }
+
+    @Test
+    fun onlyAPressInAfinityCountsAsPressedThere() {
+        val signals = HomePressSignals()
+
+        signals.isNewPress(HomePressSource.ANDROID, now = 100_000)
+        assertFalse(signals.wasPressedInAfinity(now = 100_100))
+
+        signals.isNewPress(HomePressSource.AFINITY, now = 105_000)
+        assertTrue(signals.wasPressedInAfinity(now = 105_300))
+        assertFalse(signals.wasPressedInAfinity(now = 110_000))
+    }
+
+    @Test
+    fun pressesInOtherAppsAllCount() {
+        val signals = HomePressSignals()
+
+        assertTrue(signals.isNewPress(HomePressSource.ANDROID, now = 100_000))
+        assertTrue(signals.isNewPress(HomePressSource.ANDROID, now = 100_600))
+    }
+
+    @Test
     fun repeatedWindowsOfOnePressCountOnce() {
         val windows = HomeButtonWindows()
 

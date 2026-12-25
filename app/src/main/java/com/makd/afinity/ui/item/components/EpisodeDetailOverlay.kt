@@ -54,6 +54,7 @@ import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DetailMoreMenu
+import com.makd.afinity.ui.components.DownloadStatusLine
 import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.ModalSideSheet
@@ -409,68 +410,79 @@ fun EpisodeDetailOverlay(
                 }
 
                 if (!isTelevision) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        onGoToSeries?.let { goToSeries ->
-                            IconButton(onClick = goToSeries) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_list_details),
-                                    contentDescription = stringResource(R.string.cd_go_to_series),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(28.dp),
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            onGoToSeries?.let { goToSeries ->
+                                IconButton(onClick = goToSeries) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_list_details),
+                                        contentDescription =
+                                            stringResource(R.string.cd_go_to_series),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(28.dp),
+                                    )
+                                }
+                            }
+
+                            if (showUserDataToggles) {
+                                WatchlistToggleButton(
+                                    isInWatchlist = isInWatchlist,
+                                    onClick = onToggleWatchlist,
+                                )
+
+                                FavoriteToggleButton(
+                                    isFavorite = episode.favorite,
+                                    onClick = onToggleFavorite,
+                                )
+
+                                if (!episode.missing) {
+                                    WatchedToggleButton(
+                                        isPlayed = episode.played,
+                                        onClick = onToggleWatched,
+                                    )
+                                }
+                            }
+
+                            if (!episode.missing && isDownloadAllowedByServer) {
+                                DownloadProgressIndicator(
+                                    downloadInfo = downloadInfo,
+                                    onDownloadClick = onDownloadClick,
+                                    onPauseClick = onPauseDownload,
+                                    onResumeClick = onResumeDownload,
+                                    onCancelClick = onCancelDownload,
+                                    canDownload = canDownloadOnNetwork,
+                                    isUnavailable = downloadUnavailable,
+                                    onDownloadLongClick = onDownloadLongClick,
                                 )
                             }
-                        }
 
-                        if (showUserDataToggles) {
-                            WatchlistToggleButton(
-                                isInWatchlist = isInWatchlist,
-                                onClick = onToggleWatchlist,
-                            )
-
-                            FavoriteToggleButton(
-                                isFavorite = episode.favorite,
-                                onClick = onToggleFavorite,
-                            )
-
-                            if (!episode.missing) {
-                                WatchedToggleButton(
-                                    isPlayed = episode.played,
-                                    onClick = onToggleWatched,
+                            if (hasMediaInfo && !hasManageItems) {
+                                IconButton(onClick = { showMediaInfo = true }) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_info),
+                                        contentDescription =
+                                            stringResource(R.string.media_info_title),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(28.dp),
+                                    )
+                                }
+                            }
+                            if (hasManageItems) {
+                                DetailMoreMenu(
+                                    actions = menuActions,
+                                    iconSize = 28.dp,
+                                    contentDescription = stringResource(R.string.cd_admin_manage),
                                 )
                             }
                         }
 
                         if (!episode.missing && isDownloadAllowedByServer) {
-                            DownloadProgressIndicator(
+                            DownloadStatusLine(
                                 downloadInfo = downloadInfo,
-                                onDownloadClick = onDownloadClick,
-                                onPauseClick = onPauseDownload,
-                                onResumeClick = onResumeDownload,
-                                onCancelClick = onCancelDownload,
-                                canDownload = canDownloadOnNetwork,
-                                isUnavailable = downloadUnavailable,
-                                onDownloadLongClick = onDownloadLongClick,
-                            )
-                        }
-
-                        if (hasMediaInfo && !hasManageItems) {
-                            IconButton(onClick = { showMediaInfo = true }) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_info),
-                                    contentDescription = stringResource(R.string.media_info_title),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            }
-                        }
-                        if (hasManageItems) {
-                            DetailMoreMenu(
-                                actions = menuActions,
-                                iconSize = 28.dp,
-                                contentDescription = stringResource(R.string.cd_admin_manage),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             )
                         }
                     }

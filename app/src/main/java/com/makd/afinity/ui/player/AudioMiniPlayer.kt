@@ -1,9 +1,6 @@
 package com.makd.afinity.ui.player
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -15,21 +12,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -43,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,9 +45,10 @@ import com.makd.afinity.data.models.audiobookshelf.BookChapter
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.player.components.BufferingIndicator
+import com.makd.afinity.ui.player.components.MiniPlayerCoverSize
+import com.makd.afinity.ui.player.components.MiniPlayerPadding
 import com.makd.afinity.ui.player.components.rememberDominantColor
 import kotlinx.coroutines.flow.collectLatest
-import timber.log.Timber
 
 @Stable
 class AudioMiniPlayerActions(
@@ -93,16 +86,16 @@ sealed class AudioMiniPlayerState {
     ) : AudioMiniPlayerState()
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+internal const val MINI_PLAYER_COVER_PX = 144
+
 @Composable
-fun SharedTransitionScope.AudioMiniPlayer(
+fun AudioMiniPlayer(
     state: AudioMiniPlayerState,
     progress: () -> Float,
-    animatedVisibilityScope: AnimatedVisibilityScope,
+    coverAlpha: () -> Float,
     onPlayPauseClick: () -> Unit,
     onBackward: () -> Unit,
     onForward: () -> Unit,
-    onCloseClick: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -121,173 +114,132 @@ fun SharedTransitionScope.AudioMiniPlayer(
     val dominantColor = rememberDominantColor(url = state.coverUrl, defaultColor = defaultColor)
     val animatedDominantColor by animateColorAsState(targetValue = dominantColor, label = "color")
 
-    val dismissState = rememberSwipeToDismissBoxState()
-    LaunchedEffect(dismissState.currentValue) {
-        when (dismissState.currentValue) {
-            SwipeToDismissBoxValue.StartToEnd,
-            SwipeToDismissBoxValue.EndToStart -> {
-                Timber.tag("ABS-MiniPlayer")
-                    .d(
-                        "MiniPlayer: DISMISSED — value=${dismissState.currentValue} stateType=${state::class.simpleName}",
+    Row(
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(32.dp))
+                .clickable(onClick = onClick)
+                .drawBehind {
+                    drawRect(
+                        color = animatedDominantColor.copy(alpha = 0.35f),
+                        size =
+                            Size(
+                                width = size.width * animatedProgress.value,
+                                height = size.height,
+                            ),
                     )
-                onCloseClick()
-            }
-            SwipeToDismissBoxValue.Settled -> {}
-        }
-    }
-    val sharedElementKey =
-        when (state) {
-            is AudioMiniPlayerState.Abs -> "cover-${state.coverUrl ?: "default"}"
-            is AudioMiniPlayerState.Music -> "music-cover-${state.coverUrl ?: "default"}"
-        }
-
-    SwipeToDismissBox(
-        state = dismissState,
-        backgroundContent = {},
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                }
+                .padding(MiniPlayerPadding),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
+        Box(
             modifier =
-                Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(32.dp))
-                    .clickable(onClick = onClick),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
-            tonalElevation = 6.dp,
-            shadowElevation = 4.dp,
+                Modifier.graphicsLayer { alpha = coverAlpha() }
+                    .size(MiniPlayerCoverSize)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .drawBehind {
-                            drawRect(
-                                color = animatedDominantColor.copy(alpha = 0.35f),
-                                size =
-                                    Size(
-                                        width = size.width * animatedProgress.value,
-                                        height = size.height,
-                                    ),
-                            )
-                        }
-                        .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier =
-                        Modifier.sharedElement(
-                                sharedContentState =
-                                    rememberSharedContentState(key = sharedElementKey),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                            )
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                ) {
-                    if (state.coverUrl != null || state is AudioMiniPlayerState.Music) {
-                        val title =
-                            when (state) {
-                                is AudioMiniPlayerState.Abs -> state.title
-                                is AudioMiniPlayerState.Music -> state.title
-                            }
-                        AsyncImage(
-                            imageUrl =
-                                when (state) {
-                                    is AudioMiniPlayerState.Abs -> state.coverImageUrl
-                                    is AudioMiniPlayerState.Music -> state.coverUrl
-                                },
-                            contentDescription = title,
-                            blurHash = (state as? AudioMiniPlayerState.Music)?.blurHash,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.matchParentSize(),
-                            targetWidth = 48.dp,
-                            targetHeight = 48.dp,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(
-                    modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
+            if (state.coverUrl != null || state is AudioMiniPlayerState.Music) {
+                val title =
                     when (state) {
-                        is AudioMiniPlayerState.Abs -> AbsTextContent(state)
-                        is AudioMiniPlayerState.Music -> MusicTextContent(state)
+                        is AudioMiniPlayerState.Abs -> state.title
+                        is AudioMiniPlayerState.Music -> state.title
                     }
-                }
+                AsyncImage(
+                    imageUrl =
+                        when (state) {
+                            is AudioMiniPlayerState.Abs -> state.coverImageUrl
+                            is AudioMiniPlayerState.Music -> state.coverUrl
+                        },
+                    contentDescription = title,
+                    blurHash = (state as? AudioMiniPlayerState.Music)?.blurHash,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                    targetWidth = 48.dp,
+                    targetHeight = 48.dp,
+                )
+            }
+        }
 
-                IconButton(onClick = onBackward) {
-                    Icon(
-                        painter =
-                            painterResource(
-                                when (state) {
-                                    is AudioMiniPlayerState.Abs -> state.seekBackStep.backIcon
-                                    is AudioMiniPlayerState.Music -> R.drawable.ic_player_skip_back
-                                },
-                            ),
-                        contentDescription =
-                            when (state) {
-                                is AudioMiniPlayerState.Abs ->
-                                    stringResource(
-                                        R.string.cd_rewind_seconds_fmt,
-                                        state.seekBackStep.seconds,
-                                    )
-                                is AudioMiniPlayerState.Music ->
-                                    stringResource(R.string.cd_previous)
-                            },
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+        Spacer(modifier = Modifier.width(12.dp))
 
-                IconButton(onClick = onPlayPauseClick) {
-                    if (state.isBuffering && state.isPlaying) {
-                        BufferingIndicator(
-                            size = 22.dp,
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    } else {
-                        AnimatedContent(targetState = state.isPlaying, label = "play_pause") {
-                            playing ->
-                            Icon(
-                                painter =
-                                    if (playing) painterResource(R.drawable.ic_player_pause_filled)
-                                    else painterResource(R.drawable.ic_player_play_filled),
-                                contentDescription =
-                                    if (playing) stringResource(R.string.cd_pause)
-                                    else stringResource(R.string.cd_play),
-                                modifier = Modifier.size(32.dp),
-                                tint = MaterialTheme.colorScheme.onSurface,
+        Column(
+            modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            when (state) {
+                is AudioMiniPlayerState.Abs -> AbsTextContent(state)
+                is AudioMiniPlayerState.Music -> MusicTextContent(state)
+            }
+        }
+
+        IconButton(onClick = onBackward) {
+            Icon(
+                painter =
+                    painterResource(
+                        when (state) {
+                            is AudioMiniPlayerState.Abs -> state.seekBackStep.backIcon
+                            is AudioMiniPlayerState.Music -> R.drawable.ic_player_skip_back
+                        },
+                    ),
+                contentDescription =
+                    when (state) {
+                        is AudioMiniPlayerState.Abs ->
+                            stringResource(
+                                R.string.cd_rewind_seconds_fmt,
+                                state.seekBackStep.seconds,
                             )
-                        }
-                    }
-                }
+                        is AudioMiniPlayerState.Music -> stringResource(R.string.cd_previous)
+                    },
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
 
-                IconButton(onClick = onForward) {
+        IconButton(onClick = onPlayPauseClick) {
+            if (state.isBuffering && state.isPlaying) {
+                BufferingIndicator(
+                    size = 22.dp,
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                AnimatedContent(targetState = state.isPlaying, label = "play_pause") { playing ->
                     Icon(
                         painter =
-                            painterResource(
-                                when (state) {
-                                    is AudioMiniPlayerState.Abs -> state.seekForwardStep.forwardIcon
-                                    is AudioMiniPlayerState.Music ->
-                                        R.drawable.ic_player_skip_forward
-                                },
-                            ),
+                            if (playing) painterResource(R.drawable.ic_player_pause_filled)
+                            else painterResource(R.drawable.ic_player_play_filled),
                         contentDescription =
-                            when (state) {
-                                is AudioMiniPlayerState.Abs ->
-                                    stringResource(
-                                        R.string.cd_forward_seconds_fmt,
-                                        state.seekForwardStep.seconds,
-                                    )
-                                is AudioMiniPlayerState.Music -> stringResource(R.string.cd_next)
-                            },
-                        modifier = Modifier.size(24.dp),
+                            if (playing) stringResource(R.string.cd_pause)
+                            else stringResource(R.string.cd_play),
+                        modifier = Modifier.size(32.dp),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
+        }
+
+        IconButton(onClick = onForward) {
+            Icon(
+                painter =
+                    painterResource(
+                        when (state) {
+                            is AudioMiniPlayerState.Abs -> state.seekForwardStep.forwardIcon
+                            is AudioMiniPlayerState.Music -> R.drawable.ic_player_skip_forward
+                        },
+                    ),
+                contentDescription =
+                    when (state) {
+                        is AudioMiniPlayerState.Abs ->
+                            stringResource(
+                                R.string.cd_forward_seconds_fmt,
+                                state.seekForwardStep.seconds,
+                            )
+                        is AudioMiniPlayerState.Music -> stringResource(R.string.cd_next)
+                    },
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }

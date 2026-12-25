@@ -94,8 +94,12 @@ import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
+import com.makd.afinity.ui.components.connectionPulseHost
+import com.makd.afinity.ui.components.rememberConnectionPulse
 import com.makd.afinity.ui.components.rememberTvListFocus
 import com.makd.afinity.ui.components.tvListFocus
+import com.makd.afinity.ui.lockdown.LockdownPane
+import com.makd.afinity.ui.lockdown.lockdownSummaryText
 import com.makd.afinity.ui.onboarding.ServicesHubScreen
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
@@ -556,6 +560,14 @@ private fun LazyListScope.settingsFooter(
                     else -> stringResource(R.string.build_release)
                 }
             SettingsItem(
+                icon = painterResource(id = R.drawable.ic_hourglass_empty),
+                title = stringResource(R.string.lockdown_title),
+                subtitle = lockdownSummaryText(),
+                onClick = { onSectionClick(SettingsPaneDestination.Lockdown) },
+                isOpen = isOpenSettingsSection(SettingsPaneDestination.Lockdown),
+            )
+            SettingsDivider()
+            SettingsItem(
                 icon = painterResource(id = R.drawable.ic_logs),
                 title = stringResource(R.string.pref_view_logs),
                 subtitle = stringResource(R.string.pref_view_logs_summary),
@@ -758,6 +770,8 @@ fun SettingsSectionScreen(
             }
             SettingsPaneDestination.Changelog ->
                 CurrentChangelogPane(showBackButton = !isDualPane, onBackClick = onBackClick)
+            SettingsPaneDestination.Lockdown ->
+                LockdownPane(showBackButton = !isDualPane, onBackClick = onBackClick)
             SettingsPaneDestination.ServicesHub ->
                 ServicesHubScreen(
                     onFinish = onBackClick,
@@ -785,13 +799,14 @@ fun ProfileHeader(
     userProfileImageUrl: String?,
     connectionType: ConnectionType,
 ) {
+    val connectionPulse = rememberConnectionPulse(connectionType)
     Column(
         modifier = modifier.fillMaxWidth().padding(top = 24.dp, bottom = 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier =
-                Modifier.size(96.dp).graphicsLayer {
+                Modifier.size(96.dp).connectionPulseHost(connectionPulse).graphicsLayer {
                     compositingStrategy = CompositingStrategy.Offscreen
                 },
         ) {
@@ -822,6 +837,7 @@ fun ProfileHeader(
 
             ConnectionIndicatorBadge(
                 connectionType = connectionType,
+                pulse = connectionPulse,
                 modifier = Modifier.align(Alignment.BottomEnd),
                 size = 28.dp,
                 iconSize = 14.dp,

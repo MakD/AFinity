@@ -8,12 +8,14 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
+import java.io.IOException
 
 class ImageRefFetcher(
     private val ref: String,
     private val options: Options,
     private val imageLoader: ImageLoader,
     private val resolve: suspend (String) -> String?,
+    private val awaitSettledAddress: suspend () -> Unit,
 ) : Fetcher {
 
     override suspend fun fetch(): FetchResult? {
@@ -21,6 +23,17 @@ class ImageRefFetcher(
         val url =
             resolve(ref)
                 ?: return cachedResult(diskCacheKey) ?: throw UnresolvedImageRefException(ref)
+        return try {
+            fetch(url, diskCacheKey)
+        } catch (e: IOException) {
+            awaitSettledAddress()
+            val settledUrl = resolve(ref)
+            if (settledUrl == null || settledUrl == url) throw e
+            fetch(settledUrl, diskCacheKey)
+        }
+    }
+
+    private suspend fun fetch(url: String, diskCacheKey: String): FetchResult? {
         val delegateOptions = options.copy(diskCacheKey = diskCacheKey)
         val mapped = imageLoader.components.map(url, delegateOptions)
         val (fetcher, _) =
@@ -46,10 +59,19 @@ class ImageRefFetcher(
         )
     }
 
-    class Factory(private val resolve: suspend (String) -> String?) : Fetcher.Factory<Uri> {
+    class Factory(
+        private val resolve: suspend (String) -> String?,
+        private val awaitSettledAddress: suspend () -> Unit,
+    ) : Fetcher.Factory<Uri> {
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             if (data.scheme != ImageRef.SCHEME) return null
-            return ImageRefFetcher(data.toString(), options, imageLoader, resolve)
+            return ImageRefFetcher(
+                data.toString(),
+                options,
+                imageLoader,
+                resolve,
+                awaitSettledAddress,
+            )
         }
     }
 }

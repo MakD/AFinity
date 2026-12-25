@@ -85,6 +85,7 @@ private fun HomeButtonPage(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isTurnedOnInTvSettings by viewModel.isTurnedOnInTvSettings.collectAsStateWithLifecycle()
+    val backStartsScreensaver by viewModel.backStartsScreensaver.collectAsStateWithLifecycle()
     val switchFocus = remember { FocusRequester() }
     var wasAllowed by remember { mutableStateOf(state.isAllowed) }
 
@@ -136,6 +137,14 @@ private fun HomeButtonPage(
             }
         }
         if (state.isHomeScreen) {
+            backStartsScreensaver?.let { isOn ->
+                item(key = "screensaver") {
+                    ScreensaverGroup(
+                        isOn = isOn,
+                        onChange = viewModel::setBackStartsScreensaver,
+                    )
+                }
+            }
             item(key = "weather") { TvWeatherSettingsGroup(onChooseCity = onChooseWeatherCity) }
         }
         if (!state.replacement.isRealHome) {
@@ -315,6 +324,19 @@ private fun SwitchGroup(
             title = stringResource(R.string.home_button_open_tv_home),
             subtitle = stringResource(R.string.home_button_open_tv_home_summary),
             onClick = onOpenTvHome,
+        )
+    }
+}
+
+@Composable
+private fun ScreensaverGroup(isOn: Boolean, onChange: (Boolean) -> Unit) {
+    SettingsGroup(title = stringResource(R.string.home_screensaver_group)) {
+        SettingsSwitchItem(
+            icon = painterResource(R.drawable.ic_moon),
+            title = stringResource(R.string.home_screensaver_title),
+            subtitle = stringResource(R.string.home_screensaver_summary),
+            checked = isOn,
+            onCheckedChange = onChange,
         )
     }
 }

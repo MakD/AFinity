@@ -50,6 +50,7 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.GroupButton
 import com.makd.afinity.ui.components.bottomClearance
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.MediaLogoHeader
 import com.makd.afinity.ui.item.components.shared.detailItem
@@ -301,6 +302,7 @@ private fun ColumnScope.ChannelHeader(
                         ),
                     onClick = onFavoriteClick,
                     iconTint = if (channel.favorite) Color.Red else null,
+                    pop = rememberTogglePop(channel.favorite),
                 ),
             ),
         modifier = if (isLandscape) Modifier.widthIn(max = 480.dp) else Modifier,

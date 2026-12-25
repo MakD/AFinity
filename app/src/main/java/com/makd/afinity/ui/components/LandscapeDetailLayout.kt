@@ -259,6 +259,11 @@ internal fun HideTvTopBarWhenScrolled(
 @Composable
 private fun BoxScope.ScrolledTopBarScrim(listState: LazyListState, barHeight: Dp) {
     val scrolled by remember(listState) { derivedStateOf { listState.canScrollBackward } }
+    ScrolledTopBarScrim(scrolled = scrolled, barHeight = barHeight)
+}
+
+@Composable
+internal fun BoxScope.ScrolledTopBarScrim(scrolled: Boolean, barHeight: Dp) {
     val alpha = animateFloatAsState(if (scrolled) 1f else 0f, tween(200), label = "topBarScrim")
     val color = MaterialTheme.colorScheme.surface
     Box(

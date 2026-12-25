@@ -3,9 +3,12 @@ package com.makd.afinity.navigation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.cast.CastManager
+import com.makd.afinity.data.manager.AccountSwitch
+import com.makd.afinity.data.manager.AccountSwitchManager
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.PendingNavigationManager
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.manager.accountKey
 import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DrawerLibrariesMode
 import com.makd.afinity.data.models.common.HeroStyle
@@ -31,6 +34,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -58,8 +62,24 @@ constructor(
     private val sessionManager: SessionManager,
     private val preferencesRepository: PreferencesRepository,
     private val pendingNavigationManager: PendingNavigationManager,
+    private val accountSwitchManager: AccountSwitchManager,
     serverRepository: ServerRepository,
 ) : ViewModel() {
+
+    val accountSwitch = accountSwitchManager.current
+
+    fun finishAccountSwitch(switch: AccountSwitch) = accountSwitchManager.finish(switch)
+
+    val lastAccountKey =
+        sessionManager.currentSession
+            .filterNotNull()
+            .map { accountKey(it.serverId, it.userId) }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue =
+                    sessionManager.currentSession.value?.let { accountKey(it.serverId, it.userId) },
+            )
 
     val unsupportedServerVersion = serverRepository.unsupportedServerVersion
 
@@ -330,7 +350,7 @@ constructor(
             }
             if (!success) {
                 Timber.e("All $maxRetries attempts failed. Falling back to cached data.")
-                appDataRepository.skipInitialDataLoad()
+                appDataRepository.giveUpInitialDataLoad()
             }
         }
     }

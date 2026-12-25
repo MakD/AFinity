@@ -44,7 +44,7 @@ import com.makd.afinity.ui.utils.bottomOverlap
 private val ImageHeroMaxBackdropHeight = 560.dp
 private const val ImageHeroBackdropFraction = 0.5f
 private const val ImageHeroPhotoFraction = 0.6f
-private val ImageHeroOverlap = 110.dp
+internal val ImageHeroOverlap = 110.dp
 private val CoverHeroTopOffset = 60.dp
 
 enum class ImageHeroKind {
@@ -107,6 +107,26 @@ fun portraitHeroHeight(kind: ImageHeroKind = ImageHeroKind.Backdrop): Dp {
     }
 }
 
+internal fun Modifier.imageHeroFade(): Modifier = graphicsLayer {
+    alpha = 0.99f
+}
+    .drawWithCache {
+        val fadeStart =
+            (size.height - (HeroFadeHeight + ImageHeroOverlap).toPx()).coerceAtLeast(
+                size.height * 0.35f,
+            )
+        val gradient =
+            Brush.verticalGradient(
+                colors = HeroFadeStops,
+                startY = fadeStart,
+                endY = size.height,
+            )
+        onDrawWithContent {
+            drawContent()
+            drawRect(gradient, blendMode = BlendMode.DstIn)
+        }
+    }
+
 @Composable
 private fun ImageHero(hero: PortraitHero.Image) {
     val screenWidth = windowWidthDp()
@@ -129,24 +149,7 @@ private fun ImageHero(hero: PortraitHero.Image) {
                     urlIndex++
                 }
             },
-            modifier =
-                Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = 0.99f }
-                    .drawWithCache {
-                        val fadeStart =
-                            (size.height - (HeroFadeHeight + ImageHeroOverlap).toPx())
-                                .coerceAtLeast(size.height * 0.35f)
-                        val gradient =
-                            Brush.verticalGradient(
-                                colors = HeroFadeStops,
-                                startY = fadeStart,
-                                endY = size.height,
-                            )
-                        onDrawWithContent {
-                            drawContent()
-                            drawRect(gradient, blendMode = BlendMode.DstIn)
-                        }
-                    },
+            modifier = Modifier.fillMaxSize().imageHeroFade(),
             contentScale = ContentScale.Crop,
             alignment =
                 when (hero.kind) {
@@ -164,6 +167,7 @@ fun DetailCoverImage(
     blurHash: String? = null,
     width: Dp = DetailCoverSize,
     height: Dp = DetailCoverSize,
+    modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(12.dp)
     if (imageUrl != null) {
@@ -173,12 +177,13 @@ fun DetailCoverImage(
             blurHash = blurHash,
             targetWidth = width,
             targetHeight = height,
-            modifier = Modifier.size(width, height).shadow(12.dp, shape).clip(shape),
+            useLowResPlaceholder = true,
+            modifier = modifier.size(width, height).shadow(12.dp, shape).clip(shape),
             contentScale = ContentScale.Crop,
         )
     } else {
         Card(
-            modifier = Modifier.size(width, height),
+            modifier = modifier.size(width, height),
             shape = shape,
             colors =
                 CardDefaults.cardColors(

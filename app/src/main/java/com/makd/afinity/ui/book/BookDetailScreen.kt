@@ -54,6 +54,7 @@ import com.makd.afinity.ui.components.DetailCoverTitle
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
+import com.makd.afinity.ui.components.DownloadStatusLine
 import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
@@ -429,6 +430,7 @@ private fun BookActionRow(
         playbackEnabled = readable,
         playIconRes = R.drawable.ic_book,
         playContentDescription = stringResource(R.string.cd_read_book),
+        status = { DownloadStatusLine(downloadInfo) },
     ) {
         if (!isOffline) {
             WatchedToggleButton(

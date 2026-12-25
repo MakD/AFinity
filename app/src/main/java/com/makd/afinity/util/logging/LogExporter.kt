@@ -108,7 +108,7 @@ object LogExporter {
             .filter { it.isNotBlank() }
             .sortedByDescending { it.length }
             .forEach { secret -> result = result.replace(secret, MASK) }
-        return result
+        return LogRedactor.redactAddresses(result, secretsToRedact)
     }
 
     internal fun buildCrashSummary(report: CrashReport): String = buildString {

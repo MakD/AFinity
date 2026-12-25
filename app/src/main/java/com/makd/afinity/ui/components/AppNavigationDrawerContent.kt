@@ -263,10 +263,7 @@ fun AppNavigationDrawerContent(
                             ServerSessionGroupItem(
                                 sessionGroup = sessionGroup,
                                 onSessionClick = { session ->
-                                    sessionSwitcherViewModel.switchSession(
-                                        session.serverId,
-                                        session.userId,
-                                    )
+                                    sessionSwitcherViewModel.switchSession(session)
                                     accountSwitcherExpanded = false
                                     onCloseDrawer()
                                 },

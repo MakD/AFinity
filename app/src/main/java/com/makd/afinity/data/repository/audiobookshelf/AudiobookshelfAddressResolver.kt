@@ -38,6 +38,18 @@ constructor(
             .readTimeout(2, TimeUnit.SECONDS)
             .build()
 
+    suspend fun isHomeAddress(address: String): Boolean = networkLocality.isHomeAddress(address)
+
+    suspend fun hasHomeAddress(
+        serverId: String,
+        userId: String,
+        primaryUrl: String,
+        current: String,
+    ): Boolean {
+        val alternates = audiobookshelfDao.getAddresses(serverId, userId).map { it.address }
+        return networkLocality.hasHomeAddress(current, listOf(primaryUrl) + alternates)
+    }
+
     suspend fun resolveAddress(
         serverId: String,
         userId: String,

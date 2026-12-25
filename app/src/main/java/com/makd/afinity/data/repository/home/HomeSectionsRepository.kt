@@ -124,6 +124,7 @@ constructor(
     private val libraryIndexRepository: LibraryIndexRepository,
     private val preferencesRepository: PreferencesRepository,
     private val curatedListRepository: CuratedListRepository,
+    private val homeThemedRows: HomeThemedRows,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val layoutTTL = 24.hours.inWholeMilliseconds
@@ -329,6 +330,7 @@ constructor(
                 if (HomeRow.FRANCHISES in shown) ensureFranchises(force = false)
                 if (HomeRow.WATCH_PATHS in shown) ensureWatchPaths(force = false)
                 if (HomeRow.POPULAR_STUDIOS in shown) ensurePopularStudios(force = false)
+                homeThemedRows.onRowsShown(shown)
             }
         }
 
@@ -505,14 +507,14 @@ constructor(
     private val studiosMutex = Mutex()
     private var cachedStudios: List<AfinityStudio>? = null
     private var studiosFetchedAt = 0L
-    private var studiosFailedAt = 0L
+    @Volatile private var studiosFailedAt = 0L
     private var studiosRefreshJob: Job? = null
 
     private val boxSetsMutex = Mutex()
     private var cachedBoxSets: List<AfinityBoxSet>? = null
     private val notInAnyCollection: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
     private var boxSetsFetchedAt = 0L
-    private var boxSetsFailedAt = 0L
+    @Volatile private var boxSetsFailedAt = 0L
     private var boxSetsRefreshJob: Job? = null
 
     private suspend fun studiosPool(force: Boolean): List<AfinityStudio> {
@@ -704,6 +706,7 @@ constructor(
 
     fun restoreCachedLayout() {
         val sk = sessionKey() ?: return
+        homeThemedRows.restore()
         if (!_watchPathsLoaded.value && _watchPaths.value.isEmpty()) {
             scope.launch(Dispatchers.IO) {
                 if (!isRowHidden(HomeRow.WATCH_PATHS)) restoreWatchPaths()
@@ -753,6 +756,7 @@ constructor(
 
     fun ensureLayout(force: Boolean = false) {
         seasonRecheck.update { it + 1 }
+        homeThemedRows.ensure(force)
         ensureWatchAgain(force)
         ensureCriticsChoice(force)
         ensureFranchises(force)
@@ -1520,6 +1524,7 @@ constructor(
 
     fun refreshContent(reason: String) {
         if (sessionKey() == null) return
+        homeThemedRows.ensure(force = true)
         if (_layout.value.isEmpty() && _pinnedLayout.value.isEmpty()) {
             ensureLayout()
             return
@@ -1550,6 +1555,7 @@ constructor(
     }
 
     fun updateItem(updatedItem: AfinityItem) {
+        homeThemedRows.updateItem(updatedItem)
         _watchAgain.update { items ->
             if (items.none { it.id == updatedItem.id }) items
             else if (!updatedItem.played) items.filterNot { it.id == updatedItem.id }
@@ -1590,6 +1596,7 @@ constructor(
             id.toString() == itemId || (uuid != null && id == uuid)
         }
 
+        homeThemedRows.removeItems(matches)
         _watchAgain.update { items ->
             if (items.none { matches(it.id) }) items else items.filterNot { matches(it.id) }
         }
@@ -1665,6 +1672,37 @@ constructor(
         }
     }
 
+    suspend fun resumeAfterAddressChange() {
+        if (sessionKey() == null) return
+        val interrupted = hydrationMutex.withLock {
+            val pending = inFlightKeys + hydrationQueue
+            hydrationGeneration++
+            hydrationQueue.clear()
+            inFlightKeys.clear()
+            activeHydrations = 0
+            pending
+        }
+        _content.update { map ->
+            if (map.values.none { it == HomeSectionContent.Unavailable }) map
+            else map.filterValues { it != HomeSectionContent.Unavailable }
+        }
+        buildJob?.cancel()
+        if (_watchAgain.value.isEmpty()) watchAgainJob?.cancel()
+        if (_criticsChoice.value.isEmpty()) criticsChoiceJob?.cancel()
+        if (_popularStudios.value.isEmpty()) popularStudiosJob?.cancel()
+        if (_franchises.value.isEmpty()) franchisesJob?.cancel()
+        watchPathsJob?.cancel()
+        studiosFailedAt = 0L
+        boxSetsFailedAt = 0L
+        homeThemedRows.resumeAfterAddressChange()
+        ensureLayout()
+        val (shown, missing) =
+            (interrupted + visibleSectionKeys).partition { _content.value.containsKey(it) }
+        val refreshes = shown.filter { it in interrupted }
+        if (missing.isNotEmpty()) enqueueHydration(missing)
+        if (refreshes.isNotEmpty()) enqueueHydration(refreshes, refresh = true)
+    }
+
     suspend fun clearAllData() {
         buildJob?.cancel()
         restoreJob?.cancel()
@@ -1707,6 +1745,7 @@ constructor(
         customSectionSignatures.clear()
         libraryIndexRepository.clear()
         presentationSeed = System.currentTimeMillis()
+        homeThemedRows.clear()
         watchAgainJob?.cancel()
         _watchAgain.value = emptyList()
         _watchAgainLoaded.value = false

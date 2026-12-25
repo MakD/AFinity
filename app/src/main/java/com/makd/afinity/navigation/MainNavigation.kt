@@ -3,15 +3,16 @@
 package com.makd.afinity.navigation
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,10 +35,12 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,7 +66,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import com.makd.afinity.AuthenticationState
 import com.makd.afinity.R
@@ -89,6 +91,7 @@ import com.makd.afinity.data.models.media.BookFormat
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.updater.UpdateManager
+import com.makd.afinity.data.updater.models.UpdateState
 import com.makd.afinity.data.websocket.WebSocketState
 import com.makd.afinity.player.AudioService
 import com.makd.afinity.player.audiobookshelf.AudiobookSource
@@ -118,9 +121,14 @@ import com.makd.afinity.ui.audiobookshelf.rewind.AbsRewindViewModel
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.book.BookDetailScreen
 import com.makd.afinity.ui.book.BookDetailViewModel
+import com.makd.afinity.ui.calendar.CalendarScreen
 import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AccountSwitchOverlay
 import com.makd.afinity.ui.components.AfinitySplashScreen
 import com.makd.afinity.ui.components.AppNavigationDrawerContent
+import com.makd.afinity.ui.components.CoverMotion
+import com.makd.afinity.ui.components.LocalAccountSwitchMotion
+import com.makd.afinity.ui.components.LocalCoverMotion
 import com.makd.afinity.ui.components.LocalNetworkPermissionGrantButton
 import com.makd.afinity.ui.components.LocalOriginalImages
 import com.makd.afinity.ui.components.TransientSnackbar
@@ -147,6 +155,7 @@ import com.makd.afinity.ui.library.LibraryContentScreen
 import com.makd.afinity.ui.library.LibraryContentViewModel
 import com.makd.afinity.ui.livetv.channel.LiveTvChannelViewModel
 import com.makd.afinity.ui.livetv.program.LiveTvProgramViewModel
+import com.makd.afinity.ui.lockdown.LockdownNoticeDialog
 import com.makd.afinity.ui.login.LoginScreen
 import com.makd.afinity.ui.login.LoginViewModel
 import com.makd.afinity.ui.main.MainViewModel
@@ -166,11 +175,12 @@ import com.makd.afinity.ui.person.PersonScreen
 import com.makd.afinity.ui.person.PersonViewModel
 import com.makd.afinity.ui.photo.PhotoViewerScreen
 import com.makd.afinity.ui.photo.PhotoViewerViewModel
-import com.makd.afinity.ui.player.AudioMiniPlayer
 import com.makd.afinity.ui.player.AudioMiniPlayerActions
 import com.makd.afinity.ui.player.AudioMiniPlayerState
+import com.makd.afinity.ui.player.MINI_PLAYER_COVER_PX
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.player.audiobookMiniPlayerProgress
+import com.makd.afinity.ui.player.components.rememberPlayerSheetState
 import com.makd.afinity.ui.player.musicMiniPlayerProgress
 import com.makd.afinity.ui.playlist.PlaylistScreen
 import com.makd.afinity.ui.playlist.PlaylistViewModel
@@ -239,8 +249,6 @@ val LocalShowAwards = compositionLocalOf { true }
 
 val LocalHeroStyle = compositionLocalOf { HeroStyle.FULL_BLEED }
 
-private const val MINI_PLAYER_COVER_PX = 144
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainNavigation(
@@ -288,6 +296,16 @@ fun MainNavigation(
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val railState = rememberWideNavigationRailState()
     val context = LocalContext.current
+    val accountSwitch by viewModel.accountSwitch.collectAsStateWithLifecycle()
+    val lastAccountKey by viewModel.lastAccountKey.collectAsStateWithLifecycle()
+    val accountSwitchMotion = LocalAccountSwitchMotion.current
+    val screenChange: () -> ContentTransform = {
+        if (accountSwitchMotion?.isScreenGone == true) {
+            EnterTransition.None togetherWith ExitTransition.None
+        } else {
+            navigationFade(isTelevision)
+        }
+    }
     val navigationState = rememberNavigationState()
     val navigator = remember(navigationState) { Navigator(navigationState) }
     val currentKey = navigator.currentKey
@@ -301,6 +319,12 @@ fun MainNavigation(
     val pendingNavigationRoute by viewModel.pendingNavigationRoute.collectAsStateWithLifecycle()
 
     val isPreAuth = currentKey == null || currentKey is SplashKey || currentKey is LoginKey
+    val screenKey =
+        if (isTelevision) currentKey else navigator.visibleKeys.lastOrNull { !it.isAudioPlayer() }
+    val playerSheet =
+        rememberPlayerSheetState(
+            initiallyOpen = !isTelevision && currentKey?.isAudioPlayer() == true,
+        )
 
     LaunchedEffect(authState, currentKey) {
         if (
@@ -352,7 +376,7 @@ fun MainNavigation(
         }
     }
 
-    val shouldShowNavigation = Destination.entries.any { it.key == currentKey }
+    val shouldShowNavigation = Destination.entries.any { it.key == screenKey }
 
     val useNavRail = widthSizeClass != WindowWidthSizeClass.Compact
     val onMenuClick: (() -> Unit)? =
@@ -362,9 +386,9 @@ fun MainNavigation(
     val showIndividualLibraries =
         navigationDrawerEnabled && drawerLibrariesMode == DrawerLibrariesMode.EACH
     val libraryMenuClick = if (showIndividualLibraries) onMenuClick else null
-    val isOnLibraryEntry = currentKey is LibraryContentKey || currentKey is MusicLibraryKey
+    val isOnLibraryEntry = screenKey is LibraryContentKey || screenKey is MusicLibraryKey
     val selectedLibraryId =
-        (currentKey as? LibraryContentKey)?.libraryId ?: (currentKey as? MusicLibraryKey)?.libraryId
+        (screenKey as? LibraryContentKey)?.libraryId ?: (screenKey as? MusicLibraryKey)?.libraryId
 
     LaunchedEffect(Unit) {
         viewModel.sessionCleared.collect {
@@ -406,155 +430,161 @@ fun MainNavigation(
         }
 
     Box(modifier = modifier.fillMaxSize()) {
-        val screens: @Composable () -> Unit = {
-            val isOnAudiobookshelfPlayer = currentKey is AudiobookshelfPlayerKey
-            val isOnMusicPlayer = currentKey == MusicPlayerKey
-            val isOnBookReader = currentKey is BookReaderKey
-            val isOnPhotoViewer = currentKey is PhotoViewerKey
-            val isOnRewind = currentKey is AudiobookshelfRewindKey || currentKey is YourYearKey
-            val isOnAnyPlayer =
-                isOnAudiobookshelfPlayer ||
-                    isOnMusicPlayer ||
-                    isOnBookReader ||
-                    isOnPhotoViewer ||
-                    isOnRewind
-            val activeMiniPlayerState by remember {
-                derivedStateOf(structuralEqualityPolicy()) {
-                    val absState = audiobookshelfPlaybackState
-                    val musicState = musicPlaybackState
-                    val currentTrack = musicState.currentTrack
-                    when {
-                        absState.sessionId != null ->
-                            AudioMiniPlayerState.Abs(
-                                title = absState.displayTitle,
-                                author = absState.displayAuthor,
-                                currentChapter = absState.currentChapter,
-                                coverUrl = absState.coverUrl,
-                                coverImageUrl =
-                                    absState.coverUrl?.let { url ->
-                                        if (absState.source == AudiobookSource.ABS) {
-                                            url.withAbsWidth(MINI_PLAYER_COVER_PX)
-                                        } else {
-                                            url
-                                        }
-                                    },
-                                isPlaying = absState.isPlaying,
-                                isBuffering = absState.isBuffering,
-                                seekBackStep = absSeekBackStep,
-                                seekForwardStep = absSeekForwardStep,
-                            )
-                        currentTrack != null ->
-                            AudioMiniPlayerState.Music(
-                                title = currentTrack.name,
-                                artist = currentTrack.artist ?: currentTrack.artists.firstOrNull(),
-                                coverUrl = currentTrack.images.primary?.toString(),
-                                blurHash = currentTrack.images.primaryImageBlurHash,
-                                isPlaying = musicState.isPlaying,
-                                isBuffering = musicState.isBuffering,
-                            )
-                        else -> null
-                    }
+        val hasMiniPlayer =
+            !isTelevision &&
+                !isPreAuth &&
+                screenKey !is BookReaderKey &&
+                screenKey !is PhotoViewerKey &&
+                screenKey !is AudiobookshelfRewindKey &&
+                screenKey !is YourYearKey
+        val activeMiniPlayerState by remember {
+            derivedStateOf(structuralEqualityPolicy()) {
+                val absState = audiobookshelfPlaybackState
+                val musicState = musicPlaybackState
+                val currentTrack = musicState.currentTrack
+                when {
+                    absState.sessionId != null ->
+                        AudioMiniPlayerState.Abs(
+                            title = absState.displayTitle,
+                            author = absState.displayAuthor,
+                            currentChapter = absState.currentChapter,
+                            coverUrl = absState.coverUrl,
+                            coverImageUrl =
+                                absState.coverUrl?.let { url ->
+                                    if (absState.source == AudiobookSource.ABS) {
+                                        url.withAbsWidth(MINI_PLAYER_COVER_PX)
+                                    } else {
+                                        url
+                                    }
+                                },
+                            isPlaying = absState.isPlaying,
+                            isBuffering = absState.isBuffering,
+                            seekBackStep = absSeekBackStep,
+                            seekForwardStep = absSeekForwardStep,
+                        )
+                    currentTrack != null ->
+                        AudioMiniPlayerState.Music(
+                            title = currentTrack.name,
+                            artist = currentTrack.artist ?: currentTrack.artists.firstOrNull(),
+                            coverUrl = currentTrack.images.primary?.toString(),
+                            blurHash = currentTrack.images.primaryImageBlurHash,
+                            isPlaying = musicState.isPlaying,
+                            isBuffering = musicState.isBuffering,
+                        )
+                    else -> null
                 }
             }
-            val miniPlayerState: AudioMiniPlayerState? =
-                if (isOnAnyPlayer || isTelevision) null else activeMiniPlayerState
-            val miniPlayerActions =
-                remember(viewModel, navigator, context) {
-                    AudioMiniPlayerActions(
-                        onPlayPause = {
-                            when (activeMiniPlayerState) {
-                                is AudioMiniPlayerState.Abs ->
-                                    if (viewModel.audiobookshelfPlayer.isPlaying())
-                                        viewModel.audiobookshelfPlayer.pause()
-                                    else viewModel.audiobookshelfPlayer.play()
-                                is AudioMiniPlayerState.Music ->
-                                    if (musicPlaybackState.isPlaying)
-                                        viewModel.musicPlaybackManager.pause()
-                                    else viewModel.musicPlaybackManager.play()
-                                null -> Unit
-                            }
-                        },
-                        onBackward = {
-                            when (activeMiniPlayerState) {
-                                is AudioMiniPlayerState.Abs ->
-                                    viewModel.audiobookshelfPlayer.skipBackward()
-                                is AudioMiniPlayerState.Music ->
-                                    viewModel.musicPlaybackManager.skipToPrevious()
-                                null -> Unit
-                            }
-                        },
-                        onForward = {
-                            when (activeMiniPlayerState) {
-                                is AudioMiniPlayerState.Abs ->
-                                    viewModel.audiobookshelfPlayer.skipForward()
-                                is AudioMiniPlayerState.Music ->
-                                    viewModel.musicPlaybackManager.skipToNext()
-                                null -> Unit
-                            }
-                        },
-                        onStop = {
-                            when (activeMiniPlayerState) {
-                                is AudioMiniPlayerState.Abs -> {
-                                    Timber.tag("ABS-MiniPlayer")
-                                        .d("MainNavigation: ABS onStop, pause()+closeSession()")
+        }
+        val miniPlayerActions =
+            remember(viewModel, navigator, context) {
+                AudioMiniPlayerActions(
+                    onPlayPause = {
+                        when (activeMiniPlayerState) {
+                            is AudioMiniPlayerState.Abs ->
+                                if (viewModel.audiobookshelfPlayer.isPlaying())
                                     viewModel.audiobookshelfPlayer.pause()
-                                    viewModel.audiobookshelfPlayer.closeSession()
+                                else viewModel.audiobookshelfPlayer.play()
+                            is AudioMiniPlayerState.Music ->
+                                if (musicPlaybackState.isPlaying)
+                                    viewModel.musicPlaybackManager.pause()
+                                else viewModel.musicPlaybackManager.play()
+                            null -> Unit
+                        }
+                    },
+                    onBackward = {
+                        when (activeMiniPlayerState) {
+                            is AudioMiniPlayerState.Abs ->
+                                viewModel.audiobookshelfPlayer.skipBackward()
+                            is AudioMiniPlayerState.Music ->
+                                viewModel.musicPlaybackManager.skipToPrevious()
+                            null -> Unit
+                        }
+                    },
+                    onForward = {
+                        when (activeMiniPlayerState) {
+                            is AudioMiniPlayerState.Abs ->
+                                viewModel.audiobookshelfPlayer.skipForward()
+                            is AudioMiniPlayerState.Music ->
+                                viewModel.musicPlaybackManager.skipToNext()
+                            null -> Unit
+                        }
+                    },
+                    onStop = {
+                        when (activeMiniPlayerState) {
+                            is AudioMiniPlayerState.Abs -> {
+                                Timber.tag("ABS-MiniPlayer")
+                                    .d("MainNavigation: ABS onStop, pause()+closeSession()")
+                                viewModel.audiobookshelfPlayer.pause()
+                                viewModel.audiobookshelfPlayer.closeSession()
+                            }
+                            is AudioMiniPlayerState.Music -> {
+                                Timber.tag("ABS-MiniPlayer")
+                                    .d("MainNavigation: Music onStop, stop()+ACTION_STOP")
+                                if (viewModel.castManager.castState.value.isMusicCasting) {
+                                    viewModel.castManager.stop()
                                 }
-                                is AudioMiniPlayerState.Music -> {
-                                    Timber.tag("ABS-MiniPlayer")
-                                        .d("MainNavigation: Music onStop, stop()+ACTION_STOP")
-                                    if (viewModel.castManager.castState.value.isMusicCasting) {
-                                        viewModel.castManager.stop()
+                                viewModel.musicPlaybackManager.stop()
+                                context.startService(
+                                    Intent(context, AudioService::class.java)
+                                        .setAction(AudioService.ACTION_STOP),
+                                )
+                            }
+                            null -> Unit
+                        }
+                    },
+                    onOpen = {
+                        when (activeMiniPlayerState) {
+                            is AudioMiniPlayerState.Abs -> {
+                                val itemId = audiobookshelfPlaybackState.itemId
+                                val source =
+                                    Destination.AUDIOBOOK_SOURCE_JELLYFIN.takeIf {
+                                        audiobookshelfPlaybackState.source ==
+                                            AudiobookSource.JELLYFIN
                                     }
-                                    viewModel.musicPlaybackManager.stop()
-                                    context.startService(
-                                        Intent(context, AudioService::class.java)
-                                            .setAction(AudioService.ACTION_STOP),
+                                if (itemId != null) {
+                                    navigator.navigate(
+                                        AudiobookshelfPlayerKey(
+                                            itemId = itemId,
+                                            episodeId = audiobookshelfPlaybackState.episodeId,
+                                            source = source,
+                                        ),
                                     )
                                 }
-                                null -> Unit
                             }
-                        },
-                        onOpen = {
-                            when (activeMiniPlayerState) {
-                                is AudioMiniPlayerState.Abs -> {
-                                    val itemId = audiobookshelfPlaybackState.itemId
-                                    val source =
-                                        Destination.AUDIOBOOK_SOURCE_JELLYFIN.takeIf {
-                                            audiobookshelfPlaybackState.source ==
-                                                AudiobookSource.JELLYFIN
-                                        }
-                                    if (itemId != null) {
-                                        navigator.navigate(
-                                            AudiobookshelfPlayerKey(
-                                                itemId = itemId,
-                                                episodeId = audiobookshelfPlaybackState.episodeId,
-                                                source = source,
-                                            ),
-                                        )
-                                    }
-                                }
-                                is AudioMiniPlayerState.Music -> navigator.navigate(MusicPlayerKey)
-                                null -> Unit
-                            }
-                        },
+                            is AudioMiniPlayerState.Music -> navigator.navigate(MusicPlayerKey)
+                            null -> Unit
+                        }
+                    },
+                )
+            }
+        val miniPlayerProgress: () -> Float = remember {
+            {
+                val absState = audiobookshelfPlaybackState
+                if (absState.sessionId != null) {
+                    audiobookMiniPlayerProgress(
+                        currentChapter = absState.currentChapter,
+                        currentTime = absState.currentTime,
+                        duration = absState.duration,
                     )
-                }
-            val miniPlayerProgress: () -> Float = remember {
-                {
-                    val absState = audiobookshelfPlaybackState
-                    if (absState.sessionId != null) {
-                        audiobookMiniPlayerProgress(
-                            currentChapter = absState.currentChapter,
-                            currentTime = absState.currentTime,
-                            duration = absState.duration,
-                        )
-                    } else {
-                        val musicState = musicPlaybackState
-                        musicMiniPlayerProgress(musicState.positionMs, musicState.durationMs)
-                    }
+                } else {
+                    val musicState = musicPlaybackState
+                    musicMiniPlayerProgress(musicState.positionMs, musicState.durationMs)
                 }
             }
+        }
+        val appLocals =
+            arrayOf<ProvidedValue<*>>(
+                LocalSideSheetEnabled provides (sideSheetEnabled || isTelevision),
+                LocalShowRatings provides showRatings,
+                LocalShowEpisodeCounts provides showEpisodeCounts,
+                LocalShowChapters provides showChapters,
+                LocalBlurUnwatchedEpisodes provides blurUnwatchedEpisodes,
+                LocalShowAwards provides showAwards,
+                LocalOriginalImages provides originalImages,
+                LocalCardSize provides cardSize,
+                LocalHeroStyle provides heroStyle,
+            )
+        val screens: @Composable () -> Unit = {
             val tvNowPlaying =
                 if (isTelevision) {
                     activeMiniPlayerState?.let {
@@ -568,7 +598,7 @@ fun MainNavigation(
             val navBarBottom =
                 WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val targetOffset =
-                if (miniPlayerState != null) {
+                if (hasMiniPlayer && activeMiniPlayerState != null) {
                     miniPlayerCardHeight + navBarBottom
                 } else {
                     0.dp
@@ -583,18 +613,11 @@ fun MainNavigation(
                 LocalPlayerOffset provides globalPlayerOffset,
                 LocalTvNowPlaying provides tvNowPlaying,
                 LocalTvCardActions provides tvCardActions,
-                LocalSideSheetEnabled provides (sideSheetEnabled || isTelevision),
-                LocalShowRatings provides showRatings,
-                LocalShowEpisodeCounts provides showEpisodeCounts,
-                LocalShowChapters provides showChapters,
-                LocalBlurUnwatchedEpisodes provides blurUnwatchedEpisodes,
-                LocalShowAwards provides showAwards,
-                LocalOriginalImages provides originalImages,
-                LocalCardSize provides cardSize,
-                LocalHeroStyle provides heroStyle,
+                *appLocals,
             ) {
                 SharedTransitionLayout {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        val audioPlayerMetadata = if (isTelevision) emptyMap() else playerSheet()
                         val entryProvider = entryProvider {
                             entry<SplashKey> {
                                 LaunchedEffect(authState) {
@@ -676,6 +699,7 @@ fun MainNavigation(
                                             },
                                             onProfileClick = { navigator.navigateToSettings() },
                                             onSearchClick = { navigator.navigateToSearch() },
+                                            onCalendarClick = { navigator.navigate(CalendarKey) },
                                             onServerManagementClick = {
                                                 navigator.openSettings(
                                                     SettingsPaneDestination.ServerManagement,
@@ -723,27 +747,29 @@ fun MainNavigation(
                                             },
                                         )
                                     }
-                                if (isTelevision) {
-                                    TvHomeScreen(
-                                        mainUiState = mainUiState,
-                                        actions = homeActions,
-                                        onAllAppsClick = { navigator.navigate(TvAppsKey) },
-                                        snackbarHostState = snackbarHostState,
-                                        widthSizeClass = widthSizeClass,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                } else {
-                                    HomeScreen(
-                                        mainUiState = mainUiState,
-                                        actions = homeActions,
-                                        snackbarHostState = snackbarHostState,
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                        onMenuClick = onMenuClick,
-                                        hideLibrariesSection =
-                                            navigationDrawerEnabled &&
-                                                drawerLibrariesMode != DrawerLibrariesMode.OFF,
-                                    )
+                                key(lastAccountKey) {
+                                    if (isTelevision) {
+                                        TvHomeScreen(
+                                            mainUiState = mainUiState,
+                                            actions = homeActions,
+                                            onAllAppsClick = { navigator.navigate(TvAppsKey) },
+                                            snackbarHostState = snackbarHostState,
+                                            widthSizeClass = widthSizeClass,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    } else {
+                                        HomeScreen(
+                                            mainUiState = mainUiState,
+                                            actions = homeActions,
+                                            snackbarHostState = snackbarHostState,
+                                            modifier = Modifier.fillMaxSize(),
+                                            widthSizeClass = widthSizeClass,
+                                            onMenuClick = onMenuClick,
+                                            hideLibrariesSection =
+                                                navigationDrawerEnabled &&
+                                                    drawerLibrariesMode != DrawerLibrariesMode.OFF,
+                                        )
+                                    }
                                 }
                             }
 
@@ -1538,6 +1564,32 @@ fun MainNavigation(
                                         coroutineScope.launch {
                                             snackbarHostState.showSnackbar(message)
                                         }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<CalendarKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                CalendarScreen(
+                                    onBackClick = up.onBack,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    onRequestClick = { mediaType, tmdbId, title ->
+                                        navigator.navigate(
+                                            SeerrMediaDetailKey(
+                                                mediaType = mediaType,
+                                                tmdbId = tmdbId,
+                                                title = title,
+                                            ),
+                                        )
                                     },
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -2479,7 +2531,7 @@ fun MainNavigation(
                                 )
                             }
 
-                            entry<AudiobookshelfPlayerKey> { key ->
+                            entry<AudiobookshelfPlayerKey>(metadata = audioPlayerMetadata) { key ->
                                 val audiobookshelfPlayerViewModel =
                                     hiltViewModel<
                                         AudiobookshelfPlayerViewModel,
@@ -2494,15 +2546,14 @@ fun MainNavigation(
                                     )
                                 } else {
                                     AudiobookshelfPlayerScreen(
+                                        sheet = playerSheet,
                                         viewModel = audiobookshelfPlayerViewModel,
                                         onNavigateBack = dropUnlessResumed { navigator.goBack() },
-                                        animatedVisibilityScope =
-                                            LocalNavAnimatedContentScope.current,
                                     )
                                 }
                             }
 
-                            entry<MusicPlayerKey> {
+                            entry<MusicPlayerKey>(metadata = audioPlayerMetadata) {
                                 val playerLifecycleOwner = LocalLifecycleOwner.current
                                 val onNavigateToAlbum: (String) -> Unit = { albumId ->
                                     if (playerLifecycleOwner.isResumed()) {
@@ -2522,37 +2573,46 @@ fun MainNavigation(
                                     )
                                 } else {
                                     MusicPlayerScreen(
+                                        sheet = playerSheet,
                                         onNavigateBack = dropUnlessResumed { navigator.goBack() },
                                         onNavigateToAlbum = onNavigateToAlbum,
                                         onNavigateToArtist = onNavigateToArtist,
-                                        animatedVisibilityScope =
-                                            LocalNavAnimatedContentScope.current,
                                     )
                                 }
                             }
                         }
 
                         val settingsSceneStrategy = rememberSettingsSceneStrategy()
-                        NavDisplay(
-                            entries = navigationState.toDecoratedEntries(entryProvider),
-                            modifier = Modifier.fillMaxSize(),
-                            sceneStrategies = listOf(settingsSceneStrategy),
-                            sharedTransitionScope = this@SharedTransitionLayout,
-                            transitionSpec = { navigationFade(isTelevision) },
-                            popTransitionSpec = { navigationFade(isTelevision) },
-                            predictivePopTransitionSpec = { navigationFade(isTelevision) },
-                            onBack = {
-                                if (
-                                    isTelevision &&
-                                        settingsSceneStrategy.listFocus.hasFocus &&
-                                        navigator.currentKey is SettingsSectionKey
-                                ) {
-                                    navigator.closeSettings()
-                                } else {
-                                    navigator.goBack()
-                                }
-                            },
-                        )
+                        val coverMotion =
+                            remember(this@SharedTransitionLayout, isTelevision) {
+                                CoverMotion(this@SharedTransitionLayout, isTelevision)
+                            }
+                        val entries = navigationState.toDecoratedEntries(entryProvider)
+                        SideEffect {
+                            playerSheet.publish(entries.lastOrNull()?.takeIf { it.isPlayerSheet })
+                        }
+                        CompositionLocalProvider(LocalCoverMotion provides coverMotion) {
+                            NavDisplay(
+                                entries = entries.filterNot { it.isPlayerSheet },
+                                modifier = Modifier.fillMaxSize(),
+                                sceneStrategies = listOf(settingsSceneStrategy),
+                                sharedTransitionScope = this@SharedTransitionLayout,
+                                transitionSpec = { screenChange() },
+                                popTransitionSpec = { screenChange() },
+                                predictivePopTransitionSpec = { screenChange() },
+                                onBack = {
+                                    if (
+                                        isTelevision &&
+                                            settingsSceneStrategy.listFocus.hasFocus &&
+                                            navigator.currentKey is SettingsSectionKey
+                                    ) {
+                                        navigator.closeSettings()
+                                    } else {
+                                        navigator.goBack()
+                                    }
+                                },
+                            )
+                        }
 
                         SnackbarHost(
                             hostState = snackbarHostState,
@@ -2564,31 +2624,19 @@ fun MainNavigation(
                                     ),
                         )
 
-                        AnimatedVisibility(
-                            visible = miniPlayerState != null && !isPreAuth,
-                            enter = slideInVertically { it },
-                            exit = slideOutVertically { it },
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                        ) {
-                            if (miniPlayerState != null) {
-                                AudioMiniPlayer(
-                                    state = miniPlayerState,
-                                    progress = miniPlayerProgress,
-                                    modifier =
-                                        Modifier.navigationBarsPadding().onSizeChanged { size ->
-                                            if (size.height > 0) {
+                        if (!isTelevision) {
+                            MiniPlayerSlot(
+                                sheet = playerSheet,
+                                modifier =
+                                    Modifier.align(Alignment.BottomCenter)
+                                        .navigationBarsPadding()
+                                        .onSizeChanged { size ->
+                                            if (playerSheet.miniHeight > 0) {
                                                 miniPlayerCardHeight =
                                                     with(density) { size.height.toDp() }
                                             }
                                         },
-                                    animatedVisibilityScope = this@AnimatedVisibility,
-                                    onPlayPauseClick = miniPlayerActions.onPlayPause,
-                                    onBackward = miniPlayerActions.onBackward,
-                                    onForward = miniPlayerActions.onForward,
-                                    onCloseClick = miniPlayerActions.onStop,
-                                    onClick = miniPlayerActions.onOpen,
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -2599,74 +2647,96 @@ fun MainNavigation(
             TvNavigationFrame(
                 destinations = navigationDestinations,
                 selectedKey = navigationState.topLevelRoute,
+                accountKey = lastAccountKey,
                 navigator = navigator,
                 content = screens,
             )
             TvHomeButtonDialogs()
         } else {
-            AppNavigationFrame(
-                destinations = navigationDestinations,
-                selectedKey = navigationState.topLevelRoute,
-                layoutType =
-                    when {
-                        authState !is AuthenticationState.Authenticated -> NavigationSuiteType.None
-                        isPreAuth -> NavigationSuiteType.None
-                        appLoadingState.isLoading -> NavigationSuiteType.None
-                        !shouldShowNavigation -> NavigationSuiteType.None
-                        navigationDrawerEnabled -> NavigationSuiteType.None
-                        useNavRail -> NavigationSuiteType.NavigationRail
-                        else -> NavigationSuiteType.NavigationBar
+            BehindPlayerSheet(sheet = playerSheet) {
+                AppNavigationFrame(
+                    destinations = navigationDestinations,
+                    selectedKey = navigationState.topLevelRoute,
+                    layoutType =
+                        when {
+                            authState !is AuthenticationState.Authenticated ->
+                                NavigationSuiteType.None
+                            isPreAuth -> NavigationSuiteType.None
+                            appLoadingState.isLoading -> NavigationSuiteType.None
+                            !shouldShowNavigation -> NavigationSuiteType.None
+                            navigationDrawerEnabled -> NavigationSuiteType.None
+                            useNavRail -> NavigationSuiteType.NavigationRail
+                            else -> NavigationSuiteType.NavigationBar
+                        },
+                    onDestinationClick = { destination -> navigator.navigate(destination.key) },
+                    drawerEnabled = navigationDrawerEnabled,
+                    drawerState = railState,
+                    drawerContent = {
+                        AppNavigationDrawerContent(
+                            currentKey = screenKey,
+                            userName = mainUiState.userName,
+                            userProfileImageUrl = mainUiState.userProfileImageUrl,
+                            serverName = serverName,
+                            connectionType = connectionType,
+                            isAdmin = isAdmin,
+                            isOffline = isOffline,
+                            favoritesCount = favoritesCount,
+                            watchlistCount = watchlistCount,
+                            isJellyseerrAuthenticated = isJellyseerrAuthenticated,
+                            isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
+                            hasLiveTvAccess = hasLiveTvAccess,
+                            librariesInDrawer = drawerLibrariesMode == DrawerLibrariesMode.SCREEN,
+                            libraries = if (showIndividualLibraries) libraries else emptyList(),
+                            selectedLibraryId = selectedLibraryId,
+                            onDestinationClick = { destination ->
+                                coroutineScope.launch { railState.collapse() }
+                                if (isOnLibraryEntry) navigator.truncateCurrent()
+                                navigator.navigate(destination.key)
+                            },
+                            onLibraryClick = { library ->
+                                coroutineScope.launch { railState.collapse() }
+                                if (library.id.toString() != selectedLibraryId) {
+                                    navigator.navigateFromHome(Destination.libraryKey(library))
+                                }
+                            },
+                            onSettingsClick = {
+                                coroutineScope.launch { railState.collapse() }
+                                navigator.openSettings()
+                            },
+                            onAddAccountClick = { server ->
+                                coroutineScope.launch { railState.collapse() }
+                                navigator.navigate(LoginKey(serverUrl = server.address))
+                            },
+                            onCloseDrawer = { coroutineScope.launch { railState.collapse() } },
+                        )
                     },
-                onDestinationClick = { destination -> navigator.navigate(destination.key) },
-                drawerEnabled = navigationDrawerEnabled,
-                drawerState = railState,
-                drawerContent = {
-                    AppNavigationDrawerContent(
-                        currentKey = currentKey,
-                        userName = mainUiState.userName,
-                        userProfileImageUrl = mainUiState.userProfileImageUrl,
-                        serverName = serverName,
-                        connectionType = connectionType,
-                        isAdmin = isAdmin,
-                        isOffline = isOffline,
-                        favoritesCount = favoritesCount,
-                        watchlistCount = watchlistCount,
-                        isJellyseerrAuthenticated = isJellyseerrAuthenticated,
-                        isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
-                        hasLiveTvAccess = hasLiveTvAccess,
-                        librariesInDrawer = drawerLibrariesMode == DrawerLibrariesMode.SCREEN,
-                        libraries = if (showIndividualLibraries) libraries else emptyList(),
-                        selectedLibraryId = selectedLibraryId,
-                        onDestinationClick = { destination ->
-                            coroutineScope.launch { railState.collapse() }
-                            if (isOnLibraryEntry) navigator.truncateCurrent()
-                            navigator.navigate(destination.key)
-                        },
-                        onLibraryClick = { library ->
-                            coroutineScope.launch { railState.collapse() }
-                            if (library.id.toString() != selectedLibraryId) {
-                                navigator.navigateFromHome(Destination.libraryKey(library))
-                            }
-                        },
-                        onSettingsClick = {
-                            coroutineScope.launch { railState.collapse() }
-                            navigator.openSettings()
-                        },
-                        onAddAccountClick = { server ->
-                            coroutineScope.launch { railState.collapse() }
-                            navigator.navigate(LoginKey(serverUrl = server.address))
-                        },
-                        onCloseDrawer = { coroutineScope.launch { railState.collapse() } },
-                    )
-                },
-                content = screens,
+                    content = screens,
+                )
+            }
+            CompositionLocalProvider(*appLocals) {
+                PlayerSheet(
+                    sheet = playerSheet,
+                    isOpen = { navigator.currentKey?.isAudioPlayer() == true },
+                    miniPlayer = { activeMiniPlayerState.takeIf { hasMiniPlayer } },
+                    miniPlayerProgress = miniPlayerProgress,
+                    miniPlayerActions = miniPlayerActions,
+                    onClose = { navigator.goBack() },
+                )
+            }
+            PlayerSheetSnackbar(
+                sheet = playerSheet,
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
 
         val isAuthenticating = authState !is AuthenticationState.Authenticated
 
         AnimatedVisibility(
-            visible = currentKey !is LoginKey && (isAuthenticating || appLoadingState.isLoading),
+            visible =
+                accountSwitch == null &&
+                    currentKey !is LoginKey &&
+                    (isAuthenticating || appLoadingState.isLoading),
             enter = fadeIn(animationSpec = tween(400)),
             exit = fadeOut(animationSpec = tween(400)),
         ) {
@@ -2684,13 +2754,30 @@ fun MainNavigation(
             )
         }
     }
+    AccountSwitchOverlay(
+        switch = accountSwitch,
+        isHomeComing = {
+            val key = navigator.currentKey
+            key == null || key is SplashKey || key is LoginKey || key == HomeKey
+        },
+        onFinished = viewModel::finishAccountSwitch,
+        onFailed = { accountName ->
+            val message = context.getString(R.string.tv_profile_switch_failed_fmt, accountName)
+            if (isTelevision) {
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } else {
+                coroutineScope.launch { snackbarHostState.showSnackbar(message) }
+            }
+        },
+    )
+
     if (!isPreAuth) {
-        GlobalUpdateDialog(updateManager = updateManager)
+        if (accountSwitch == null) GlobalUpdateDialog(updateManager = updateManager)
 
         val needsLocalNetworkPermission by
             mainViewModel.needsLocalNetworkPermission.collectAsStateWithLifecycle()
 
-        if (needsLocalNetworkPermission) {
+        if (needsLocalNetworkPermission && accountSwitch == null) {
             AlertDialog(
                 properties = afinityDialogProperties(),
                 onDismissRequest = mainViewModel::dismissLocalNetworkPermissionPrompt,
@@ -2725,13 +2812,15 @@ fun MainNavigation(
             var showSessionSwitcher by rememberSaveable { mutableStateOf(false) }
             val sessionSwitcherSheetState = rememberAfinitySheetState()
 
-            UnsupportedServerDialog(
-                version = unsupportedServerVersion,
-                onSwitchAccount = { showSessionSwitcher = true },
-                onServerSettings = {
-                    navigator.openSettings(SettingsPaneDestination.ServerManagement)
-                },
-            )
+            if (accountSwitch == null) {
+                UnsupportedServerDialog(
+                    version = unsupportedServerVersion,
+                    onSwitchAccount = { showSessionSwitcher = true },
+                    onServerSettings = {
+                        navigator.openSettings(SettingsPaneDestination.ServerManagement)
+                    },
+                )
+            }
 
             if (showSessionSwitcher) {
                 SessionSwitcherBottomSheet(
@@ -2744,7 +2833,26 @@ fun MainNavigation(
                 )
             }
         }
+
+        val isHomeReady =
+            currentKey == HomeKey &&
+                accountSwitch == null &&
+                authState is AuthenticationState.Authenticated &&
+                !appLoadingState.isLoading
+
+        if (isHomeReady && !needsLocalNetworkPermission && unsupportedServerVersion == null) {
+            LockdownNotice(mainViewModel = mainViewModel, updateManager = updateManager)
+        }
     }
+}
+
+@Composable
+private fun LockdownNotice(mainViewModel: MainViewModel, updateManager: UpdateManager) {
+    val isPending by mainViewModel.isLockdownNoticePending.collectAsStateWithLifecycle()
+    if (!isPending) return
+    val updateState by updateManager.updateState.collectAsStateWithLifecycle()
+    if (updateState is UpdateState.Available || updateState is UpdateState.Downloaded) return
+    LockdownNoticeDialog(onDismiss = mainViewModel::dismissLockdownNotice)
 }
 
 private class ViewModelStoreOwnerHolder(var owner: ViewModelStoreOwner? = null)

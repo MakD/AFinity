@@ -3,13 +3,16 @@ package com.makd.afinity.ui.watchpath
 import androidx.annotation.DrawableRes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.LIGHT_BACKGROUND_LUMINANCE
 
 val LocalWatchPathAccent = staticCompositionLocalOf { Color.Unspecified }
 
@@ -17,6 +20,14 @@ val LocalWatchPathAccent = staticCompositionLocalOf { Color.Unspecified }
 @ReadOnlyComposable
 internal fun watchPathAccent(): Color =
     LocalWatchPathAccent.current.takeOrElse { MaterialTheme.colorScheme.primary }
+
+@Composable
+internal fun WatchPathAccentProvider(hex: String?, content: @Composable () -> Unit) {
+    val background = MaterialTheme.colorScheme.background
+    val accent =
+        remember(hex, background) { watchPathAccentColor(hex, background) ?: Color.Unspecified }
+    CompositionLocalProvider(LocalWatchPathAccent provides accent, content = content)
+}
 
 @DrawableRes
 fun watchPathEmblemRes(name: String?): Int? =
@@ -47,19 +58,33 @@ fun watchPathEmblemRes(name: String?): Int? =
         "pill" -> R.drawable.ic_emblem_pill
         "high-shot" -> R.drawable.ic_emblem_high_shot
         "divided-spiral" -> R.drawable.ic_emblem_divided_spiral
+        "bubbling-flask" -> R.drawable.ic_emblem_bubbling_flask
+        "chainsaw" -> R.drawable.ic_emblem_chainsaw
+        "cracked-glass" -> R.drawable.ic_emblem_cracked_glass
+        "footprint" -> R.drawable.ic_emblem_footprint
+        "unicorn" -> R.drawable.ic_emblem_unicorn
+        "robot-helmet" -> R.drawable.ic_emblem_robot_helmet
+        "portal" -> R.drawable.ic_emblem_portal
         else -> null
     }
 
 fun watchPathAccentColor(hex: String?, background: Color): Color? {
     val parsed = parseHexColor(hex) ?: return null
+    val target = if (isLightBackground(background)) Color.Black else Color.White
     var color = parsed
     var step = 0
     while (contrast(color, background) < MIN_CONTRAST && step < MAX_STEPS) {
         step++
-        color = lerp(parsed, Color.White, step / MAX_STEPS.toFloat())
+        color = lerp(parsed, target, step / MAX_STEPS.toFloat())
     }
     return color
 }
+
+fun watchPathAccentOnArtwork(hex: String?, background: Color): Color? =
+    watchPathAccentColor(hex, if (isLightBackground(background)) Color.Black else background)
+
+private fun isLightBackground(background: Color): Boolean =
+    background.luminance() > LIGHT_BACKGROUND_LUMINANCE
 
 private fun parseHexColor(hex: String?): Color? {
     val digits = hex?.removePrefix("#")?.takeIf { it.length == 6 } ?: return null

@@ -163,6 +163,12 @@ constructor(
                 }
             }
         }
+
+        scope.launch {
+            audiobookshelfRepository.reconnected.collect {
+                if (isForeground && socket == null) maybeConnect()
+            }
+        }
     }
 
     private fun restartIdleTimer() {

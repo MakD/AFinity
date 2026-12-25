@@ -51,6 +51,19 @@ private fun runtimeOrUnderMinute(positive: Boolean, minutes: Int): String =
     if (positive && minutes == 0) stringResource(R.string.meta_runtime_under_minute)
     else formatRuntimeMinutes(minutes)
 
+fun formatTimeLeftSeconds(context: Context, seconds: Double): String {
+    val minutes = secondsToTotalMinutes(seconds)
+    return if (seconds > 0.0 && minutes == 0) {
+        context.getString(R.string.meta_time_remaining_under_minute)
+    } else {
+        hoursMinutesText(
+            minutes,
+            context.getString(R.string.meta_time_remaining_hours_minutes),
+            context.getString(R.string.meta_time_remaining_minutes),
+        )
+    }
+}
+
 @Composable
 fun formatTimeLeftMinutes(minutes: Int): String =
     hoursMinutesText(

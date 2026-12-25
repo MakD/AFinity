@@ -16,20 +16,24 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.JellyseerrRepository
+import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.ui.components.EpisodeSelection
+import com.makd.afinity.ui.favorites.chips.MediaTypeChipsState
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
@@ -51,6 +55,7 @@ constructor(
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
     private val jellyseerrRepository: JellyseerrRepository,
+    preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WatchlistUiState())
@@ -62,7 +67,18 @@ constructor(
                 items.map { it.withArtwork(artwork) }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val _isSeerrLoading = MutableStateFlow(false)
+    val isSeerrLoading: StateFlow<Boolean> = _isSeerrLoading.asStateFlow()
     private var seerrJob: Job? = null
+    private var seerrPagesLoaded = 0
+    private var seerrTotalPages = 1
+
+    val chips =
+        MediaTypeChipsState(
+            scope = viewModelScope,
+            preferencesRepository = preferencesRepository,
+            key = MediaTypeChipsState.WATCHLIST_KEY,
+        )
 
     fun onSeerrItemVisible(item: SearchResultItem) {
         jellyseerrRepository.loadWatchlistArtwork(item)
@@ -162,7 +178,10 @@ constructor(
                         loadSeerrWatchlist()
                     } else {
                         seerrJob?.cancel()
+                        seerrPagesLoaded = 0
+                        seerrTotalPages = 1
                         _seerrItems.value = emptyList()
+                        _isSeerrLoading.value = false
                     }
                 }
         }
@@ -195,12 +214,39 @@ constructor(
 
     private fun loadSeerrWatchlist() {
         seerrJob?.cancel()
+        _isSeerrLoading.value = true
         seerrJob = viewModelScope.launch {
-            jellyseerrRepository.getWatchlist().onSuccess { result ->
-                _seerrItems.value =
-                    result.results.filter { it.mediaInfo?.getJellyfinItemId() == null }
+            val pages = (1..seerrPagesLoaded.coerceAtLeast(1)).map { fetchSeerrPage(it) }
+            ensureActive()
+            if (null !in pages) {
+                _seerrItems.value = pages.filterNotNull().flatten().distinctTitles()
+            }
+            _isSeerrLoading.value = false
+        }
+    }
+
+    fun loadMoreSeerrItems() {
+        if (seerrJob?.isActive == true) return
+        if (seerrPagesLoaded >= seerrTotalPages) return
+        seerrJob = viewModelScope.launch {
+            val knownCount = _seerrItems.value.size
+            while (_seerrItems.value.size == knownCount && seerrPagesLoaded < seerrTotalPages) {
+                val items = fetchSeerrPage(seerrPagesLoaded + 1) ?: return@launch
+                ensureActive()
+                _seerrItems.update { (it + items).distinctTitles() }
             }
         }
+    }
+
+    private suspend fun fetchSeerrPage(page: Int): List<SearchResultItem>? {
+        val result = jellyseerrRepository.getWatchlist(page).getOrNull() ?: return null
+        seerrPagesLoaded = maxOf(seerrPagesLoaded, page)
+        seerrTotalPages = result.totalPages
+        return result.results.filter { it.mediaInfo?.getJellyfinItemId() == null }
+    }
+
+    private fun List<SearchResultItem>.distinctTitles(): List<SearchResultItem> = distinctBy {
+        it.mediaType to it.id
     }
 
     fun onScreenResumed() {

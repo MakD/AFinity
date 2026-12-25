@@ -26,10 +26,12 @@ class HomeButtonStateProvider : ContentProvider() {
         val caller = callingPackage
         val reply =
             runBlocking(Dispatchers.Main) {
-                HomeButtonCalls(context.homeButtonApp.manager).handle(method, caller, isSameSigner)
+                HomeButtonCalls(context.homeButtonApp.manager)
+                    .handle(method, caller, isSameSigner, arg)
             }
         return when (reply) {
             is HomeButtonReply.State -> reply.state.toBundle()
+            HomeButtonReply.Done -> Bundle.EMPTY
             HomeButtonReply.Refused ->
                 throw SecurityException("$caller isn't signed with the same key")
             HomeButtonReply.UnknownMethod -> null

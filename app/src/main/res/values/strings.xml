@@ -102,6 +102,9 @@
     <string name="home_button_way_automatic_summary">If AFinity doesn\'t open twice in a row, the Home button goes back to your TV\'s own home.</string>
     <string name="home_button_way_settings">Without AFinity</string>
     <string name="home_button_way_settings_summary">Turn AFinity Home Button off under Accessibility in the TV\'s settings, or uninstall it. Nothing else on your TV is changed.</string>
+    <string name="home_screensaver_group">Screensaver</string>
+    <string name="home_screensaver_title">Back starts the screensaver</string>
+    <string name="home_screensaver_summary">Press Back at the top of Home to start your TV\'s screensaver</string>
     <string name="home_replace_group">For advanced users</string>
     <string name="home_replace_title">Replace the TV\'s own home</string>
     <string name="home_replace_summary_off">The TV\'s own home never shows up anymore. Needs a computer, and some buttons on the remote can stop working.</string>
@@ -179,7 +182,19 @@
     <!--TopAppBar-->
     <string name="cd_search_icon">Search</string>
     <string name="cd_random_item">Play something random</string>
+    <string name="random_item_surprise">Surprise me</string>
     <string name="random_item_none">Nothing new to watch</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_show_month">Show the whole month</string>
+    <string name="calendar_show_weeks">Show two weeks</string>
+    <string name="calendar_empty">Nothing is coming out in this period</string>
+    <string name="calendar_release_digital">Digital</string>
+    <string name="calendar_release_disc">Disc</string>
+    <string name="calendar_filter_requested">Requested</string>
+    <plurals name="calendar_releases_on_day">
+        <item quantity="one">%1$d release</item>
+        <item quantity="other">%1$d releases</item>
+    </plurals>
     <string name="cd_profile_icon">Profile</string>
     <string name="cd_offline_mode">Offline Mode</string>
     <string name="cd_local_connection">Local Connection</string>
@@ -331,6 +346,20 @@
     <string name="home_row_libraries">Libraries</string>
     <string name="home_row_continue_watching">Continue Watching</string>
     <string name="home_row_next_up">Next Up</string>
+    <string name="home_row_seasonal">Seasonal row</string>
+    <string name="home_row_seasonal_summary">Films and series for Christmas, Halloween and other holidays. Shows only while they last.</string>
+    <string name="home_row_weekend">Weekend rows</string>
+    <string name="home_row_weekend_summary">Cartoons on Saturday mornings, family films on Friday and Saturday evenings.</string>
+    <string name="home_theme_valentines">Valentine\'s Favorites</string>
+    <string name="home_theme_st_patricks">St. Patrick\'s Day</string>
+    <string name="home_theme_easter">Easter Favorites</string>
+    <string name="home_theme_summer">Summer Favorites</string>
+    <string name="home_theme_halloween">Halloween Favorites</string>
+    <string name="home_theme_thanksgiving">Thanksgiving Favorites</string>
+    <string name="home_theme_christmas">Christmas Favorites</string>
+    <string name="home_theme_new_year">New Year Favorites</string>
+    <string name="home_theme_saturday_morning">Saturday Morning Cartoons</string>
+    <string name="home_theme_family_movie_night">Family Movie Night</string>
     <string name="home_row_critics_choice">Critics\' Choice</string>
     <string name="home_row_franchises">Universes &amp; Sagas</string>
     <string name="home_row_franchises_summary">Franchises in your library, grouped by Wikidata. Needs Wikidata turned on in Services.</string>
@@ -471,6 +500,7 @@
     <string name="custom_sections_preset_range_fmt">Seasonal · %1$s – %2$s</string>
     <string name="cd_previous_month">Previous month</string>
     <string name="cd_next_month">Next month</string>
+    <string name="cd_back_to_today">Back to today</string>
     <string name="custom_sections_sources_loading">Loading sources…</string>
     <string name="custom_sections_sources_failed">Couldn\'t load sources. Check your connection.</string>
     <string name="custom_sections_sources_empty">No sources of this kind were found on your server.</string>
@@ -896,6 +926,7 @@
     <string name="sort_ascending">Ascending</string>
     <string name="sort_descending">Descending</string>
     <string name="sort_option_title">Title</string>
+    <string name="sort_option_series">Series</string>
     <string name="sort_option_imdb">Community Rating</string>
     <string name="sort_option_critic_rating">Critic Rating</string>
     <string name="sort_option_parental">Parental Rating</string>
@@ -1663,6 +1694,9 @@
     <string name="pref_detail_layout_title">Detail Page Layout</string>
     <string name="detail_layout_classic">Classic</string>
     <string name="detail_layout_modern">Modern</string>
+    <string name="pref_favorites_layout_title">Favorites &amp; Watchlist Layout</string>
+    <string name="favorites_layout_rows">Rows</string>
+    <string name="favorites_layout_chips">Chips</string>
     <string name="pref_card_size_title">Card Size</string>
     <string name="card_size_extra_small">Extra Small</string>
     <string name="card_size_small">Small</string>
@@ -2078,8 +2112,6 @@
     <string name="cd_user_avatar">User Avatar</string>
     <string name="cd_current_session">Current session</string>
 
-    <string name="error_switch_session_failed_fmt">Failed to switch session: %1$s</string>
-
     <string name="settings_title">Settings</string>
     <string name="settings_pick_section_title">Pick a Setting</string>
     <string name="settings_pick_section_message">Choose a section from the list to see its options.</string>
@@ -2149,6 +2181,48 @@
     <string name="about_link_discord" translatable="false">Discord</string>
     <string name="about_link_kofi" translatable="false">Ko-fi</string>
 
+    <string name="lockdown_title">Android lockdown</string>
+    <string name="lockdown_notice_title">Android will become a locked-down platform in</string>
+    <string name="lockdown_notice_reason">Google plans to block apps on certified Android devices unless their developer has given Google proof of identity. That includes apps from outside the Play Store, like AFinity.</string>
+    <string name="lockdown_notice_effect">New installs and updates of AFinity may then need extra steps.</string>
+    <string name="lockdown_notice_date_source">The date is Keep Android Open\'s countdown. Google has only said 2027.</string>
+    <string name="lockdown_read_more_at">Read more at %1$s</string>
+    <string name="lockdown_until">until %1$s</string>
+    <string name="lockdown_summary">%1$s. %2$s</string>
+    <string name="lockdown_last_day">Less than a day left</string>
+    <plurals name="lockdown_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="lockdown_unit_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="lockdown_unit_hours">
+        <item quantity="one">hour</item>
+        <item quantity="other">hours</item>
+    </plurals>
+    <plurals name="lockdown_unit_minutes">
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="lockdown_unit_seconds">
+        <item quantity="one">second</item>
+        <item quantity="other">seconds</item>
+    </plurals>
+    <string name="lockdown_change_title">What is changing</string>
+    <string name="lockdown_change_body">Google plans to check who made every app installed on certified Android devices. It started in a few countries and app stores in September 2026 and is due everywhere in 2027.</string>
+    <string name="lockdown_effect_title">What it means for AFinity</string>
+    <string name="lockdown_effect_body">AFinity comes from GitHub, not the Play Store. New installs and updates may be blocked unless you use one of the steps below. Google hasn\'t said that installed apps will be removed.</string>
+    <string name="lockdown_options_title">What you can do</string>
+    <string name="lockdown_options_body">Turn on Google\'s advanced flow, a one-time setup with a one-day wait, or install AFinity from a computer with ADB.</string>
+    <string name="lockdown_date_title">About the date</string>
+    <string name="lockdown_date_body">%1$s is Keep Android Open\'s countdown. Google hasn\'t given an exact day.</string>
+    <string name="lockdown_ended">The %1$s countdown has ended</string>
+    <string name="lockdown_ended_change_body">Google is bringing its developer checks to certified Android devices everywhere during 2027.</string>
+    <string name="lockdown_ended_options_title">If AFinity won\'t install or update</string>
+    <string name="lockdown_keep_android_open" translatable="false">Keep Android Open</string>
+
     <string name="action_logout">Log Out</string>
 
     <string name="dialog_logout_title">Log Out</string>
@@ -2157,6 +2231,8 @@
     <string name="action_disconnect">Disconnect</string>
     <string name="dialog_error_title">Error</string>
     <string name="action_ok">OK</string>
+    <string name="action_got_it">Got it</string>
+    <string name="action_learn_more">Learn more</string>
     <string name="action_close">Close</string>
 
     <string name="error_logout_failed_fmt">Logout failed: %1$s</string>

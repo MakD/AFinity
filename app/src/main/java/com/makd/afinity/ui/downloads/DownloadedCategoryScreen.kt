@@ -696,6 +696,7 @@ fun DownloadedCategoryScreen(
                     MusicAlbumCard(
                         album = album,
                         onClick = { onMusicAlbumClick(album.id.toString()) },
+                        coverPlace = "downloads",
                     )
                 }
 

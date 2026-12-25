@@ -52,6 +52,7 @@ import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.components.matches
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.components.singleDownloadConfirm
 import com.makd.afinity.ui.tv.audio.TvEpisodeDescription
 import com.makd.afinity.ui.utils.LocalIsTelevision
@@ -262,10 +263,16 @@ private fun ExpandableEpisodeItem(
                 }
 
                 if (onToggleFinished != null && !isTelevision) {
+                    val pop = rememberTogglePop(isFinished)
                     IconButton(
-                        onClick = onToggleFinished,
+                        onClick = {
+                            pop.onTap()
+                            onToggleFinished()
+                        },
                         enabled = toggleFinishedEnabled,
-                        modifier = Modifier.size(32.dp),
+                        modifier =
+                            Modifier.size(32.dp)
+                                .then(pop.ring(MaterialTheme.colorScheme.primary, 20.dp)),
                     ) {
                         Icon(
                             painter =
@@ -281,7 +288,7 @@ private fun ExpandableEpisodeItem(
                                     isFinished -> MaterialTheme.colorScheme.primary
                                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                            modifier = Modifier.size(20.dp),
+                            modifier = pop.icon().size(20.dp),
                         )
                     }
                 }

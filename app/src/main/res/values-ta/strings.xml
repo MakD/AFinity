@@ -526,7 +526,6 @@
     <string name="empty_sessions_message">ஒரு அமர்வை உருவாக்க சர்வரில் உள்நுழைக</string>
     <string name="cd_user_avatar">பயனர் அவதாரம்</string>
     <string name="cd_current_session">தற்போதைய அமர்வு</string>
-    <string name="error_switch_session_failed_fmt">அமர்வை மாற்ற முடியவில்லை: %1$s</string>
     <string name="settings_title">அமைப்புகள்</string>
     <string name="unknown_user">தெரியாத பயனர்</string>
     <string name="unknown_server">அறியப்படாத சேவையகம்</string>

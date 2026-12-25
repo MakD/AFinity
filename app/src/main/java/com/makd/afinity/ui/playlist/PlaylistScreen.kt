@@ -70,6 +70,7 @@ import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadConfirmKind
+import com.makd.afinity.ui.components.DownloadStatusLine
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.FullScreenError
@@ -273,6 +274,9 @@ fun PlaylistScreen(
             onShuffle = { onPlayRequest(true) },
             onPlay = { onPlayRequest(false) },
             playFocusRequester = playFocus,
+            status = {
+                if (isDownloadAllowedByServer) DownloadStatusLine(uiState.playlistDownloadInfo)
+            },
             moreActions =
                 listOfNotNull(
                     uiState.playlist

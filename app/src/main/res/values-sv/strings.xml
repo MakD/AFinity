@@ -508,7 +508,6 @@
     <string name="empty_sessions_message">Logga in på en server för att skapa en session</string>
     <string name="cd_user_avatar">Profilbild</string>
     <string name="cd_current_session">Aktuell inloggning</string>
-    <string name="error_switch_session_failed_fmt">Kunde inte byta inloggning: %1$s</string>
     <string name="settings_title">Inställningar</string>
     <string name="unknown_user">Okänd användare</string>
     <string name="unknown_server">Okänd server</string>

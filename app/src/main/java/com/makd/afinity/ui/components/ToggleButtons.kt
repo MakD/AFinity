@@ -19,6 +19,7 @@ import com.makd.afinity.ui.tv.components.TvWatchedButton
 import com.makd.afinity.ui.tv.components.TvWatchlistButton
 import com.makd.afinity.ui.utils.LocalIsTelevision
 
+private val ToggleIconSize = 28.dp
 private val WatchlistLight = Color(0xFFC66900)
 private val WatchlistDark = Color(0xFFFFB74D)
 private val WatchedLight = Color(0xFF2E7D32)
@@ -44,13 +45,20 @@ fun FavoriteToggleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     favoriteColor: Color = MaterialTheme.colorScheme.error,
-    iconSize: Dp = 28.dp,
+    iconSize: Dp = ToggleIconSize,
 ) {
     if (LocalIsTelevision.current) {
         TvFavoriteButton(isFavorite = isFavorite, onClick = onClick, size = TvActionButtonSize)
         return
     }
-    IconButton(onClick = onClick, modifier = modifier) {
+    val pop = rememberTogglePop(isFavorite)
+    IconButton(
+        onClick = {
+            pop.onTap()
+            onClick()
+        },
+        modifier = modifier.then(pop.ring(favoriteColor, iconSize)),
+    ) {
         Icon(
             painter =
                 if (isFavorite) painterResource(id = R.drawable.ic_favorite_filled)
@@ -59,7 +67,7 @@ fun FavoriteToggleButton(
                 if (isFavorite) stringResource(R.string.cd_favorite_remove)
                 else stringResource(R.string.cd_favorite_add),
             tint = if (isFavorite) favoriteColor else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(iconSize),
+            modifier = pop.icon().size(iconSize),
         )
     }
 }
@@ -78,7 +86,14 @@ fun WatchlistToggleButton(
         )
         return
     }
-    IconButton(onClick = onClick, modifier = modifier) {
+    val pop = rememberTogglePop(isInWatchlist)
+    IconButton(
+        onClick = {
+            pop.onTap()
+            onClick()
+        },
+        modifier = modifier.then(pop.ring(inWatchlistColor(), ToggleIconSize)),
+    ) {
         Icon(
             painter =
                 if (isInWatchlist) painterResource(id = R.drawable.ic_bookmark_filled)
@@ -89,7 +104,7 @@ fun WatchlistToggleButton(
             tint =
                 if (isInWatchlist) inWatchlistColor()
                 else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(28.dp),
+            modifier = pop.icon().size(ToggleIconSize),
         )
     }
 }
@@ -112,7 +127,15 @@ fun WatchedToggleButton(
         )
         return
     }
-    IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
+    val pop = rememberTogglePop(isPlayed)
+    IconButton(
+        onClick = {
+            pop.onTap()
+            onClick()
+        },
+        enabled = enabled,
+        modifier = modifier.then(pop.ring(watchedColor(), ToggleIconSize)),
+    ) {
         Icon(
             painter =
                 if (isPlayed) painterResource(id = R.drawable.ic_circle_check)
@@ -124,7 +147,7 @@ fun WatchedToggleButton(
                     enabled -> MaterialTheme.colorScheme.onSurfaceVariant
                     else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 },
-            modifier = Modifier.size(28.dp),
+            modifier = pop.icon().size(ToggleIconSize),
         )
     }
 }

@@ -476,7 +476,6 @@
     <string name="empty_sessions_message">サーバーにログインしてセッションを作成します</string>
     <string name="cd_user_avatar">ユーザーアバター</string>
     <string name="cd_current_session">現在のセッション</string>
-    <string name="error_switch_session_failed_fmt">セッションの切り替えに失敗しました: %1$s</string>
     <string name="settings_title">設定</string>
     <string name="unknown_user">不明なユーザー</string>
     <string name="unknown_server">不明なサーバー</string>

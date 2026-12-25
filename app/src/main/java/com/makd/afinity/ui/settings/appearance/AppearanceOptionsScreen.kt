@@ -57,6 +57,7 @@ import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.DrawerLibrariesMode
 import com.makd.afinity.data.models.common.EpisodeLayout
+import com.makd.afinity.data.models.common.FavoritesLayout
 import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityBackButton
@@ -148,6 +149,7 @@ internal data class AppearanceSettings(
     val nextUpMaxDays: Int,
     val cardSize: CardSize,
     val detailLayout: DetailLayout,
+    val favoritesLayout: FavoritesLayout,
     val episodeLayout: EpisodeLayout,
     val blurUnwatchedEpisodes: Boolean,
     val showEpisodeCounts: Boolean,
@@ -178,6 +180,7 @@ internal fun collectAppearanceSettings(viewModel: SettingsViewModel): Appearance
     val episodeLayout by viewModel.episodeLayout.collectAsStateWithLifecycle()
     val blurUnwatchedEpisodes by viewModel.blurUnwatchedEpisodes.collectAsStateWithLifecycle()
     val detailLayout by viewModel.detailLayout.collectAsStateWithLifecycle()
+    val favoritesLayout by viewModel.favoritesLayout.collectAsStateWithLifecycle()
     val cardSize by viewModel.cardSize.collectAsStateWithLifecycle()
     val heroStyle by viewModel.heroStyle.collectAsStateWithLifecycle()
     val showEpisodeCounts by viewModel.showEpisodeCounts.collectAsStateWithLifecycle()
@@ -208,6 +211,7 @@ internal fun collectAppearanceSettings(viewModel: SettingsViewModel): Appearance
         nextUpMaxDays = nextUpMaxDays,
         cardSize = cardSize,
         detailLayout = detailLayout,
+        favoritesLayout = favoritesLayout,
         episodeLayout = episodeLayout,
         blurUnwatchedEpisodes = blurUnwatchedEpisodes,
         showEpisodeCounts = showEpisodeCounts,
@@ -399,6 +403,11 @@ internal fun ContentLayoutGroup(
             )
             SettingsDivider()
         }
+        FavoritesLayoutSelectorItem(
+            selectedLayout = settings.favoritesLayout,
+            onLayoutSelected = viewModel::setFavoritesLayout,
+        )
+        SettingsDivider()
         if (showsDetailLayouts && settings.detailLayout == DetailLayout.CLASSIC) {
             EpisodeLayoutSelectorItem(
                 selectedLayout = settings.episodeLayout,
@@ -832,6 +841,65 @@ private fun DetailLayoutSelectorItem(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun FavoritesLayoutSelectorItem(
+    selectedLayout: FavoritesLayout,
+    onLayoutSelected: (FavoritesLayout) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        SettingsItem(
+            icon = painterResource(id = R.drawable.ic_layout_list),
+            title = stringResource(R.string.pref_favorites_layout_title),
+            subtitle = getFavoritesLayoutDisplayName(selectedLayout),
+            onClick = { expanded = true },
+            trailing = {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            },
+        )
+
+        EndAlignedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        ) {
+            FavoritesLayout.entries.forEach { layout ->
+                DropdownMenuItem(
+                    text = { Text(getFavoritesLayoutDisplayName(layout)) },
+                    onClick = {
+                        onLayoutSelected(layout)
+                        expanded = false
+                    },
+                    leadingIcon =
+                        if (layout == selectedLayout) {
+                            {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_check),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        } else null,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun getFavoritesLayoutDisplayName(layout: FavoritesLayout): String {
+    return when (layout) {
+        FavoritesLayout.ROWS -> stringResource(R.string.favorites_layout_rows)
+        FavoritesLayout.CHIPS -> stringResource(R.string.favorites_layout_chips)
     }
 }
 

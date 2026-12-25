@@ -50,6 +50,11 @@ constructor(
         scope.launch { networkConnectivityMonitor.networkDropEvents.collect { cache.clear() } }
     }
 
+    suspend fun isHomeAddress(url: String): Boolean = resolve(url) == Locality.ON_LINK
+
+    suspend fun hasHomeAddress(current: String, known: List<String>): Boolean =
+        !isHomeAddress(current) && known.any { isHomeAddress(it) }
+
     suspend fun resolve(url: String): Locality {
         val host = extractHost(url)
         if (host.isBlank()) return Locality.UNKNOWN

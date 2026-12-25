@@ -19,6 +19,7 @@ import com.makd.afinity.data.models.audiobookshelf.SearchResponse
 import com.makd.afinity.data.models.server.AddressCheck
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 data class ItemWithProgress(val item: LibraryItem, val progress: MediaProgress?)
@@ -41,7 +42,11 @@ interface AudiobookshelfRepository {
 
     val isReachable: StateFlow<Boolean>
 
+    val reconnected: SharedFlow<Unit>
+
     suspend fun retryConnection()
+
+    suspend fun recheckConnection()
 
     val currentConfig: StateFlow<AudiobookshelfConfig?>
 

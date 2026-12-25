@@ -76,6 +76,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -420,10 +421,14 @@ constructor(
     private var watchlistLoadJob: Deferred<Unit>? = null
     private var navCountsJob: Job? = null
     private var favoritesRecountJob: Job? = null
-    private var backgroundRefreshJob: Job? = null
+    @Volatile private var backgroundRefreshJob: Job? = null
+    @Volatile private var isBackgroundRefreshComplete = false
 
     private val _isInitialDataLoaded = MutableStateFlow(false)
     val isInitialDataLoaded: StateFlow<Boolean> = _isInitialDataLoaded.asStateFlow()
+
+    private val _loadedAccountKey = MutableStateFlow<String?>(null)
+    val loadedAccountKey: StateFlow<String?> = _loadedAccountKey.asStateFlow()
 
     private val _loadedPlaybackRows = MutableStateFlow<Set<HomeRow>>(emptySet())
     val loadedPlaybackRows: StateFlow<Set<HomeRow>> = _loadedPlaybackRows.asStateFlow()
@@ -457,12 +462,17 @@ constructor(
                     sessionSwitchJob?.cancel()
                     sessionSwitchJob = scope.launch {
                         clearAllData()
+                        if (!sessionManager.isServerReachable.value) {
+                            skipInitialDataLoad()
+                            return@launch
+                        }
                         try {
                             loadInitialData()
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             Timber.e(e, "Failed to reload data after session switch")
+                            giveUpInitialDataLoad()
                         }
                     }
                 }
@@ -478,26 +488,71 @@ constructor(
                 .drop(1)
                 .collect { newUrl ->
                     if (!_isInitialDataLoaded.value) return@collect
-                    if (sessionManager.isSwitchingSession.value) {
+                    if (
+                        sessionManager.isSwitchingSession.value ||
+                            _loadedAccountKey.value != currentCacheKey()
+                    ) {
                         Timber.d(
                             "Server base URL changed to $newUrl during a session switch — deferring to the session reload",
                         )
                         return@collect
                     }
-                    Timber.d(
-                        "Server base URL changed to $newUrl — clearing all URL-dependent caches and reloading",
-                    )
+                    Timber.d("Server base URL changed to $newUrl — refreshing in place")
                     try {
-                        clearAllData(sessionEnded = false)
-                        loadInitialData()
+                        refreshAfterAddressChange()
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Timber.e(e, "Failed to reload data after base URL change")
+                        Timber.e(e, "Failed to refresh data after base URL change")
                     }
                 }
         }
     }
+
+    private suspend fun refreshAfterAddressChange() {
+        if (_libraries.value.isEmpty()) {
+            reloadHomeData()
+            return
+        }
+        val cacheKey = currentCacheKey() ?: return
+        homeSectionsRepository.resumeAfterAddressChange()
+        if (_heroCarouselItems.value.isEmpty()) reloadHeroCarousel()
+        startBackgroundRefresh(cacheKey)
+    }
+
+    private fun startBackgroundRefresh(cacheKey: String) {
+        backgroundRefreshJob?.cancel()
+        isBackgroundRefreshComplete = false
+        backgroundRefreshJob = scope.launch {
+            val isComplete = performBackgroundNetworkRefresh(cacheKey)
+            ensureActive()
+            isBackgroundRefreshComplete = isComplete
+            _homeEssentialsReady.value = true
+            launchNavCountsRefresh()
+        }
+    }
+
+    private suspend fun joinBackgroundRefresh(): Boolean {
+        while (true) {
+            val job = backgroundRefreshJob?.takeIf { it.isActive } ?: return false
+            job.join()
+            if (job === backgroundRefreshJob) return isBackgroundRefreshComplete
+        }
+    }
+
+    suspend fun reloadAfterReconnect() {
+        if (joinBackgroundRefresh()) return
+        reloadHomeData()
+    }
+
+    private fun <T> Result<T>.orLogged(message: String): T? = getOrElse { e ->
+        if (e !is NoActiveSessionException) Timber.e(e, message)
+        null
+    }
+
+    private fun List<CachedBookShelf?>.loadedShelves(hasCurrent: Boolean): List<CachedBookShelf>? =
+        if (hasCurrent && any { it == null }) null
+        else filterNotNull().filter { it.items.isNotEmpty() }
 
     private fun CoroutineScope.persistHomeCache(
         cacheKey: String,
@@ -524,40 +579,40 @@ constructor(
             limit: Int,
             fields: List<ItemFields>,
             kind: BaseItemKind,
-        ): List<CachedBookShelf> = coroutineScope {
+        ): List<CachedBookShelf?> = coroutineScope {
             bookLibraries
                 .map { library ->
                     async {
-                        CachedBookShelf(
-                            libraryId = library.id.toString(),
-                            libraryName = library.name,
-                            items =
-                                mediaRepository.getLatestDtos(
-                                    parentId = library.id,
-                                    limit = limit,
-                                    fields = fields,
-                                    groupItems = false,
-                                    includeItemTypes = listOf(kind),
-                                ),
-                        )
+                        mediaRepository
+                            .getLatestDtosResult(
+                                parentId = library.id,
+                                limit = limit,
+                                fields = fields,
+                                groupItems = false,
+                                includeItemTypes = listOf(kind),
+                            )
+                            .orLogged("Failed to get latest books")
+                            ?.let { CachedBookShelf(library.id.toString(), library.name, it) }
                     }
                 }
                 .awaitAll()
-                .filter { it.items.isNotEmpty() }
         }
         return coroutineScope {
             val books = async {
                 if (HomeRow.LATEST_BOOKS in hidden) null
-                else shelves(LATEST_BOOKS_LIMIT, FieldSets.BOOK_SHELF, BaseItemKind.BOOK)
+                else
+                    shelves(LATEST_BOOKS_LIMIT, FieldSets.BOOK_SHELF, BaseItemKind.BOOK)
+                        .loadedShelves(hasCurrent = _latestBookSections.value.isNotEmpty())
             }
             val audiobooks = async {
                 if (HomeRow.LATEST_AUDIOBOOKS in hidden) null
                 else
                     shelves(
-                        LATEST_AUDIOBOOK_PARTS_LIMIT,
-                        FieldSets.AUDIOBOOK_GRID,
-                        BaseItemKind.AUDIO_BOOK,
-                    )
+                            LATEST_AUDIOBOOK_PARTS_LIMIT,
+                            FieldSets.AUDIOBOOK_GRID,
+                            BaseItemKind.AUDIO_BOOK,
+                        )
+                        .loadedShelves(hasCurrent = _latestAudiobookSections.value.isNotEmpty())
             }
             books.await() to audiobooks.await()
         }
@@ -666,42 +721,42 @@ constructor(
             fields: List<ItemFields>,
             groupItems: Boolean,
             includeItemTypes: List<BaseItemKind>?,
-        ): List<CachedBookShelf> = coroutineScope {
+        ): List<CachedBookShelf?> = coroutineScope {
             libraries
                 .filter { it.type in types }
                 .map { library ->
                     async {
-                        CachedBookShelf(
-                            libraryId = library.id.toString(),
-                            libraryName = library.name,
-                            items =
-                                mediaRepository.getLatestDtos(
-                                    parentId = library.id,
-                                    limit = LATEST_VIDEOS_LIMIT,
-                                    fields = fields,
-                                    groupItems = groupItems,
-                                    includeItemTypes = includeItemTypes,
-                                ),
-                        )
+                        mediaRepository
+                            .getLatestDtosResult(
+                                parentId = library.id,
+                                limit = LATEST_VIDEOS_LIMIT,
+                                fields = fields,
+                                groupItems = groupItems,
+                                includeItemTypes = includeItemTypes,
+                            )
+                            .orLogged("Failed to get latest videos")
+                            ?.let { CachedBookShelf(library.id.toString(), library.name, it) }
                     }
                 }
                 .awaitAll()
-                .filter { it.items.isNotEmpty() }
         }
         return coroutineScope {
             val home = async {
                 if (HomeRow.LATEST_HOME_VIDEOS in hidden) null
-                else shelves(CollectionType.gallery, FieldSets.PHOTO_GRID, true, null)
+                else
+                    shelves(CollectionType.gallery, FieldSets.PHOTO_GRID, true, null)
+                        .loadedShelves(hasCurrent = _latestHomeVideoSections.value.isNotEmpty())
             }
             val music = async {
                 if (HomeRow.LATEST_MUSIC_VIDEOS in hidden) null
                 else
                     shelves(
-                        setOf(CollectionType.MusicVideos),
-                        FieldSets.MUSIC_VIDEO_GRID,
-                        false,
-                        listOf(BaseItemKind.MUSIC_VIDEO),
-                    )
+                            setOf(CollectionType.MusicVideos),
+                            FieldSets.MUSIC_VIDEO_GRID,
+                            false,
+                            listOf(BaseItemKind.MUSIC_VIDEO),
+                        )
+                        .loadedShelves(hasCurrent = _latestMusicVideoSections.value.isNotEmpty())
             }
             home.await() to music.await()
         }
@@ -836,13 +891,24 @@ constructor(
         _loadingProgress.value = 1f
         _loadingPhase.value = context.getString(R.string.loading_phase_offline)
         _loadedPlaybackRows.value = PLAYBACK_ROWS
-        _isInitialDataLoaded.value = true
+        markInitialDataLoaded(currentCacheKey())
         _homeEssentialsReady.value = true
+    }
+
+    fun giveUpInitialDataLoad() {
+        _heroLoaded.value = true
+        skipInitialDataLoad()
+    }
+
+    private fun markInitialDataLoaded(accountKey: String?) {
+        _isInitialDataLoaded.value = true
+        _loadedAccountKey.value = accountKey
     }
 
     suspend fun loadInitialData() {
         if (_isInitialDataLoaded.value) {
             Timber.d("Initial data already loaded, skipping...")
+            _loadedAccountKey.value = currentCacheKey()
             return
         }
 
@@ -905,20 +971,9 @@ constructor(
 
                 startLiveDataCollectors()
                 updateProgress(1f, context.getString(R.string.loading_phase_ready))
-                _isInitialDataLoaded.value = true
+                markInitialDataLoaded(cacheKey)
 
-                backgroundRefreshJob?.cancel()
-                backgroundRefreshJob = scope.launch {
-                    try {
-                        performBackgroundNetworkRefresh(cacheKey)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.e(e, "Background refresh failed after cache-hit render")
-                    }
-                    _homeEssentialsReady.value = true
-                    launchNavCountsRefresh()
-                }
+                startBackgroundRefresh(cacheKey)
 
                 scope.launch {
                     try {
@@ -972,7 +1027,7 @@ constructor(
 
                 startLiveDataCollectors()
                 updateProgress(1f, context.getString(R.string.loading_phase_ready))
-                _isInitialDataLoaded.value = true
+                markInitialDataLoaded(cacheKey)
 
                 launch {
                     try {
@@ -987,13 +1042,13 @@ constructor(
                 val libraries = librariesDeferred.await()
                 _libraries.value = libraries
 
-                val (latestMovies, latestTvSeries) = loadHomeSpecificData(libraries)
-                _latestMovies.value = latestMovies
-                _latestTvSeries.value = latestTvSeries
+                val latest = loadHomeSpecificData(libraries)
+                _latestMovies.value = latest.movies
+                _latestTvSeries.value = latest.shows
                 _homeEssentialsReady.value = true
 
-                if (hasSession) {
-                    persistHomeCache(cacheKey, latestMovies, latestTvSeries)
+                if (hasSession && latest.isWorthCaching) {
+                    persistHomeCache(cacheKey, latest.movies, latest.shows)
                 }
                 launch { refreshBookShelves(libraries, cacheKey.takeIf { hasSession }) }
                 launch { refreshVideoShelves(libraries, cacheKey.takeIf { hasSession }) }
@@ -1012,13 +1067,13 @@ constructor(
     private suspend fun performBackgroundNetworkRefresh(
         cacheKey: String,
         reportProgress: Boolean = false,
-    ) {
+    ): Boolean {
         fun tick(progress: Float, phase: String) {
             if (reportProgress) updateProgress(progress, phase)
         }
-        try {
+        return try {
             Timber.d("Background network refresh starting")
-            coroutineScope {
+            val isComplete = coroutineScope {
                 val continueWatchingDeferred = async {
                     refreshPlaybackRow(HomeRow.CONTINUE_WATCHING) {
                         mediaRepository.invalidateContinueWatchingCache()
@@ -1041,21 +1096,20 @@ constructor(
                 val librariesDeferred = async { mediaRepository.getLibrariesResult() }
                 val continueBookRowsDeferred = async { refreshContinueBookRows() }
 
-                val libraries =
-                    librariesDeferred.await().getOrElse { e ->
-                        if (e is CancellationException) throw e
-                        if (e !is NoActiveSessionException) {
-                            Timber.e(e, "Failed to refresh libraries — keeping the cached list")
-                        }
-                        _libraries.value
+                val librariesResult = librariesDeferred.await()
+                val libraries = librariesResult.getOrElse { e ->
+                    if (e is CancellationException) throw e
+                    if (e !is NoActiveSessionException) {
+                        Timber.e(e, "Failed to refresh libraries — keeping the cached list")
                     }
+                    _libraries.value
+                }
                 _libraries.value = libraries
                 tick(0.65f, context.getString(R.string.loading_phase_processing))
 
-                val (latestMovies, latestTvSeries) =
-                    loadHomeSpecificData(libraries, earlyTargets, earlyLatestDeferred)
-                _latestMovies.value = latestMovies
-                _latestTvSeries.value = latestTvSeries
+                val latest = loadHomeSpecificData(libraries, earlyTargets, earlyLatestDeferred)
+                _latestMovies.value = latest.movies
+                _latestTvSeries.value = latest.shows
                 _homeEssentialsReady.value = true
                 tick(0.85f, context.getString(R.string.loading_phase_finalizing))
 
@@ -1067,13 +1121,18 @@ constructor(
                 continueBookRowsDeferred.await()
                 bookShelvesDeferred.await()
                 videoShelvesDeferred.await()
-                persistHomeCache(cacheKey, latestMovies, latestTvSeries)
+                if (latest.isWorthCaching) {
+                    persistHomeCache(cacheKey, latest.movies, latest.shows)
+                }
+                librariesResult.isSuccess && latest.isComplete
             }
-            Timber.d("Background network refresh complete")
+            Timber.d("Background network refresh finished (complete=$isComplete)")
+            isComplete
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Background network refresh failed")
+            false
         }
     }
 
@@ -1252,15 +1311,15 @@ constructor(
             val libraries = _libraries.value
             if (libraries.isNotEmpty()) {
                 Timber.d("Reloading home data...")
-                val baseUrlAtStart = serverRepository.currentBaseUrl.value
-                val (latestMovies, latestTvSeries) = loadHomeSpecificData(libraries)
-                if (serverRepository.currentBaseUrl.value != baseUrlAtStart) {
-                    Timber.d("Server base URL changed during home reload, discarding result")
+                val cacheKeyAtStart = currentCacheKey()
+                val latest = loadHomeSpecificData(libraries)
+                if (currentCacheKey() != cacheKeyAtStart) {
+                    Timber.d("Session changed during home reload, discarding result")
                     return
                 }
-                _latestMovies.value = latestMovies
-                _latestTvSeries.value = latestTvSeries
-                Timber.d("Home data reloaded successfully")
+                _latestMovies.value = latest.movies
+                _latestTvSeries.value = latest.shows
+                Timber.d("Home data reloaded (complete=${latest.isComplete})")
             }
         } catch (e: CancellationException) {
             throw e
@@ -1269,25 +1328,27 @@ constructor(
         }
     }
 
-    private suspend fun getLatestShowsForLibrary(libraryId: UUID, limit: Int): List<AfinityShow> =
-        resolveLatestShows(
-            mediaRepository.getLatestMedia(
+    private suspend fun getLatestShowsForLibrary(libraryId: UUID, limit: Int): List<AfinityShow>? =
+        mediaRepository
+            .getLatestMediaResult(
                 parentId = libraryId,
                 limit = limit,
                 groupItems = true,
-            ),
-        )
+            )
+            .orLogged("Failed to get latest shows")
+            ?.let { resolveLatestShows(it) }
 
-    private suspend fun getLatestShowsCombined(limit: Int): List<AfinityShow> =
-        resolveLatestShows(
-            mediaRepository.getLatestMedia(
+    private suspend fun getLatestShowsCombined(limit: Int): List<AfinityShow>? =
+        mediaRepository
+            .getLatestMediaResult(
                 limit = limit,
                 groupItems = true,
                 includeItemTypes = listOf(BaseItemKind.EPISODE),
-            ),
-        )
+            )
+            .orLogged("Failed to get latest shows")
+            ?.let { resolveLatestShows(it) }
 
-    private suspend fun resolveLatestShows(raw: List<AfinityItem>): List<AfinityShow> {
+    private suspend fun resolveLatestShows(raw: List<AfinityItem>): List<AfinityShow>? {
         val rankedSeriesIds = mutableListOf<UUID>()
         val seenIds = mutableSetOf<UUID>()
         val directShows = mutableMapOf<UUID, AfinityShow>()
@@ -1307,8 +1368,17 @@ constructor(
         val missingSeriesIds = rankedSeriesIds.filterNot { it in directShows }
         val fetchedShows =
             if (missingSeriesIds.isNotEmpty()) {
-                mediaRepository
-                    .getItemsByIds(missingSeriesIds)
+                val baseUrl = mediaRepository.getBaseUrl()
+                val dtos =
+                    mediaRepository
+                        .getItemsByIdsResult(
+                            ids = missingSeriesIds,
+                            fields = FieldSets.MEDIA_ITEM_CARDS,
+                            enableUserData = true,
+                        )
+                        .orLogged("Failed to get the shows of latest episodes") ?: return null
+                dtos
+                    .mapNotNull { it.toAfinityItem(baseUrl) }
                     .filterIsInstance<AfinityShow>()
                     .associateBy { it.id }
             } else emptyMap()
@@ -1316,10 +1386,10 @@ constructor(
         return rankedSeriesIds.mapNotNull { directShows[it] ?: fetchedShows[it] }
     }
 
-    private suspend fun loadLatestMixed(libraryId: UUID, byDateAdded: Boolean): List<AfinityItem> {
+    private suspend fun loadLatestMixed(libraryId: UUID, byDateAdded: Boolean): List<AfinityItem>? {
         val items =
             if (byDateAdded) {
-                mediaRepository.getLatestMedia(
+                mediaRepository.getLatestMediaResult(
                     parentId = libraryId,
                     limit = 30,
                     groupItems = true,
@@ -1328,7 +1398,7 @@ constructor(
             } else {
                 val baseUrl = mediaRepository.getBaseUrl()
                 mediaRepository
-                    .getItems(
+                    .getItemsResult(
                         parentId = libraryId,
                         sortBy = SortBy.RELEASE_DATE,
                         sortDescending = true,
@@ -1338,10 +1408,12 @@ constructor(
                         recursive = true,
                         criteria = ItemFilterCriteria(isPlayed = false),
                     )
-                    .items
-                    .mapNotNull { it.toAfinityItem(baseUrl) }
+                    .map { result -> result.items.mapNotNull { it.toAfinityItem(baseUrl) } }
             }
-        return items.filter { it is AfinityMovie || it is AfinityShow }.distinctBy { it.id }
+        return items
+            .orLogged("Failed to get latest items")
+            ?.filter { it is AfinityMovie || it is AfinityShow }
+            ?.distinctBy { it.id }
     }
 
     private fun <T> mergeByRank(lists: List<List<T>>): List<T> {
@@ -1638,17 +1710,31 @@ constructor(
     }
 
     private data class LatestFetch(
-        val movies: List<Pair<AfinityCollection, List<AfinityMovie>>>,
-        val shows: List<Pair<AfinityCollection, List<AfinityShow>>>,
-        val combinedShows: List<AfinityShow>,
-        val mixed: List<Pair<AfinityCollection, List<AfinityItem>>>,
-    )
+        val movies: List<Pair<AfinityCollection, List<AfinityMovie>?>>,
+        val shows: List<Pair<AfinityCollection, List<AfinityShow>?>>,
+        val combinedShows: List<AfinityShow>?,
+        val mixed: List<Pair<AfinityCollection, List<AfinityItem>?>>,
+    ) {
+        val isComplete: Boolean
+            get() =
+                combinedShows != null &&
+                    (movies + shows + mixed).none { (_, items) -> items == null }
+    }
+
+    private data class LatestRows(
+        val movies: List<AfinityMovie>,
+        val shows: List<AfinityShow>,
+        val isComplete: Boolean,
+    ) {
+        val isWorthCaching: Boolean
+            get() = isComplete || movies.isNotEmpty() || shows.isNotEmpty()
+    }
 
     private suspend fun loadHomeSpecificData(
         libraries: List<AfinityCollection>,
         prefetchedTargets: LatestTargets? = null,
         prefetched: Deferred<LatestFetch?>? = null,
-    ): Pair<List<AfinityMovie>, List<AfinityShow>> {
+    ): LatestRows {
         return try {
             val targets = latestTargets(libraries)
             val reused =
@@ -1667,7 +1753,7 @@ constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to load home specific data")
-            Pair(emptyList(), emptyList())
+            LatestRows(_latestMovies.value, _latestTvSeries.value, isComplete = false)
         }
     }
 
@@ -1733,7 +1819,7 @@ constructor(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                library to emptyList()
+                                library to null
                             }
                         }
                     }
@@ -1751,16 +1837,17 @@ constructor(
                                 try {
                                     val items =
                                         mediaRepository
-                                            .getLatestMedia(
+                                            .getLatestMediaResult(
                                                 parentId = library.id,
                                                 limit = 30,
                                             )
-                                            .filterIsInstance<AfinityMovie>()
+                                            .orLogged("Failed to get latest movies")
+                                            ?.filterIsInstance<AfinityMovie>()
                                     library to items
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    library to emptyList()
+                                    library to null
                                 }
                             }
                         }
@@ -1771,17 +1858,19 @@ constructor(
                             async {
                                 try {
                                     library to
-                                        mediaRepository.getMovies(
-                                            parentId = library.id,
-                                            sortBy = SortBy.RELEASE_DATE,
-                                            sortDescending = true,
-                                            limit = 30,
-                                            isPlayed = false,
-                                        )
+                                        mediaRepository
+                                            .getMoviesResult(
+                                                parentId = library.id,
+                                                sortBy = SortBy.RELEASE_DATE,
+                                                sortDescending = true,
+                                                limit = 30,
+                                                isPlayed = false,
+                                            )
+                                            .orLogged("Failed to get latest movies")
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    library to emptyList()
+                                    library to null
                                 }
                             }
                         }
@@ -1799,19 +1888,21 @@ constructor(
                                     if (useJellyfinDefault) {
                                         getLatestShowsForLibrary(library.id, limit = 30)
                                     } else {
-                                        mediaRepository.getShows(
-                                            parentId = library.id,
-                                            sortBy = SortBy.RELEASE_DATE,
-                                            sortDescending = true,
-                                            limit = 30,
-                                            isPlayed = false,
-                                        )
+                                        mediaRepository
+                                            .getShowsResult(
+                                                parentId = library.id,
+                                                sortBy = SortBy.RELEASE_DATE,
+                                                sortDescending = true,
+                                                limit = 30,
+                                                isPlayed = false,
+                                            )
+                                            .orLogged("Failed to get latest shows")
                                     }
                                 library to items
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                library to emptyList()
+                                library to null
                             }
                         }
                     }
@@ -1830,20 +1921,40 @@ constructor(
     private fun <T> List<Pair<AfinityCollection, T>>.restrictTo(
         libraries: List<AfinityCollection>,
     ): List<Pair<AfinityCollection, T>> {
-        val byId = associate { it.first.id to it.second }
-        return libraries.mapNotNull { library -> byId[library.id]?.let { library to it } }
+        val byId = associateBy { it.first.id }
+        return libraries.mapNotNull { library -> byId[library.id]?.let { library to it.second } }
     }
 
-    private suspend fun applyLatest(
-        fetch: LatestFetch,
-        targets: LatestTargets,
-    ): Pair<List<AfinityMovie>, List<AfinityShow>> {
+    private fun <T> List<Pair<AfinityCollection, List<T>?>>.hasGap(
+        current: List<Pair<AfinityCollection, List<T>>>,
+    ): Boolean = any { (library, items) ->
+        items == null && current.none { it.first.id == library.id }
+    }
+
+    private fun <T> List<Pair<AfinityCollection, List<T>?>>.orCurrent(
+        current: List<Pair<AfinityCollection, List<T>>>,
+    ): List<Pair<AfinityCollection, List<T>>> {
+        val currentById = current.associate { it.first.id to it.second }
+        return map { (library, items) -> library to (items ?: currentById[library.id].orEmpty()) }
+    }
+
+    private suspend fun applyLatest(fetch: LatestFetch, targets: LatestTargets): LatestRows {
         val useJellyfinDefault = targets.useJellyfinDefault
         val combinedTvLatest = targets.combinedTvLatest
-        val movieResults = fetch.movies.restrictTo(targets.movieLibraries)
-        val showResults = fetch.shows.restrictTo(targets.tvLibraries)
-        val mixedResults = fetch.mixed.restrictTo(targets.mixedLibraries)
-        val combinedShows = fetch.combinedShows
+        val fetchedMovies = fetch.movies.restrictTo(targets.movieLibraries)
+        val fetchedShows = fetch.shows.restrictTo(targets.tvLibraries)
+        val fetchedMixed = fetch.mixed.restrictTo(targets.mixedLibraries)
+        val hasMixedGap = fetchedMixed.hasGap(_separateMixedLibrarySections.value)
+        val hasMovieGap = hasMixedGap || fetchedMovies.hasGap(_separateMovieLibrarySections.value)
+        val hasShowGap =
+            if (combinedTvLatest) fetch.combinedShows == null
+            else hasMixedGap || fetchedShows.hasGap(_separateTvLibrarySections.value)
+        val movieResults = fetchedMovies.orCurrent(_separateMovieLibrarySections.value)
+        val showResults = fetchedShows.orCurrent(_separateTvLibrarySections.value)
+        val mixedResults = fetchedMixed.orCurrent(_separateMixedLibrarySections.value)
+        val combinedShows = fetch.combinedShows.orEmpty()
+        val shownMovies = _latestMovies.value.takeIf { hasMovieGap && it.isNotEmpty() }
+        val shownShows = _latestTvSeries.value.takeIf { hasShowGap && it.isNotEmpty() }
 
         _separateMixedLibrarySections.value =
             mixedResults
@@ -1889,7 +2000,11 @@ constructor(
                 allLatestSeries.sortedByDescending { it.premiereDate }.take(LATEST_RETAINED)
             }
 
-        return Pair(mergeStoreUserData(latestMovies), mergeStoreUserData(latestTvSeries))
+        return LatestRows(
+            movies = shownMovies ?: mergeStoreUserData(latestMovies),
+            shows = shownShows ?: mergeStoreUserData(latestTvSeries),
+            isComplete = fetch.isComplete,
+        )
     }
 
     suspend fun loadCombinedGenres() = genreRepository.loadCombinedGenres()
@@ -1966,9 +2081,9 @@ constructor(
             coroutineScope {
                 launch { refreshBookShelves(libs, currentCacheKey()) }
                 launch { refreshVideoShelves(libs, currentCacheKey()) }
-                val (latestMovies, latestTvSeries) = loadHomeSpecificData(libs)
-                if (latestMovies.isNotEmpty()) _latestMovies.value = latestMovies
-                if (latestTvSeries.isNotEmpty()) _latestTvSeries.value = latestTvSeries
+                val latest = loadHomeSpecificData(libs)
+                if (latest.movies.isNotEmpty()) _latestMovies.value = latest.movies
+                if (latest.shows.isNotEmpty()) _latestTvSeries.value = latest.shows
             }
             Timber.d("Refreshed library sections (latest movies, shows, books)")
         } catch (e: CancellationException) {
@@ -2512,11 +2627,9 @@ constructor(
         }
     }
 
-    suspend fun clearAllData(sessionEnded: Boolean = true) {
-        Timber.d("Clearing all cached app data (sessionEnded=$sessionEnded)")
-        if (sessionEnded) {
-            _sessionCleared.tryEmit(Unit)
-        }
+    suspend fun clearAllData() {
+        Timber.d("Clearing all cached app data")
+        _sessionCleared.tryEmit(Unit)
         initialLoadMutex.withLock {
             initialLoadJob?.cancelAndJoin()
             initialLoadJob = null
@@ -2542,6 +2655,7 @@ constructor(
         _latestMusicVideoSections.value = emptyList()
         _loadedPlaybackRows.value = emptySet()
         _isInitialDataLoaded.value = false
+        _loadedAccountKey.value = null
         _homeEssentialsReady.value = false
         _initialLoadFailed.value = false
         _loadingProgress.value = 0f

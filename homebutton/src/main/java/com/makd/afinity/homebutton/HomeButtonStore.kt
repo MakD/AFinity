@@ -1,6 +1,7 @@
 package com.makd.afinity.homebutton
 
 import android.content.Context
+import android.graphics.Color
 import com.makd.afinity.homebutton.shared.HomeButtonProtocol
 import com.makd.afinity.homebutton.shared.HomeButtonStart
 
@@ -24,6 +25,10 @@ class HomeButtonStore(context: Context) {
         get() = prefs.getString(KEY_AFINITY_PACKAGE, null) ?: HomeButtonProtocol.AFINITY_PACKAGE
         set(value) = prefs.edit().putString(KEY_AFINITY_PACKAGE, value).apply()
 
+    var coverColor: Int
+        get() = prefs.getInt(KEY_COVER_COLOR, Color.BLACK)
+        set(value) = prefs.edit().putInt(KEY_COVER_COLOR, value).apply()
+
     var unfinishedStart: HomeButtonStart
         get() =
             HomeButtonStart(
@@ -45,6 +50,7 @@ class HomeButtonStore(context: Context) {
         const val KEY_STOPPED_ITSELF = "stopped_itself"
         const val KEY_LAST_CHECKED_BOOT = "last_checked_boot"
         const val KEY_AFINITY_PACKAGE = "afinity_package"
+        const val KEY_COVER_COLOR = "cover_color"
         const val KEY_START_PROCESS = "start_process"
         const val KEY_START_TIME = "start_time"
         const val KEY_START_FAILURES = "start_failures"

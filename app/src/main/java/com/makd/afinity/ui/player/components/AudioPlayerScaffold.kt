@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.rememberCachedImage
 import com.makd.afinity.ui.theme.isDarkSurface
 import com.makd.afinity.ui.utils.tvFocusUnderline
 
@@ -61,7 +63,9 @@ data class AudioCoverStyle(
     val elevation: Dp,
     val placeholderIconSize: Dp,
     val horizontalOverflow: Dp,
-)
+) {
+    internal fun flat(): AudioCoverStyle = copy(cornerRadius = 0.dp, elevation = 0.dp)
+}
 
 private val PortraitCoverStyle =
     AudioCoverStyle(
@@ -117,6 +121,7 @@ private fun contrast(a: Color, b: Color): Float {
 
 @Composable
 fun AudioPlayerScaffold(
+    sheet: PlayerSheetState,
     isLandscape: Boolean,
     isCasting: Boolean,
     accentColor: Color,
@@ -139,14 +144,19 @@ fun AudioPlayerScaffold(
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, snackbar = { AFinitySnackbar(it) })
         },
-        containerColor = audioPlayerContainerColor(),
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) { paddingValues ->
-        Box(
-            modifier =
-                Modifier.fillMaxSize().background(Brush.verticalGradient(colors = gradientColors)),
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .graphicsLayer { alpha = sheet.backdropAlpha }
+                        .background(audioPlayerContainerColor())
+                        .background(Brush.verticalGradient(colors = gradientColors)),
+            )
             if (isCasting) {
-                castRemote()
+                Box(modifier = Modifier.fillMaxSize().sheetContent(sheet)) { castRemote() }
             } else if (isLandscape) {
                 Row(
                     modifier =
@@ -167,6 +177,7 @@ fun AudioPlayerScaffold(
                         modifier =
                             Modifier.weight(0.55f)
                                 .fillMaxHeight()
+                                .sheetContent(sheet)
                                 .verticalScroll(rememberScrollState()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
@@ -205,7 +216,7 @@ fun AudioPlayerScaffold(
                         onMoreClick = onMoreClick,
                         sleepTimerLabel = sleepTimerLabel,
                         onSleepTimerClick = onSleepTimerClick,
-                        modifier = Modifier.padding(top = 16.dp),
+                        modifier = Modifier.padding(top = 16.dp).sheetContent(sheet),
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Box(
@@ -214,20 +225,25 @@ fun AudioPlayerScaffold(
                     ) {
                         cover(PortraitCoverStyle)
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    info()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    controls()
-                    Spacer(modifier = Modifier.height(28.dp))
-                    AudioPlayerControlRow(
-                        modifier = Modifier.padding(bottom = 16.dp),
-                        content = actions,
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().sheetContent(sheet),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        info()
+                        Spacer(modifier = Modifier.height(12.dp))
+                        controls()
+                        Spacer(modifier = Modifier.height(28.dp))
+                        AudioPlayerControlRow(
+                            modifier = Modifier.padding(bottom = 16.dp),
+                            content = actions,
+                        )
+                    }
                 }
             }
         }
 
-        overlays()
+        Box(modifier = Modifier.sheetContent(sheet)) { overlays() }
     }
 }
 
@@ -383,6 +399,7 @@ fun AudioCoverArt(
     placeholderIcon: Painter,
     style: AudioCoverStyle,
     modifier: Modifier = Modifier,
+    placeholderUrl: String? = null,
 ) {
     val shape = RoundedCornerShape(style.cornerRadius)
     Surface(
@@ -400,6 +417,8 @@ fun AudioCoverArt(
                 modifier = Modifier.fillMaxSize(),
                 targetWidth = AudioPlayerLayout.CoverMaxSize,
                 targetHeight = AudioPlayerLayout.CoverMaxSize,
+                placeholder = rememberCachedImage(placeholderUrl),
+                useLowResPlaceholder = true,
             )
         } else {
             Box(

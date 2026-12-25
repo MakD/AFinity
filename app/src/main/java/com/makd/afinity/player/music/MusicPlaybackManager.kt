@@ -73,8 +73,8 @@ constructor(
         val player = exoPlayer ?: return
         when (request.command) {
             PlaystateCommand.PAUSE -> player.pause()
-            PlaystateCommand.UNPAUSE -> player.play()
-            PlaystateCommand.PLAY_PAUSE -> if (player.isPlaying) player.pause() else player.play()
+            PlaystateCommand.UNPAUSE -> play()
+            PlaystateCommand.PLAY_PAUSE -> if (player.isPlaying) player.pause() else play()
             PlaystateCommand.STOP -> stop()
             PlaystateCommand.SEEK ->
                 request.seekPositionTicks?.let { player.seekTo(it / TICKS_PER_MILLISECOND) }
@@ -235,7 +235,11 @@ constructor(
     }
 
     fun play() {
-        exoPlayer?.play()
+        val player = exoPlayer ?: return
+        if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+            player.prepare()
+        }
+        player.play()
     }
 
     fun pause() {

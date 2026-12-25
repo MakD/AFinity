@@ -26,13 +26,13 @@ import com.makd.afinity.data.models.HomeRow
 import com.makd.afinity.data.models.HomeSectionContent
 import com.makd.afinity.data.models.HomeSectionDescriptor
 import com.makd.afinity.data.models.HomeSectionType
+import com.makd.afinity.data.models.HomeThemeSchedule
 import com.makd.afinity.data.models.MovieSection
 import com.makd.afinity.data.models.PersonFromMovieSection
 import com.makd.afinity.data.models.PersonSection
+import com.makd.afinity.data.models.ThemedRow
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
-import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadInfo
-import com.makd.afinity.data.models.extensions.toAfinityItem
 import com.makd.afinity.data.models.franchise.FranchiseCard
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
@@ -47,7 +47,6 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.ContinueWatchingOrder
-import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.groupedIntoBooks
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -61,7 +60,9 @@ import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
 import com.makd.afinity.data.repository.home.HomeLayoutSync
 import com.makd.afinity.data.repository.home.HomeSectionsRepository
+import com.makd.afinity.data.repository.home.HomeThemedRows
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.repository.watchpath.WatchPathCard
 import com.makd.afinity.data.storage.StorageLocationProvider
@@ -70,11 +71,13 @@ import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.workers.HomeDataReloadWorker
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
+import com.makd.afinity.ui.item.delegates.RandomItemDelegate
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.util.requireServerNetwork
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.ZonedDateTime
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -89,14 +92,16 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -120,6 +125,7 @@ constructor(
     private val mediaChangeManager: MediaChangeManager,
     private val itemUserDataDelegate: ItemUserDataDelegate,
     private val homeSectionsRepository: HomeSectionsRepository,
+    private val homeThemedRows: HomeThemedRows,
     private val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
@@ -127,6 +133,8 @@ constructor(
     private val audiobookDownloadStore: AudiobookDownloadStore,
     private val homeLayoutSync: HomeLayoutSync,
     private val curatedListRepository: CuratedListRepository,
+    private val randomItemDelegate: RandomItemDelegate,
+    private val serverRepository: ServerRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -137,8 +145,8 @@ constructor(
 
     val uiState: StateFlow<HomeUiState> =
         itemStore.project(viewModelScope, _uiState) { state -> projectHome(state) }
-    private val _isFetchingRandomItem = MutableStateFlow(false)
-    val isFetchingRandomItem: StateFlow<Boolean> = _isFetchingRandomItem.asStateFlow()
+
+    val isFetchingRandomItem: StateFlow<Boolean> = randomItemDelegate.isFetching
 
     private var libraryContentReloadJob: Job? = null
     private var secondaryLoadJob: Job? = null
@@ -158,7 +166,15 @@ constructor(
                     secondaryLoadJob?.cancel()
                     _uiState.update {
                         HomeUiState(
+                            heroCarouselItems = appDataRepository.heroCarouselItems.value,
+                            heroLoaded = appDataRepository.heroLoaded.value,
+                            heroSettings = appDataRepository.heroSettings.value,
                             mergeContinueWatchingNextUp = it.mergeContinueWatchingNextUp,
+                            continueWatchingOrder = it.continueWatchingOrder,
+                            combineLibrarySections = it.combineLibrarySections,
+                            hiddenRows = it.hiddenRows,
+                            isOffline = it.isOffline,
+                            offlineReason = it.offlineReason,
                             filledRows = homeSectionsRepository.filledRows.value,
                         )
                     }
@@ -404,6 +420,18 @@ constructor(
         }
 
         viewModelScope.launch {
+            homeThemedRows.seasonal.collect { row ->
+                _uiState.update { it.copy(seasonalRow = row) }
+            }
+        }
+
+        viewModelScope.launch {
+            homeThemedRows.weekend.collect { row ->
+                _uiState.update { it.copy(weekendRow = row) }
+            }
+        }
+
+        viewModelScope.launch {
             homeSectionsRepository.popularStudios.collect { studios ->
                 _uiState.update { it.copy(popularStudios = studios) }
             }
@@ -507,7 +535,37 @@ constructor(
         }
 
         viewModelScope.launch {
-            var previousIsOffline: Boolean? = null
+            serverRepository.currentBaseUrl
+                .filter { it.isNotBlank() }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    if (!appDataRepository.isInitialDataLoaded.value) return@collect
+                    if (_uiState.value.upcomingEpisodes.isEmpty()) launch { loadUpcomingEpisodes() }
+                    if (appDataRepository.combinedGenres.value.isEmpty()) {
+                        launch { loadCombinedGenres() }
+                    }
+                }
+        }
+
+        viewModelScope.launch {
+            var wasOffline = false
+            offlineModeManager.connectivity
+                .map { it != Connectivity.Online }
+                .distinctUntilChanged()
+                .collectLatest { isOffline ->
+                    if (isOffline) {
+                        wasOffline = true
+                    } else if (wasOffline) {
+                        serverRepository.awaitSettledAddress()
+                        wasOffline = false
+                        scheduleHomeDataReload()
+                        reloadDiscoveryAfterReconnect()
+                    }
+                }
+        }
+
+        viewModelScope.launch {
             offlineModeManager.connectivity.collect { connectivity ->
                 val isOffline = connectivity != Connectivity.Online
                 Timber.d("Offline mode changed: $isOffline")
@@ -518,12 +576,6 @@ constructor(
                         offlineContentLoaded = if (isOffline) it.offlineContentLoaded else false,
                     )
                 }
-
-                if (previousIsOffline == true && !isOffline) {
-                    scheduleHomeDataReload()
-                    reloadDiscoveryAfterReconnect()
-                }
-                previousIsOffline = isOffline
             }
         }
         viewModelScope.launch {
@@ -870,29 +922,7 @@ constructor(
 
     fun clearSelectedEpisode() = episodeSelection.clear()
 
-    suspend fun getRandomUnwatchedItem(): AfinityItem? {
-        if (!_isFetchingRandomItem.compareAndSet(expect = false, update = true)) return null
-
-        return try {
-            mediaRepository
-                .getItems(
-                    includeItemTypes = listOf("Movie", "Series"),
-                    sortBy = SortBy.RANDOM,
-                    limit = 1,
-                    criteria = ItemFilterCriteria(isPlayed = false),
-                )
-                .items
-                .firstOrNull()
-                ?.toAfinityItem(mediaRepository.getBaseUrl())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to fetch random unwatched item")
-            null
-        } finally {
-            _isFetchingRandomItem.value = false
-        }
-    }
+    suspend fun getRandomUnwatchedItem(): AfinityItem? = randomItemDelegate.getUnwatchedItem()
 
     fun toggleEpisodeFavorite(episode: AfinityEpisode) = episodeSelection.toggleFavorite(episode)
 
@@ -928,6 +958,7 @@ constructor(
 
     private fun reloadDiscoveryAfterReconnect() {
         if (!appDataRepository.isInitialDataLoaded.value) return
+        homeThemedRows.recheck()
         if (homeSectionsRepository.layout.value.isNotEmpty()) return
         viewModelScope.launch {
             homeSectionsRepository.restoreCachedLayout()
@@ -975,6 +1006,13 @@ constructor(
                 appDataRepository.refreshPlaybackSections()
                 lastHomeRefreshedAt = System.currentTimeMillis()
             }
+        }
+    }
+
+    suspend fun keepThemedRowsCurrent() {
+        while (true) {
+            if (!offlineModeManager.isCurrentlyOffline()) homeThemedRows.recheck()
+            delay(HomeThemeSchedule.untilNextChange(ZonedDateTime.now()))
         }
     }
 
@@ -1126,6 +1164,8 @@ data class HomeUiState(
     val latestTvSeries: List<AfinityShow> = emptyList(),
     val combinedSections: List<HomeSection> = emptyList(),
     val pinnedSections: List<HomeSection> = emptyList(),
+    val seasonalRow: ThemedRow = ThemedRow(),
+    val weekendRow: ThemedRow = ThemedRow(),
     val watchAgain: List<AfinityItem> = emptyList(),
     val watchAgainLoaded: Boolean = false,
     val highestRated: List<AfinityItem> = emptyList(),
@@ -1183,6 +1223,8 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
     val upcoming = live(state.upcomingEpisodes)
     val movies = live(state.latestMovies)
     val shows = live(state.latestTvSeries)
+    val seasonal = live(state.seasonalRow.items)
+    val weekend = live(state.weekendRow.items)
     val again = live(state.watchAgain)
     val rated = live(state.highestRated)
     val genreM = liveValues(state.genreMovies)
@@ -1217,6 +1259,8 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
             upcoming === state.upcomingEpisodes &&
             movies === state.latestMovies &&
             shows === state.latestTvSeries &&
+            seasonal === state.seasonalRow.items &&
+            weekend === state.weekendRow.items &&
             again === state.watchAgain &&
             rated === state.highestRated &&
             genreM === state.genreMovies &&
@@ -1242,6 +1286,8 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
         upcomingEpisodes = upcoming,
         latestMovies = movies,
         latestTvSeries = shows,
+        seasonalRow = state.seasonalRow.copy(items = seasonal),
+        weekendRow = state.weekendRow.copy(items = weekend),
         watchAgain = again,
         highestRated = rated,
         genreMovies = genreM,
@@ -1302,6 +1348,8 @@ fun HomeUiState.heldItemById(id: UUID): AfinityItem? =
         ?: upcomingEpisodes.firstOrNull { it.id == id }
         ?: latestMovies.firstOrNull { it.id == id }
         ?: latestTvSeries.firstOrNull { it.id == id }
+        ?: seasonalRow.items.firstOrNull { it.id == id }
+        ?: weekendRow.items.firstOrNull { it.id == id }
         ?: watchAgain.firstOrNull { it.id == id }
         ?: highestRated.firstOrNull { it.id == id }
         ?: heroCarouselItems.firstOrNull { it.id == id }

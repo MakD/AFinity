@@ -25,10 +25,12 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -48,11 +50,14 @@ import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.data.updater.notification.UpdateNotificationManager
 import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
 import com.makd.afinity.homebutton.HomeButtonManager
+import com.makd.afinity.homebutton.HomePressReporter
 import com.makd.afinity.navigation.AudiobookshelfPlayerKey
 import com.makd.afinity.navigation.HomeKey
 import com.makd.afinity.navigation.MainNavigation
 import com.makd.afinity.navigation.MusicPlayerKey
 import com.makd.afinity.navigation.SettingsSectionKey
+import com.makd.afinity.ui.components.AccountSwitchMotion
+import com.makd.afinity.ui.components.LocalAccountSwitchMotion
 import com.makd.afinity.ui.components.LocalStatusBarIcons
 import com.makd.afinity.ui.components.RemoteMessagePill
 import com.makd.afinity.ui.components.StatusBarIconsEffect
@@ -90,6 +95,8 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var deviceFeatures: DeviceFeatures
 
     @Inject lateinit var homeButtonManager: dagger.Lazy<HomeButtonManager>
+
+    @Inject lateinit var homePressReporter: dagger.Lazy<HomePressReporter>
 
     private val authViewModel: AuthViewModel by viewModels()
 
@@ -137,14 +144,26 @@ class MainActivity : AppCompatActivity() {
                 val statusBarIcons = remember { StatusBarIconsState() }
                 StatusBarIconsEffect(windowInsetsController, isLightTheme, statusBarIcons)
 
+                val background = MaterialTheme.colorScheme.background
+                if (deviceFeatures.homeButton) {
+                    LaunchedEffect(background) {
+                        homePressReporter.get().onBackgroundChanged(background.toArgb())
+                    }
+                }
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
+                    color = background,
                 ) {
-                    CompositionLocalProvider(LocalStatusBarIcons provides statusBarIcons) {
+                    val accountSwitchMotion = remember { AccountSwitchMotion() }
+                    CompositionLocalProvider(
+                        LocalStatusBarIcons provides statusBarIcons,
+                        LocalAccountSwitchMotion provides accountSwitchMotion,
+                    ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             MainContent(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier =
+                                    Modifier.fillMaxSize().then(accountSwitchMotion.screenFade),
                                 viewModel = authViewModel,
                                 updateManager = updateManager,
                                 offlineModeManager = offlineModeManager,

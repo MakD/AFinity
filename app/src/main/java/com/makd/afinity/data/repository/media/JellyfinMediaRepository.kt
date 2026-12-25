@@ -1191,42 +1191,42 @@ constructor(
         explicitNulls = false
     }
 
-    override suspend fun getLatestMedia(
+    override suspend fun getLatestMediaResult(
         parentId: UUID?,
         limit: Int,
         fields: List<ItemFields>?,
         groupItems: Boolean,
         includeItemTypes: List<BaseItemKind>?,
-    ): List<AfinityItem> {
+    ): Result<List<AfinityItem>> {
         val baseUrl = getBaseUrl()
-        return getLatestDtos(parentId, limit, fields, groupItems, includeItemTypes).mapNotNull {
-            it.toAfinityItem(baseUrl)
+        return getLatestDtosResult(parentId, limit, fields, groupItems, includeItemTypes).map { dtos
+            ->
+            dtos.mapNotNull { it.toAfinityItem(baseUrl) }
         }
     }
 
-    override suspend fun getLatestDtos(
+    override suspend fun getLatestDtosResult(
         parentId: UUID?,
         limit: Int,
         fields: List<ItemFields>?,
         groupItems: Boolean,
         includeItemTypes: List<BaseItemKind>?,
-    ): List<BaseItemDto> =
-        apiCall(emptyList(), "Failed to get latest media") { apiClient, userId ->
-            LibraryApi(apiClient)
-                .getLatestMedia(
-                    userId = userId,
-                    parentId = parentId,
-                    limit = limit,
-                    fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
-                    enableImages = true,
-                    enableUserData = true,
-                    groupItems = groupItems,
-                    includeItemTypes = includeItemTypes,
-                    imageTypeLimit = 1,
-                    enableImageTypes = CARD_IMAGE_TYPES,
-                )
-                .content
-        }
+    ): Result<List<BaseItemDto>> = apiInvoker.apiResult { apiClient, userId ->
+        LibraryApi(apiClient)
+            .getLatestMedia(
+                userId = userId,
+                parentId = parentId,
+                limit = limit,
+                fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
+                enableImages = true,
+                enableUserData = true,
+                groupItems = groupItems,
+                includeItemTypes = includeItemTypes,
+                imageTypeLimit = 1,
+                enableImageTypes = CARD_IMAGE_TYPES,
+            )
+            .content
+    }
 
     override suspend fun getContinueWatching(
         limit: Int,
@@ -1381,7 +1381,7 @@ constructor(
                 limit = limit,
                 startIndex = startIndex,
                 searchTerm = searchTerm,
-                sortBy = listOf(sortBy.toJellyfinSortBy()),
+                sortBy = listOf(sortBy.toJellyfinSortBy(itemTypes)),
                 sortOrder =
                     if (sortDescending) listOf(SortOrder.DESCENDING)
                     else listOf(SortOrder.ASCENDING),
@@ -1704,6 +1704,51 @@ constructor(
                 .toSet()
         }
 
+    override suspend fun getEpisodesPremieringResult(
+        from: LocalDateTime,
+        to: LocalDateTime,
+    ): Result<List<AfinityEpisode>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrl()
+        LibraryApi(apiClient)
+            .getItems(
+                userId = userId,
+                includeItemTypes = listOf(BaseItemKind.EPISODE),
+                recursive = true,
+                minPremiereDate = from,
+                maxPremiereDate = to,
+                sortBy = listOf(ItemSortBy.PREMIERE_DATE),
+                enableImages = true,
+                enableUserData = true,
+                enableTotalRecordCount = false,
+            )
+            .content
+            .items
+            .mapNotNull { it.toAfinityEpisode(baseUrl) }
+    }
+
+    override suspend fun getMoviesPremieredSinceResult(
+        since: LocalDateTime,
+    ): Result<List<AfinityMovie>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrl()
+        LibraryApi(apiClient)
+            .getItems(
+                userId = userId,
+                includeItemTypes = listOf(BaseItemKind.MOVIE),
+                recursive = true,
+                collapseBoxSetItems = false,
+                minPremiereDate = since,
+                sortBy = listOf(ItemSortBy.PREMIERE_DATE),
+                sortOrder = listOf(SortOrder.DESCENDING),
+                fields = listOf(ItemFields.PROVIDER_IDS),
+                enableImages = true,
+                enableUserData = true,
+                enableTotalRecordCount = false,
+            )
+            .content
+            .items
+            .map { it.toAfinityMovie(baseUrl) }
+    }
+
     private fun BaseItemDto.providerId(key: String): String? =
         providerIds
             ?.entries
@@ -1842,34 +1887,62 @@ constructor(
         isLiked: Boolean?,
         fields: List<ItemFields>?,
     ): List<AfinityMovie> =
-        apiCall(emptyList(), "Failed to get movies") { apiClient, userId ->
-            val filters = buildList { if (isLiked == true) add(ItemFilter.LIKES) }
-            LibraryApi(apiClient)
-                .getItems(
-                    userId = userId,
-                    parentId = parentId,
-                    includeItemTypes = listOf(BaseItemKind.MOVIE),
-                    recursive = true,
-                    limit = limit,
-                    startIndex = startIndex,
-                    searchTerm = searchTerm,
-                    sortBy = listOf(sortBy.toJellyfinSortBy()),
-                    sortOrder =
-                        if (sortDescending) listOf(SortOrder.DESCENDING)
-                        else listOf(SortOrder.ASCENDING),
-                    isPlayed = isPlayed,
-                    isFavorite = isFavorite,
-                    filters = filters.ifEmpty { null },
-                    fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
-                    enableImages = true,
-                    enableUserData = true,
-                    enableTotalRecordCount = false,
-                    imageTypeLimit = 1,
-                )
-                .content
-                .items
-                .map { baseItem -> baseItem.toAfinityMovie(getBaseUrl()) }
-        }
+        getMoviesResult(
+                parentId = parentId,
+                sortBy = sortBy,
+                sortDescending = sortDescending,
+                limit = limit,
+                startIndex = startIndex,
+                searchTerm = searchTerm,
+                isPlayed = isPlayed,
+                isFavorite = isFavorite,
+                isLiked = isLiked,
+                fields = fields,
+            )
+            .getOrElse { e ->
+                if (e !is NoActiveSessionException) Timber.e(e, "Failed to get movies")
+                emptyList()
+            }
+
+    override suspend fun getMoviesResult(
+        parentId: UUID?,
+        sortBy: SortBy,
+        sortDescending: Boolean,
+        limit: Int?,
+        startIndex: Int,
+        searchTerm: String?,
+        isPlayed: Boolean?,
+        isFavorite: Boolean?,
+        isLiked: Boolean?,
+        fields: List<ItemFields>?,
+    ): Result<List<AfinityMovie>> = apiInvoker.apiResult { apiClient, userId ->
+        val filters = buildList { if (isLiked == true) add(ItemFilter.LIKES) }
+        LibraryApi(apiClient)
+            .getItems(
+                userId = userId,
+                parentId = parentId,
+                includeItemTypes = listOf(BaseItemKind.MOVIE),
+                recursive = true,
+                limit = limit,
+                startIndex = startIndex,
+                searchTerm = searchTerm,
+                sortBy = listOf(sortBy.toJellyfinSortBy()),
+                sortOrder =
+                    if (sortDescending) listOf(SortOrder.DESCENDING)
+                    else listOf(SortOrder.ASCENDING),
+                isPlayed = isPlayed,
+                isFavorite = isFavorite,
+                filters = filters.ifEmpty { null },
+                fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
+                enableImages = true,
+                enableUserData = true,
+                enableTotalRecordCount = false,
+                imageTypeLimit = 1,
+            )
+            .content
+            .items
+            .map { baseItem -> baseItem.toAfinityMovie(getBaseUrl()) }
+    }
 
     override suspend fun getMoviesByGenre(
         genre: String,
@@ -1997,35 +2070,63 @@ constructor(
         isLiked: Boolean?,
         fields: List<ItemFields>?,
     ): List<AfinityShow> =
-        apiCall(emptyList(), "Failed to get shows") { apiClient, userId ->
-            val filters = buildList { if (isLiked == true) add(ItemFilter.LIKES) }
-            LibraryApi(apiClient)
-                .getItems(
-                    userId = userId,
-                    parentId = parentId,
-                    includeItemTypes = listOf(BaseItemKind.SERIES),
-                    recursive = true,
-                    collapseBoxSetItems = false,
-                    limit = limit,
-                    startIndex = startIndex,
-                    searchTerm = searchTerm,
-                    sortBy = listOf(sortBy.toJellyfinSortBy()),
-                    sortOrder =
-                        if (sortDescending) listOf(SortOrder.DESCENDING)
-                        else listOf(SortOrder.ASCENDING),
-                    isPlayed = isPlayed,
-                    isFavorite = isFavorite,
-                    filters = filters.ifEmpty { null },
-                    fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
-                    enableImages = true,
-                    enableUserData = true,
-                    enableTotalRecordCount = false,
-                    imageTypeLimit = 1,
-                )
-                .content
-                .items
-                .map { baseItem -> baseItem.toAfinityShow(getBaseUrl()) }
-        }
+        getShowsResult(
+                parentId = parentId,
+                sortBy = sortBy,
+                sortDescending = sortDescending,
+                limit = limit,
+                startIndex = startIndex,
+                searchTerm = searchTerm,
+                isPlayed = isPlayed,
+                isFavorite = isFavorite,
+                isLiked = isLiked,
+                fields = fields,
+            )
+            .getOrElse { e ->
+                if (e !is NoActiveSessionException) Timber.e(e, "Failed to get shows")
+                emptyList()
+            }
+
+    override suspend fun getShowsResult(
+        parentId: UUID?,
+        sortBy: SortBy,
+        sortDescending: Boolean,
+        limit: Int?,
+        startIndex: Int,
+        searchTerm: String?,
+        isPlayed: Boolean?,
+        isFavorite: Boolean?,
+        isLiked: Boolean?,
+        fields: List<ItemFields>?,
+    ): Result<List<AfinityShow>> = apiInvoker.apiResult { apiClient, userId ->
+        val filters = buildList { if (isLiked == true) add(ItemFilter.LIKES) }
+        LibraryApi(apiClient)
+            .getItems(
+                userId = userId,
+                parentId = parentId,
+                includeItemTypes = listOf(BaseItemKind.SERIES),
+                recursive = true,
+                collapseBoxSetItems = false,
+                limit = limit,
+                startIndex = startIndex,
+                searchTerm = searchTerm,
+                sortBy = listOf(sortBy.toJellyfinSortBy()),
+                sortOrder =
+                    if (sortDescending) listOf(SortOrder.DESCENDING)
+                    else listOf(SortOrder.ASCENDING),
+                isPlayed = isPlayed,
+                isFavorite = isFavorite,
+                filters = filters.ifEmpty { null },
+                fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
+                enableImages = true,
+                enableUserData = true,
+                enableTotalRecordCount = false,
+                imageTypeLimit = 1,
+            )
+            .content
+            .items
+            .map { baseItem -> baseItem.toAfinityShow(getBaseUrl()) }
+    }
 
     override suspend fun getSeasons(
         seriesId: UUID,
@@ -2232,7 +2333,7 @@ constructor(
                         .supportedOnDevice(),
                 isFavorite = true,
                 recursive = true,
-                fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
+                fields = fields ?: FieldSets.FAVORITES_AND_WATCHLIST,
                 enableImages = true,
                 enableUserData = true,
                 enableTotalRecordCount = false,
@@ -3000,16 +3101,18 @@ constructor(
 
     override fun getNextUpFlow(): Flow<List<AfinityEpisode>> = nextUp
 
-    private fun SortBy.toJellyfinSortBy(): ItemSortBy {
+    private fun SortBy.toJellyfinSortBy(itemTypes: List<BaseItemKind> = emptyList()): ItemSortBy {
         return when (this) {
             SortBy.NAME -> ItemSortBy.SORT_NAME
             SortBy.IMDB_RATING -> ItemSortBy.COMMUNITY_RATING
             SortBy.CRITIC_RATING -> ItemSortBy.CRITIC_RATING
             SortBy.PARENTAL_RATING -> ItemSortBy.OFFICIAL_RATING
             SortBy.DATE_ADDED -> ItemSortBy.DATE_CREATED
-            SortBy.DATE_PLAYED -> ItemSortBy.DATE_PLAYED
+            SortBy.DATE_PLAYED ->
+                if (itemTypes.singleOrNull() == BaseItemKind.SERIES) ItemSortBy.SERIES_DATE_PLAYED
+                else ItemSortBy.DATE_PLAYED
             SortBy.RELEASE_DATE -> ItemSortBy.PREMIERE_DATE
-            SortBy.SERIES_DATE_PLAYED -> ItemSortBy.SERIES_SORT_NAME
+            SortBy.SERIES_DATE_PLAYED -> ItemSortBy.SERIES_DATE_PLAYED
             SortBy.DATE_LAST_CONTENT_ADDED -> ItemSortBy.DATE_LAST_CONTENT_ADDED
             SortBy.SERIES_NUMBER -> ItemSortBy.INDEX_NUMBER
             SortBy.PLAY_COUNT -> ItemSortBy.PLAY_COUNT

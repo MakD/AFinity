@@ -36,6 +36,14 @@ class HomeButtonProtocolTest {
         override fun stayOnTvHome() {
             calls += "stayOnTvHome"
         }
+
+        override fun homePressedInAfinity() {
+            calls += "homePressedInAfinity"
+        }
+
+        override fun useCoverColor(color: Int) {
+            calls += "useCoverColor:$color"
+        }
     }
 
     @Test
@@ -111,6 +119,39 @@ class HomeButtonProtocolTest {
             listOf("keep:com.makd.afinity", "turnOff", "stopNoticeSeen", "stayOnTvHome"),
             controls.calls,
         )
+    }
+
+    @Test
+    fun aHomePressAnswersWithoutTheState() {
+        val controls = FakeControls()
+
+        val reply =
+            HomeButtonCalls(controls)
+                .handle(
+                    HomeButtonProtocol.METHOD_HOME_PRESSED,
+                    "com.makd.afinity",
+                    isSameSigner = true,
+                )
+
+        assertEquals(listOf("homePressedInAfinity"), controls.calls)
+        assertEquals(HomeButtonReply.Done, reply)
+    }
+
+    @Test
+    fun coverColorArrivesAsANumber() {
+        val controls = FakeControls()
+        val calls = HomeButtonCalls(controls)
+
+        listOf("-16777216", "black", null).forEach { value ->
+            calls.handle(
+                HomeButtonProtocol.METHOD_COVER_COLOR,
+                "com.makd.afinity",
+                isSameSigner = true,
+                value = value,
+            )
+        }
+
+        assertEquals(listOf("useCoverColor:-16777216"), controls.calls)
     }
 
     @Test

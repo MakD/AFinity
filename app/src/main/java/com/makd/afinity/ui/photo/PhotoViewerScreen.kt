@@ -87,6 +87,7 @@ import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.cachedImageKey
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
 import com.makd.afinity.ui.utils.LocalLinksEnabled
@@ -538,8 +539,16 @@ private fun BottomChrome(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onToggleFavorite) {
+        val pop = rememberTogglePop(item.favorite)
+        IconButton(
+            onClick = {
+                pop.onTap()
+                onToggleFavorite()
+            },
+            modifier = pop.ring(LocalContentColor.current, 24.dp),
+        ) {
             Icon(
+                modifier = pop.icon(),
                 painter =
                     painterResource(
                         id =

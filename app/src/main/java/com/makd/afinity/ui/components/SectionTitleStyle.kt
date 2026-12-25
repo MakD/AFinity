@@ -21,4 +21,4 @@ fun afinitySectionTitleStyle(): TextStyle =
 @Composable
 @ReadOnlyComposable
 fun afinitySectionChevronSize(): Dp =
-    with(LocalDensity.current) { afinitySectionTitleStyle().lineHeight.toDp() }
+    with(LocalDensity.current) { afinitySectionTitleStyle().fontSize.toDp() }

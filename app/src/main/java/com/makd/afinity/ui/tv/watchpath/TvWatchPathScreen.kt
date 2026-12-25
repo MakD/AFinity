@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.tv.watchpath
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +15,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,8 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -53,18 +50,20 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.item.components.shared.DetailPrimaryButton
+import com.makd.afinity.ui.item.components.shared.LandscapeDetailTheme
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.tv.components.TvActionButton
 import com.makd.afinity.ui.tv.components.TvActionButtonSize
 import com.makd.afinity.ui.tv.components.TvActionRow
 import com.makd.afinity.ui.tv.components.TvActionSpacing
 import com.makd.afinity.ui.utils.tvFocusColors
-import com.makd.afinity.ui.watchpath.LocalWatchPathAccent
 import com.makd.afinity.ui.watchpath.PhaseHeroText
 import com.makd.afinity.ui.watchpath.RouteMenu
 import com.makd.afinity.ui.watchpath.StopHeroText
-import com.makd.afinity.ui.watchpath.WatchPathBackdrop
+import com.makd.afinity.ui.watchpath.WatchPathAccentProvider
+import com.makd.afinity.ui.watchpath.WatchPathCinematicBackdrop
 import com.makd.afinity.ui.watchpath.WatchPathEffects
 import com.makd.afinity.ui.watchpath.WatchPathEntry
 import com.makd.afinity.ui.watchpath.WatchPathStrip
@@ -72,10 +71,11 @@ import com.makd.afinity.ui.watchpath.WatchPathUiState
 import com.makd.afinity.ui.watchpath.WatchPathViewModel
 import com.makd.afinity.ui.watchpath.rememberSettledState
 import com.makd.afinity.ui.watchpath.watchPathAccent
-import com.makd.afinity.ui.watchpath.watchPathAccentColor
+import com.makd.afinity.ui.watchpath.watchPathHeroTextHeight
 
 private val StripPosterWidth = 96.dp
 private val TextMaxWidth = 620.dp
+private const val OVERVIEW_LINES = 2
 private val OkKeys =
     setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlay, Key.MediaPlayPause)
 
@@ -105,67 +105,72 @@ fun TvWatchPathScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val stripFocus = remember { FocusRequester() }
     val pack = uiState.pack
-    val background = MaterialTheme.colorScheme.background
-    val accent =
-        remember(pack?.theme?.accent, background) {
-            watchPathAccentColor(pack?.theme?.accent, background) ?: Color.Unspecified
-        }
+    val showsBackdrop = pack != null && !uiState.isLoading && !uiState.hasError
 
     WatchPathEffects(viewModel, snackbarHostState)
 
-    CompositionLocalProvider(LocalWatchPathAccent provides accent) {
-        AfinityScreen(
-            topBar = { backgroundOpacity ->
-                AfinityTopAppBar(
-                    title = { if (pack != null) TvWatchPathTitle(name = pack.name, uiState) },
-                    onBackClick = onBackClick,
-                    onHomeClick = onHomeClick,
-                    backgroundOpacity = backgroundOpacity,
+    AfinityScreen(
+        topBar = { backgroundOpacity ->
+            AfinityTopAppBar(
+                title = {
+                    if (showsBackdrop) {
+                        LandscapeDetailTheme { TvWatchPathTitle(uiState) }
+                    } else {
+                        TvWatchPathTitle(uiState)
+                    }
+                },
+                onBackClick = onBackClick,
+                onHomeClick = onHomeClick,
+                backgroundOpacity = backgroundOpacity,
+            )
+        },
+        mode = AfinityScreenMode.Hero,
+        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { AFinitySnackbar(it) }) },
+        preferredFocus = { if (uiState.hasError) null else stripFocus },
+        modifier = modifier.fillMaxSize(),
+    ) {
+        when {
+            uiState.isLoading -> FullScreenLoading()
+            uiState.hasError || pack == null ->
+                FullScreenError(
+                    message = stringResource(R.string.watch_path_load_failed),
+                    actionText = stringResource(R.string.action_retry),
+                    onActionClick = viewModel::load,
                 )
-            },
-            mode = AfinityScreenMode.Hero,
-            snackbarHost = {
-                SnackbarHost(snackbarHostState, snackbar = { AFinitySnackbar(it) })
-            },
-            preferredFocus = { if (uiState.hasError) null else stripFocus },
-            modifier = modifier.fillMaxSize(),
-        ) {
-            when {
-                uiState.isLoading -> FullScreenLoading()
-                uiState.hasError || pack == null ->
-                    FullScreenError(
-                        message = stringResource(R.string.watch_path_load_failed),
-                        actionText = stringResource(R.string.action_retry),
-                        onActionClick = viewModel::load,
-                    )
-                else ->
-                    TvWatchPathContent(
-                        state = uiState,
-                        stripFocus = stripFocus,
-                        onSelect = viewModel::select,
-                        actions =
-                            TvWatchPathActions(
-                                onPlay = viewModel::play,
-                                onItemClick = onItemClick,
-                                onRequestClick = onRequestClick.takeIf { seerrAvailable },
-                                onMarkWatched = viewModel::setMarked,
-                                onSavePlaylist = viewModel::savePlaylist,
-                                onRouteSelected = viewModel::selectRoute,
-                                onCharactersClick = { onCharactersClick(pack.id, uiState.routeId) },
-                            ),
-                    )
-            }
+            else ->
+                LandscapeDetailTheme {
+                    WatchPathAccentProvider(pack.theme?.accent) {
+                        TvWatchPathContent(
+                            state = uiState,
+                            stripFocus = stripFocus,
+                            onSelect = viewModel::select,
+                            actions =
+                                TvWatchPathActions(
+                                    onPlay = viewModel::play,
+                                    onItemClick = onItemClick,
+                                    onRequestClick = onRequestClick.takeIf { seerrAvailable },
+                                    onMarkWatched = viewModel::setMarked,
+                                    onSavePlaylist = viewModel::savePlaylist,
+                                    onRouteSelected = viewModel::selectRoute,
+                                    onCharactersClick = {
+                                        onCharactersClick(pack.id, uiState.routeId)
+                                    },
+                                ),
+                        )
+                    }
+                }
         }
     }
 }
 
 @Composable
-private fun TvWatchPathTitle(name: String, state: WatchPathUiState) {
+private fun TvWatchPathTitle(state: WatchPathUiState) {
+    val pack = state.pack ?: return
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        AfinityTopAppBarTitle(text = name)
+        AfinityTopAppBarTitle(text = pack.name)
         Text(
             text =
                 stringResource(R.string.watch_path_progress, state.watchedCount, state.stops.size),
@@ -185,27 +190,9 @@ private fun TvWatchPathContent(
 ) {
     val settledState = rememberSettledState(state)
     val buttonsFocus = remember { FocusRequester() }
-    val background = MaterialTheme.colorScheme.background
 
     Box(modifier = Modifier.fillMaxSize()) {
-        WatchPathBackdrop(state = settledState, modifier = Modifier.fillMaxSize())
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(
-                        Brush.horizontalGradient(
-                            0f to background.copy(alpha = 0.92f),
-                            0.55f to background.copy(alpha = 0.45f),
-                            1f to Color.Transparent,
-                        ),
-                    )
-                    .background(
-                        Brush.verticalGradient(
-                            0.2f to Color.Transparent,
-                            0.62f to background,
-                        ),
-                    ),
-        )
+        WatchPathCinematicBackdrop(state = settledState)
         Column(
             modifier =
                 Modifier.fillMaxSize()
@@ -253,12 +240,16 @@ private fun TvWatchPathText(state: WatchPathUiState) {
                         stop = stop,
                         stopIndex = entry.index,
                         titleLines = 1,
-                        overviewLines = 2,
+                        overviewLines = OVERVIEW_LINES,
                     )
                 }
             is WatchPathEntry.Divider ->
                 state.phases.getOrNull(entry.phaseIndex)?.let { phase ->
-                    PhaseHeroText(state = state, phase = phase)
+                    PhaseHeroText(
+                        state = state,
+                        phase = phase,
+                        modifier = Modifier.height(watchPathHeroTextHeight(OVERVIEW_LINES)),
+                    )
                 }
             null -> Unit
         }
@@ -345,6 +336,7 @@ private fun TvStopButtons(
             ),
         onClick = { actions.onMarkWatched(stopIndex, !stop.markedElsewhere) },
         size = TvActionButtonSize,
+        pop = rememberTogglePop(stop.markedElsewhere),
     )
 }
 

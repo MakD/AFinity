@@ -67,7 +67,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -94,6 +93,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.DownloadCardStatus
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadListItemRow
@@ -102,6 +102,9 @@ import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.downloadPercentText
+import com.makd.afinity.ui.components.downloadSizeText
+import com.makd.afinity.ui.components.downloadTimeLeftText
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.singleDownloadConfirm
 import com.makd.afinity.ui.downloads.DownloadCatalogEntry
@@ -114,7 +117,6 @@ import com.makd.afinity.ui.downloads.components.downloadCatalogSections
 import com.makd.afinity.ui.downloads.jellyfinChildrenOf
 import com.makd.afinity.ui.player.components.musicQualityLabel
 import com.makd.afinity.ui.player.components.qualityLabel
-import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.formatEpisodeDesignator
 import java.util.UUID
@@ -429,7 +431,6 @@ fun DownloadSettingsScreen(
                 ) { download ->
                     ActiveDownloadCard(
                         download = download,
-                        speedBps = uiState.downloadSpeeds[download.id],
                         onPause = viewModel::pauseDownload,
                         onResume = viewModel::resumeDownload,
                         onCancel = ::cancelActive,
@@ -444,7 +445,6 @@ fun DownloadSettingsScreen(
                 ) { download ->
                     AbsActiveDownloadCard(
                         download = download,
-                        speedBps = uiState.absDownloadSpeeds[download.id],
                         onCancel = ::cancelAbsActive,
                         formatSize = viewModel::formatStorageSize,
                     )
@@ -809,7 +809,6 @@ private fun ColumnScope.DownloadGroupBody(
 @Composable
 fun ActiveDownloadCard(
     download: DownloadInfo,
-    speedBps: Long?,
     onPause: (UUID) -> Unit,
     onResume: (UUID) -> Unit,
     onCancel: (UUID) -> Unit,
@@ -940,87 +939,54 @@ fun ActiveDownloadCard(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val convertingLabel =
-                        download.transcodeBitrate
-                            ?.takeIf { download.isTranscoded }
-                            ?.let { bitrate ->
-                                if (download.itemType == "Audio") {
-                                    musicQualityLabel(MusicQuality.fromBitrate(bitrate))
-                                } else {
-                                    settingsQualityLabel(VideoQuality.fromBitrate(bitrate))
-                                }
+                val convertingLabel =
+                    download.transcodeBitrate
+                        ?.takeIf { download.isTranscoded }
+                        ?.let { bitrate ->
+                            if (download.itemType == "Audio") {
+                                musicQualityLabel(MusicQuality.fromBitrate(bitrate))
+                            } else {
+                                qualityLabel(VideoQuality.fromBitrate(bitrate))
                             }
-                    val statusText =
+                        }
+
+                DownloadCardStatus(
+                    headline =
                         when (download.status) {
-                            DownloadStatus.QUEUED ->
-                                stringResource(R.string.download_status_queued).uppercase()
+                            DownloadStatus.QUEUED -> stringResource(R.string.download_status_queued)
                             DownloadStatus.DOWNLOADING ->
-                                if (convertingLabel != null) {
-                                    stringResource(
-                                            R.string.download_converting_fmt,
-                                            convertingLabel,
-                                        )
-                                        .uppercase()
-                                } else {
-                                    stringResource(R.string.download_status_downloading).uppercase()
-                                }
-                            DownloadStatus.PAUSED ->
-                                stringResource(R.string.download_status_paused).uppercase()
+                                downloadTimeLeftText(
+                                    download.secondsLeft,
+                                    download.isTotalEstimated,
+                                )
+                            DownloadStatus.PAUSED -> stringResource(R.string.download_status_paused)
                             DownloadStatus.FAILED ->
                                 stringResource(
-                                        R.string.download_status_failed_fmt,
-                                        download.error ?: "",
-                                    )
-                                    .uppercase()
+                                    R.string.download_status_failed_fmt,
+                                    download.error ?: "",
+                                )
                             else -> ""
-                        }
-
-                    Text(
-                        text = statusText,
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color =
-                            if (download.status == DownloadStatus.FAILED)
-                                MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-
-                    val totalPrefix = if (download.isTranscoded) "~" else ""
-                    val sizeText =
-                        "${formatSize(download.bytesDownloaded)} / $totalPrefix${formatSize(download.totalBytes)}"
-                    val speedText =
-                        if (
+                        },
+                    speed =
+                        download.rate?.speedBps?.takeIf { it > 0L }?.let { "${formatSize(it)}/s" },
+                    size =
+                        downloadSizeText(
+                            download.bytesDownloaded,
+                            download.totalBytes,
+                            download.isTotalEstimated,
+                        ),
+                    detail =
+                        when {
                             download.status == DownloadStatus.DOWNLOADING &&
-                                speedBps != null &&
-                                speedBps > 0
-                        ) {
-                            " • ${formatSize(speedBps)}/s"
-                        } else {
-                            ""
-                        }
-
-                    Text(
-                        text = sizeText + speedText,
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                }
+                                convertingLabel != null ->
+                                stringResource(R.string.download_converting_fmt, convertingLabel)
+                            download.status == DownloadStatus.DOWNLOADING ||
+                                download.status == DownloadStatus.PAUSED ->
+                                downloadPercentText(download.progress)
+                            else -> null
+                        },
+                    isError = download.status == DownloadStatus.FAILED,
+                )
             }
         }
     }
@@ -1331,7 +1297,6 @@ fun EmptyDownloadsState() {
 @Composable
 fun AbsActiveDownloadCard(
     download: AbsDownloadInfo,
-    speedBps: Long?,
     onCancel: (UUID) -> Unit,
     formatSize: (Long) -> String,
     modifier: Modifier = Modifier,
@@ -1407,64 +1372,31 @@ fun AbsActiveDownloadCard(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val statusText =
+                DownloadCardStatus(
+                    headline =
                         when (download.status) {
                             AbsDownloadStatus.QUEUED ->
-                                stringResource(R.string.download_status_queued).uppercase()
+                                stringResource(R.string.download_status_queued)
                             AbsDownloadStatus.DOWNLOADING ->
-                                stringResource(
-                                        R.string.notif_track_progress_fmt,
-                                        download.tracksDownloaded,
-                                        download.tracksTotal,
-                                    )
-                                    .uppercase()
-                            AbsDownloadStatus.FAILED ->
-                                stringResource(R.string.status_failed).uppercase()
+                                downloadTimeLeftText(download.secondsLeft)
+                            AbsDownloadStatus.FAILED -> stringResource(R.string.status_failed)
                             else -> ""
-                        }
-                    Text(
-                        text = statusText,
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color =
-                            if (download.status == AbsDownloadStatus.FAILED)
-                                MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-
-                    val speedText =
-                        if (
-                            download.status == AbsDownloadStatus.DOWNLOADING &&
-                                speedBps != null &&
-                                speedBps > 0
-                        ) {
-                            " • ${formatSize(speedBps)}/s"
-                        } else {
-                            ""
-                        }
-
-                    Text(
-                        text = formatSize(download.bytesDownloaded) + speedText,
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                }
+                        },
+                    speed = download.speedBps.takeIf { it > 0L }?.let { "${formatSize(it)}/s" },
+                    size = downloadSizeText(download.bytesDownloaded, download.totalBytes),
+                    detail =
+                        when {
+                            download.status != AbsDownloadStatus.DOWNLOADING -> null
+                            download.tracksTotal > 1 ->
+                                stringResource(
+                                    R.string.notif_track_progress_fmt,
+                                    download.tracksDownloaded,
+                                    download.tracksTotal,
+                                )
+                            else -> downloadPercentText(download.progress)
+                        },
+                    isError = download.status == AbsDownloadStatus.FAILED,
+                )
             }
         }
     }

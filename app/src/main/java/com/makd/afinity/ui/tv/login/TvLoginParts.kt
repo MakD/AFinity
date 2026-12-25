@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -37,6 +38,8 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.makd.afinity.R
 import com.makd.afinity.data.models.user.User
+import com.makd.afinity.ui.components.rememberAccountPicture
+import com.makd.afinity.ui.login.userPictureUrl
 import com.makd.afinity.ui.utils.tvFocusRing
 
 @Composable
@@ -69,19 +72,36 @@ internal fun TvUserTile(
     user: User,
     serverUrl: String,
     size: Dp,
+    isSaved: Boolean,
     loading: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val picture =
+        rememberAccountPicture(
+            serverId = user.serverId,
+            userId = user.id,
+            size = size,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     TvAccountTile(
         name = user.name,
         size = size,
-        onClick = onClick,
+        onClick = {
+            if (isSaved) picture.lift()
+            onClick()
+        },
         onLongClick = onLongClick,
         modifier = modifier,
+        pictureModifier = picture.modifier,
     ) {
-        TvUserPicture(user = user, serverUrl = serverUrl)
+        TvUserPicture(
+            user = user,
+            serverUrl = serverUrl,
+            onLoaded = { picture.painter = it },
+        )
         if (loading) {
             Box(
                 modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)),
@@ -99,6 +119,7 @@ internal fun TvAccountTile(
     size: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    pictureModifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     picture: @Composable () -> Unit,
 ) {
@@ -120,6 +141,7 @@ internal fun TvAccountTile(
         Box(
             modifier =
                 Modifier.size(size)
+                    .then(pictureModifier)
                     .tvFocusRing(interactionSource, CircleShape)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -139,15 +161,13 @@ internal fun TvAccountTile(
 }
 
 @Composable
-internal fun TvUserPicture(user: User, serverUrl: String) {
-    val imageTag = user.primaryImageTag
-    if (imageTag != null) {
+internal fun TvUserPicture(user: User, serverUrl: String, onLoaded: (Painter) -> Unit = {}) {
+    val imageUrl = userPictureUrl(serverUrl, user.id, user.primaryImageTag)
+    if (imageUrl != null) {
         AsyncImage(
             model =
-                ImageRequest.Builder(LocalContext.current)
-                    .data("$serverUrl/Users/${user.id}/Images/Primary?tag=$imageTag&maxWidth=252")
-                    .crossfade(true)
-                    .build(),
+                ImageRequest.Builder(LocalContext.current).data(imageUrl).crossfade(true).build(),
+            onSuccess = { onLoaded(it.painter) },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),

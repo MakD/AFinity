@@ -1,5 +1,6 @@
 package com.makd.afinity.data.network
 
+import com.makd.afinity.data.models.jellyseerr.Releases
 import com.makd.afinity.data.models.tmdb.TmdbCollectionResponse
 import com.makd.afinity.data.models.tmdb.TmdbCombinedCreditsResponse
 import com.makd.afinity.data.models.tmdb.TmdbDetailsResponse
@@ -21,6 +22,12 @@ interface TmdbApiService {
         @Query("language") language: String = "en-US",
         @Query("append_to_response") appendToResponse: String = "reviews,watch/providers",
     ): TmdbDetailsResponse
+
+    @GET("3/movie/{movie_id}/release_dates")
+    suspend fun getMovieReleaseDates(
+        @Path("movie_id") movieId: Int,
+        @Query("api_key") apiKey: String,
+    ): Releases
 
     @GET("3/tv/{series_id}")
     suspend fun getSeriesDetails(

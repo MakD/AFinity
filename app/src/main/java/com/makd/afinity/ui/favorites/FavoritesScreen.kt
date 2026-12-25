@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
+import com.makd.afinity.data.models.common.FavoritesLayout
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.livetv.AfinityChannel
@@ -115,6 +116,8 @@ fun FavoritesScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val layout by viewModel.chips.layout.collectAsStateWithLifecycle()
+    val savedChips by viewModel.chips.saved.collectAsStateWithLifecycle()
     val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeWatchlistStatus by
@@ -195,7 +198,22 @@ fun FavoritesScreen(
                             actionText = stringResource(R.string.action_browse_media),
                             onActionClick = onBrowseMediaClick,
                         )
-                    } else {
+                    } else if (layout == FavoritesLayout.CHIPS) {
+                        savedChips?.let { saved ->
+                            FavoritesChips(
+                                uiState = uiState,
+                                saved = saved,
+                                widthSizeClass = widthSizeClass,
+                                viewModel = viewModel,
+                                playerViewModel = playerViewModel,
+                                onItemClick = onItemClick,
+                                onPersonClick = onPersonClick,
+                                onMusicAlbumClick = onMusicAlbumClick,
+                                onMusicArtistClick = onMusicArtistClick,
+                                onMusicPlaylistClick = onMusicPlaylistClick,
+                            )
+                        }
+                    } else if (layout == FavoritesLayout.ROWS) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding =
@@ -363,6 +381,7 @@ fun FavoritesScreen(
                                         onAlbumClick = { album ->
                                             onMusicAlbumClick(album.id.toString())
                                         },
+                                        coverPlace = "favorites/row",
                                         onViewAllClick = {
                                             onViewAllClick(FavoritesCategory.ALBUMS)
                                         },

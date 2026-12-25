@@ -7,7 +7,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.makd.afinity.data.database.dao.AbsDownloadDao
 import com.makd.afinity.data.database.entities.AbsDownloadEntity
+import com.makd.afinity.data.manager.DownloadRateTracker
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.manager.mapWithRates
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.repository.PreferencesRepository
@@ -34,6 +36,7 @@ constructor(
     private val absDownloadDao: AbsDownloadDao,
     private val preferencesRepository: PreferencesRepository,
     private val storageLocationProvider: StorageLocationProvider,
+    private val downloadRateTracker: DownloadRateTracker,
     private val workManager: WorkManager,
 ) : AbsDownloadRepository {
 
@@ -60,8 +63,23 @@ constructor(
             if (session == null) return@flatMapLatest flowOf(emptyList())
             absDownloadDao
                 .getActiveDownloadsFlow(session.serverId, session.userId.toString())
-                .map { entities -> entities.map { it.toAbsDownloadInfo() } }
+                .mapWithRates(
+                    isDownloading = { entities ->
+                        entities.any { it.status == AbsDownloadStatus.DOWNLOADING }
+                    },
+                    transform = { entities -> entities.map { it.toAbsDownloadInfoWithRate() } },
+                )
         }
+
+    private fun AbsDownloadEntity.toAbsDownloadInfoWithRate(): AbsDownloadInfo {
+        val info = toAbsDownloadInfo()
+        if (status != AbsDownloadStatus.DOWNLOADING) return info
+        val rate = downloadRateTracker.rateOf(id) ?: return info
+        return info.copy(
+            speedBps = rate.speedBps,
+            secondsLeft = rate.secondsFor(totalBytes - bytesDownloaded),
+        )
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getCompletedDownloadsFlow(): Flow<List<AbsDownloadInfo>> =

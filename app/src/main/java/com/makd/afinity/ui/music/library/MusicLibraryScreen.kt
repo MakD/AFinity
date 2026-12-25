@@ -101,7 +101,6 @@ import com.makd.afinity.ui.components.LibraryShortcutCard
 import com.makd.afinity.ui.components.LibraryShortcutsRow
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
-import com.makd.afinity.ui.components.SectionRowHeader
 import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
@@ -115,6 +114,7 @@ import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.home.components.ArtistAlbumsCarousel
+import com.makd.afinity.ui.home.components.HomeSectionHeader
 import com.makd.afinity.ui.home.components.LatestAlbumsSection
 import com.makd.afinity.ui.home.components.MostPlayedAlbumsSection
 import com.makd.afinity.ui.home.components.MusicAlbumRowSection
@@ -427,6 +427,7 @@ internal fun AlbumsGrid(
                         album = album,
                         onClick = { onAlbumClick(album) },
                         artworkWidth = cellWidth.orElse(GridCardArtworkFallbackWidth),
+                        coverPlace = "music_albums",
                     )
                 }
             }
@@ -767,6 +768,7 @@ private fun MusicHomeContent(
                     title = stringResource(R.string.music_section_recently_played_albums),
                     albums = uiState.recentlyPlayedAlbums,
                     onAlbumClick = onAlbumClick,
+                    coverPlace = "music/recently_played",
                     modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
@@ -778,6 +780,7 @@ private fun MusicHomeContent(
                     title = stringResource(R.string.music_section_recently_added),
                     albums = uiState.latestAlbums,
                     onAlbumClick = onAlbumClick,
+                    coverPlace = "music/recently_added",
                     modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
@@ -799,6 +802,7 @@ private fun MusicHomeContent(
                     title = stringResource(R.string.favorites_title),
                     albums = uiState.favoriteAlbums,
                     onAlbumClick = onAlbumClick,
+                    coverPlace = "music/favorites",
                     modifier = Modifier.padding(bottom = CardDimensions.RowSectionGap),
                 )
             }
@@ -885,6 +889,7 @@ private fun MusicHomeContent(
                                 ),
                             albums = albums,
                             onAlbumClick = onAlbumClick,
+                            coverPlace = "music/new_in_genre/${row.index}",
                             modifier = m,
                         )
                     }
@@ -1295,20 +1300,7 @@ internal fun MusicArtistsRow(
 ) {
     val cardSize = CardDimensions.posterCardWidth
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
-        if (onViewAllClick != null) {
-            SectionRowHeader(
-                title = title,
-                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
-                onViewAllClick = onViewAllClick,
-            )
-        } else {
-            Text(
-                text = title,
-                style = afinitySectionTitleStyle(),
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
-            )
-        }
+        HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
         CardRow(modifier = Modifier.height(musicArtistRowHeight(cardSize))) {
             items(artists.take(15), key = { it.id }) { artist ->
                 MusicArtistCard(

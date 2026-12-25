@@ -5,6 +5,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import java.util.UUID
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class ItemStoreStaleTest {
@@ -107,6 +108,56 @@ class ItemStoreStaleTest {
         store.putLoaded(listOf(cached))
 
         assertEquals("new", store.nameOf())
+        assertEquals(false, store.isContentStale(id))
+    }
+
+    private val ids = mapOf("Tmdb" to "7")
+    private val detailed = movie("detailed").copy(providerIds = ids, genres = listOf("Drama"))
+
+    private fun ItemStore.movie() = get(id) as AfinityMovie
+
+    @Test
+    fun leanCopyNeverHidesIdsAndGenres() {
+        val leanFirst = ItemStore()
+        leanFirst.putLoaded(listOf(movie("lean")))
+        leanFirst.putLoaded(listOf(detailed))
+
+        val leanLast = ItemStore()
+        leanLast.putLoaded(listOf(detailed))
+        leanLast.put(movie("lean"))
+
+        val richer = ItemStore()
+        richer.putLoaded(listOf(detailed))
+        richer.putLoaded(listOf(movie("richer", overview = "with detail").copy(favorite = true)))
+
+        for (store in listOf(leanFirst, leanLast, richer)) {
+            assertEquals(ids, store.movie().providerIds)
+            assertEquals(listOf("Drama"), store.movie().genres)
+        }
+        assertEquals("richer", richer.nameOf())
+    }
+
+    @Test
+    fun repeatedLoadsKeepTheSameEntry() {
+        val store = ItemStore()
+        store.putLoaded(listOf(movie("lean"), detailed))
+        val held = store.get(id)
+
+        store.putLoaded(listOf(movie("lean")))
+        store.putLoaded(listOf(detailed))
+
+        assertSame(held, store.get(id))
+    }
+
+    @Test
+    fun staleIdsAreNotCarriedOver() {
+        val store = ItemStore()
+        store.putLoaded(listOf(detailed))
+        store.markAllStale()
+
+        store.putLoaded(listOf(movie("new")))
+
+        assertEquals(null, store.movie().providerIds)
         assertEquals(false, store.isContentStale(id))
     }
 }

@@ -28,6 +28,8 @@ sealed interface SettingsPaneDestination {
 
     @Serializable data object Changelog : SettingsPaneDestination
 
+    @Serializable data object Lockdown : SettingsPaneDestination
+
     @Serializable data object ServicesHub : SettingsPaneDestination
 
     @Serializable data object HomeButton : SettingsPaneDestination

@@ -128,10 +128,19 @@ data class AppBarProfile(val onClick: () -> Unit, val name: String?, val imageUr
 
 private val TopBarEdgeInset = CardDimensions.RowGutter - 4.dp
 private val TopBarLeadingGap = 16.dp
-private val TopBarControlSize = 32.dp
+private val TvTopBarGap = 8.dp
+private val TvTopBarControlSize = 32.dp
+private val TvTopBarIconSize = 22.dp
+private val TvTopBarControlColor = Color.Black.copy(alpha = 0.3f)
+private val TopBarIconSize = 24.dp
+
+internal val TopBarControlSize = 40.dp
+internal val TopBarControlColor = Color.Black.copy(alpha = 0.45f)
+
+internal fun profileControlColor(isTelevision: Boolean): Color =
+    if (isTelevision) TvTopBarControlColor else TopBarControlColor
 
 private val PillTouchInset = (48.dp - TopBarControlSize) / 2
-private val PillColor = Color.Black.copy(alpha = 0.3f)
 private const val PROFILE_BUTTON = "profile"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,6 +150,7 @@ fun AfinityTopAppBar(
     modifier: Modifier = Modifier,
     onSearchClick: (() -> Unit)? = null,
     onRandomClick: (() -> Unit)? = null,
+    onCalendarClick: (() -> Unit)? = null,
     profile: AppBarProfile? = null,
     onMenuClick: (() -> Unit)? = null,
     onBackClick: (() -> Unit)? = null,
@@ -152,11 +162,14 @@ fun AfinityTopAppBar(
     isTopLevel: Boolean = false,
 ) {
     val connectionType by viewModel.connectionType.collectAsStateWithLifecycle()
+    val connectionPulse = rememberConnectionPulse(connectionType)
     val connectivity by viewModel.connectivity.collectAsStateWithLifecycle()
     val isForcedOffline = connectivity == Connectivity.ForcedOffline
     val isRetrying by viewModel.isRetrying.collectAsStateWithLifecycle()
     val tvTopTabs = if (isTopLevel) LocalTvTopTabs.current else null
     val isTelevision = LocalIsTelevision.current
+    val controlSize = if (isTelevision) TvTopBarControlSize else TopBarControlSize
+    val controlColor = profileControlColor(isTelevision)
 
     AfinityTopBar(
         title = { if (tvTopTabs != null) TvTopTabsRow(tvTopTabs) else title() },
@@ -195,21 +208,21 @@ fun AfinityTopAppBar(
         actions = {
             LocalTvNowPlaying.current?.let { nowPlaying ->
                 TvNowPlayingButton(nowPlaying, isCompact = tvTopTabs != null)
-                Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                Spacer(modifier = Modifier.width(TvTopBarGap))
             }
             LocalTvTopBarActions.current?.content?.let { tvActions -> tvActions() }
             val showsTvControls = isTopLevel && LocalIsTvHomeScreen.current
             if (showsTvControls) {
                 TvSystemButton()
-                Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                Spacer(modifier = Modifier.width(TvTopBarGap))
             }
 
             if (connectionType == ConnectionType.OFFLINE) {
                 Row(
                     modifier =
-                        Modifier.height(TopBarControlSize)
+                        Modifier.height(controlSize)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(Color.Black.copy(alpha = 0.3f))
+                            .background(controlColor)
                             .clickable(enabled = !isRetrying, role = Role.Button) {
                                 viewModel.reconnect()
                             }
@@ -251,15 +264,25 @@ fun AfinityTopAppBar(
                 Spacer(modifier = Modifier.width(8.dp))
             }
 
-            val showDice = onRandomClick != null && connectionType != ConnectionType.OFFLINE
+            val isOnline = connectionType != ConnectionType.OFFLINE
+            val randomClick = onRandomClick.takeIf { isOnline }
+            val calendarClick = onCalendarClick.takeIf { isOnline }
             if (isTelevision) {
-                if (onRandomClick != null && showDice) {
+                if (randomClick != null) {
                     AfinityTopBarButton(
-                        onClick = { if (!isFetchingRandom) onRandomClick() },
+                        onClick = { if (!isFetchingRandom) randomClick() },
                         iconRes = R.drawable.ic_dice5,
                         contentDescription = stringResource(R.string.cd_random_item),
                     )
-                    Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                    Spacer(modifier = Modifier.width(TvTopBarGap))
+                }
+                if (calendarClick != null) {
+                    AfinityTopBarButton(
+                        onClick = calendarClick,
+                        iconRes = R.drawable.ic_calendar,
+                        contentDescription = stringResource(R.string.calendar_title),
+                    )
+                    Spacer(modifier = Modifier.width(TvTopBarGap))
                 }
                 if (onSearchClick != null) {
                     AfinityTopBarButton(
@@ -267,16 +290,16 @@ fun AfinityTopAppBar(
                         iconRes = R.drawable.ic_search,
                         contentDescription = stringResource(R.string.cd_search_icon),
                     )
-                    Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                    Spacer(modifier = Modifier.width(TvTopBarGap))
                 }
-            } else if (onSearchClick != null || showDice) {
+            } else if (onSearchClick != null || calendarClick != null) {
                 Row(
                     modifier =
                         Modifier.height(48.dp).drawBehind {
                             val inset = PillTouchInset.toPx()
                             val pillHeight = size.height - 2 * inset
                             drawRoundRect(
-                                color = PillColor,
+                                color = controlColor,
                                 topLeft = Offset(inset, inset),
                                 size = Size(size.width - 2 * inset, pillHeight),
                                 cornerRadius = CornerRadius(pillHeight / 2),
@@ -284,51 +307,41 @@ fun AfinityTopAppBar(
                         },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (onRandomClick != null && connectionType != ConnectionType.OFFLINE) {
-                        IconButton(
-                            onClick = onRandomClick,
-                            enabled = !isFetchingRandom,
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_dice5),
-                                contentDescription = stringResource(R.string.cd_random_item),
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
-                    if (showDice && onSearchClick != null) {
-                        Box(
-                            modifier =
-                                Modifier.height(20.dp)
-                                    .width(1.dp)
-                                    .background(Color.White.copy(alpha = 0.2f)),
+                    if (calendarClick != null) {
+                        PillButton(
+                            onClick = calendarClick,
+                            iconRes = R.drawable.ic_calendar,
+                            contentDescription = stringResource(R.string.calendar_title),
                         )
                     }
                     if (onSearchClick != null) {
-                        IconButton(onClick = onSearchClick, modifier = Modifier.size(48.dp)) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_search),
-                                contentDescription = stringResource(R.string.cd_search_icon),
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
+                        if (calendarClick != null) PillDivider()
+                        PillButton(
+                            onClick = onSearchClick,
+                            iconRes = R.drawable.ic_search,
+                            contentDescription = stringResource(R.string.cd_search_icon),
+                        )
                     }
                 }
                 Spacer(modifier = Modifier.width(8.dp - PillTouchInset))
             }
 
             if (profile != null) {
+                val switchMotion = LocalAccountSwitchMotion.current
                 val profileInteraction = remember { MutableInteractionSource() }
+                RingOnDotLanding(
+                    motion = switchMotion,
+                    pulse = connectionPulse,
+                    color = connectionIndicatorColor(connectionType),
+                )
                 val avatar =
                     @Composable {
                         UserAvatar(
                             imageUrl = profile.imageUrl,
                             name = profile.name,
                             size = 40.dp,
-                            containerColor = Color.Black.copy(alpha = 0.3f),
+                            modifier = switchMotion?.pictureLanding ?: Modifier,
+                            containerColor = controlColor,
                             contentColor = Color.White,
                             contentDescription = stringResource(R.string.cd_profile_icon),
                         )
@@ -382,7 +395,10 @@ fun AfinityTopAppBar(
 
                     ConnectionIndicatorBadge(
                         connectionType = connectionType,
-                        modifier = Modifier.align(Alignment.BottomEnd),
+                        pulse = connectionPulse,
+                        modifier =
+                            Modifier.align(Alignment.BottomEnd)
+                                .then(switchMotion?.dotLanding ?: Modifier),
                     )
                 }
                 Spacer(modifier = Modifier.width(TopBarEdgeInset))
@@ -394,8 +410,31 @@ fun AfinityTopAppBar(
             }
             actions()
         },
-        modifier = modifier,
+        modifier = modifier.connectionPulseHost(connectionPulse),
         backgroundOpacity = backgroundOpacity,
+    )
+}
+
+@Composable
+private fun PillButton(
+    onClick: () -> Unit,
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(TopBarIconSize),
+        )
+    }
+}
+
+@Composable
+private fun PillDivider() {
+    Box(
+        modifier = Modifier.height(20.dp).width(1.dp).background(Color.White.copy(alpha = 0.2f)),
     )
 }
 
@@ -431,16 +470,17 @@ fun AfinityTopBarButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
+    val isTelevision = LocalIsTelevision.current
     val icon =
         @Composable { tint: Color ->
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = contentDescription,
                 tint = tint,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(if (isTelevision) TvTopBarIconSize else TopBarIconSize),
             )
         }
-    if (LocalIsTelevision.current) {
+    if (isTelevision) {
         val interactionSource = remember { MutableInteractionSource() }
         val isFocused by interactionSource.collectIsFocusedAsState()
         val topBarFocus = LocalTvTopBarFocus.current
@@ -448,7 +488,7 @@ fun AfinityTopBarButton(
             modifier =
                 modifier
                     .tvTopBarReturnTarget(contentDescription)
-                    .size(TopBarControlSize)
+                    .size(TvTopBarControlSize)
                     .background(tvActionContainerColor(isFocused), CircleShape)
                     .clickable(
                         interactionSource = interactionSource,
@@ -469,7 +509,7 @@ fun AfinityTopBarButton(
         Box(
             modifier =
                 Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.3f), CircleShape)
+                    .background(TopBarControlColor, CircleShape)
                     .clip(CircleShape),
             contentAlignment = Alignment.Center,
         ) {

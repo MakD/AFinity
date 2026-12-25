@@ -336,6 +336,7 @@ private fun BoxSetAlbumsSection(albums: List<AfinityAlbum>, onAlbumClick: (Afini
                     album = album,
                     onClick = { onAlbumClick(album) },
                     modifier = Modifier.width(cardWidth),
+                    coverPlace = "collection",
                 )
             }
         }

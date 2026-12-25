@@ -85,6 +85,7 @@ import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DownloadConfirmDialog
+import com.makd.afinity.ui.components.DownloadStatusLine
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.ImageHeroKind
@@ -982,6 +983,10 @@ private fun LandscapeItemDetailContent(
                         }
                     }
 
+                    if (isDownloadAllowedByServer && uiState.canPlayCollection) {
+                        DownloadStatusLine(downloadInfo = downloadInfo)
+                    }
+
                     val providers = uiState.watchProviders
                     if (detailLayout == DetailLayout.MODERN && providers != null) {
                         WhereToWatchStrip(providers = providers)
@@ -1186,63 +1191,72 @@ private fun PortraitItemDetailContent(
                 )
             }
 
-            ActionButtonsRow(
-                item = item,
-                isInWatchlist = isInWatchlist,
-                hasTrailer = hasTrailer(item, uiState.localTrailers),
-                downloadInfo = downloadInfo,
-                hasPlayableItems = hasPlayableItems,
-                canPlayCollection = uiState.canPlayCollection,
-                onPlayTrailer = {
-                    playTrailer(item, uiState.localTrailers, context, viewModel, onShowSnackbar)
-                },
-                onToggleWatchlist = { viewModel.toggleWatchlist() },
-                onShufflePlay = {
-                    if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
-                    else shufflePlay(item, nextEpisode, context)
-                },
-                onToggleFavorite = { viewModel.toggleFavorite() },
-                onToggleWatched = { viewModel.toggleWatched() },
-                onDownloadClick = { viewModel.onDownloadClick() },
-                onPauseDownload = { viewModel.pauseDownload() },
-                onResumeDownload = { viewModel.resumeDownload() },
-                onCancelDownload = { viewModel.cancelDownload() },
-                isDownloadAllowedByServer = isDownloadAllowedByServer,
-                canDownloadOnNetwork = canDownloadOnNetwork,
-                isLandscape = false,
-                downloadUnavailable = uiState.downloadUnavailable,
-                isAdmin = isAdmin && !isOffline,
-                canIdentify = identifyItemType(item) != null,
-                canDelete = !isOffline && item.id in deletableItemIds,
-                showUserDataToggles = !isOffline,
-                selectedSourceId = selectedMediaSource?.id,
-                onDownloadLongClick = { viewModel.onDownloadLongClick() },
-                onAddToPlaylist =
-                    if (
-                        !isOffline &&
-                            (item is AfinityMovie ||
-                                item is AfinityEpisode ||
-                                item is AfinityShow ||
-                                item is AfinitySeason)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ActionButtonsRow(
+                    item = item,
+                    isInWatchlist = isInWatchlist,
+                    hasTrailer = hasTrailer(item, uiState.localTrailers),
+                    downloadInfo = downloadInfo,
+                    hasPlayableItems = hasPlayableItems,
+                    canPlayCollection = uiState.canPlayCollection,
+                    onPlayTrailer = {
+                        playTrailer(item, uiState.localTrailers, context, viewModel, onShowSnackbar)
+                    },
+                    onToggleWatchlist = { viewModel.toggleWatchlist() },
+                    onShufflePlay = {
+                        if (item is AfinityBoxSet) viewModel.playCollection(shuffle = true)
+                        else shufflePlay(item, nextEpisode, context)
+                    },
+                    onToggleFavorite = { viewModel.toggleFavorite() },
+                    onToggleWatched = { viewModel.toggleWatched() },
+                    onDownloadClick = { viewModel.onDownloadClick() },
+                    onPauseDownload = { viewModel.pauseDownload() },
+                    onResumeDownload = { viewModel.resumeDownload() },
+                    onCancelDownload = { viewModel.cancelDownload() },
+                    isDownloadAllowedByServer = isDownloadAllowedByServer,
+                    canDownloadOnNetwork = canDownloadOnNetwork,
+                    isLandscape = false,
+                    downloadUnavailable = uiState.downloadUnavailable,
+                    isAdmin = isAdmin && !isOffline,
+                    canIdentify = identifyItemType(item) != null,
+                    canDelete = !isOffline && item.id in deletableItemIds,
+                    showUserDataToggles = !isOffline,
+                    selectedSourceId = selectedMediaSource?.id,
+                    onDownloadLongClick = { viewModel.onDownloadLongClick() },
+                    onAddToPlaylist =
+                        if (
+                            !isOffline &&
+                                (item is AfinityMovie ||
+                                    item is AfinityEpisode ||
+                                    item is AfinityShow ||
+                                    item is AfinitySeason)
+                        )
+                            ({ showAddToPlaylist = true })
+                        else null,
+                    onAddToCollection = collectionActions.onAdd,
+                    onRemoveFromCollection = collectionActions.onRemove,
+                    onManageCollectionItems = collectionActions.onManage,
+                    onAdminAction = { action ->
+                        when (action) {
+                            AdminAction.EditMetadata -> onEditMetadataClick(item.id.toString())
+                            AdminAction.Identify ->
+                                identifyItemType(item)?.let { itemType ->
+                                    onIdentifyClick(item.id.toString(), itemType)
+                                }
+                            AdminAction.EditImages -> onEditImagesClick(item.id.toString())
+                            AdminAction.Refresh -> showRefreshDialog = true
+                            AdminAction.Delete -> showDeleteDialog = true
+                        }
+                    },
+                )
+
+                if (isDownloadAllowedByServer && uiState.canPlayCollection) {
+                    DownloadStatusLine(
+                        downloadInfo = downloadInfo,
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     )
-                        ({ showAddToPlaylist = true })
-                    else null,
-                onAddToCollection = collectionActions.onAdd,
-                onRemoveFromCollection = collectionActions.onRemove,
-                onManageCollectionItems = collectionActions.onManage,
-                onAdminAction = { action ->
-                    when (action) {
-                        AdminAction.EditMetadata -> onEditMetadataClick(item.id.toString())
-                        AdminAction.Identify ->
-                            identifyItemType(item)?.let { itemType ->
-                                onIdentifyClick(item.id.toString(), itemType)
-                            }
-                        AdminAction.EditImages -> onEditImagesClick(item.id.toString())
-                        AdminAction.Refresh -> showRefreshDialog = true
-                        AdminAction.Delete -> showDeleteDialog = true
-                    }
-                },
-            )
+                }
+            }
 
             if (showRefreshDialog) {
                 val refreshQueuedMessage = stringResource(R.string.admin_refresh_queued)

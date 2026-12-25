@@ -46,7 +46,7 @@ constructor(
     val connectivity: StateFlow<Connectivity> =
         combine(
                 preferencesRepository.getOfflineModeFlow(),
-                networkConnectivityMonitor.isNetworkAvailable,
+                networkConnectivityMonitor.settledNetworkAvailability,
                 sessionManager.isServerReachable,
                 sessionManager.unreachableReason,
             ) { manualOfflineMode, isNetworkAvailable, isServerReachable, reason ->

@@ -51,6 +51,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -112,9 +113,11 @@ import com.makd.afinity.ui.theme.AfinityMaterialTheme
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.bottomOverlap
 import java.util.Locale
+import java.util.UUID
 import kotlin.math.max
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
 private val HeroMaxHeight = 560.dp
@@ -207,6 +210,8 @@ private val HeroPeekLandscapeBottomScrim =
     Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.51f))
 
 private val LocalHeroIndicator = staticCompositionLocalOf { HeroIndicator.DOTS }
+
+internal val LocalHeroPictureShown = staticCompositionLocalOf<((UUID) -> Unit)?> { null }
 
 private val HeroFadeStopAlphas = FloatArray(HeroFadeStops.size) { HeroFadeStops[it].alpha }
 
@@ -723,18 +728,22 @@ internal fun HeroBackdrop(
         val slide = { pagerState.offsetFrom(page) * direction }
         val heldInPlace =
             Modifier.fillMaxSize().graphicsLayer { translationX = slide() * size.width }
+        val onLoaded = rememberHeroPictureLoaded(item.id, page, pagerState)
         if (isLandscape) {
             HeroSplitArtwork(
                 item = item,
                 width = heroSplitArtworkWidth(screenWidthDp),
                 height = height,
                 slide = slide,
+                onLoaded = onLoaded,
                 modifier = heldInPlace.wrapContentWidth(Alignment.End),
             )
         } else {
             AsyncImage(
                 imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
                 contentDescription = item.name,
+                onSuccess = onLoaded,
+                onError = onLoaded,
                 blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
                 targetWidth = screenWidthDp,
                 targetHeight = height,
@@ -769,16 +778,35 @@ internal fun HeroBackdrop(
 }
 
 @Composable
+private fun rememberHeroPictureLoaded(
+    itemId: UUID,
+    page: Int,
+    pagerState: PagerState,
+): () -> Unit {
+    val onPictureShown = LocalHeroPictureShown.current
+    var isLoaded by remember(itemId) { mutableStateOf(false) }
+    LaunchedEffect(itemId, page, pagerState, onPictureShown) {
+        if (onPictureShown == null) return@LaunchedEffect
+        snapshotFlow { isLoaded && pagerState.currentPage == page }.first { it }
+        onPictureShown(itemId)
+    }
+    return remember(itemId) { { isLoaded = true } }
+}
+
+@Composable
 private fun HeroSplitArtwork(
     item: AfinityItem,
     width: Dp,
     height: Dp,
     slide: () -> Float,
+    onLoaded: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AsyncImage(
         imageUrl = heroArtworkUrl(item),
         contentDescription = item.name,
+        onSuccess = onLoaded,
+        onError = onLoaded,
         blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
         targetWidth = width,
         targetHeight = height,
@@ -890,9 +918,12 @@ private fun HeroCardCarousel(
                             clip = true
                         },
                 ) {
+                    val onLoaded = rememberHeroPictureLoaded(item.id, page, pagerState)
                     AsyncImage(
                         imageUrl = item.images.backdropImageUrl ?: item.images.primaryImageUrl,
                         contentDescription = item.name,
+                        onSuccess = onLoaded,
+                        onError = onLoaded,
                         blurHash = item.images.backdropBlurHash ?: item.images.primaryBlurHash,
                         targetWidth = cardWidth,
                         targetHeight = metrics.cardHeight,
