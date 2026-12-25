@@ -199,6 +199,7 @@ constructor(
 
         val NOTIFICATION_PERMISSION_DECLINED =
             booleanPreferencesKey("notification_permission_declined")
+        val LOCKDOWN_NOTICE_SEEN = booleanPreferencesKey("lockdown_notice_seen")
 
         val CAST_HEVC_ENABLED = booleanPreferencesKey("cast_hevc_enabled")
         val CAST_MAX_BITRATE = intPreferencesKey("cast_max_bitrate")
@@ -879,6 +880,16 @@ constructor(
 
     override suspend fun getNotificationPermissionDeclined(): Boolean {
         return dataStore.data.first()[Keys.NOTIFICATION_PERMISSION_DECLINED] ?: false
+    }
+
+    override suspend fun setLockdownNoticeSeen(seen: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.LOCKDOWN_NOTICE_SEEN] = seen }
+    }
+
+    override fun getLockdownNoticeSeenFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.LOCKDOWN_NOTICE_SEEN] ?: false
+        }
     }
 
     override suspend fun setCastHevcEnabled(enabled: Boolean) {

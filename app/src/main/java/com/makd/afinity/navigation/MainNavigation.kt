@@ -89,6 +89,7 @@ import com.makd.afinity.data.models.media.BookFormat
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.updater.UpdateManager
+import com.makd.afinity.data.updater.models.UpdateState
 import com.makd.afinity.data.websocket.WebSocketState
 import com.makd.afinity.player.AudioService
 import com.makd.afinity.player.audiobookshelf.AudiobookSource
@@ -148,6 +149,7 @@ import com.makd.afinity.ui.library.LibraryContentScreen
 import com.makd.afinity.ui.library.LibraryContentViewModel
 import com.makd.afinity.ui.livetv.channel.LiveTvChannelViewModel
 import com.makd.afinity.ui.livetv.program.LiveTvProgramViewModel
+import com.makd.afinity.ui.lockdown.LockdownNoticeDialog
 import com.makd.afinity.ui.login.LoginScreen
 import com.makd.afinity.ui.login.LoginViewModel
 import com.makd.afinity.ui.main.MainViewModel
@@ -2772,7 +2774,25 @@ fun MainNavigation(
                 )
             }
         }
+
+        val isHomeReady =
+            currentKey == HomeKey &&
+                authState is AuthenticationState.Authenticated &&
+                !appLoadingState.isLoading
+
+        if (isHomeReady && !needsLocalNetworkPermission && unsupportedServerVersion == null) {
+            LockdownNotice(mainViewModel = mainViewModel, updateManager = updateManager)
+        }
     }
+}
+
+@Composable
+private fun LockdownNotice(mainViewModel: MainViewModel, updateManager: UpdateManager) {
+    val isPending by mainViewModel.isLockdownNoticePending.collectAsStateWithLifecycle()
+    if (!isPending) return
+    val updateState by updateManager.updateState.collectAsStateWithLifecycle()
+    if (updateState is UpdateState.Available || updateState is UpdateState.Downloaded) return
+    LockdownNoticeDialog(onDismiss = mainViewModel::dismissLockdownNotice)
 }
 
 private class ViewModelStoreOwnerHolder(var owner: ViewModelStoreOwner? = null)

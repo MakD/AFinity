@@ -94,6 +94,8 @@ import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.rememberTvListFocus
 import com.makd.afinity.ui.components.tvListFocus
+import com.makd.afinity.ui.lockdown.LockdownPane
+import com.makd.afinity.ui.lockdown.lockdownSummaryText
 import com.makd.afinity.ui.onboarding.ServicesHubScreen
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
@@ -546,6 +548,14 @@ private fun LazyListScope.settingsFooter(
                     else -> stringResource(R.string.build_release)
                 }
             SettingsItem(
+                icon = painterResource(id = R.drawable.ic_hourglass_empty),
+                title = stringResource(R.string.lockdown_title),
+                subtitle = lockdownSummaryText(),
+                onClick = { onSectionClick(SettingsPaneDestination.Lockdown) },
+                isOpen = isOpenSettingsSection(SettingsPaneDestination.Lockdown),
+            )
+            SettingsDivider()
+            SettingsItem(
                 icon = painterResource(id = R.drawable.ic_logs),
                 title = stringResource(R.string.pref_view_logs),
                 subtitle = stringResource(R.string.pref_view_logs_summary),
@@ -746,6 +756,8 @@ fun SettingsSectionScreen(
             }
             SettingsPaneDestination.Changelog ->
                 CurrentChangelogPane(showBackButton = !isDualPane, onBackClick = onBackClick)
+            SettingsPaneDestination.Lockdown ->
+                LockdownPane(showBackButton = !isDualPane, onBackClick = onBackClick)
             SettingsPaneDestination.ServicesHub ->
                 ServicesHubScreen(
                     onFinish = onBackClick,

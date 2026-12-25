@@ -605,6 +605,10 @@ interface PreferencesRepository {
 
     suspend fun getNotificationPermissionDeclined(): Boolean
 
+    suspend fun setLockdownNoticeSeen(seen: Boolean)
+
+    fun getLockdownNoticeSeenFlow(): Flow<Boolean>
+
     suspend fun setCastHevcEnabled(enabled: Boolean)
 
     suspend fun getCastHevcEnabled(): Boolean

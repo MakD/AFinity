@@ -2178,6 +2178,48 @@
     <string name="about_link_discord" translatable="false">Discord</string>
     <string name="about_link_kofi" translatable="false">Ko-fi</string>
 
+    <string name="lockdown_title">Android lockdown</string>
+    <string name="lockdown_notice_title">Android will become a locked-down platform in</string>
+    <string name="lockdown_notice_reason">Google plans to block apps on certified Android devices unless their developer has given Google proof of identity. That includes apps from outside the Play Store, like AFinity.</string>
+    <string name="lockdown_notice_effect">New installs and updates of AFinity may then need extra steps.</string>
+    <string name="lockdown_notice_date_source">The date is Keep Android Open\'s countdown. Google has only said 2027.</string>
+    <string name="lockdown_read_more_at">Read more at %1$s</string>
+    <string name="lockdown_until">until %1$s</string>
+    <string name="lockdown_summary">%1$s. %2$s</string>
+    <string name="lockdown_last_day">Less than a day left</string>
+    <plurals name="lockdown_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="lockdown_unit_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="lockdown_unit_hours">
+        <item quantity="one">hour</item>
+        <item quantity="other">hours</item>
+    </plurals>
+    <plurals name="lockdown_unit_minutes">
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="lockdown_unit_seconds">
+        <item quantity="one">second</item>
+        <item quantity="other">seconds</item>
+    </plurals>
+    <string name="lockdown_change_title">What is changing</string>
+    <string name="lockdown_change_body">Google plans to check who made every app installed on certified Android devices. It started in a few countries and app stores in September 2026 and is due everywhere in 2027.</string>
+    <string name="lockdown_effect_title">What it means for AFinity</string>
+    <string name="lockdown_effect_body">AFinity comes from GitHub, not the Play Store. New installs and updates may be blocked unless you use one of the steps below. Google hasn\'t said that installed apps will be removed.</string>
+    <string name="lockdown_options_title">What you can do</string>
+    <string name="lockdown_options_body">Turn on Google\'s advanced flow, a one-time setup with a one-day wait, or install AFinity from a computer with ADB.</string>
+    <string name="lockdown_date_title">About the date</string>
+    <string name="lockdown_date_body">%1$s is Keep Android Open\'s countdown. Google hasn\'t given an exact day.</string>
+    <string name="lockdown_ended">The %1$s countdown has ended</string>
+    <string name="lockdown_ended_change_body">Google is bringing its developer checks to certified Android devices everywhere during 2027.</string>
+    <string name="lockdown_ended_options_title">If AFinity won\'t install or update</string>
+    <string name="lockdown_keep_android_open" translatable="false">Keep Android Open</string>
+
     <string name="action_logout">Log Out</string>
 
     <string name="dialog_logout_title">Log Out</string>
@@ -2186,6 +2228,8 @@
     <string name="action_disconnect">Disconnect</string>
     <string name="dialog_error_title">Error</string>
     <string name="action_ok">OK</string>
+    <string name="action_got_it">Got it</string>
+    <string name="action_learn_more">Learn more</string>
     <string name="action_close">Close</string>
 
     <string name="error_logout_failed_fmt">Logout failed: %1$s</string>
