@@ -27,6 +27,7 @@ import com.makd.afinity.data.models.music.AfinityLyricLine
 import com.makd.afinity.data.models.music.RepeatMode
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.ui.components.formatClock
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.player.cast.CastInfoBottomSheet
 import com.makd.afinity.ui.player.cast.CastRemoteAction
 import com.makd.afinity.ui.player.cast.CastRemoteArtwork
@@ -87,8 +88,16 @@ fun MusicCastRemote(
                         ?.let { id -> { onNavigateToAlbum(id.toString()) } },
                 onMetaClick = track?.artistId?.let { id -> { onNavigateToArtist(id.toString()) } },
                 trailing = {
-                    IconButton(onClick = viewModel::toggleCurrentTrackFavorite) {
+                    val pop = rememberTogglePop(track?.favorite == true)
+                    IconButton(
+                        onClick = {
+                            pop.onTap()
+                            viewModel.toggleCurrentTrackFavorite()
+                        },
+                        modifier = pop.ring(Color.Red, 24.dp),
+                    ) {
                         Icon(
+                            modifier = pop.icon(),
                             painter =
                                 painterResource(
                                     if (track?.favorite == true) R.drawable.ic_favorite_filled

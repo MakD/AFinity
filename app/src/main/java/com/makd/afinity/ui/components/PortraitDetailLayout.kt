@@ -167,6 +167,7 @@ fun DetailCoverImage(
     blurHash: String? = null,
     width: Dp = DetailCoverSize,
     height: Dp = DetailCoverSize,
+    modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(12.dp)
     if (imageUrl != null) {
@@ -176,12 +177,13 @@ fun DetailCoverImage(
             blurHash = blurHash,
             targetWidth = width,
             targetHeight = height,
-            modifier = Modifier.size(width, height).shadow(12.dp, shape).clip(shape),
+            useLowResPlaceholder = true,
+            modifier = modifier.size(width, height).shadow(12.dp, shape).clip(shape),
             contentScale = ContentScale.Crop,
         )
     } else {
         Card(
-            modifier = Modifier.size(width, height),
+            modifier = modifier.size(width, height),
             shape = shape,
             colors =
                 CardDefaults.cardColors(

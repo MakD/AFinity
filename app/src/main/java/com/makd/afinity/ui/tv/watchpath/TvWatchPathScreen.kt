@@ -50,6 +50,7 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.playerClearance
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.item.components.shared.DetailPrimaryButton
 import com.makd.afinity.ui.item.components.shared.LandscapeDetailTheme
 import com.makd.afinity.ui.theme.CardDimensions
@@ -335,6 +336,7 @@ private fun TvStopButtons(
             ),
         onClick = { actions.onMarkWatched(stopIndex, !stop.markedElsewhere) },
         size = TvActionButtonSize,
+        pop = rememberTogglePop(stop.markedElsewhere),
     )
 }
 

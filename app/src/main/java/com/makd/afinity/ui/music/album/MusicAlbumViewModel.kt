@@ -104,7 +104,8 @@ constructor(
 
     val canDownloadOnNetwork: StateFlow<Boolean> = downloadPermissions.isAllowedOnNetwork
 
-    private val _uiState = MutableStateFlow(MusicAlbumUiState())
+    private val _uiState =
+        MutableStateFlow(MusicAlbumUiState(album = itemStore.getAs<AfinityAlbum>(albumId)))
     val uiState: StateFlow<MusicAlbumUiState> =
         itemStore.project(viewModelScope, _uiState) { state ->
             val album = state.album?.let { liveOwner(it) }
@@ -208,7 +209,13 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load album $albumId")
-                _uiState.update { it.copy(isLoading = false, loadFailed = true) }
+                _uiState.update {
+                    it.copy(
+                        album = if (it.tracks.isEmpty()) null else it.album,
+                        isLoading = false,
+                        loadFailed = true,
+                    )
+                }
             }
         }
     }

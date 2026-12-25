@@ -132,6 +132,7 @@ internal fun FavoritesCategoryGrid(
                 MusicAlbumCard(
                     album = album,
                     onClick = { onMusicAlbumClick(album.id.toString()) },
+                    coverPlace = "favorites/grid",
                 )
             }
 

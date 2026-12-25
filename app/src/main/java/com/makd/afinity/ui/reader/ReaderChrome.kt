@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.theme.LocalDarkColorScheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -143,8 +144,16 @@ internal fun BoxScope.ReaderTopBar(
 
 @Composable
 internal fun ReaderBookmarkButton(bookmarked: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    val pop = rememberTogglePop(bookmarked)
+    IconButton(
+        onClick = {
+            pop.onTap()
+            onClick()
+        },
+        modifier = pop.ring(MaterialTheme.colorScheme.primary, 24.dp),
+    ) {
         Icon(
+            modifier = pop.icon(),
             painter =
                 painterResource(
                     if (bookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,

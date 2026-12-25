@@ -1,7 +1,5 @@
 package com.makd.afinity.ui.audiobookshelf.player
 
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.aspectRatio
@@ -27,6 +25,7 @@ import com.makd.afinity.ui.audiobookshelf.player.components.formatSpeed
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberCastChooserLauncher
+import com.makd.afinity.ui.player.MINI_PLAYER_COVER_PX
 import com.makd.afinity.ui.player.components.AudioCoverArt
 import com.makd.afinity.ui.player.components.AudioCoverStyle
 import com.makd.afinity.ui.player.components.AudioPlayerControlSlot
@@ -35,17 +34,20 @@ import com.makd.afinity.ui.player.components.AudioPlayerScaffold
 import com.makd.afinity.ui.player.components.AudioPlayerTitleBlock
 import com.makd.afinity.ui.player.components.AudioPlayerValueSlot
 import com.makd.afinity.ui.player.components.PlaybackStatsOverlay
+import com.makd.afinity.ui.player.components.PlayerSheetState
 import com.makd.afinity.ui.player.components.SwipeCoverItem
 import com.makd.afinity.ui.player.components.SwipeableCover
 import com.makd.afinity.ui.player.components.rememberDominantColor
+import com.makd.afinity.ui.player.components.sheetCover
+import com.makd.afinity.ui.player.components.sheetCoverArea
 
 internal const val ABS_PLAY_METHOD_TRANSCODE = 2
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SharedTransitionScope.AudiobookshelfPlayerScreen(
+fun AudiobookshelfPlayerScreen(
+    sheet: PlayerSheetState,
     onNavigateBack: () -> Unit,
-    animatedVisibilityScope: AnimatedVisibilityScope,
     viewModel: AudiobookshelfPlayerViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -95,6 +97,7 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
     val chapterIndex = playbackState.currentChapterIndex
 
     AudioPlayerScaffold(
+        sheet = sheet,
         isLandscape = isLandscape,
         isCasting = isAbsCasting,
         accentColor = animatedColor,
@@ -119,13 +122,12 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
         },
         cover = { style ->
             AbsSwipeableCover(
+                sheet = sheet,
                 viewModel = viewModel,
                 coverUrl = playbackState.coverUrl,
                 chapterIndex = chapterIndex,
                 chapterCount = chapters.size,
                 style = style,
-                animatedVisibilityScope = animatedVisibilityScope,
-                modifier = Modifier.fillMaxSize(),
             )
         },
         info = {
@@ -222,14 +224,13 @@ fun SharedTransitionScope.AudiobookshelfPlayerScreen(
 }
 
 @Composable
-private fun SharedTransitionScope.AbsSwipeableCover(
+private fun AbsSwipeableCover(
+    sheet: PlayerSheetState,
     viewModel: AudiobookshelfPlayerViewModel,
     coverUrl: String?,
     chapterIndex: Int,
     chapterCount: Int,
     style: AudioCoverStyle,
-    animatedVisibilityScope: AnimatedVisibilityScope,
-    modifier: Modifier = Modifier,
 ) {
     val swipeEnabled by viewModel.swipeToSkipEnabled.collectAsStateWithLifecycle()
     val coverWidthPx = with(LocalDensity.current) { AudioPlayerLayout.CoverMaxSize.roundToPx() }
@@ -243,20 +244,15 @@ private fun SharedTransitionScope.AbsSwipeableCover(
         onPrevious = { viewModel.seekToChapter(chapterIndex - 1) },
         onNext = { viewModel.seekToChapter(chapterIndex + 1) },
         horizontalOverflow = style.horizontalOverflow,
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize().sheetCoverArea(sheet),
     ) { _, _ ->
         AudioCoverArt(
             imageUrl = coverUrl?.withAbsWidth(coverWidthPx),
             blurHash = null,
             placeholderIcon = painterResource(R.drawable.ic_book),
-            style = style,
-            modifier =
-                AudioPlayerLayout.CoverSizeCap.aspectRatio(1f)
-                    .sharedElement(
-                        sharedContentState =
-                            rememberSharedContentState(key = "cover-${coverUrl ?: "default"}"),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                    ),
+            style = style.flat(),
+            modifier = AudioPlayerLayout.CoverSizeCap.aspectRatio(1f).sheetCover(sheet, style),
+            placeholderUrl = coverUrl?.withAbsWidth(MINI_PLAYER_COVER_PX),
         )
     }
 }

@@ -1,14 +1,12 @@
 package com.makd.afinity.ui.music.player
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
@@ -38,6 +37,7 @@ import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberCastChooserLauncher
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
 import com.makd.afinity.ui.music.player.components.MusicPlayerControls
 import com.makd.afinity.ui.player.components.AudioCoverArt
@@ -47,20 +47,24 @@ import com.makd.afinity.ui.player.components.AudioPlayerLayout
 import com.makd.afinity.ui.player.components.AudioPlayerScaffold
 import com.makd.afinity.ui.player.components.AudioPlayerTitleBlock
 import com.makd.afinity.ui.player.components.PlaybackStatsOverlay
+import com.makd.afinity.ui.player.components.PlayerSheetState
 import com.makd.afinity.ui.player.components.SwipeCoverItem
 import com.makd.afinity.ui.player.components.SwipeableCover
 import com.makd.afinity.ui.player.components.rememberDominantColor
 import com.makd.afinity.ui.player.components.rememberSleepTimerRemainingMs
+import com.makd.afinity.ui.player.components.sheetContent
+import com.makd.afinity.ui.player.components.sheetCover
+import com.makd.afinity.ui.player.components.sheetCoverArea
 import java.util.UUID
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SharedTransitionScope.MusicPlayerScreen(
+fun MusicPlayerScreen(
+    sheet: PlayerSheetState,
     onNavigateBack: () -> Unit,
     onNavigateToAlbum: (String) -> Unit,
     onNavigateToArtist: (String) -> Unit,
-    animatedVisibilityScope: AnimatedVisibilityScope,
     viewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
 ) {
@@ -108,6 +112,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
     val sleepTimerLabel = rememberSleepTimerLabel(playbackState)
 
     AudioPlayerScaffold(
+        sheet = sheet,
         isLandscape = isLandscape,
         isCasting = isMusicCasting,
         accentColor = animatedColor,
@@ -140,15 +145,18 @@ fun SharedTransitionScope.MusicPlayerScreen(
                 modifier = Modifier.fillMaxSize(),
             ) { lyricsVisible ->
                 if (lyricsVisible) {
-                    MusicLyricsView(
-                        lyrics = lyrics,
-                        playback = livePlaybackState,
-                        isLoading = lyricsLoading,
-                        onSeek = viewModel::seekTo,
-                        accentColor = animatedColor,
-                    )
+                    Box(modifier = Modifier.fillMaxSize().sheetContent(sheet)) {
+                        MusicLyricsView(
+                            lyrics = lyrics,
+                            playback = livePlaybackState,
+                            isLoading = lyricsLoading,
+                            onSeek = viewModel::seekTo,
+                            accentColor = animatedColor,
+                        )
+                    }
                 } else {
                     MusicSwipeableCover(
+                        sheet = sheet,
                         viewModel = viewModel,
                         coverUrl = coverUrl,
                         coverBlurHash = coverBlurHash,
@@ -156,7 +164,6 @@ fun SharedTransitionScope.MusicPlayerScreen(
                         repeatMode = playbackState.repeatMode,
                         isMusicCasting = isMusicCasting,
                         style = style,
-                        animatedVisibilityScope = animatedVisibilityScope,
                     )
                 }
             }
@@ -179,8 +186,16 @@ fun SharedTransitionScope.MusicPlayerScreen(
                         ?.let { id -> { onNavigateToAlbum(id.toString()) } },
                 trailing = {
                     if (!isOffline) {
-                        IconButton(onClick = viewModel::toggleCurrentTrackFavorite) {
+                        val pop = rememberTogglePop(track?.favorite == true)
+                        IconButton(
+                            onClick = {
+                                pop.onTap()
+                                viewModel.toggleCurrentTrackFavorite()
+                            },
+                            modifier = pop.ring(Color.Red, 24.dp),
+                        ) {
                             Icon(
+                                modifier = pop.icon(),
                                 painter =
                                     painterResource(
                                         if (track?.favorite == true) R.drawable.ic_favorite_filled
@@ -300,9 +315,9 @@ private fun neighbourIndex(queueSize: Int, index: Int, step: Int, repeatMode: Re
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun SharedTransitionScope.MusicSwipeableCover(
+private fun MusicSwipeableCover(
+    sheet: PlayerSheetState,
     viewModel: MusicPlayerViewModel,
     coverUrl: String?,
     coverBlurHash: String?,
@@ -310,7 +325,6 @@ private fun SharedTransitionScope.MusicSwipeableCover(
     repeatMode: RepeatMode,
     isMusicCasting: Boolean,
     style: AudioCoverStyle,
-    animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
     val swipeEnabled by viewModel.swipeToSkipEnabled.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
@@ -333,7 +347,7 @@ private fun SharedTransitionScope.MusicSwipeableCover(
         onPrevious = viewModel::skipToPreviousTrack,
         onNext = viewModel::skipNext,
         horizontalOverflow = style.horizontalOverflow,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().sheetCoverArea(sheet),
         previous = previousIndex?.let { SwipeCoverItem(it, queue[it].toCoverImage()) },
         next = nextIndex?.let { SwipeCoverItem(it, queue[it].toCoverImage()) },
     ) { image, isCurrent ->
@@ -341,19 +355,8 @@ private fun SharedTransitionScope.MusicSwipeableCover(
             imageUrl = image.url,
             blurHash = image.blurHash,
             placeholderIcon = painterResource(R.drawable.ic_music),
-            style = style,
-            modifier =
-                if (isCurrent) {
-                    coverModifier.sharedElement(
-                        sharedContentState =
-                            rememberSharedContentState(
-                                key = "music-cover-${image.url ?: "default"}",
-                            ),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                    )
-                } else {
-                    coverModifier
-                },
+            style = if (isCurrent) style.flat() else style,
+            modifier = if (isCurrent) coverModifier.sheetCover(sheet, style) else coverModifier,
         )
     }
 }

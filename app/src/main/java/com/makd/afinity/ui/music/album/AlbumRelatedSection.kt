@@ -20,6 +20,7 @@ fun AlbumRelatedSection(
     title: String,
     albums: List<AfinityAlbum>,
     onAlbumClick: (AfinityAlbum) -> Unit,
+    coverPlace: String,
     modifier: Modifier = Modifier,
     showArtist: Boolean = true,
     onViewAllClick: (() -> Unit)? = null,
@@ -44,6 +45,7 @@ fun AlbumRelatedSection(
                         album = album,
                         onClick = { onAlbumClick(album) },
                         showArtist = showArtist,
+                        coverPlace = coverPlace,
                     )
                 }
             }

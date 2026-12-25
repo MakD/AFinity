@@ -42,6 +42,7 @@ private val OuterCorner = 28.dp
 private val InnerCorner = 8.dp
 private val GroupGap = 2.dp
 private val IconButtonWidth = 64.dp
+private val GroupIconSize = 24.dp
 
 sealed interface GroupButton {
     val icon: Painter
@@ -61,6 +62,7 @@ sealed interface GroupButton {
         val contentDescription: String,
         override val onClick: (() -> Unit)?,
         override val iconTint: Color? = null,
+        val pop: TogglePop? = null,
     ) : GroupButton
 }
 
@@ -115,7 +117,10 @@ fun ConnectedButtonGroup(
                     }
 
                 Button(
-                    onClick = { button.onClick?.invoke() },
+                    onClick = {
+                        if (button is GroupButton.IconOnly) button.pop?.onTap()
+                        button.onClick?.invoke()
+                    },
                     enabled = button.onClick != null || isTelevision,
                     shape = shape,
                     colors = colors,
@@ -150,13 +155,18 @@ fun ConnectedButtonGroup(
                                 modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp),
                             )
                         }
-                        is GroupButton.IconOnly ->
+                        is GroupButton.IconOnly -> {
+                            val tint = button.iconTint ?: LocalContentColor.current
+                            val pop = button.pop
                             Icon(
                                 painter = button.icon,
                                 contentDescription = button.contentDescription,
-                                tint = button.iconTint ?: LocalContentColor.current,
-                                modifier = Modifier.size(24.dp),
+                                tint = tint,
+                                modifier =
+                                    (pop?.ring(tint, GroupIconSize)?.then(pop.icon()) ?: Modifier)
+                                        .size(GroupIconSize),
                             )
+                        }
                     }
                 }
             }

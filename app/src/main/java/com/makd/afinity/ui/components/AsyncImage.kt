@@ -219,26 +219,35 @@ private fun rememberBlurHashPainter(
 
 @Immutable private class LowResPlaceholder(val memoryCacheKey: String, val painter: Painter)
 
+private fun placeholderUrls(
+    imageUrl: String,
+    targetWidthPx: Int,
+    originalImages: Boolean,
+): List<String> {
+    if (originalImages) return listOfNotNull(originalImageUrl(imageUrl))
+    val targetBucket = bucketedFillWidth(targetWidthPx.coerceAtLeast(50))
+    val (smaller, others) = FILL_WIDTH_BUCKETS.partition { it < targetBucket }
+    val larger = others.filter { it > targetBucket }
+    return (smaller.reversed() + larger).mapNotNull { optimizedImageUrl(imageUrl, it) }
+}
+
 @Composable
 private fun rememberCachedLowResPlaceholder(
     enabled: Boolean,
     imageUrl: String?,
     targetWidthPx: Int?,
+    originalImages: Boolean,
     filterQuality: FilterQuality,
 ): LowResPlaceholder? {
     val context = LocalContext.current
 
-    return remember(enabled, imageUrl, targetWidthPx, filterQuality) {
+    return remember(enabled, imageUrl, targetWidthPx, originalImages, filterQuality) {
         if (!enabled || imageUrl == null || targetWidthPx == null) return@remember null
         if (!imageUrl.isResizableItemImage()) return@remember null
 
         val memoryCache = context.imageLoader.memoryCache ?: return@remember null
-        val targetBucket = bucketedFillWidth(targetWidthPx.coerceAtLeast(50))
 
-        for (index in FILL_WIDTH_BUCKETS.indices.reversed()) {
-            val bucket = FILL_WIDTH_BUCKETS[index]
-            if (bucket >= targetBucket) continue
-            val candidate = optimizedImageUrl(imageUrl, bucket) ?: continue
+        for (candidate in placeholderUrls(imageUrl, targetWidthPx, originalImages)) {
             val cached = memoryCache[MemoryCache.Key(candidate)] ?: continue
             return@remember LowResPlaceholder(
                 memoryCacheKey = candidate,
@@ -246,6 +255,17 @@ private fun rememberCachedLowResPlaceholder(
             )
         }
         null
+    }
+}
+
+@Composable
+internal fun rememberCachedImage(imageUrl: String?): Painter? {
+    val context = LocalContext.current
+    return remember(imageUrl) {
+        imageUrl
+            ?.let { context.imageLoader.memoryCache?.get(MemoryCache.Key(it)) }
+            ?.image
+            ?.asPainter(context)
     }
 }
 
@@ -385,9 +405,10 @@ private fun AsyncImageContent(
     val blurHashPlaceholder = rememberBlurHashPainter(blurHash, targetWidth, targetHeight)
     val lowResPlaceholder =
         rememberCachedLowResPlaceholder(
-            enabled = useLowResPlaceholder && !originalImages,
+            enabled = useLowResPlaceholder,
             imageUrl = imageUrl,
             targetWidthPx = targetWidthPx,
+            originalImages = originalImages,
             filterQuality = filterQuality,
         )
     val loadingPlaceholder = lowResPlaceholder?.painter ?: blurHashPlaceholder ?: placeholder

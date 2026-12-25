@@ -44,6 +44,8 @@ import com.makd.afinity.ui.tv.components.TvMoreButton
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.ignoreHeldOkOnTv
 
+private val ActionIconSize = 26.dp
+
 class DetailMenuAction(
     val label: String,
     @DrawableRes val iconRes: Int,
@@ -203,6 +205,7 @@ fun DetailActionIcon(
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     disabledTint: Color = tint,
     tvLabel: String = contentDescription,
+    pop: TogglePop? = null,
 ) {
     if (LocalIsTelevision.current) {
         val isPlainTint = tint == MaterialTheme.colorScheme.onSurfaceVariant
@@ -214,15 +217,23 @@ fun DetailActionIcon(
             description = contentDescription,
             iconTint = if (isPlainTint) MaterialTheme.colorScheme.onSurface else tint,
             enabled = enabled,
+            pop = pop,
         )
         return
     }
-    IconButton(onClick = onClick, enabled = enabled) {
+    IconButton(
+        onClick = {
+            pop?.onTap()
+            onClick()
+        },
+        enabled = enabled,
+        modifier = pop?.ring(tint, ActionIconSize) ?: Modifier,
+    ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
             tint = if (enabled) tint else disabledTint,
-            modifier = Modifier.size(26.dp),
+            modifier = (pop?.icon() ?: Modifier).size(ActionIconSize),
         )
     }
 }

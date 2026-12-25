@@ -1,5 +1,8 @@
 package com.makd.afinity.ui.music.album
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,10 +27,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,14 +40,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityScreen
@@ -66,12 +76,14 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
+import com.makd.afinity.ui.components.LocalCoverMotion
 import com.makd.afinity.ui.components.MusicVideoCardRow
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.detailListBottomPadding
+import com.makd.afinity.ui.components.flyingCover
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.rememberDownloadVolumes
 import com.makd.afinity.ui.item.components.DownloadProgressIndicator
@@ -117,7 +129,29 @@ fun MusicAlbumScreen(
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
     adminViewModel: MusicAdminViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val loadedState by viewModel.uiState.collectAsStateWithLifecycle()
+    val coverMotion = LocalCoverMotion.current
+    val tappedAlbum =
+        remember(viewModel) { coverMotion?.tappedItem(viewModel.albumId) as? AfinityAlbum }
+    val coverKey by rememberSaveable {
+        mutableStateOf(coverMotion?.tappedCoverKey(viewModel.albumId))
+    }
+    LaunchedEffect(coverMotion, viewModel) { coverMotion?.onPageOpened(viewModel.albumId) }
+    val uiState =
+        if (loadedState.isLoading && loadedState.album == null && tappedAlbum != null) {
+            loadedState.copy(album = tappedAlbum)
+        } else {
+            loadedState
+        }
+    val reveal =
+        animateFloatAsState(
+            targetValue = if (uiState.isLoading) 0f else 1f,
+            animationSpec = tween(REVEAL_MILLIS),
+            label = "albumReveal",
+        )
+    val isRevealing by remember { derivedStateOf { reveal.value < 1f } }
+    val revealModifier =
+        if (isRevealing) Modifier.graphicsLayer { alpha = reveal.value } else Modifier
     val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val isPlayerPlaying by remember {
         playerViewModel.playbackState.map { it.isPlaying }.distinctUntilChanged()
@@ -167,7 +201,7 @@ fun MusicAlbumScreen(
         viewModel = adminViewModel,
     )
 
-    if (uiState.isLoading) {
+    if (uiState.isLoading && uiState.album == null) {
         DetailStateScreen(onHomeClick = onHomeClick, onBackClick = onBackClick) {
             FullScreenLoading()
         }
@@ -198,7 +232,11 @@ fun MusicAlbumScreen(
 
     val actionButtonsContent: @Composable () -> Unit = {
         DetailActionRow(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(vertical = 8.dp)
+                    .then(revealModifier)
+                    .then(if (uiState.isLoading) Modifier.unavailable() else Modifier),
             playbackEnabled = uiState.tracks.isNotEmpty(),
             isPlaying = isPlayerPlaying && uiState.tracks.any { it.id == currentTrackId },
             onPause = playerViewModel::pause,
@@ -319,7 +357,9 @@ fun MusicAlbumScreen(
         val overview = album?.overview.orEmpty()
         val externalUrls = album?.externalUrls?.takeIf { !isOffline || uiState.hasInternet }
         if (overview.isNotEmpty() || !externalUrls.isNullOrEmpty()) {
-            Column(modifier = Modifier.padding(horizontal = DetailGutter, vertical = 4.dp)) {
+            Column(
+                modifier = revealModifier.padding(horizontal = DetailGutter, vertical = 4.dp),
+            ) {
                 OverviewSection(overview = overview)
                 ExternalLinksSection(externalUrls = externalUrls)
             }
@@ -357,6 +397,7 @@ fun MusicAlbumScreen(
                     showArtist = false,
                     onViewAllClick = artistId?.let { { onMusicArtistClick(it.toString()) } },
                     onAlbumClick = { album -> onMusicAlbumClick(album.id.toString()) },
+                    coverPlace = "album/${viewModel.albumId}/artist",
                 )
             }
 
@@ -364,6 +405,7 @@ fun MusicAlbumScreen(
                 title = stringResource(R.string.music_section_more_like_this),
                 albums = uiState.similarAlbums,
                 onAlbumClick = { album -> onMusicAlbumClick(album.id.toString()) },
+                coverPlace = "album/${viewModel.albumId}/similar",
             )
         }
     }
@@ -373,6 +415,7 @@ fun MusicAlbumScreen(
             imageUrl = coverUrl,
             contentDescription = uiState.album?.name,
             blurHash = uiState.album?.images?.primaryImageBlurHash,
+            modifier = Modifier.flyingCover(coverKey.takeIf { coverUrl != null }),
         )
 
         DetailCoverTitle(
@@ -399,6 +442,7 @@ fun MusicAlbumScreen(
                                             verticalOutset = 6.dp,
                                         ),
                                     interactionSource = remember { MutableInteractionSource() },
+                                    enabled = !uiState.isLoading,
                                 ) {
                                     onMusicArtistClick(artistId.toString())
                                 }
@@ -428,7 +472,12 @@ fun MusicAlbumScreen(
         if (!isLandscape) actionButtonsContent()
     }
 
-    val albumItems: LazyListScope.() -> Unit = {
+    val albumItems: LazyListScope.() -> Unit = items@{
+        if (uiState.isLoading) {
+            item(key = "loading") { AlbumTracksLoading() }
+            return@items
+        }
+
         if (isLandscape) {
             item(key = "actions") {
                 Box(modifier = Modifier.padding(horizontal = DetailGutter)) {
@@ -451,7 +500,11 @@ fun MusicAlbumScreen(
                             MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier =
-                            Modifier.padding(start = DetailGutter, top = 24.dp, bottom = 8.dp),
+                            revealModifier.padding(
+                                start = DetailGutter,
+                                top = 24.dp,
+                                bottom = 8.dp,
+                            ),
                     )
                 }
             }
@@ -459,6 +512,7 @@ fun MusicAlbumScreen(
             itemsIndexed(tracks, key = { _, track -> track.id }) { _, track ->
                 MusicTrackRow(
                     track = track,
+                    modifier = revealModifier,
                     isPlaying = track.id == currentTrackId,
                     trackNumber = track.indexNumber,
                     isHot = track.id in uiState.hotTrackIds,
@@ -599,6 +653,38 @@ fun MusicAlbumScreen(
             },
         )
     }
+}
+
+private const val REVEAL_MILLIS = 260
+private const val SPINNER_FADE_MILLIS = 200
+private const val SPINNER_DELAY_MILLIS = 700
+
+private fun Modifier.unavailable(): Modifier =
+    pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                }
+            }
+        }
+        .clearAndSetSemantics {}
+
+@Composable
+private fun AlbumTracksLoading() {
+    val spinnerAlpha = remember { Animatable(0f) }
+    LaunchedEffect(spinnerAlpha) {
+        spinnerAlpha.animateTo(
+            targetValue = 1f,
+            animationSpec =
+                tween(
+                    durationMillis = SPINNER_FADE_MILLIS,
+                    delayMillis = SPINNER_DELAY_MILLIS,
+                ),
+        )
+    }
+    FullScreenLoading(
+        modifier = Modifier.padding(vertical = 48.dp).graphicsLayer { alpha = spinnerAlpha.value },
+    )
 }
 
 @Composable

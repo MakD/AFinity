@@ -294,6 +294,7 @@ fun MusicGenreScreen(
                                 MusicAlbumCard(
                                     album = album,
                                     onClick = { onMusicAlbumClick(album.id.toString()) },
+                                    coverPlace = "genre/albums",
                                 )
                             }
                         }
@@ -321,6 +322,7 @@ fun MusicGenreScreen(
                                 MusicAlbumCard(
                                     album = album,
                                     onClick = { onMusicAlbumClick(album.id.toString()) },
+                                    coverPlace = "genre/recently_added",
                                 )
                             }
                         }

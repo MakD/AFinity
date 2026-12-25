@@ -39,16 +39,21 @@ import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityPlaylist
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.LocalCoverMotion
 import com.makd.afinity.ui.components.RankedCardFrame
 import com.makd.afinity.ui.components.carouselItemClick
+import com.makd.afinity.ui.components.flyingCover
 import com.makd.afinity.ui.components.focalAlpha
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicPlaylistCard
+import com.makd.afinity.ui.music.components.albumCoverKey
 import com.makd.afinity.ui.music.components.musicPlaylistRowHeight
 import com.makd.afinity.ui.theme.CardDimensions
+
+private const val MOST_PLAYED_COVER_PLACE = "music/most_played"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -244,6 +249,8 @@ private fun MostPlayedAlbumCard(
     cardWidth: Dp,
     onClick: () -> Unit,
 ) {
+    val coverKey = albumCoverKey(album, MOST_PLAYED_COVER_PLACE)
+    val coverMotion = LocalCoverMotion.current
     RankedCardFrame(
         ranking = ranking,
         cardWidth = cardWidth,
@@ -271,8 +278,11 @@ private fun MostPlayedAlbumCard(
         },
     ) {
         Card(
-            onClick = onClick,
-            modifier = Modifier.fillMaxSize(),
+            onClick = {
+                coverMotion?.onCardTapped(album, coverKey)
+                onClick()
+            },
+            modifier = Modifier.flyingCover(coverKey).fillMaxSize(),
             shape = RoundedCornerShape(8.dp),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         ) {
@@ -294,6 +304,7 @@ fun MusicAlbumRowSection(
     title: String,
     albums: List<AfinityAlbum>,
     onAlbumClick: (AfinityAlbum) -> Unit,
+    coverPlace: String,
     modifier: Modifier = Modifier,
     onViewAllClick: (() -> Unit)? = null,
 ) {
@@ -308,6 +319,7 @@ fun MusicAlbumRowSection(
                     album = album,
                     onClick = { onAlbumClick(album) },
                     modifier = Modifier.width(cardWidth),
+                    coverPlace = coverPlace,
                 )
             }
         }

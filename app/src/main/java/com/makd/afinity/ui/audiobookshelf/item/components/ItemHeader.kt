@@ -60,6 +60,7 @@ import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.components.getAutoFlagUrl
 import com.makd.afinity.ui.components.matches
 import com.makd.afinity.ui.components.mediainfo.AudiobookMediaInfoSheet
+import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.components.singleDownloadConfirm
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.theme.isDarkSurface
@@ -346,6 +347,7 @@ internal fun ItemActionRow(
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 disabledTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 tvLabel = stringResource(R.string.cd_finished),
+                pop = rememberTogglePop(finished),
             )
         }
 
