@@ -32,9 +32,7 @@ import com.makd.afinity.data.models.PersonFromMovieSection
 import com.makd.afinity.data.models.PersonSection
 import com.makd.afinity.data.models.ThemedRow
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
-import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadInfo
-import com.makd.afinity.data.models.extensions.toAfinityItem
 import com.makd.afinity.data.models.franchise.FranchiseCard
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
@@ -49,7 +47,6 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityStudio
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.ContinueWatchingOrder
-import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.media.groupedIntoBooks
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -73,6 +70,7 @@ import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.workers.HomeDataReloadWorker
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
+import com.makd.afinity.ui.item.delegates.RandomItemDelegate
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.util.requireServerNetwork
@@ -93,7 +91,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -132,6 +129,7 @@ constructor(
     private val audiobookDownloadStore: AudiobookDownloadStore,
     private val homeLayoutSync: HomeLayoutSync,
     private val curatedListRepository: CuratedListRepository,
+    private val randomItemDelegate: RandomItemDelegate,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -142,8 +140,8 @@ constructor(
 
     val uiState: StateFlow<HomeUiState> =
         itemStore.project(viewModelScope, _uiState) { state -> projectHome(state) }
-    private val _isFetchingRandomItem = MutableStateFlow(false)
-    val isFetchingRandomItem: StateFlow<Boolean> = _isFetchingRandomItem.asStateFlow()
+
+    val isFetchingRandomItem: StateFlow<Boolean> = randomItemDelegate.isFetching
 
     private var libraryContentReloadJob: Job? = null
     private var secondaryLoadJob: Job? = null
@@ -887,29 +885,7 @@ constructor(
 
     fun clearSelectedEpisode() = episodeSelection.clear()
 
-    suspend fun getRandomUnwatchedItem(): AfinityItem? {
-        if (!_isFetchingRandomItem.compareAndSet(expect = false, update = true)) return null
-
-        return try {
-            mediaRepository
-                .getItems(
-                    includeItemTypes = listOf("Movie", "Series"),
-                    sortBy = SortBy.RANDOM,
-                    limit = 1,
-                    criteria = ItemFilterCriteria(isPlayed = false),
-                )
-                .items
-                .firstOrNull()
-                ?.toAfinityItem(mediaRepository.getBaseUrl())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to fetch random unwatched item")
-            null
-        } finally {
-            _isFetchingRandomItem.value = false
-        }
-    }
+    suspend fun getRandomUnwatchedItem(): AfinityItem? = randomItemDelegate.getUnwatchedItem()
 
     fun toggleEpisodeFavorite(episode: AfinityEpisode) = episodeSelection.toggleFavorite(episode)
 

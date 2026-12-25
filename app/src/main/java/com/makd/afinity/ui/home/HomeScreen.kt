@@ -40,7 +40,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -81,6 +80,8 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.HeroCarousel
 import com.makd.afinity.ui.components.JumpFab
+import com.makd.afinity.ui.components.TopBarControlColor
+import com.makd.afinity.ui.components.TopBarControlSize
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.heroCarouselLayoutHeight
 import com.makd.afinity.ui.downloads.DownloadedCategory
@@ -227,11 +228,9 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val yearBanner by yearEntryViewModel.banner.collectAsStateWithLifecycle()
-    val isFetchingRandom by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val playerOffset = LocalPlayerOffset.current
-    val randomNoneMessage = stringResource(R.string.random_item_none)
 
     val lazyListState = rememberLazyListState()
     val scrollToTopScope = rememberCoroutineScope()
@@ -251,15 +250,15 @@ fun HomeScreen(
                     if (onMenuClick == null && widthSizeClass == WindowWidthSizeClass.Compact) {
                         Box(
                             modifier =
-                                Modifier.size(32.dp)
-                                    .background(Color.Black.copy(alpha = 0.3f), CircleShape)
+                                Modifier.size(TopBarControlSize)
+                                    .background(TopBarControlColor, CircleShape)
                                     .clip(CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(
                                 painter = painterResource(id = ic_launcher_monochrome),
                                 contentDescription = stringResource(R.string.cd_app_logo),
-                                modifier = Modifier.size(46.dp).fillMaxSize(),
+                                modifier = Modifier.fillMaxSize(),
                                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                                 contentScale = ContentScale.Fit,
                             )
@@ -269,16 +268,6 @@ fun HomeScreen(
                 onMenuClick = onMenuClick,
                 onSearchClick = actions.onSearchClick,
                 onCalendarClick = actions.onCalendarClick,
-                onRandomClick = {
-                    scrollToTopScope.launch {
-                        val item = viewModel.getRandomUnwatchedItem()
-                        if (item != null) {
-                            actions.onItemClick(item)
-                        } else {
-                            snackbarHostState.showSnackbar(randomNoneMessage)
-                        }
-                    }
-                },
                 profile =
                     AppBarProfile(
                         onClick = actions.onProfileClick,
@@ -286,7 +275,6 @@ fun HomeScreen(
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
                 backgroundOpacity = backgroundOpacity,
-                isFetchingRandom = isFetchingRandom,
             )
         },
         modifier = modifier,

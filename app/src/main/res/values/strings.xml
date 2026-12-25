@@ -179,6 +179,7 @@
     <!--TopAppBar-->
     <string name="cd_search_icon">Search</string>
     <string name="cd_random_item">Play something random</string>
+    <string name="random_item_surprise">Surprise me</string>
     <string name="random_item_none">Nothing new to watch</string>
     <string name="calendar_title">Calendar</string>
     <string name="calendar_show_month">Show the whole month</string>
