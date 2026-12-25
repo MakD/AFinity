@@ -4456,4 +4456,80 @@
     <string name="listenbrainz_token_hint">listenbrainz.org/settings adresindeki ücretsiz kullanıcı belirteciniz</string>
     <string name="error_invalid_listenbrainz_token">Geçersiz ListenBrainz kullanıcı belirteci</string>
     <string name="error_lastfm_pro_required">Last.fm buna yalnızca Pro abonelikle izin veriyor. ListenBrainz ise ücretsiz.</string>
+    <string name="home_screensaver_group">Ekran koruyucu</string>
+    <string name="home_screensaver_title">Geri tuşu ekran koruyucuyu başlatır</string>
+    <string name="home_screensaver_summary">TV’nizin ekran koruyucusunu başlatmak için Ana Sayfa’nın en üstündeyken Geri tuşuna basın</string>
+    <string name="random_item_surprise">Şaşırt beni</string>
+    <string name="calendar_title">Takvim</string>
+    <string name="calendar_show_month">Tüm ayı göster</string>
+    <string name="calendar_show_weeks">İki haftayı göster</string>
+    <string name="calendar_empty">Bu dönemde yayımlanacak bir şey yok</string>
+    <string name="calendar_release_digital">Dijital</string>
+    <string name="calendar_release_disc">Disk</string>
+    <string name="calendar_filter_requested">İstenenler</string>
+    <plurals name="calendar_releases_on_day">
+        <item quantity="one">%1$d yayın</item>
+        <item quantity="other">%1$d yayın</item>
+    </plurals>
+    <string name="home_row_seasonal">Mevsimlik satır</string>
+    <string name="home_row_seasonal_summary">Noel, Cadılar Bayramı ve diğer özel günler için filmler ve diziler. Yalnızca o dönemlerde gösterilir.</string>
+    <string name="home_row_weekend">Hafta sonu satırları</string>
+    <string name="home_row_weekend_summary">Cumartesi sabahları çizgi filmler, cuma ve cumartesi akşamları aile filmleri.</string>
+    <string name="home_theme_valentines">Sevgililer Günü Favorileri</string>
+    <string name="home_theme_st_patricks">Aziz Patrick Günü</string>
+    <string name="home_theme_easter">Paskalya Favorileri</string>
+    <string name="home_theme_summer">Yaz Favorileri</string>
+    <string name="home_theme_halloween">Cadılar Bayramı Favorileri</string>
+    <string name="home_theme_thanksgiving">Şükran Günü Favorileri</string>
+    <string name="home_theme_christmas">Noel Favorileri</string>
+    <string name="home_theme_new_year">Yılbaşı Favorileri</string>
+    <string name="home_theme_saturday_morning">Cumartesi Sabahı Çizgi Filmleri</string>
+    <string name="home_theme_family_movie_night">Aile Film Gecesi</string>
+    <string name="cd_back_to_today">Bugüne dön</string>
+    <string name="sort_option_series">Dizi</string>
+    <string name="pref_favorites_layout_title">Favoriler ve İzleme Listesi Düzeni</string>
+    <string name="favorites_layout_rows">Satırlar</string>
+    <string name="favorites_layout_chips">Düğmeler</string>
+    <string name="lockdown_title">Android kısıtlaması</string>
+    <string name="lockdown_notice_title">Android’in kapalı bir platform olmasına kalan süre</string>
+    <string name="lockdown_notice_reason">Google, geliştiricisi Google’a kimliğini kanıtlamamış uygulamaları sertifikalı Android cihazlarda engellemeyi planlıyor. AFinity gibi Play Store dışından gelen uygulamalar da buna dahil.</string>
+    <string name="lockdown_notice_effect">Bu durumda AFinity’yi yüklemek ve güncellemek için ek adımlar gerekebilir.</string>
+    <string name="lockdown_notice_date_source">Bu tarih, Keep Android Open’ın geri sayımına dayanır. Google yalnızca 2027 yılını açıkladı.</string>
+    <string name="lockdown_read_more_at">Ayrıntılar: %1$s</string>
+    <string name="lockdown_until">%1$s tarihine kadar</string>
+    <string name="lockdown_summary">%1$s. %2$s</string>
+    <string name="lockdown_last_day">Bir günden az kaldı</string>
+    <plurals name="lockdown_days_left">
+        <item quantity="one">%1$d gün kaldı</item>
+        <item quantity="other">%1$d gün kaldı</item>
+    </plurals>
+    <plurals name="lockdown_unit_days">
+        <item quantity="one">gün</item>
+        <item quantity="other">gün</item>
+    </plurals>
+    <plurals name="lockdown_unit_hours">
+        <item quantity="one">saat</item>
+        <item quantity="other">saat</item>
+    </plurals>
+    <plurals name="lockdown_unit_minutes">
+        <item quantity="one">dakika</item>
+        <item quantity="other">dakika</item>
+    </plurals>
+    <plurals name="lockdown_unit_seconds">
+        <item quantity="one">saniye</item>
+        <item quantity="other">saniye</item>
+    </plurals>
+    <string name="lockdown_change_title">Neler değişiyor</string>
+    <string name="lockdown_change_body">Google, sertifikalı Android cihazlara yüklenen her uygulamayı kimin geliştirdiğini denetlemeyi planlıyor. Uygulama, Eylül 2026’da birkaç ülkede ve uygulama mağazasında başladı; 2027’de her yerde geçerli olacak.</string>
+    <string name="lockdown_effect_title">AFinity için anlamı</string>
+    <string name="lockdown_effect_body">AFinity, Play Store’dan değil GitHub’dan edinilir. Aşağıdaki yöntemlerden birini kullanmazsanız yeni yüklemeler ve güncellemeler engellenebilir. Google, yüklü uygulamaların kaldırılacağını söylemedi.</string>
+    <string name="lockdown_options_title">Neler yapabilirsiniz</string>
+    <string name="lockdown_options_body">Google’ın gelişmiş akışını açın (bir günlük bekleme içeren, tek seferlik bir kurulum) veya AFinity’yi ADB ile bir bilgisayardan yükleyin.</string>
+    <string name="lockdown_date_title">Tarih hakkında</string>
+    <string name="lockdown_date_body">%1$s, Keep Android Open’ın geri sayım tarihidir. Google kesin bir gün açıklamadı.</string>
+    <string name="lockdown_ended">%1$s geri sayımı sona erdi</string>
+    <string name="lockdown_ended_change_body">Google, geliştirici denetimlerini 2027 yılı içinde her yerdeki sertifikalı Android cihazlara getiriyor.</string>
+    <string name="lockdown_ended_options_title">AFinity yüklenmiyor veya güncellenmiyorsa</string>
+    <string name="action_got_it">Anladım</string>
+    <string name="action_learn_more">Daha fazla bilgi</string>
 </resources>
