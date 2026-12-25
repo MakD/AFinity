@@ -427,6 +427,9 @@ constructor(
     private val _isInitialDataLoaded = MutableStateFlow(false)
     val isInitialDataLoaded: StateFlow<Boolean> = _isInitialDataLoaded.asStateFlow()
 
+    private val _loadedAccountKey = MutableStateFlow<String?>(null)
+    val loadedAccountKey: StateFlow<String?> = _loadedAccountKey.asStateFlow()
+
     private val _loadedPlaybackRows = MutableStateFlow<Set<HomeRow>>(emptySet())
     val loadedPlaybackRows: StateFlow<Set<HomeRow>> = _loadedPlaybackRows.asStateFlow()
 
@@ -459,12 +462,17 @@ constructor(
                     sessionSwitchJob?.cancel()
                     sessionSwitchJob = scope.launch {
                         clearAllData()
+                        if (!sessionManager.isServerReachable.value) {
+                            skipInitialDataLoad()
+                            return@launch
+                        }
                         try {
                             loadInitialData()
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             Timber.e(e, "Failed to reload data after session switch")
+                            giveUpInitialDataLoad()
                         }
                     }
                 }
@@ -480,7 +488,10 @@ constructor(
                 .drop(1)
                 .collect { newUrl ->
                     if (!_isInitialDataLoaded.value) return@collect
-                    if (sessionManager.isSwitchingSession.value) {
+                    if (
+                        sessionManager.isSwitchingSession.value ||
+                            _loadedAccountKey.value != currentCacheKey()
+                    ) {
                         Timber.d(
                             "Server base URL changed to $newUrl during a session switch — deferring to the session reload",
                         )
@@ -880,13 +891,24 @@ constructor(
         _loadingProgress.value = 1f
         _loadingPhase.value = context.getString(R.string.loading_phase_offline)
         _loadedPlaybackRows.value = PLAYBACK_ROWS
-        _isInitialDataLoaded.value = true
+        markInitialDataLoaded(currentCacheKey())
         _homeEssentialsReady.value = true
+    }
+
+    fun giveUpInitialDataLoad() {
+        _heroLoaded.value = true
+        skipInitialDataLoad()
+    }
+
+    private fun markInitialDataLoaded(accountKey: String?) {
+        _isInitialDataLoaded.value = true
+        _loadedAccountKey.value = accountKey
     }
 
     suspend fun loadInitialData() {
         if (_isInitialDataLoaded.value) {
             Timber.d("Initial data already loaded, skipping...")
+            _loadedAccountKey.value = currentCacheKey()
             return
         }
 
@@ -949,7 +971,7 @@ constructor(
 
                 startLiveDataCollectors()
                 updateProgress(1f, context.getString(R.string.loading_phase_ready))
-                _isInitialDataLoaded.value = true
+                markInitialDataLoaded(cacheKey)
 
                 startBackgroundRefresh(cacheKey)
 
@@ -1005,7 +1027,7 @@ constructor(
 
                 startLiveDataCollectors()
                 updateProgress(1f, context.getString(R.string.loading_phase_ready))
-                _isInitialDataLoaded.value = true
+                markInitialDataLoaded(cacheKey)
 
                 launch {
                     try {
@@ -2633,6 +2655,7 @@ constructor(
         _latestMusicVideoSections.value = emptyList()
         _loadedPlaybackRows.value = emptySet()
         _isInitialDataLoaded.value = false
+        _loadedAccountKey.value = null
         _homeEssentialsReady.value = false
         _initialLoadFailed.value = false
         _loadingProgress.value = 0f

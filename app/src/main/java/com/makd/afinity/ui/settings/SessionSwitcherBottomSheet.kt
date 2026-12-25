@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.settings
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -20,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,7 +54,10 @@ import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.ForgetAccountDialog
 import com.makd.afinity.ui.components.UserAvatar
+import com.makd.afinity.ui.components.rememberAccountPicture
 import kotlinx.coroutines.launch
+
+private val SessionPictureSize = 40.dp
 
 @Composable
 internal fun SessionSwitcherContent(
@@ -64,6 +65,7 @@ internal fun SessionSwitcherContent(
     onAddAccountClick: (Server) -> Unit,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
+    onSwitchStarted: () -> Unit = {},
     showHeader: Boolean = true,
     viewModel: SessionSwitcherViewModel = hiltViewModel(),
 ) {
@@ -83,13 +85,6 @@ internal fun SessionSwitcherContent(
         state.error?.let { error ->
             snackbarHostState.showSnackbar(error)
             viewModel.clearError()
-        }
-    }
-
-    LaunchedEffect(state.switchSuccess) {
-        if (state.switchSuccess) {
-            viewModel.resetSwitchSuccess()
-            onDismiss()
         }
     }
 
@@ -126,36 +121,26 @@ internal fun SessionSwitcherContent(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
-        Crossfade(targetState = state.isSwitching, label = "session_switch_animation") { isSwitching
-            ->
-            if (isSwitching) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-            } else if (state.sessionGroups.isEmpty()) {
-                EmptySessionsState(modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp))
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    items(items = state.sessionGroups, key = { it.server.id }) { sessionGroup ->
-                        ServerSessionGroupItem(
-                            sessionGroup = sessionGroup,
-                            onSessionClick = { session ->
-                                viewModel.switchSession(session.serverId, session.userId)
-                                onDismiss()
-                            },
-                            onForgetSession = { session -> sessionToForget = session },
-                            onAddAccountClick = {
-                                onDismiss()
-                                onAddAccountClick(sessionGroup.server)
-                            },
-                        )
-                    }
+        if (state.sessionGroups.isEmpty()) {
+            EmptySessionsState(modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp))
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                items(items = state.sessionGroups, key = { it.server.id }) { sessionGroup ->
+                    ServerSessionGroupItem(
+                        sessionGroup = sessionGroup,
+                        onSessionClick = { session ->
+                            viewModel.switchSession(session)
+                            onSwitchStarted()
+                        },
+                        onForgetSession = { session -> sessionToForget = session },
+                        onAddAccountClick = {
+                            onDismiss()
+                            onAddAccountClick(sessionGroup.server)
+                        },
+                    )
                 }
             }
         }
@@ -174,6 +159,12 @@ fun SessionSwitcherBottomSheet(
     viewModel: SessionSwitcherViewModel = hiltViewModel(),
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val hideSheet: () -> Unit = {
+        coroutineScope.launch {
+            sheetState.hide()
+            onDismiss()
+        }
+    }
 
     AfinityModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -181,12 +172,8 @@ fun SessionSwitcherBottomSheet(
         modifier = modifier,
     ) {
         SessionSwitcherContent(
-            onDismiss = {
-                coroutineScope.launch {
-                    sheetState.hide()
-                    onDismiss()
-                }
-            },
+            onDismiss = hideSheet,
+            onSwitchStarted = hideSheet,
             onAddAccountClick = { server ->
                 coroutineScope.launch {
                     sheetState.hide()
@@ -277,7 +264,7 @@ internal fun ServerSessionGroupItem(
                 ) {
                     Box(
                         modifier =
-                            Modifier.size(40.dp)
+                            Modifier.size(SessionPictureSize)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center,
@@ -316,6 +303,7 @@ private fun SessionItem(
     modifier: Modifier = Modifier,
 ) {
     val showRemove = isManaging && !session.isCurrent
+    val picture = rememberAccountPicture(session.serverId, session.userId, SessionPictureSize)
     Row(
         modifier =
             modifier
@@ -323,7 +311,10 @@ private fun SessionItem(
                 .combinedClickable(
                     enabled = !session.isCurrent && !isManaging,
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = {
+                        picture.lift()
+                        onClick()
+                    },
                     onLongClick = onForget,
                 )
                 .padding(
@@ -338,7 +329,8 @@ private fun SessionItem(
         UserAvatar(
             imageUrl = session.userAvatar,
             name = session.username,
-            size = 40.dp,
+            size = SessionPictureSize,
+            modifier = picture.modifier,
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             contentDescription = stringResource(R.string.cd_user_avatar),

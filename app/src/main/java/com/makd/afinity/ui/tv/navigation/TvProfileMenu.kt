@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.tv.navigation
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +26,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -41,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.ui.components.UserAvatar
+import com.makd.afinity.ui.components.rememberAccountPicture
 import com.makd.afinity.ui.settings.ServerSessionGroup
 import com.makd.afinity.ui.settings.SessionSwitcherViewModel
 import com.makd.afinity.ui.settings.UserSession
@@ -62,8 +61,6 @@ class TvProfileMenuHost(
 ) {
     var isUsed by mutableStateOf(false)
         private set
-
-    internal var switchingTo: String? = null
 
     fun use() {
         isUsed = true
@@ -105,10 +102,7 @@ internal fun TvProfileMenu(
                 },
                 onAccountClick = { session ->
                     onDismissRequest()
-                    if (!session.isCurrent) {
-                        host.switchingTo = session.username
-                        viewModel.switchSession(session.serverId, session.userId)
-                    }
+                    if (!session.isCurrent) viewModel.switchSession(session)
                 },
                 onAddAccountClick = {
                     onDismissRequest()
@@ -137,28 +131,6 @@ internal fun TvProfileMenu(
         ) {
             LeadingIcon(R.drawable.ic_settings)
         }
-    }
-}
-
-@Composable
-internal fun TvAccountSwitchMessages(host: TvProfileMenuHost) {
-    if (!host.isUsed) return
-    val viewModel: SessionSwitcherViewModel = hiltViewModel(host.viewModelStoreOwner)
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-
-    LaunchedEffect(state.error) {
-        if (state.error == null) return@LaunchedEffect
-        val userName = host.switchingTo ?: return@LaunchedEffect
-        host.switchingTo = null
-        val message = context.getString(R.string.tv_profile_switch_failed_fmt, userName)
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        viewModel.clearError()
-    }
-    LaunchedEffect(state.switchSuccess) {
-        if (!state.switchSuccess) return@LaunchedEffect
-        host.switchingTo = null
-        viewModel.resetSwitchSuccess()
     }
 }
 
@@ -209,9 +181,13 @@ private fun AccountItem(
     modifier: Modifier = Modifier,
 ) {
     val isEnabled = session.isCurrent || !isOffline
+    val picture = rememberAccountPicture(session.serverId, session.userId, LeadingSize)
     ProfileMenuItem(
         text = session.username,
-        onClick = { onClick(session) },
+        onClick = {
+            picture.lift()
+            onClick(session)
+        },
         modifier = modifier.semantics { selected = session.isCurrent },
         enabled = isEnabled,
         isCurrent = session.isCurrent,
@@ -220,7 +196,7 @@ private fun AccountItem(
             imageUrl = session.userAvatar,
             name = session.username,
             size = LeadingSize,
-            modifier = if (isEnabled) Modifier else Modifier.alpha(DISABLED_ALPHA),
+            modifier = if (isEnabled) picture.modifier else picture.modifier.alpha(DISABLED_ALPHA),
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
         )

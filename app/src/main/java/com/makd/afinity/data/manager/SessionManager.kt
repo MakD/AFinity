@@ -21,13 +21,11 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,9 +107,9 @@ constructor(
     }
 
     /**
-     * True while switchUser() is running. currentSession is overwritten in place during a switch
-     * (never nulled), so isAuthenticated never toggles false->true on its own; UI layers that need
-     * to react to an account switch (e.g. showing a loading screen) should observe this instead.
+     * True while switchUser() is replacing the session. currentSession is overwritten in place
+     * during a switch (never nulled), so isAuthenticated never toggles false->true on its own; UI
+     * layers that need to react to an account switch should observe this instead.
      */
     private val _isSwitchingSession = MutableStateFlow(false)
     val isSwitchingSession: StateFlow<Boolean> = _isSwitchingSession.asStateFlow()
@@ -158,6 +156,7 @@ constructor(
         userId: UUID,
         accessToken: String,
         urlPreValidated: Boolean = false,
+        beforeCommit: suspend () -> Unit = {},
     ): Result<Unit> = sessionMutex.withLock {
         withContext(Dispatchers.IO) {
             try {
@@ -187,10 +186,9 @@ constructor(
                     }
                 }
 
-                val resolvedUrl =
+                val resolved =
                     if (urlPreValidated) {
-                        setServerReachable(true)
-                        serverUrl
+                        ResolvedAddress(serverUrl)
                     } else
                         try {
                             val result =
@@ -203,8 +201,7 @@ constructor(
                                 Timber.d(
                                     "Resolved server address: ${result.address} (saved: $serverUrl)",
                                 )
-                                setServerReachable(true)
-                                result.address
+                                ResolvedAddress(result.address)
                             } else if (sawUnauthorized.get()) {
                                 Timber.e("Token rejected by server during address resolution (401)")
                                 return@withContext Result.failure(InvalidStatusException(401, null))
@@ -233,8 +230,7 @@ constructor(
                                             UnreachableReason.ALL_ADDRESSES_FAILED
                                         }
                                     }
-                                setServerReachable(false, reason)
-                                serverUrl
+                                ResolvedAddress(serverUrl, reason)
                             }
                         } catch (e: CancellationException) {
                             throw e
@@ -243,10 +239,12 @@ constructor(
                                 e,
                                 "Address resolution error, starting in offline mode. Saved URL: $serverUrl",
                             )
-                            setServerReachable(false, UnreachableReason.ALL_ADDRESSES_FAILED)
-                            serverUrl
+                            ResolvedAddress(serverUrl, UnreachableReason.ALL_ADDRESSES_FAILED)
                         }
+                val resolvedUrl = resolved.url
 
+                beforeCommit()
+                setServerReachable(resolved.unreachableReason == null, resolved.unreachableReason)
                 serverRepository.setBaseUrl(resolvedUrl)
 
                 val apiClient = getOrCreateApiClient(serverId, userId, resolvedUrl)
@@ -521,7 +519,11 @@ constructor(
             .also { it.update(accessToken = tokenInfo.accessToken) }
     }
 
-    suspend fun switchUser(serverId: String, userId: UUID): Result<Unit> {
+    suspend fun switchUser(
+        serverId: String,
+        userId: UUID,
+        beforeCommit: suspend () -> Unit = {},
+    ): Result<Unit> {
         val token =
             securePrefsRepository.getServerUserToken(serverId, userId)
                 ?: return Result.failure(
@@ -536,15 +538,22 @@ constructor(
                     IllegalStateException("Could not find Server URL for target user"),
                 )
 
-        switchingCallCount.incrementAndGet()
-        _isSwitchingSession.value = true
-        val switchStartTime = System.currentTimeMillis()
+        val isCommitting = AtomicBoolean(false)
         return try {
-            startSession(serverUrl, serverId, userId, token)
+            startSession(
+                serverUrl = serverUrl,
+                serverId = serverId,
+                userId = userId,
+                accessToken = token,
+                beforeCommit = {
+                    beforeCommit()
+                    isCommitting.set(true)
+                    switchingCallCount.incrementAndGet()
+                    _isSwitchingSession.value = true
+                },
+            )
         } finally {
-            val remaining = MIN_SWITCH_DISPLAY_MS - (System.currentTimeMillis() - switchStartTime)
-            if (remaining > 0) delay(remaining.milliseconds)
-            if (switchingCallCount.decrementAndGet() == 0) {
+            if (isCommitting.get() && switchingCallCount.decrementAndGet() == 0) {
                 _isSwitchingSession.value = false
             }
         }
@@ -631,7 +640,8 @@ constructor(
         }
     }
 
-    companion object {
-        private const val MIN_SWITCH_DISPLAY_MS = 500L
-    }
+    private class ResolvedAddress(
+        val url: String,
+        val unreachableReason: UnreachableReason? = null,
+    )
 }

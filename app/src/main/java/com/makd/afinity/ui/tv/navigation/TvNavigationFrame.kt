@@ -28,6 +28,7 @@ import com.makd.afinity.ui.tv.homebutton.TvHomeButtonViewModel
 fun TvNavigationFrame(
     destinations: List<Destination>,
     selectedKey: NavKey,
+    accountKey: String?,
     navigator: Navigator,
     modifier: Modifier = Modifier,
     homeButtonViewModel: TvHomeButtonViewModel = hiltViewModel(),
@@ -43,9 +44,9 @@ fun TvNavigationFrame(
         onStartScreensaver = { homeButtonViewModel.startScreensaver() },
     )
 
-    val tabFocusPending = rememberSaveable { mutableStateOf(true) }
+    val tabFocusPending = rememberSaveable(accountKey) { mutableStateOf(true) }
     val tabs =
-        remember(destinations, selectedKey, navigator) {
+        remember(destinations, selectedKey, navigator, tabFocusPending) {
             TvTopTabs(
                 destinations = destinations,
                 selected = destinations.find { it.key == selectedKey },
@@ -67,7 +68,6 @@ fun TvNavigationFrame(
                 },
             )
         }
-    TvAccountSwitchMessages(profileMenuHost)
 
     Surface(
         modifier = modifier.fillMaxSize(),

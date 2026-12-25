@@ -137,6 +137,9 @@ private val TopBarIconSize = 24.dp
 internal val TopBarControlSize = 40.dp
 internal val TopBarControlColor = Color.Black.copy(alpha = 0.45f)
 
+internal fun profileControlColor(isTelevision: Boolean): Color =
+    if (isTelevision) TvTopBarControlColor else TopBarControlColor
+
 private val PillTouchInset = (48.dp - TopBarControlSize) / 2
 private const val PROFILE_BUTTON = "profile"
 
@@ -166,7 +169,7 @@ fun AfinityTopAppBar(
     val tvTopTabs = if (isTopLevel) LocalTvTopTabs.current else null
     val isTelevision = LocalIsTelevision.current
     val controlSize = if (isTelevision) TvTopBarControlSize else TopBarControlSize
-    val controlColor = if (isTelevision) TvTopBarControlColor else TopBarControlColor
+    val controlColor = profileControlColor(isTelevision)
 
     AfinityTopBar(
         title = { if (tvTopTabs != null) TvTopTabsRow(tvTopTabs) else title() },
@@ -324,13 +327,20 @@ fun AfinityTopAppBar(
             }
 
             if (profile != null) {
+                val switchMotion = LocalAccountSwitchMotion.current
                 val profileInteraction = remember { MutableInteractionSource() }
+                RingOnDotLanding(
+                    motion = switchMotion,
+                    pulse = connectionPulse,
+                    color = connectionIndicatorColor(connectionType),
+                )
                 val avatar =
                     @Composable {
                         UserAvatar(
                             imageUrl = profile.imageUrl,
                             name = profile.name,
                             size = 40.dp,
+                            modifier = switchMotion?.pictureLanding ?: Modifier,
                             containerColor = controlColor,
                             contentColor = Color.White,
                             contentDescription = stringResource(R.string.cd_profile_icon),
@@ -386,7 +396,9 @@ fun AfinityTopAppBar(
                     ConnectionIndicatorBadge(
                         connectionType = connectionType,
                         pulse = connectionPulse,
-                        modifier = Modifier.align(Alignment.BottomEnd),
+                        modifier =
+                            Modifier.align(Alignment.BottomEnd)
+                                .then(switchMotion?.dotLanding ?: Modifier),
                     )
                 }
                 Spacer(modifier = Modifier.width(TopBarEdgeInset))

@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
 import com.makd.afinity.data.image.ImageRef
+import com.makd.afinity.data.manager.AccountSwitchManager
 import com.makd.afinity.data.manager.ForgetUserUseCase
 import com.makd.afinity.data.manager.Session
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.manager.SwitchingAccount
 import com.makd.afinity.data.manager.UserImageStore
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.repository.DatabaseRepository
@@ -29,15 +31,14 @@ import timber.log.Timber
 data class SessionSwitcherState(
     val sessionGroups: List<ServerSessionGroup> = emptyList(),
     val currentSession: Session? = null,
-    val isSwitching: Boolean = false,
     val error: String? = null,
-    val switchSuccess: Boolean = false,
 )
 
 data class ServerSessionGroup(val server: Server, val sessions: List<UserSession>)
 
 data class UserSession(
     val serverId: String,
+    val serverName: String,
     val userId: UUID,
     val username: String,
     val userAvatar: String?,
@@ -54,6 +55,7 @@ constructor(
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val userImageStore: UserImageStore,
     private val forgetUser: ForgetUserUseCase,
+    private val accountSwitchManager: AccountSwitchManager,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SessionSwitcherState())
@@ -91,6 +93,7 @@ constructor(
 
                                     UserSession(
                                         serverId = server.id,
+                                        serverName = server.name,
                                         userId = token.userId,
                                         username = token.username,
                                         userAvatar =
@@ -124,31 +127,16 @@ constructor(
         }
     }
 
-    fun switchSession(serverId: String, userId: UUID) {
-        if (_state.value.isSwitching) return
-        viewModelScope.launch {
-            _state.value =
-                _state.value.copy(isSwitching = true, error = null, switchSuccess = false)
-            val result = sessionManager.switchUser(serverId, userId)
-
-            result
-                .onSuccess {
-                    Timber.d("Successfully switched to session: $serverId / $userId")
-                    _state.value = _state.value.copy(isSwitching = false, switchSuccess = true)
-                }
-                .onFailure { error ->
-                    Timber.e(error, "Failed to switch session")
-                    _state.value =
-                        _state.value.copy(
-                            isSwitching = false,
-                            error =
-                                context.getString(
-                                    R.string.error_switch_session_failed_fmt,
-                                    error.message,
-                                ),
-                        )
-                }
-        }
+    fun switchSession(session: UserSession) {
+        accountSwitchManager.switchTo(
+            SwitchingAccount(
+                serverId = session.serverId,
+                userId = session.userId,
+                name = session.username,
+                serverName = session.serverName,
+                pictureUrl = session.userAvatar,
+            ),
+        )
     }
 
     fun forgetSession(session: UserSession) {
@@ -164,9 +152,5 @@ constructor(
 
     fun clearError() {
         _state.value = _state.value.copy(error = null)
-    }
-
-    fun resetSwitchSuccess() {
-        _state.value = _state.value.copy(switchSuccess = false)
     }
 }

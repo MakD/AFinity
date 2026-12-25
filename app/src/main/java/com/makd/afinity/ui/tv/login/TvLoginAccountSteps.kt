@@ -123,6 +123,7 @@ internal fun TvAccountStep(
                             user = user,
                             serverUrl = serverUrl,
                             size = AccountPictureSize,
+                            isSaved = isSaved,
                             loading = signingIn?.id == user.id,
                             onClick = { if (signingIn == null) onAccountClick(user) },
                             onLongClick = if (isSaved) ({ onForgetAccount(user) }) else null,

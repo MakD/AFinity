@@ -88,6 +88,10 @@ class ConnectionPulse internal constructor(private var shownType: ConnectionType
     internal suspend fun show(connectionType: ConnectionType, newColor: Color) {
         if (connectionType == shownType) return
         shownType = connectionType
+        ring(newColor)
+    }
+
+    internal suspend fun ring(newColor: Color) {
         color = newColor
         progress.snapTo(0f)
         progress.animateTo(1f, tween(PULSE_MILLIS, easing = PulseEasing))

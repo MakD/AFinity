@@ -31,12 +31,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +83,8 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.HeroCarousel
 import com.makd.afinity.ui.components.JumpFab
+import com.makd.afinity.ui.components.LocalHeroPictureShown
+import com.makd.afinity.ui.components.ReportHomeReady
 import com.makd.afinity.ui.components.TopBarControlColor
 import com.makd.afinity.ui.components.TopBarControlSize
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
@@ -121,6 +126,7 @@ import com.makd.afinity.ui.theme.CardDimensions.landscapeWidth
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 internal class HomeRowsState(
@@ -214,6 +220,18 @@ internal fun HomeScreenEffects(viewModel: HomeViewModel) {
 }
 
 @Composable
+internal fun rememberHomeReadiness(uiState: HomeUiState): (UUID) -> Unit {
+    var shownHeroId by remember { mutableStateOf<UUID?>(null) }
+    val heroEnabled =
+        !uiState.isOffline && uiState.error == null && HomeRow.HERO_CAROUSEL !in uiState.hiddenRows
+    val isHeroMissing =
+        if (uiState.heroCarouselItems.isEmpty()) !uiState.heroLoaded
+        else uiState.heroCarouselItems.none { it.id == shownHeroId }
+    ReportHomeReady(isReady = !uiState.isLoading && !(heroEnabled && isHeroMissing))
+    return remember { { heroId -> shownHeroId = heroId } }
+}
+
+@Composable
 fun HomeScreen(
     mainUiState: MainUiState,
     actions: HomeActions,
@@ -240,6 +258,7 @@ fun HomeScreen(
     val topBarOpacity by rememberTopBarOpacity(lazyListState)
 
     HomeScreenEffects(viewModel)
+    val onHeroShown = rememberHomeReadiness(uiState)
 
     val isScrolling = lazyListState.isScrollInProgress
 
@@ -315,23 +334,25 @@ fun HomeScreen(
                 ) {
                     item(key = "hero_carousel") {
                         if (showCarousel) {
-                            HeroCarousel(
-                                items = uiState.heroCarouselItems,
-                                slideSeconds = uiState.heroSettings.slideSeconds,
-                                indicator = uiState.heroSettings.indicator,
-                                isScrolling = isScrolling,
-                                onWatchNowClick = actions.onPlayClick,
-                                onPlayTrailerClick = { item ->
-                                    viewModel.onPlayTrailerClick(context, item) { messageRes ->
-                                        scrollToTopScope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                resources.getString(messageRes),
-                                            )
+                            CompositionLocalProvider(LocalHeroPictureShown provides onHeroShown) {
+                                HeroCarousel(
+                                    items = uiState.heroCarouselItems,
+                                    slideSeconds = uiState.heroSettings.slideSeconds,
+                                    indicator = uiState.heroSettings.indicator,
+                                    isScrolling = isScrolling,
+                                    onWatchNowClick = actions.onPlayClick,
+                                    onPlayTrailerClick = { item ->
+                                        viewModel.onPlayTrailerClick(context, item) { messageRes ->
+                                            scrollToTopScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    resources.getString(messageRes),
+                                                )
+                                            }
                                         }
-                                    }
-                                },
-                                onMoreInformationClick = actions.onItemClick,
-                            )
+                                    },
+                                    onMoreInformationClick = actions.onItemClick,
+                                )
+                            }
                         } else if (heroPending) {
                             Spacer(modifier = Modifier.fillMaxWidth().height(heroHeight))
                         }

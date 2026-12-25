@@ -166,7 +166,15 @@ constructor(
                     secondaryLoadJob?.cancel()
                     _uiState.update {
                         HomeUiState(
+                            heroCarouselItems = appDataRepository.heroCarouselItems.value,
+                            heroLoaded = appDataRepository.heroLoaded.value,
+                            heroSettings = appDataRepository.heroSettings.value,
                             mergeContinueWatchingNextUp = it.mergeContinueWatchingNextUp,
+                            continueWatchingOrder = it.continueWatchingOrder,
+                            combineLibrarySections = it.combineLibrarySections,
+                            hiddenRows = it.hiddenRows,
+                            isOffline = it.isOffline,
+                            offlineReason = it.offlineReason,
                             filledRows = homeSectionsRepository.filledRows.value,
                         )
                     }

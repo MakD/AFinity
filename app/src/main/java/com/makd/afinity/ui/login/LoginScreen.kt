@@ -99,6 +99,7 @@ import com.makd.afinity.ui.components.LoadingButton
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.components.SegmentedTab
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.rememberAccountPicture
 import com.makd.afinity.ui.utils.tvFocusRing
 import com.makd.afinity.util.isInsecurePublicUrl
 
@@ -831,6 +832,7 @@ private fun UserSelectionAndTabs(
                     UserAvatarItem(
                         user = user,
                         isSelected = isSelected,
+                        isSaved = isSaved,
                         serverUrl = serverUrl,
                         onClick = {
                             if (!uiState.isLoggingIn) {
@@ -893,14 +895,20 @@ private fun UserLoginForms(
 private fun UserAvatarItem(
     user: User,
     isSelected: Boolean,
+    isSaved: Boolean,
     serverUrl: String,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
 ) {
-    val imageUrl =
-        user.primaryImageTag?.let {
-            "$serverUrl/Users/${user.id}/Images/Primary?tag=$it&maxWidth=252"
-        }
+    val imageUrl = userPictureUrl(serverUrl, user.id, user.primaryImageTag)
+    val picture =
+        rememberAccountPicture(
+            serverId = user.serverId,
+            userId = user.id,
+            size = 64.dp,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
     val interactionSource = remember { MutableInteractionSource() }
     Column(
@@ -910,7 +918,10 @@ private fun UserAvatarItem(
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
-                    onClick = onClick,
+                    onClick = {
+                        if (isSaved) picture.lift()
+                        onClick()
+                    },
                     onLongClick = onLongClick,
                 ),
     ) {
@@ -926,6 +937,7 @@ private fun UserAvatarItem(
                         shape = CircleShape,
                     )
                     .padding(4.dp)
+                    .then(picture.modifier)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
@@ -937,6 +949,7 @@ private fun UserAvatarItem(
                             .data(imageUrl)
                             .crossfade(true)
                             .build(),
+                    onSuccess = { picture.painter = it.painter },
                     contentDescription = stringResource(R.string.cd_user_avatar),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),

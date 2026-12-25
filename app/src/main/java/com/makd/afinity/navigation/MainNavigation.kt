@@ -3,8 +3,11 @@
 package com.makd.afinity.navigation
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -38,6 +41,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -121,8 +125,10 @@ import com.makd.afinity.ui.book.BookDetailScreen
 import com.makd.afinity.ui.book.BookDetailViewModel
 import com.makd.afinity.ui.calendar.CalendarScreen
 import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AccountSwitchOverlay
 import com.makd.afinity.ui.components.AfinitySplashScreen
 import com.makd.afinity.ui.components.AppNavigationDrawerContent
+import com.makd.afinity.ui.components.LocalAccountSwitchMotion
 import com.makd.afinity.ui.components.LocalNetworkPermissionGrantButton
 import com.makd.afinity.ui.components.LocalOriginalImages
 import com.makd.afinity.ui.components.TransientSnackbar
@@ -291,6 +297,16 @@ fun MainNavigation(
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val railState = rememberWideNavigationRailState()
     val context = LocalContext.current
+    val accountSwitch by viewModel.accountSwitch.collectAsStateWithLifecycle()
+    val lastAccountKey by viewModel.lastAccountKey.collectAsStateWithLifecycle()
+    val accountSwitchMotion = LocalAccountSwitchMotion.current
+    val screenChange: () -> ContentTransform = {
+        if (accountSwitchMotion?.isScreenGone == true) {
+            EnterTransition.None togetherWith ExitTransition.None
+        } else {
+            navigationFade(isTelevision)
+        }
+    }
     val navigationState = rememberNavigationState()
     val navigator = remember(navigationState) { Navigator(navigationState) }
     val currentKey = navigator.currentKey
@@ -727,27 +743,29 @@ fun MainNavigation(
                                             },
                                         )
                                     }
-                                if (isTelevision) {
-                                    TvHomeScreen(
-                                        mainUiState = mainUiState,
-                                        actions = homeActions,
-                                        onAllAppsClick = { navigator.navigate(TvAppsKey) },
-                                        snackbarHostState = snackbarHostState,
-                                        widthSizeClass = widthSizeClass,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                } else {
-                                    HomeScreen(
-                                        mainUiState = mainUiState,
-                                        actions = homeActions,
-                                        snackbarHostState = snackbarHostState,
-                                        modifier = Modifier.fillMaxSize(),
-                                        widthSizeClass = widthSizeClass,
-                                        onMenuClick = onMenuClick,
-                                        hideLibrariesSection =
-                                            navigationDrawerEnabled &&
-                                                drawerLibrariesMode != DrawerLibrariesMode.OFF,
-                                    )
+                                key(lastAccountKey) {
+                                    if (isTelevision) {
+                                        TvHomeScreen(
+                                            mainUiState = mainUiState,
+                                            actions = homeActions,
+                                            onAllAppsClick = { navigator.navigate(TvAppsKey) },
+                                            snackbarHostState = snackbarHostState,
+                                            widthSizeClass = widthSizeClass,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    } else {
+                                        HomeScreen(
+                                            mainUiState = mainUiState,
+                                            actions = homeActions,
+                                            snackbarHostState = snackbarHostState,
+                                            modifier = Modifier.fillMaxSize(),
+                                            widthSizeClass = widthSizeClass,
+                                            onMenuClick = onMenuClick,
+                                            hideLibrariesSection =
+                                                navigationDrawerEnabled &&
+                                                    drawerLibrariesMode != DrawerLibrariesMode.OFF,
+                                        )
+                                    }
                                 }
                             }
 
@@ -2568,9 +2586,9 @@ fun MainNavigation(
                             modifier = Modifier.fillMaxSize(),
                             sceneStrategies = listOf(settingsSceneStrategy),
                             sharedTransitionScope = this@SharedTransitionLayout,
-                            transitionSpec = { navigationFade(isTelevision) },
-                            popTransitionSpec = { navigationFade(isTelevision) },
-                            predictivePopTransitionSpec = { navigationFade(isTelevision) },
+                            transitionSpec = { screenChange() },
+                            popTransitionSpec = { screenChange() },
+                            predictivePopTransitionSpec = { screenChange() },
                             onBack = {
                                 if (
                                     isTelevision &&
@@ -2629,6 +2647,7 @@ fun MainNavigation(
             TvNavigationFrame(
                 destinations = navigationDestinations,
                 selectedKey = navigationState.topLevelRoute,
+                accountKey = lastAccountKey,
                 navigator = navigator,
                 content = screens,
             )
@@ -2696,7 +2715,10 @@ fun MainNavigation(
         val isAuthenticating = authState !is AuthenticationState.Authenticated
 
         AnimatedVisibility(
-            visible = currentKey !is LoginKey && (isAuthenticating || appLoadingState.isLoading),
+            visible =
+                accountSwitch == null &&
+                    currentKey !is LoginKey &&
+                    (isAuthenticating || appLoadingState.isLoading),
             enter = fadeIn(animationSpec = tween(400)),
             exit = fadeOut(animationSpec = tween(400)),
         ) {
@@ -2714,13 +2736,30 @@ fun MainNavigation(
             )
         }
     }
+    AccountSwitchOverlay(
+        switch = accountSwitch,
+        isHomeComing = {
+            val key = navigator.currentKey
+            key == null || key is SplashKey || key is LoginKey || key == HomeKey
+        },
+        onFinished = viewModel::finishAccountSwitch,
+        onFailed = { accountName ->
+            val message = context.getString(R.string.tv_profile_switch_failed_fmt, accountName)
+            if (isTelevision) {
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } else {
+                coroutineScope.launch { snackbarHostState.showSnackbar(message) }
+            }
+        },
+    )
+
     if (!isPreAuth) {
-        GlobalUpdateDialog(updateManager = updateManager)
+        if (accountSwitch == null) GlobalUpdateDialog(updateManager = updateManager)
 
         val needsLocalNetworkPermission by
             mainViewModel.needsLocalNetworkPermission.collectAsStateWithLifecycle()
 
-        if (needsLocalNetworkPermission) {
+        if (needsLocalNetworkPermission && accountSwitch == null) {
             AlertDialog(
                 properties = afinityDialogProperties(),
                 onDismissRequest = mainViewModel::dismissLocalNetworkPermissionPrompt,
@@ -2755,13 +2794,15 @@ fun MainNavigation(
             var showSessionSwitcher by rememberSaveable { mutableStateOf(false) }
             val sessionSwitcherSheetState = rememberAfinitySheetState()
 
-            UnsupportedServerDialog(
-                version = unsupportedServerVersion,
-                onSwitchAccount = { showSessionSwitcher = true },
-                onServerSettings = {
-                    navigator.openSettings(SettingsPaneDestination.ServerManagement)
-                },
-            )
+            if (accountSwitch == null) {
+                UnsupportedServerDialog(
+                    version = unsupportedServerVersion,
+                    onSwitchAccount = { showSessionSwitcher = true },
+                    onServerSettings = {
+                        navigator.openSettings(SettingsPaneDestination.ServerManagement)
+                    },
+                )
+            }
 
             if (showSessionSwitcher) {
                 SessionSwitcherBottomSheet(
@@ -2777,6 +2818,7 @@ fun MainNavigation(
 
         val isHomeReady =
             currentKey == HomeKey &&
+                accountSwitch == null &&
                 authState is AuthenticationState.Authenticated &&
                 !appLoadingState.isLoading
 

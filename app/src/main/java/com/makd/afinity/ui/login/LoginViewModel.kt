@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
+import com.makd.afinity.data.manager.AccountSwitchManager
 import com.makd.afinity.data.manager.ForgetUserUseCase
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.manager.SwitchingAccount
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.server.ServerAddress
 import com.makd.afinity.data.models.user.User
@@ -34,7 +36,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jellyfin.sdk.model.api.UserDto
 import timber.log.Timber
+
+internal fun userPictureUrl(serverUrl: String, userId: UUID, imageTag: String?): String? =
+    imageTag?.let {
+        "$serverUrl/Users/$userId/Images/Primary?tag=$it&maxWidth=252"
+    }
 
 @HiltViewModel(assistedFactory = LoginViewModel.Factory::class)
 class LoginViewModel
@@ -49,6 +57,7 @@ constructor(
     private val serverAddressResolver: ServerAddressResolver,
     private val forgetUser: ForgetUserUseCase,
     private val localNetworkPermission: LocalNetworkPermission,
+    private val accountSwitchManager: AccountSwitchManager,
     @param:Assisted private val navKey: LoginKey,
 ) : ViewModel() {
 
@@ -502,13 +511,25 @@ constructor(
                         return@launch
                     }
 
-                    val result =
-                        sessionManager.startSession(
-                            serverUrl = server.address,
+                    val account =
+                        SwitchingAccount(
                             serverId = user.serverId,
                             userId = user.id,
-                            accessToken = token,
+                            name = user.name,
+                            serverName = server.name,
+                            pictureUrl =
+                                userPictureUrl(_serverUrl.value, user.id, user.primaryImageTag),
                         )
+                    val result =
+                        accountSwitchManager.signIn(account) { beforeCommit ->
+                            sessionManager.startSession(
+                                serverUrl = server.address,
+                                serverId = user.serverId,
+                                userId = user.id,
+                                accessToken = token,
+                                beforeCommit = beforeCommit,
+                            )
+                        }
 
                     if (result.isSuccess) {
                         discoveryJob?.cancel()
@@ -594,13 +615,7 @@ constructor(
 
                         if (token != null && userId != null) {
                             val sessionResult =
-                                sessionManager.startSession(
-                                    serverUrl = _connectedServerUrl.value,
-                                    serverId = serverId,
-                                    userId = userId,
-                                    accessToken = token,
-                                    urlPreValidated = true,
-                                )
+                                startNewSession(sdkAuthResult.user, serverId, userId, token)
 
                             if (sessionResult.isSuccess) {
                                 discoveryJob?.cancel()
@@ -648,6 +663,33 @@ constructor(
                     )
                 Timber.e(e, "Login failed for user: ${currentState.username}")
             }
+        }
+    }
+
+    private suspend fun startNewSession(
+        user: UserDto?,
+        serverId: String,
+        userId: UUID,
+        accessToken: String,
+    ): Result<Unit> {
+        val serverUrl = _connectedServerUrl.value
+        val account =
+            SwitchingAccount(
+                serverId = serverId,
+                userId = userId,
+                name = user?.name.orEmpty(),
+                serverName = databaseRepository.getServer(serverId)?.name,
+                pictureUrl = userPictureUrl(serverUrl, userId, user?.primaryImageTag),
+            )
+        return accountSwitchManager.signIn(account) { beforeCommit ->
+            sessionManager.startSession(
+                serverUrl = serverUrl,
+                serverId = serverId,
+                userId = userId,
+                accessToken = accessToken,
+                urlPreValidated = true,
+                beforeCommit = beforeCommit,
+            )
         }
     }
 
@@ -766,14 +808,7 @@ constructor(
                     return false
                 }
 
-                val sessionResult =
-                    sessionManager.startSession(
-                        serverUrl = _connectedServerUrl.value,
-                        serverId = serverId,
-                        userId = userId,
-                        accessToken = token,
-                        urlPreValidated = true,
-                    )
+                val sessionResult = startNewSession(sdkAuthResult.user, serverId, userId, token)
 
                 if (sessionResult.isFailure) {
                     _uiState.value =

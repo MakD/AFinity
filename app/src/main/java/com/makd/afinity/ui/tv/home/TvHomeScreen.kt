@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.FullScreenError
+import com.makd.afinity.ui.components.LocalHeroPictureShown
 import com.makd.afinity.ui.components.LocalTvTopTabs
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.home.HomeActions
@@ -53,6 +55,7 @@ import com.makd.afinity.ui.home.HomeEpisodeOverlay
 import com.makd.afinity.ui.home.HomeScreenEffects
 import com.makd.afinity.ui.home.HomeViewModel
 import com.makd.afinity.ui.home.homeRows
+import com.makd.afinity.ui.home.rememberHomeReadiness
 import com.makd.afinity.ui.home.rememberHomeRowsState
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
@@ -117,6 +120,7 @@ fun TvHomeScreen(
         }
 
     HomeScreenEffects(viewModel)
+    val onHeroShown = rememberHomeReadiness(uiState)
 
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
@@ -236,26 +240,28 @@ fun TvHomeScreen(
             ) {
                 item(key = "hero_carousel") {
                     if (showHero) {
-                        TvHeroCarousel(
-                            items = uiState.heroCarouselItems,
-                            onPlayClick = actions.onPlayClick,
-                            onPlayTrailerClick = { item ->
-                                viewModel.onPlayTrailerClick(context, item) { messageRes ->
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            resources.getString(messageRes),
-                                        )
+                        CompositionLocalProvider(LocalHeroPictureShown provides onHeroShown) {
+                            TvHeroCarousel(
+                                items = uiState.heroCarouselItems,
+                                onPlayClick = actions.onPlayClick,
+                                onPlayTrailerClick = { item ->
+                                    viewModel.onPlayTrailerClick(context, item) { messageRes ->
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                resources.getString(messageRes),
+                                            )
+                                        }
                                     }
-                                }
-                            },
-                            onMoreInformationClick = actions.onItemClick,
-                            isScrolling = { listState.isScrollInProgress },
-                            isCalm = { topBarHasFocus },
-                            slideSeconds = uiState.heroSettings.slideSeconds,
-                            indicator = uiState.heroSettings.indicator,
-                            playFocusRequester = playFocusRequester,
-                            modifier = Modifier.forgetRowOnTvFocus().bringIntoViewFromTopOnTv(),
-                        )
+                                },
+                                onMoreInformationClick = actions.onItemClick,
+                                isScrolling = { listState.isScrollInProgress },
+                                isCalm = { topBarHasFocus },
+                                slideSeconds = uiState.heroSettings.slideSeconds,
+                                indicator = uiState.heroSettings.indicator,
+                                playFocusRequester = playFocusRequester,
+                                modifier = Modifier.forgetRowOnTvFocus().bringIntoViewFromTopOnTv(),
+                            )
+                        }
                     } else if (heroPending) {
                         Spacer(modifier = Modifier.fillMaxWidth().height(tvHeroLayoutHeight()))
                     }
