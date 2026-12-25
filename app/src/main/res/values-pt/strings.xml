@@ -480,7 +480,6 @@
     <string name="empty_sessions_message">Faça login num servidor para criar uma sessão</string>
     <string name="cd_user_avatar">Avatar do utilizador</string>
     <string name="cd_current_session">Sessão atual</string>
-    <string name="error_switch_session_failed_fmt">Falha ao mudar de sessão: %1$s</string>
     <string name="settings_title">Configurações</string>
     <string name="unknown_user">Utilizador desconhecido</string>
     <string name="unknown_server">Servidor desconhecido</string>

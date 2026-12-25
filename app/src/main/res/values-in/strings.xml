@@ -485,7 +485,6 @@
     <string name="empty_sessions_message">Masuk ke server untuk membuat sesi</string>
     <string name="cd_user_avatar">Avatar Pengguna</string>
     <string name="cd_current_session">Sesi saat ini</string>
-    <string name="error_switch_session_failed_fmt">Gagal mengganti sesi: %1$s</string>
     <string name="settings_title">Pengaturan</string>
     <string name="unknown_user">Pengguna Tidak Dikenal</string>
     <string name="unknown_server">Server Tidak Dikenal</string>

@@ -486,7 +486,6 @@
     <string name="empty_sessions_message">सत्र बनाने के लिए सर्वर में लॉगिन करें</string>
     <string name="cd_user_avatar">उपयोगकर्ता अवतार</string>
     <string name="cd_current_session">वर्तमान सत्र</string>
-    <string name="error_switch_session_failed_fmt">सत्र स्विच करने में विफल: %1$s</string>
     <string name="settings_title">सेटिंग्स</string>
     <string name="unknown_user">अज्ञात उपयोगकर्ता</string>
     <string name="unknown_server">अज्ञात सर्वर</string>
