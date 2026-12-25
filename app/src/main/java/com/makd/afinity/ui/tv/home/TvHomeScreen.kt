@@ -145,6 +145,7 @@ fun TvHomeScreen(
             AfinityTopAppBar(
                 title = {},
                 onSearchClick = actions.onSearchClick,
+                onCalendarClick = actions.onCalendarClick,
                 onRandomClick = {
                     scope.launch {
                         val item = viewModel.getRandomUnwatchedItem()

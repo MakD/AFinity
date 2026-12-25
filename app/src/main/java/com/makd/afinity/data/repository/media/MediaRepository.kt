@@ -217,6 +217,13 @@ interface MediaRepository {
 
     suspend fun getCollectionTmdbIdsResult(): Result<Set<String>>
 
+    suspend fun getEpisodesPremieringResult(
+        from: LocalDateTime,
+        to: LocalDateTime,
+    ): Result<List<AfinityEpisode>>
+
+    suspend fun getMoviesPremieredSinceResult(since: LocalDateTime): Result<List<AfinityMovie>>
+
     suspend fun getUserDataByIds(ids: List<UUID>): List<UserItemDataDto>
 
     suspend fun getIntros(itemId: UUID): List<AfinityItem>

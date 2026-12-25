@@ -17,6 +17,7 @@ import com.makd.afinity.data.network.OpenMeteoApiService
 import com.makd.afinity.data.network.SeerrCookieJar
 import com.makd.afinity.data.network.SubtitleDbApiService
 import com.makd.afinity.data.network.TmdbApiService
+import com.makd.afinity.data.network.TvMazeApiService
 import com.makd.afinity.data.network.WikidataApiService
 import com.makd.afinity.data.network.resolveDynamicBaseUrl
 import com.makd.afinity.data.network.rewriteWithRequestPathAndQuery
@@ -95,6 +96,8 @@ import timber.log.Timber
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class SubtitleDbClient
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class OpenMeteoClient
+
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class TvMazeClient
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -231,6 +234,9 @@ object NetworkModule {
         "AFinity/${BuildConfig.VERSION_NAME} (https://github.com/MakD/AFinity; popular tracks, cached client-side)"
 
     private val openMeteoUserAgent =
+        "AFinity/${BuildConfig.VERSION_NAME} (https://github.com/MakD/AFinity)"
+
+    private val tvMazeUserAgent =
         "AFinity/${BuildConfig.VERSION_NAME} (https://github.com/MakD/AFinity)"
 
     @Provides
@@ -1038,5 +1044,41 @@ object NetworkModule {
     @Singleton
     fun provideOpenMeteoApiService(@OpenMeteoClient retrofit: Retrofit): OpenMeteoApiService {
         return retrofit.create(OpenMeteoApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    @TvMazeClient
+    fun provideTvMazeRetrofit(baseOkHttpClient: OkHttpClient): Retrofit {
+        val contentType = "application/json".toMediaType()
+        val json = Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+        }
+
+        val tvMazeClient =
+            baseOkHttpClient
+                .newBuilder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(10, TimeUnit.SECONDS)
+                .callTimeout(15, TimeUnit.SECONDS)
+                .addInterceptor { chain ->
+                    chain.proceed(
+                        chain.request().newBuilder().header("User-Agent", tvMazeUserAgent).build(),
+                    )
+                }
+                .build()
+
+        return Retrofit.Builder()
+            .baseUrl(TvMazeApiService.BASE_URL)
+            .client(tvMazeClient)
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTvMazeApiService(@TvMazeClient retrofit: Retrofit): TvMazeApiService {
+        return retrofit.create(TvMazeApiService::class.java)
     }
 }

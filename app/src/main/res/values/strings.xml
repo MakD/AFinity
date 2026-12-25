@@ -180,6 +180,17 @@
     <string name="cd_search_icon">Search</string>
     <string name="cd_random_item">Play something random</string>
     <string name="random_item_none">Nothing new to watch</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_show_month">Show the whole month</string>
+    <string name="calendar_show_weeks">Show two weeks</string>
+    <string name="calendar_empty">Nothing is coming out in this period</string>
+    <string name="calendar_release_digital">Digital</string>
+    <string name="calendar_release_disc">Disc</string>
+    <string name="calendar_filter_requested">Requested</string>
+    <plurals name="calendar_releases_on_day">
+        <item quantity="one">%1$d release</item>
+        <item quantity="other">%1$d releases</item>
+    </plurals>
     <string name="cd_profile_icon">Profile</string>
     <string name="cd_offline_mode">Offline Mode</string>
     <string name="cd_local_connection">Local Connection</string>

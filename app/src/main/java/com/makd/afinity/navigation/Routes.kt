@@ -44,6 +44,8 @@ data class FolderContentKey(
 
 @Serializable data class CuratedListKey(val listId: String) : NavKey
 
+@Serializable data object CalendarKey : NavKey
+
 @Serializable data class WatchPathKey(val packId: String) : NavKey
 
 @Serializable data class WatchPathCharactersKey(val packId: String, val routeId: String) : NavKey

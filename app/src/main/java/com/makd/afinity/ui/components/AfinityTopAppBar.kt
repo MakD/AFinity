@@ -128,6 +128,7 @@ data class AppBarProfile(val onClick: () -> Unit, val name: String?, val imageUr
 
 private val TopBarEdgeInset = CardDimensions.RowGutter - 4.dp
 private val TopBarLeadingGap = 16.dp
+private val TvTopBarGap = 8.dp
 private val TopBarControlSize = 32.dp
 
 private val PillTouchInset = (48.dp - TopBarControlSize) / 2
@@ -141,6 +142,7 @@ fun AfinityTopAppBar(
     modifier: Modifier = Modifier,
     onSearchClick: (() -> Unit)? = null,
     onRandomClick: (() -> Unit)? = null,
+    onCalendarClick: (() -> Unit)? = null,
     profile: AppBarProfile? = null,
     onMenuClick: (() -> Unit)? = null,
     onBackClick: (() -> Unit)? = null,
@@ -195,13 +197,13 @@ fun AfinityTopAppBar(
         actions = {
             LocalTvNowPlaying.current?.let { nowPlaying ->
                 TvNowPlayingButton(nowPlaying, isCompact = tvTopTabs != null)
-                Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                Spacer(modifier = Modifier.width(TvTopBarGap))
             }
             LocalTvTopBarActions.current?.content?.let { tvActions -> tvActions() }
             val showsTvControls = isTopLevel && LocalIsTvHomeScreen.current
             if (showsTvControls) {
                 TvSystemButton()
-                Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                Spacer(modifier = Modifier.width(TvTopBarGap))
             }
 
             if (connectionType == ConnectionType.OFFLINE) {
@@ -251,15 +253,25 @@ fun AfinityTopAppBar(
                 Spacer(modifier = Modifier.width(8.dp))
             }
 
-            val showDice = onRandomClick != null && connectionType != ConnectionType.OFFLINE
+            val isOnline = connectionType != ConnectionType.OFFLINE
+            val randomClick = onRandomClick.takeIf { isOnline }
+            val calendarClick = onCalendarClick.takeIf { isOnline }
             if (isTelevision) {
-                if (onRandomClick != null && showDice) {
+                if (randomClick != null) {
                     AfinityTopBarButton(
-                        onClick = { if (!isFetchingRandom) onRandomClick() },
+                        onClick = { if (!isFetchingRandom) randomClick() },
                         iconRes = R.drawable.ic_dice5,
                         contentDescription = stringResource(R.string.cd_random_item),
                     )
-                    Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                    Spacer(modifier = Modifier.width(TvTopBarGap))
+                }
+                if (calendarClick != null) {
+                    AfinityTopBarButton(
+                        onClick = calendarClick,
+                        iconRes = R.drawable.ic_calendar,
+                        contentDescription = stringResource(R.string.calendar_title),
+                    )
+                    Spacer(modifier = Modifier.width(TvTopBarGap))
                 }
                 if (onSearchClick != null) {
                     AfinityTopBarButton(
@@ -267,9 +279,9 @@ fun AfinityTopAppBar(
                         iconRes = R.drawable.ic_search,
                         contentDescription = stringResource(R.string.cd_search_icon),
                     )
-                    Spacer(modifier = Modifier.width(TopBarLeadingGap))
+                    Spacer(modifier = Modifier.width(TvTopBarGap))
                 }
-            } else if (onSearchClick != null || showDice) {
+            } else if (onSearchClick != null || randomClick != null || calendarClick != null) {
                 Row(
                     modifier =
                         Modifier.height(48.dp).drawBehind {
@@ -284,37 +296,29 @@ fun AfinityTopAppBar(
                         },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (onRandomClick != null && connectionType != ConnectionType.OFFLINE) {
-                        IconButton(
-                            onClick = onRandomClick,
+                    if (randomClick != null) {
+                        PillButton(
+                            onClick = randomClick,
+                            iconRes = R.drawable.ic_dice5,
+                            contentDescription = stringResource(R.string.cd_random_item),
                             enabled = !isFetchingRandom,
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_dice5),
-                                contentDescription = stringResource(R.string.cd_random_item),
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
+                        )
                     }
-                    if (showDice && onSearchClick != null) {
-                        Box(
-                            modifier =
-                                Modifier.height(20.dp)
-                                    .width(1.dp)
-                                    .background(Color.White.copy(alpha = 0.2f)),
+                    if (calendarClick != null) {
+                        if (randomClick != null) PillDivider()
+                        PillButton(
+                            onClick = calendarClick,
+                            iconRes = R.drawable.ic_calendar,
+                            contentDescription = stringResource(R.string.calendar_title),
                         )
                     }
                     if (onSearchClick != null) {
-                        IconButton(onClick = onSearchClick, modifier = Modifier.size(48.dp)) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_search),
-                                contentDescription = stringResource(R.string.cd_search_icon),
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
+                        if (randomClick != null || calendarClick != null) PillDivider()
+                        PillButton(
+                            onClick = onSearchClick,
+                            iconRes = R.drawable.ic_search,
+                            contentDescription = stringResource(R.string.cd_search_icon),
+                        )
                     }
                 }
                 Spacer(modifier = Modifier.width(8.dp - PillTouchInset))
@@ -396,6 +400,30 @@ fun AfinityTopAppBar(
         },
         modifier = modifier,
         backgroundOpacity = backgroundOpacity,
+    )
+}
+
+@Composable
+private fun PillButton(
+    onClick: () -> Unit,
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+    enabled: Boolean = true,
+) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun PillDivider() {
+    Box(
+        modifier = Modifier.height(20.dp).width(1.dp).background(Color.White.copy(alpha = 0.2f)),
     )
 }
 

@@ -9,6 +9,7 @@ class HomeActions(
     val onPlayClick: (AfinityItem) -> Unit,
     val onProfileClick: () -> Unit,
     val onSearchClick: () -> Unit,
+    val onCalendarClick: () -> Unit,
     val onServerManagementClick: () -> Unit,
     val onLibraryClick: (AfinityCollection) -> Unit,
     val onDownloadedCategoryClick: (DownloadedCategory) -> Unit,

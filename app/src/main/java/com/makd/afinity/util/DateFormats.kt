@@ -11,6 +11,8 @@ object DateSkeleton {
     const val MONTH_DAY_YEAR = "MMMdy"
     const val MONTH_DAY_YEAR_LONG = "MMMMdy"
     const val WEEKDAY_MONTH_DAY = "EEEMMMd"
+    const val WEEKDAY_MONTH_DAY_LONG = "EEEEMMMMd"
+    const val MONTH_YEAR = "MMMMy"
 
     fun withTime(skeleton: String, is24Hour: Boolean): String =
         skeleton + if (is24Hour) "Hm" else "hm"

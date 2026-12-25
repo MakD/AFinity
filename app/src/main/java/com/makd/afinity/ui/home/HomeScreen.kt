@@ -274,6 +274,7 @@ fun HomeScreen(
                 },
                 onMenuClick = onMenuClick,
                 onSearchClick = actions.onSearchClick,
+                onCalendarClick = actions.onCalendarClick,
                 onRandomClick = {
                     scrollToTopScope.launch {
                         val item = viewModel.getRandomUnwatchedItem()

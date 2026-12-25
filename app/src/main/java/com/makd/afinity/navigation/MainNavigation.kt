@@ -118,6 +118,7 @@ import com.makd.afinity.ui.audiobookshelf.rewind.AbsRewindViewModel
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.book.BookDetailScreen
 import com.makd.afinity.ui.book.BookDetailViewModel
+import com.makd.afinity.ui.calendar.CalendarScreen
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinitySplashScreen
 import com.makd.afinity.ui.components.AppNavigationDrawerContent
@@ -676,6 +677,7 @@ fun MainNavigation(
                                             },
                                             onProfileClick = { navigator.navigateToSettings() },
                                             onSearchClick = { navigator.navigateToSearch() },
+                                            onCalendarClick = { navigator.navigate(CalendarKey) },
                                             onServerManagementClick = {
                                                 navigator.openSettings(
                                                     SettingsPaneDestination.ServerManagement,
@@ -1538,6 +1540,32 @@ fun MainNavigation(
                                         coroutineScope.launch {
                                             snackbarHostState.showSnackbar(message)
                                         }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            entry<CalendarKey> { key ->
+                                val up = rememberUpNavigation(navigator, key)
+                                CalendarScreen(
+                                    onBackClick = up.onBack,
+                                    onItemClick = { item ->
+                                        navigator.navigateToItem(item)
+                                    },
+                                    onSeriesClick = { seriesId ->
+                                        navigator.navigateToSeries(seriesId)
+                                    },
+                                    onPersonClick = { personId ->
+                                        navigator.navigateToPerson(personId)
+                                    },
+                                    onRequestClick = { mediaType, tmdbId, title ->
+                                        navigator.navigate(
+                                            SeerrMediaDetailKey(
+                                                mediaType = mediaType,
+                                                tmdbId = tmdbId,
+                                                title = title,
+                                            ),
+                                        )
                                     },
                                     modifier = Modifier.fillMaxSize(),
                                 )

@@ -1704,6 +1704,51 @@ constructor(
                 .toSet()
         }
 
+    override suspend fun getEpisodesPremieringResult(
+        from: LocalDateTime,
+        to: LocalDateTime,
+    ): Result<List<AfinityEpisode>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrl()
+        LibraryApi(apiClient)
+            .getItems(
+                userId = userId,
+                includeItemTypes = listOf(BaseItemKind.EPISODE),
+                recursive = true,
+                minPremiereDate = from,
+                maxPremiereDate = to,
+                sortBy = listOf(ItemSortBy.PREMIERE_DATE),
+                enableImages = true,
+                enableUserData = true,
+                enableTotalRecordCount = false,
+            )
+            .content
+            .items
+            .mapNotNull { it.toAfinityEpisode(baseUrl) }
+    }
+
+    override suspend fun getMoviesPremieredSinceResult(
+        since: LocalDateTime,
+    ): Result<List<AfinityMovie>> = apiInvoker.apiResult { apiClient, userId ->
+        val baseUrl = getBaseUrl()
+        LibraryApi(apiClient)
+            .getItems(
+                userId = userId,
+                includeItemTypes = listOf(BaseItemKind.MOVIE),
+                recursive = true,
+                collapseBoxSetItems = false,
+                minPremiereDate = since,
+                sortBy = listOf(ItemSortBy.PREMIERE_DATE),
+                sortOrder = listOf(SortOrder.DESCENDING),
+                fields = listOf(ItemFields.PROVIDER_IDS),
+                enableImages = true,
+                enableUserData = true,
+                enableTotalRecordCount = false,
+            )
+            .content
+            .items
+            .map { it.toAfinityMovie(baseUrl) }
+    }
+
     private fun BaseItemDto.providerId(key: String): String? =
         providerIds
             ?.entries
