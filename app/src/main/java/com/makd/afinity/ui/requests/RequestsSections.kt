@@ -19,7 +19,6 @@ import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.jellyseerr.SeerrMediaKey
 import com.makd.afinity.data.models.jellyseerr.Studio
 import com.makd.afinity.ui.components.CardRow
-import com.makd.afinity.ui.components.SectionRowHeader
 import com.makd.afinity.ui.home.components.HomeSectionHeader
 import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.theme.CardDimensions
@@ -110,11 +109,7 @@ fun DiscoverSection(
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
 
     Column(modifier = modifier.padding(horizontal = horizontalPadding)) {
-        SectionRowHeader(
-            title = title,
-            modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
-            onViewAllClick = onViewAllClick,
-        )
+        HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
             items(
@@ -144,10 +139,7 @@ fun DiscoverSectionSkeleton(
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
 
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
-        SectionRowHeader(
-            title = title,
-            modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
-        )
+        HomeSectionHeader(title = title)
         MediaRowSkeleton(cardWidth = cardWidth, height = fixedRowHeight)
     }
 }

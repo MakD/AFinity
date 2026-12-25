@@ -40,7 +40,6 @@ import com.makd.afinity.data.models.music.AfinityPlaylist
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.RankedCardFrame
-import com.makd.afinity.ui.components.SectionRowHeader
 import com.makd.afinity.ui.components.carouselItemClick
 import com.makd.afinity.ui.components.focalAlpha
 import com.makd.afinity.ui.components.isLandscapeWindow
@@ -302,15 +301,7 @@ fun MusicAlbumRowSection(
     val cardWidth = CardDimensions.posterCardWidth
     val rowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
-        if (onViewAllClick != null) {
-            SectionRowHeader(
-                title = title,
-                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
-                onViewAllClick = onViewAllClick,
-            )
-        } else {
-            HomeSectionHeader(title = title)
-        }
+        HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
         CardRow(modifier = Modifier.height(rowHeight)) {
             items(albums, key = { it.id }) { album ->
                 MusicAlbumCard(
@@ -334,15 +325,7 @@ fun MusicPlaylistRowSection(
     if (playlists.isEmpty()) return
     val cardWidth = CardDimensions.posterCardWidth
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
-        if (onViewAllClick != null) {
-            SectionRowHeader(
-                title = title,
-                modifier = Modifier.padding(bottom = CardDimensions.RowTitleGap),
-                onViewAllClick = onViewAllClick,
-            )
-        } else {
-            HomeSectionHeader(title = title)
-        }
+        HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
         CardRow(modifier = Modifier.height(musicPlaylistRowHeight(cardWidth))) {
             items(playlists, key = { it.id }) { playlist ->
                 MusicPlaylistCard(
