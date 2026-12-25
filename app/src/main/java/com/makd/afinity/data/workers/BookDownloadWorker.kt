@@ -9,6 +9,7 @@ import androidx.work.workDataOf
 import com.makd.afinity.data.audiobooks.AUDIOBOOK_DOWNLOAD_TYPE
 import com.makd.afinity.data.books.BookDownloadCover
 import com.makd.afinity.data.database.entities.DownloadDto
+import com.makd.afinity.data.manager.DownloadRateTracker
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.extensions.toAfinityAudiobook
@@ -43,6 +44,7 @@ constructor(
     private val sessionManager: SessionManager,
     private val databaseRepository: DatabaseRepository,
     private val downloadRepository: JellyfinDownloadRepository,
+    private val downloadRateTracker: DownloadRateTracker,
     @param:DownloadClient private val okHttpClient: OkHttpClient,
 ) : CoroutineWorker(appContext, workerParams) {
 
@@ -112,11 +114,13 @@ constructor(
                     val partial = File(mediaDir, finalFile.name + ".download")
                     val url = apiClient.libraryApi.getDownloadUrl(itemId = download.itemId)
                     var lastWrite = 0L
+                    downloadRateTracker.start(downloadId, partial.length())
                     val completed =
                         fetch(url, token, partial, resume = true) { downloaded, total ->
                             val now = System.currentTimeMillis()
                             if (now - lastWrite >= PROGRESS_WRITE_INTERVAL_MS) {
                                 lastWrite = now
+                                downloadRateTracker.record(downloadId, downloaded)
                                 current =
                                     current.copy(
                                         bytesDownloaded = downloaded,
@@ -133,6 +137,7 @@ constructor(
                             }
                         }
                     if (!completed) return@withContext Result.success()
+                    downloadRateTracker.record(downloadId, partial.length())
                     if (!partial.renameTo(finalFile)) {
                         throw IllegalStateException("Could not finalise ${finalFile.name}")
                     }

@@ -1381,7 +1381,7 @@ constructor(
                 limit = limit,
                 startIndex = startIndex,
                 searchTerm = searchTerm,
-                sortBy = listOf(sortBy.toJellyfinSortBy()),
+                sortBy = listOf(sortBy.toJellyfinSortBy(itemTypes)),
                 sortOrder =
                     if (sortDescending) listOf(SortOrder.DESCENDING)
                     else listOf(SortOrder.ASCENDING),
@@ -2232,7 +2232,7 @@ constructor(
                         .supportedOnDevice(),
                 isFavorite = true,
                 recursive = true,
-                fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
+                fields = fields ?: FieldSets.FAVORITES_AND_WATCHLIST,
                 enableImages = true,
                 enableUserData = true,
                 enableTotalRecordCount = false,
@@ -3000,16 +3000,18 @@ constructor(
 
     override fun getNextUpFlow(): Flow<List<AfinityEpisode>> = nextUp
 
-    private fun SortBy.toJellyfinSortBy(): ItemSortBy {
+    private fun SortBy.toJellyfinSortBy(itemTypes: List<BaseItemKind> = emptyList()): ItemSortBy {
         return when (this) {
             SortBy.NAME -> ItemSortBy.SORT_NAME
             SortBy.IMDB_RATING -> ItemSortBy.COMMUNITY_RATING
             SortBy.CRITIC_RATING -> ItemSortBy.CRITIC_RATING
             SortBy.PARENTAL_RATING -> ItemSortBy.OFFICIAL_RATING
             SortBy.DATE_ADDED -> ItemSortBy.DATE_CREATED
-            SortBy.DATE_PLAYED -> ItemSortBy.DATE_PLAYED
+            SortBy.DATE_PLAYED ->
+                if (itemTypes.singleOrNull() == BaseItemKind.SERIES) ItemSortBy.SERIES_DATE_PLAYED
+                else ItemSortBy.DATE_PLAYED
             SortBy.RELEASE_DATE -> ItemSortBy.PREMIERE_DATE
-            SortBy.SERIES_DATE_PLAYED -> ItemSortBy.SERIES_SORT_NAME
+            SortBy.SERIES_DATE_PLAYED -> ItemSortBy.SERIES_DATE_PLAYED
             SortBy.DATE_LAST_CONTENT_ADDED -> ItemSortBy.DATE_LAST_CONTENT_ADDED
             SortBy.SERIES_NUMBER -> ItemSortBy.INDEX_NUMBER
             SortBy.PLAY_COUNT -> ItemSortBy.PLAY_COUNT

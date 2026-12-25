@@ -20,6 +20,8 @@ object FieldSets {
             ItemFields.PARENT_ID,
         )
 
+    val FAVORITES_AND_WATCHLIST = MEDIA_ITEM_CARDS + ItemFields.GENRES
+
     val CONTINUE_WATCHING = emptyList<ItemFields>()
 
     val SEASON_CARDS = emptyList<ItemFields>()

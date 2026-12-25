@@ -1,6 +1,7 @@
 package com.makd.afinity.data.repository.download
 
 import com.makd.afinity.data.database.entities.DownloadDto
+import com.makd.afinity.data.models.download.estimateTranscodedBytes
 import com.makd.afinity.data.models.media.AfinityMediaStream
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.VideoQuality
@@ -94,7 +95,10 @@ constructor(
                     ?: AndroidDeviceProfileFactory.DOWNLOAD_TRANSCODE_CONTAINER,
             playSessionId = response.playSessionId,
             estimatedBytes =
-                estimateBytes(minOf(bitrate, source.bitrate ?: bitrate), download.runtimeTicks),
+                estimateTranscodedBytes(
+                    minOf(bitrate, source.bitrate ?: bitrate),
+                    download.runtimeTicks,
+                ),
             audioStreamIndex = TranscodingUrl.audioStreamIndex(url),
         )
     }
@@ -136,7 +140,7 @@ constructor(
             url = url,
             container = MusicQuality.TRANSCODING_CONTAINER,
             playSessionId = playSessionId,
-            estimatedBytes = estimateBytes(quality.maxBitrate, download.runtimeTicks),
+            estimatedBytes = estimateTranscodedBytes(quality.maxBitrate, download.runtimeTicks),
             audioStreamIndex = null,
         )
     }
@@ -218,15 +222,5 @@ constructor(
                 Timber.w(e, "Failed to stop the server encode for a download")
             }
         }
-    }
-
-    private fun estimateBytes(bitrate: Int, runtimeTicks: Long?): Long {
-        val seconds = (runtimeTicks ?: 0L) / TICKS_PER_SECOND
-        if (seconds <= 0L || bitrate <= 0) return -1L
-        return bitrate.toLong() * seconds / 8L * 11L / 10L
-    }
-
-    private companion object {
-        const val TICKS_PER_SECOND = 10_000_000L
     }
 }

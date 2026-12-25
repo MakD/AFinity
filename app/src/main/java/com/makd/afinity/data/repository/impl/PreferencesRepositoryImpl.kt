@@ -16,6 +16,7 @@ import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.DrawerLibrariesMode
 import com.makd.afinity.data.models.common.EpisodeLayout
+import com.makd.afinity.data.models.common.FavoritesLayout
 import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.livetv.ChannelSortOrder
@@ -150,6 +151,7 @@ constructor(
         val VIDEO_ZOOM_MODE = intPreferencesKey("video_zoom_mode")
         val EPISODE_LAYOUT = stringPreferencesKey("episode_layout")
         val DETAIL_LAYOUT = stringPreferencesKey("detail_layout")
+        val FAVORITES_LAYOUT = stringPreferencesKey("favorites_layout")
         val CARD_SIZE = stringPreferencesKey("card_size")
         val HERO_STYLE = stringPreferencesKey("hero_style")
 
@@ -1422,6 +1424,17 @@ constructor(
         return dataStore.data.map { preferences ->
             preferences[Keys.DETAIL_LAYOUT]?.let { DetailLayout.fromValue(it) }
                 ?: DetailLayout.CLASSIC
+        }
+    }
+
+    override suspend fun setFavoritesLayout(layout: FavoritesLayout) {
+        dataStore.edit { preferences -> preferences[Keys.FAVORITES_LAYOUT] = layout.value }
+    }
+
+    override fun getFavoritesLayoutFlow(): Flow<FavoritesLayout> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.FAVORITES_LAYOUT]?.let { FavoritesLayout.fromValue(it) }
+                ?: FavoritesLayout.ROWS
         }
     }
 

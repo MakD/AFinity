@@ -124,6 +124,7 @@ constructor(
     private val libraryIndexRepository: LibraryIndexRepository,
     private val preferencesRepository: PreferencesRepository,
     private val curatedListRepository: CuratedListRepository,
+    private val homeThemedRows: HomeThemedRows,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val layoutTTL = 24.hours.inWholeMilliseconds
@@ -329,6 +330,7 @@ constructor(
                 if (HomeRow.FRANCHISES in shown) ensureFranchises(force = false)
                 if (HomeRow.WATCH_PATHS in shown) ensureWatchPaths(force = false)
                 if (HomeRow.POPULAR_STUDIOS in shown) ensurePopularStudios(force = false)
+                homeThemedRows.onRowsShown(shown)
             }
         }
 
@@ -753,6 +755,7 @@ constructor(
 
     fun ensureLayout(force: Boolean = false) {
         seasonRecheck.update { it + 1 }
+        homeThemedRows.ensure(force)
         ensureWatchAgain(force)
         ensureCriticsChoice(force)
         ensureFranchises(force)
@@ -1520,6 +1523,7 @@ constructor(
 
     fun refreshContent(reason: String) {
         if (sessionKey() == null) return
+        homeThemedRows.ensure(force = true)
         if (_layout.value.isEmpty() && _pinnedLayout.value.isEmpty()) {
             ensureLayout()
             return
@@ -1550,6 +1554,7 @@ constructor(
     }
 
     fun updateItem(updatedItem: AfinityItem) {
+        homeThemedRows.updateItem(updatedItem)
         _watchAgain.update { items ->
             if (items.none { it.id == updatedItem.id }) items
             else if (!updatedItem.played) items.filterNot { it.id == updatedItem.id }
@@ -1590,6 +1595,7 @@ constructor(
             id.toString() == itemId || (uuid != null && id == uuid)
         }
 
+        homeThemedRows.removeItems(matches)
         _watchAgain.update { items ->
             if (items.none { matches(it.id) }) items else items.filterNot { matches(it.id) }
         }
@@ -1707,6 +1713,7 @@ constructor(
         customSectionSignatures.clear()
         libraryIndexRepository.clear()
         presentationSeed = System.currentTimeMillis()
+        homeThemedRows.clear()
         watchAgainJob?.cancel()
         _watchAgain.value = emptyList()
         _watchAgainLoaded.value = false

@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
+import com.makd.afinity.data.models.common.FavoritesLayout
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.navigation.LocalPlayerOffset
@@ -66,6 +67,9 @@ fun WatchlistScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val seerrItems by viewModel.seerrItems.collectAsStateWithLifecycle()
+    val isSeerrLoading by viewModel.isSeerrLoading.collectAsStateWithLifecycle()
+    val layout by viewModel.chips.layout.collectAsStateWithLifecycle()
+    val savedChips by viewModel.chips.saved.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeWatchlistStatus by
         viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
@@ -143,7 +147,22 @@ fun WatchlistScreen(
                 )
             }
 
-            else -> {
+            layout == FavoritesLayout.CHIPS ->
+                savedChips?.let { saved ->
+                    WatchlistChips(
+                        uiState = uiState,
+                        seerrItems = seerrItems,
+                        isSeerrLoading = isSeerrLoading,
+                        saved = saved,
+                        widthSizeClass = widthSizeClass,
+                        viewModel = viewModel,
+                        onItemClick = onItemClick,
+                        onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                        modifier = Modifier.padding(innerPadding),
+                    )
+                }
+
+            layout == FavoritesLayout.ROWS -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(customPadding),
                     contentPadding = PaddingValues(vertical = 16.dp),

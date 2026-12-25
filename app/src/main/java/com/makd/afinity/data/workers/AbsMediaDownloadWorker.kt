@@ -18,6 +18,7 @@ import com.makd.afinity.data.database.dao.AudiobookshelfDao
 import com.makd.afinity.data.database.entities.AudiobookshelfItemEntity
 import com.makd.afinity.data.image.ImageRef
 import com.makd.afinity.data.manager.DownloadNotificationManager
+import com.makd.afinity.data.manager.DownloadRateTracker
 import com.makd.afinity.data.manager.DownloadSemaphoreManager
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.models.audiobookshelf.AudioFile
@@ -33,6 +34,7 @@ import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepositoryImpl
 import com.makd.afinity.data.repository.audiobookshelf.toEntity
 import com.makd.afinity.di.DownloadClient
+import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.util.formatFileSize
 import dagger.Lazy
 import dagger.assisted.Assisted
@@ -62,6 +64,7 @@ constructor(
     private val preferencesRepository: PreferencesRepository,
     private val downloadSemaphoreManager: DownloadSemaphoreManager,
     private val downloadNotificationManager: DownloadNotificationManager,
+    private val downloadRateTracker: DownloadRateTracker,
     @param:DownloadClient private val okHttpClient: OkHttpClient,
     private val audiobookshelfRepository: AudiobookshelfRepository,
 ) : CoroutineWorker(appContext, workerParams) {
@@ -363,6 +366,7 @@ constructor(
 
                 var lastNotifiedPercent = -1
                 var lastNotifiedAt = 0L
+                var isRateStarted = false
                 for ((index, audioFile) in audioFilesToDownload.withIndex()) {
                     if (isStopped) {
                         markFailed(downloadId, "Cancelled")
@@ -429,6 +433,11 @@ constructor(
                                     audioFile.metadata.size ?: -1L
                                 }
 
+                            if (!isRateStarted) {
+                                isRateStarted = true
+                                downloadRateTracker.start(downloadId, downloadedBytesAllTracks)
+                            }
+
                             var lastDbUpdate = 0L
 
                             response.body.byteStream().use { input ->
@@ -444,6 +453,10 @@ constructor(
                                         val now = System.currentTimeMillis()
                                         if (now - lastDbUpdate > PROGRESS_UPDATE_INTERVAL_MS) {
                                             lastDbUpdate = now
+                                            downloadRateTracker.record(
+                                                downloadId,
+                                                downloadedBytesAllTracks,
+                                            )
                                             val trackFraction =
                                                 if (trackTotalBytes > 0L) {
                                                     (trackBytesDownloaded.toFloat() /
@@ -481,6 +494,7 @@ constructor(
                                                             notificationIcon,
                                                             overallProgress,
                                                             progressContentText(
+                                                                downloadId,
                                                                 index,
                                                                 audioFilesToDownload.size,
                                                                 downloadedBytesAllTracks,
@@ -518,6 +532,7 @@ constructor(
                     }
                     localTrackPaths.add(finalFile.absolutePath)
 
+                    downloadRateTracker.record(downloadId, downloadedBytesAllTracks)
                     absDownloadDao.updateProgress(
                         id = downloadId,
                         status = AbsDownloadStatus.DOWNLOADING,
@@ -783,12 +798,17 @@ constructor(
     }
 
     private fun progressContentText(
+        downloadId: UUID,
         trackIndex: Int,
         tracksTotal: Int,
         downloadedBytes: Long,
         totalBytes: Long,
     ): String = buildList {
-        if (tracksTotal > 1)
+        val secondsLeft =
+            downloadRateTracker.rateOf(downloadId)?.secondsFor(totalBytes - downloadedBytes)
+        if (secondsLeft != null) {
+            add(formatTimeLeftSeconds(appContext, secondsLeft))
+        } else if (tracksTotal > 1) {
             add(
                 appContext.getString(
                     R.string.notif_track_progress_fmt,
@@ -796,6 +816,7 @@ constructor(
                     tracksTotal,
                 ),
             )
+        }
         if (totalBytes > 0) {
             add("${(downloadedBytes * 100 / totalBytes).coerceAtMost(100)}%")
             add(

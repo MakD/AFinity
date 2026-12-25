@@ -26,9 +26,11 @@ import com.makd.afinity.data.models.HomeRow
 import com.makd.afinity.data.models.HomeSectionContent
 import com.makd.afinity.data.models.HomeSectionDescriptor
 import com.makd.afinity.data.models.HomeSectionType
+import com.makd.afinity.data.models.HomeThemeSchedule
 import com.makd.afinity.data.models.MovieSection
 import com.makd.afinity.data.models.PersonFromMovieSection
 import com.makd.afinity.data.models.PersonSection
+import com.makd.afinity.data.models.ThemedRow
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.download.DownloadInfo
@@ -61,6 +63,7 @@ import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.home.HomeLayoutPreferencesRepository
 import com.makd.afinity.data.repository.home.HomeLayoutSync
 import com.makd.afinity.data.repository.home.HomeSectionsRepository
+import com.makd.afinity.data.repository.home.HomeThemedRows
 import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.repository.watchpath.WatchPathCard
@@ -75,6 +78,7 @@ import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.util.requireServerNetwork
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.ZonedDateTime
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -120,6 +124,7 @@ constructor(
     private val mediaChangeManager: MediaChangeManager,
     private val itemUserDataDelegate: ItemUserDataDelegate,
     private val homeSectionsRepository: HomeSectionsRepository,
+    private val homeThemedRows: HomeThemedRows,
     private val homeLayoutPreferencesRepository: HomeLayoutPreferencesRepository,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
@@ -400,6 +405,18 @@ constructor(
         viewModelScope.launch {
             homeSectionsRepository.watchAgainLoaded.collect { loaded ->
                 _uiState.update { it.copy(watchAgainLoaded = loaded) }
+            }
+        }
+
+        viewModelScope.launch {
+            homeThemedRows.seasonal.collect { row ->
+                _uiState.update { it.copy(seasonalRow = row) }
+            }
+        }
+
+        viewModelScope.launch {
+            homeThemedRows.weekend.collect { row ->
+                _uiState.update { it.copy(weekendRow = row) }
             }
         }
 
@@ -928,6 +945,7 @@ constructor(
 
     private fun reloadDiscoveryAfterReconnect() {
         if (!appDataRepository.isInitialDataLoaded.value) return
+        homeThemedRows.recheck()
         if (homeSectionsRepository.layout.value.isNotEmpty()) return
         viewModelScope.launch {
             homeSectionsRepository.restoreCachedLayout()
@@ -975,6 +993,13 @@ constructor(
                 appDataRepository.refreshPlaybackSections()
                 lastHomeRefreshedAt = System.currentTimeMillis()
             }
+        }
+    }
+
+    suspend fun keepThemedRowsCurrent() {
+        while (true) {
+            if (!offlineModeManager.isCurrentlyOffline()) homeThemedRows.recheck()
+            delay(HomeThemeSchedule.untilNextChange(ZonedDateTime.now()))
         }
     }
 
@@ -1126,6 +1151,8 @@ data class HomeUiState(
     val latestTvSeries: List<AfinityShow> = emptyList(),
     val combinedSections: List<HomeSection> = emptyList(),
     val pinnedSections: List<HomeSection> = emptyList(),
+    val seasonalRow: ThemedRow = ThemedRow(),
+    val weekendRow: ThemedRow = ThemedRow(),
     val watchAgain: List<AfinityItem> = emptyList(),
     val watchAgainLoaded: Boolean = false,
     val highestRated: List<AfinityItem> = emptyList(),
@@ -1183,6 +1210,8 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
     val upcoming = live(state.upcomingEpisodes)
     val movies = live(state.latestMovies)
     val shows = live(state.latestTvSeries)
+    val seasonal = live(state.seasonalRow.items)
+    val weekend = live(state.weekendRow.items)
     val again = live(state.watchAgain)
     val rated = live(state.highestRated)
     val genreM = liveValues(state.genreMovies)
@@ -1217,6 +1246,8 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
             upcoming === state.upcomingEpisodes &&
             movies === state.latestMovies &&
             shows === state.latestTvSeries &&
+            seasonal === state.seasonalRow.items &&
+            weekend === state.weekendRow.items &&
             again === state.watchAgain &&
             rated === state.highestRated &&
             genreM === state.genreMovies &&
@@ -1242,6 +1273,8 @@ fun ItemProjection.projectHome(state: HomeUiState): HomeUiState {
         upcomingEpisodes = upcoming,
         latestMovies = movies,
         latestTvSeries = shows,
+        seasonalRow = state.seasonalRow.copy(items = seasonal),
+        weekendRow = state.weekendRow.copy(items = weekend),
         watchAgain = again,
         highestRated = rated,
         genreMovies = genreM,
@@ -1302,6 +1335,8 @@ fun HomeUiState.heldItemById(id: UUID): AfinityItem? =
         ?: upcomingEpisodes.firstOrNull { it.id == id }
         ?: latestMovies.firstOrNull { it.id == id }
         ?: latestTvSeries.firstOrNull { it.id == id }
+        ?: seasonalRow.items.firstOrNull { it.id == id }
+        ?: weekendRow.items.firstOrNull { it.id == id }
         ?: watchAgain.firstOrNull { it.id == id }
         ?: highestRated.firstOrNull { it.id == id }
         ?: heroCarouselItems.firstOrNull { it.id == id }

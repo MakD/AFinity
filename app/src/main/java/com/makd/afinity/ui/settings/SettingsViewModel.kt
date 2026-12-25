@@ -14,6 +14,7 @@ import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.DrawerLibrariesMode
 import com.makd.afinity.data.models.common.EpisodeLayout
+import com.makd.afinity.data.models.common.FavoritesLayout
 import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.mdblist.MdbListUsage
 import com.makd.afinity.data.models.media.AfinitySegmentType
@@ -249,6 +250,15 @@ constructor(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = DetailLayout.CLASSIC,
+            )
+
+    val favoritesLayout: StateFlow<FavoritesLayout> =
+        preferencesRepository
+            .getFavoritesLayoutFlow()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = FavoritesLayout.ROWS,
             )
 
     val cardSize: StateFlow<CardSize> =
@@ -1666,6 +1676,18 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to set detail layout")
+            }
+        }
+    }
+
+    fun setFavoritesLayout(layout: FavoritesLayout) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setFavoritesLayout(layout)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to set favorites layout")
             }
         }
     }

@@ -136,7 +136,7 @@ enum class CuratedList(val source: CuratedListSource, val isRanked: Boolean = fa
     }
 }
 
-private fun mdbList(id: String, path: String): CuratedListSource =
+internal fun mdbList(id: String, path: String): CuratedListSource =
     CuratedListSource.Web(
         key = id,
         url = "https://mdblist.com/lists/$path/json",

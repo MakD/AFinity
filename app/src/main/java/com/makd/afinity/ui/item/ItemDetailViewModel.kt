@@ -27,6 +27,9 @@ import com.makd.afinity.data.models.curated.CuratedPlacement
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadQuality
 import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.data.models.download.combinedSecondsLeft
+import com.makd.afinity.data.models.download.expectedTotalBytes
+import com.makd.afinity.data.models.download.hasEstimatedTotal
 import com.makd.afinity.data.models.extensions.toAfinityAlbum
 import com.makd.afinity.data.models.extensions.toAfinityArtist
 import com.makd.afinity.data.models.extensions.toAfinityBoxSet
@@ -830,13 +833,15 @@ constructor(
             status = status,
             progress = downloads.map { it.progress }.average().toFloat(),
             bytesDownloaded = downloads.sumOf { it.bytesDownloaded },
-            totalBytes = downloads.sumOf { it.totalBytes },
+            totalBytes = downloads.expectedTotalBytes(),
             filePath = null,
             error = null,
             createdAt = downloads.minOf { it.createdAt },
             updatedAt = downloads.maxOf { it.updatedAt },
             serverId = first.serverId,
             userId = first.userId,
+            isTotalEstimated = downloads.hasEstimatedTotal(),
+            secondsLeft = downloads.combinedSecondsLeft(),
         )
     }
 

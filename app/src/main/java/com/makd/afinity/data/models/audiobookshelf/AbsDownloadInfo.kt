@@ -26,4 +26,6 @@ data class AbsDownloadInfo(
     val authorDescription: String? = null,
     val authorImageUrl: String? = null,
     val authorTitleCount: Int? = null,
+    val speedBps: Long = 0L,
+    val secondsLeft: Double? = null,
 )

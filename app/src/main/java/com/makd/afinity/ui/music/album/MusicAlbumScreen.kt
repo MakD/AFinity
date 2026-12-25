@@ -59,6 +59,7 @@ import com.makd.afinity.ui.components.DetailStateScreen
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadConfirmKind
+import com.makd.afinity.ui.components.DownloadStatusLine
 import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
@@ -202,6 +203,9 @@ fun MusicAlbumScreen(
             isPlaying = isPlayerPlaying && uiState.tracks.any { it.id == currentTrackId },
             onPause = playerViewModel::pause,
             playFocusRequester = playFocus,
+            status = {
+                if (isDownloadAllowedByServer) DownloadStatusLine(uiState.albumDownloadInfo)
+            },
             onShuffle = {
                 startMusicService(context)
                 playerViewModel.playQueue(uiState.tracks, 0, shuffle = true)

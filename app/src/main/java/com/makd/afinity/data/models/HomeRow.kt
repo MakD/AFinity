@@ -13,6 +13,12 @@ enum class HomeRow(
     LIBRARIES("libraries_section", R.string.home_row_libraries, mandatory = true),
     CONTINUE_WATCHING("continue_watching", R.string.home_row_continue_watching, mandatory = true),
     NEXT_UP("next_up", R.string.home_row_next_up),
+    SEASONAL(
+        "seasonal",
+        R.string.home_row_seasonal,
+        summaryRes = R.string.home_row_seasonal_summary,
+    ),
+    WEEKEND("weekend", R.string.home_row_weekend, summaryRes = R.string.home_row_weekend_summary),
     CONTINUE_READING("continue_reading", R.string.home_row_continue_reading),
     CONTINUE_LISTENING("continue_listening", R.string.home_row_continue_listening),
     LATEST_MOVIES("latest_movies", R.string.home_row_latest_movies),

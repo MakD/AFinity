@@ -11,6 +11,9 @@ import com.makd.afinity.data.manager.MediaChangeSource
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.data.models.download.combinedSecondsLeft
+import com.makd.afinity.data.models.download.expectedTotalBytes
+import com.makd.afinity.data.models.download.hasEstimatedTotal
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.models.media.asBook
@@ -293,7 +296,9 @@ private fun aggregateDownload(downloads: List<DownloadInfo>, partCount: Int): Do
             status = status,
             progress = progress,
             bytesDownloaded = downloads.sumOf { it.bytesDownloaded },
-            totalBytes = downloads.sumOf { it.totalBytes },
+            totalBytes = downloads.expectedTotalBytes(),
+            isTotalEstimated = downloads.hasEstimatedTotal(),
+            secondsLeft = downloads.combinedSecondsLeft(),
         )
 }
 

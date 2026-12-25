@@ -119,6 +119,9 @@ constructor(
                 downloaded
             }
 
+    suspend fun ownedIds(entries: List<CuratedListEntry>): Result<List<UUID>> =
+        libraryLookup(entries).map { lookup -> entries.mapNotNull(lookup::find).distinct() }
+
     suspend fun ownedCount(list: CuratedList): Int? {
         val titles = savedTitles(list) ?: titlesResult(list).getOrNull() ?: return null
         return titles.mapNotNull { it.itemId }.distinct().size

@@ -92,7 +92,7 @@ constructor(
                     includeItemTypes = listOf("MOVIE", "SERIES", "SEASON", "EPISODE", "BOX_SET"),
                     sortBy = SortBy.DATE_ADDED,
                     sortDescending = true,
-                    fields = FieldSets.MEDIA_ITEM_CARDS,
+                    fields = FieldSets.FAVORITES_AND_WATCHLIST,
                     criteria = ItemFilterCriteria(isLiked = true),
                 )
                 .map { response ->

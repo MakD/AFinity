@@ -31,6 +31,9 @@ data class DownloadInfo(
     val playlistId: String? = null,
     val transcodeBitrate: Int? = null,
     val transcodedContainer: String? = null,
+    val isTotalEstimated: Boolean = transcodedContainer != null,
+    val rate: TransferRate? = null,
+    val secondsLeft: Double? = null,
 ) {
     val isTranscoded: Boolean
         get() = transcodedContainer != null

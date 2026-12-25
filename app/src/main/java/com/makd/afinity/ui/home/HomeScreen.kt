@@ -39,6 +39,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.R.drawable.ic_launcher_monochrome
@@ -207,6 +209,12 @@ internal fun HomeScreenEffects(viewModel: HomeViewModel) {
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.keepThemedRowsCurrent()
+        }
     }
 }
 
@@ -843,6 +851,44 @@ internal fun LazyListScope.homeRows(
                             aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
                         )
                     }
+                }
+            }
+        }
+
+        val seasonalRow = uiState.seasonalRow
+        if (
+            !uiState.isOffline &&
+                HomeRow.SEASONAL !in uiState.hiddenRows &&
+                seasonalRow.theme != null &&
+                seasonalRow.items.isNotEmpty()
+        ) {
+            item(key = "seasonal_row") {
+                Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
+                    SpotlightCarousel(
+                        title = stringResource(seasonalRow.theme.titleRes),
+                        items = seasonalRow.items,
+                        onItemClick = onItemClick,
+                        onPlayClick = onPlayClick,
+                    )
+                }
+            }
+        }
+
+        val weekendRow = uiState.weekendRow
+        if (
+            !uiState.isOffline &&
+                HomeRow.WEEKEND !in uiState.hiddenRows &&
+                weekendRow.theme != null &&
+                weekendRow.items.isNotEmpty()
+        ) {
+            item(key = "weekend_row") {
+                Box(modifier = baseModifier.padding(top = CardDimensions.RowSectionGap)) {
+                    ItemsRowSection(
+                        title = stringResource(weekendRow.theme.titleRes),
+                        items = weekendRow.items,
+                        sectionKey = "weekend_row",
+                        onItemClick = onItemClick,
+                    )
                 }
             }
         }

@@ -5,6 +5,7 @@ import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.common.DrawerLibrariesMode
 import com.makd.afinity.data.models.common.EpisodeLayout
+import com.makd.afinity.data.models.common.FavoritesLayout
 import com.makd.afinity.data.models.common.HeroStyle
 import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.livetv.LiveTvViewOptions
@@ -507,6 +508,10 @@ interface PreferencesRepository {
     suspend fun setDetailLayout(layout: DetailLayout)
 
     fun getDetailLayoutFlow(): Flow<DetailLayout>
+
+    suspend fun setFavoritesLayout(layout: FavoritesLayout)
+
+    fun getFavoritesLayoutFlow(): Flow<FavoritesLayout>
 
     suspend fun setCardSize(size: CardSize)
 

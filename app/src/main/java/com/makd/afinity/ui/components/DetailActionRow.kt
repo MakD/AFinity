@@ -68,6 +68,7 @@ fun DetailActionRow(
     isPlaying: Boolean = false,
     onPause: (() -> Unit)? = null,
     playFocusRequester: FocusRequester? = null,
+    status: (@Composable () -> Unit)? = null,
     leadingActions: @Composable RowScope.() -> Unit,
 ) {
     val showPause = isPlaying && onPause != null
@@ -104,6 +105,36 @@ fun DetailActionRow(
         }
         return
     }
+    Column(modifier = modifier) {
+        PhoneActionRow(
+            onPlay = { if (showPause) onPause.invoke() else onPlay() },
+            onShuffle = onShuffle,
+            playbackEnabled = playbackEnabled,
+            moreActions = moreActions,
+            playIconRes = playIconRes,
+            playContentDescription = playContentDescription,
+            showPause = showPause,
+            modifier = Modifier.fillMaxWidth(),
+            leadingActions = leadingActions,
+        )
+        if (status != null) {
+            Box(modifier = Modifier.padding(start = 12.dp, end = 8.dp)) { status() }
+        }
+    }
+}
+
+@Composable
+private fun PhoneActionRow(
+    onPlay: () -> Unit,
+    onShuffle: (() -> Unit)?,
+    playbackEnabled: Boolean,
+    moreActions: List<DetailMenuAction>,
+    @DrawableRes playIconRes: Int,
+    playContentDescription: String?,
+    showPause: Boolean,
+    modifier: Modifier = Modifier,
+    leadingActions: @Composable RowScope.() -> Unit,
+) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -138,11 +169,7 @@ fun DetailActionRow(
             }
 
             FloatingActionButton(
-                onClick = {
-                    if (playbackEnabled) {
-                        if (showPause) onPause.invoke() else onPlay()
-                    }
-                },
+                onClick = { if (playbackEnabled) onPlay() },
                 containerColor =
                     if (playbackEnabled) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.surfaceContainerHighest,

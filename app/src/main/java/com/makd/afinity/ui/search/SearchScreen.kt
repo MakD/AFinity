@@ -116,6 +116,7 @@ import com.makd.afinity.data.models.music.MusicSearchResults
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.book.seriesLine
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinitySelectableChip
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.EpisodeOverlayHandler
 import com.makd.afinity.ui.components.FullScreenEmpty
@@ -687,7 +688,7 @@ internal fun SearchFilterRow(
         }
 
         items(chips, key = { it.first.name }) { (filter, labelRes) ->
-            LibraryFilterChip(
+            AfinitySelectableChip(
                 text = stringResource(labelRes),
                 isSelected = selectedFilter == filter,
                 onClick = { onFilterSelected(filter) },
@@ -868,35 +869,6 @@ private fun SearchResultsContent(
             )
         }
     }
-}
-
-@Composable
-private fun LibraryFilterChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        onClick = onClick,
-        label = {
-            Text(
-                text = text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium,
-            )
-        },
-        selected = isSelected,
-        shape = RoundedCornerShape(20.dp),
-        colors =
-            FilterChipDefaults.filterChipColors(
-                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
-        border =
-            FilterChipDefaults.filterChipBorder(
-                enabled = true,
-                selected = isSelected,
-                borderColor = MaterialTheme.colorScheme.outlineVariant,
-                selectedBorderColor = Color.Transparent,
-            ),
-    )
 }
 
 @Composable

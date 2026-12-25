@@ -44,6 +44,7 @@ import com.makd.afinity.data.models.audiobookshelf.AudibleRating
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
+import com.makd.afinity.ui.components.AbsDownloadStatusLine
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.CircleFlagIcon
 import com.makd.afinity.ui.components.DetailActionIcon
@@ -327,6 +328,7 @@ internal fun ItemActionRow(
         onPlay = { onPlay?.invoke() },
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         playbackEnabled = onPlay != null,
+        status = { if (onDownload != null) AbsDownloadStatusLine(downloadInfo) },
     ) {
         if (onToggleFinished != null) {
             val finished = progress?.isFinished == true
