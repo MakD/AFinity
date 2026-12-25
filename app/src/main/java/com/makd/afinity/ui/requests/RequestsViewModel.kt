@@ -189,12 +189,7 @@ constructor(
                 }
                 .collect { (sessionId, isAuth) ->
                     if (sessionId != null && isAuth) {
-                        val serverUrl = jellyseerrRepository.getServerUrl()
-                        _uiState.update { it.copy(jellyseerrUrl = serverUrl) }
-                        loadCurrentUser()
-                        observeRequests()
-                        loadRequests()
-                        loadDiscoverContent()
+                        loadForSession()
                     } else {
                         _currentUser.value = null
                         requestsJob?.cancel()
@@ -211,6 +206,7 @@ constructor(
                     }
                 }
         }
+        viewModelScope.launch { jellyseerrRepository.reconnected.collect { loadForSession() } }
         observeRequestEvents()
         observeWatchlistEvents()
         viewModelScope.launch {
@@ -221,6 +217,15 @@ constructor(
                 loadDiscoverContent()
             }
         }
+    }
+
+    private suspend fun loadForSession() {
+        val serverUrl = jellyseerrRepository.getServerUrl()
+        _uiState.update { it.copy(jellyseerrUrl = serverUrl) }
+        loadCurrentUser()
+        observeRequests()
+        loadRequests()
+        loadDiscoverContent()
     }
 
     private fun loadCurrentUser() {

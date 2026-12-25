@@ -211,6 +211,13 @@ constructor(
         }
 
         viewModelScope.launch {
+            audiobookshelfRepository.reconnected.collect {
+                refreshJob?.cancel()
+                refreshLibraries(force = true)
+            }
+        }
+
+        viewModelScope.launch {
             socketManager.events.collect { event ->
                 when (event) {
                     AbsSocketEvent.ProgressChanged -> scheduleShelfRefresh()

@@ -26,10 +26,13 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -116,6 +119,36 @@ constructor(
 
     private val apiClients = ConcurrentHashMap<String, ApiClient>()
     private val sessionMutex = Mutex()
+
+    init {
+        sessionScope.launch {
+            _isServerReachable
+                .drop(1)
+                .filter { reachable -> reachable }
+                .collect { recheckLinkedServices() }
+        }
+    }
+
+    private suspend fun recheckLinkedServices() = coroutineScope {
+        launch {
+            try {
+                jellyseerrRepository.recheckConnection()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to recheck Jellyseerr connection")
+            }
+        }
+        launch {
+            try {
+                audiobookshelfRepository.recheckConnection()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to recheck Audiobookshelf connection")
+            }
+        }
+    }
 
     private fun clientKey(serverId: String, userId: UUID): String = "$serverId|$userId"
 

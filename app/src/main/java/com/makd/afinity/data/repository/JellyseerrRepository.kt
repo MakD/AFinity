@@ -95,7 +95,11 @@ interface JellyseerrRepository {
 
     val isReachable: StateFlow<Boolean>
 
+    val reconnected: SharedFlow<Unit>
+
     suspend fun retryConnection()
+
+    suspend fun recheckConnection()
 
     val requestEvents: SharedFlow<RequestEvent>
 

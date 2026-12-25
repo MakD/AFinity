@@ -58,6 +58,7 @@ import com.makd.afinity.data.repository.RequestEvent
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import com.makd.afinity.util.retryHomeAddress
 import dagger.Lazy
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -66,12 +67,15 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,10 +83,13 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -132,9 +139,66 @@ constructor(
     private val _isReachable = MutableStateFlow(true)
     override val isReachable: StateFlow<Boolean> = _isReachable.asStateFlow()
 
+    private val _reconnected = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val reconnected: SharedFlow<Unit> = _reconnected.asSharedFlow()
+
     override suspend fun retryConnection() {
         val (serverId, userId) = activeContext ?: return
         setActiveJellyfinSession(serverId, userId)
+    }
+
+    override suspend fun recheckConnection() {
+        sessionSwitchMutex.withLock { if (!_isReachable.value) refreshAddressLocked() }
+    }
+
+    private suspend fun followNetworkChange() {
+        if (!networkConnectivityMonitor.isCurrentlyConnected()) return
+        val context = activeContext ?: return
+        if (sessionSwitchMutex.withLock { refreshAddressLocked() } != false) return
+
+        delay(UNREACHABLE_CONFIRM_DELAY_MS.milliseconds)
+        if (!networkConnectivityMonitor.isCurrentlyConnected()) return
+        sessionSwitchMutex.withLock {
+            if (activeContext == context && refreshAddressLocked() == false) {
+                Timber.w("Jellyseerr: No address answers after the network change")
+                _isReachable.value = false
+            }
+        }
+    }
+
+    private suspend fun returnToHomeAddress(): Boolean {
+        val (serverId, userId) = activeContext ?: return false
+        val current = securePreferencesRepository.getCachedJellyseerrServerUrl() ?: return false
+        val owner = userId.toString()
+        val config = jellyseerrDao.getConfig(serverId, owner) ?: return false
+        if (!addressResolver.hasHomeAddress(serverId, owner, config.serverUrl, current)) {
+            return false
+        }
+        return withContext(NonCancellable) {
+            sessionSwitchMutex.withLock { refreshAddressLocked(homeOnly = true) } == true
+        }
+    }
+
+    private suspend fun refreshAddressLocked(homeOnly: Boolean = false): Boolean? {
+        if (!_isAuthenticated.value) return null
+        val context = activeContext ?: return null
+        val (serverId, userId) = context
+        val config = jellyseerrDao.getConfig(serverId, userId.toString()) ?: return null
+        val result = addressResolver.resolveAddress(serverId, userId.toString(), config.serverUrl)
+        if (activeContext != context) return null
+        if (result !is JellyseerrAddressResult.Success) return false
+        if (homeOnly && !addressResolver.isHomeAddress(result.address)) return null
+
+        if (result.address != securePreferencesRepository.getCachedJellyseerrServerUrl()) {
+            Timber.d("Jellyseerr: Switching to ${result.address}")
+            securePreferencesRepository.updateCachedJellyseerrServerUrl(result.address)
+        }
+        if (!_isReachable.value) {
+            Timber.d("Jellyseerr: Reachable again at ${result.address}")
+            _isReachable.value = true
+            _reconnected.tryEmit(Unit)
+        }
+        return true
     }
 
     private val _currentSessionId = MutableStateFlow<String?>(null)
@@ -178,6 +242,7 @@ constructor(
         private const val CACHE_VALIDITY_MS = 5 * 60 * 1000L
         private const val MAX_REQUESTS = 1000
         private const val DOWNLOAD_POLL_PARALLELISM = 4
+        private const val UNREACHABLE_CONFIRM_DELAY_MS = 4_000L
     }
 
     private fun seerrErrorMessage(response: Response<*>): String {
@@ -227,35 +292,29 @@ constructor(
         }
 
         repositoryScope.launch {
-            networkConnectivityMonitor.isNetworkAvailable.collect { isAvailable ->
-                if (!isAvailable) return@collect
-                val context = activeContext ?: return@collect
-                val (serverId, userId) = context
-                if (!_isAuthenticated.value) return@collect
-
-                val config = jellyseerrDao.getConfig(serverId, userId.toString()) ?: return@collect
+            networkConnectivityMonitor.settledNetworkChanges.collectLatest {
                 try {
-                    val result =
-                        addressResolver.resolveAddress(
-                            serverId,
-                            userId.toString(),
-                            config.serverUrl,
-                        )
-                    if (activeContext != context) return@collect
-                    if (
-                        result is JellyseerrAddressResult.Success &&
-                            result.address !=
-                                securePreferencesRepository.getCachedJellyseerrServerUrl()
-                    ) {
-                        Timber.d("Jellyseerr: Network changed, switching to ${result.address}")
-                        securePreferencesRepository.updateCachedJellyseerrServerUrl(result.address)
-                    }
+                    followNetworkChange()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Jellyseerr: Failed to re-resolve address on network change")
                 }
             }
+        }
+
+        repositoryScope.launch {
+            combine(
+                    _currentSessionId,
+                    _isAuthenticated,
+                    _isReachable,
+                    networkConnectivityMonitor.settledNetworkChanges.onStart { emit(Unit) },
+                ) { sessionId, authenticated, reachable, _ ->
+                    sessionId != null && authenticated && reachable
+                }
+                .collectLatest { connected ->
+                    if (connected) retryHomeAddress("Jellyseerr") { returnToHomeAddress() }
+                }
         }
     }
 

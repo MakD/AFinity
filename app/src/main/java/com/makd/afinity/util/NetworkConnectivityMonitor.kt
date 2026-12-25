@@ -10,14 +10,18 @@ import com.makd.afinity.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import okhttp3.ConnectionPool
@@ -48,6 +52,10 @@ constructor(
         )
 
     val networkDropEvents: SharedFlow<Unit> = _networkDropEvents.asSharedFlow()
+
+    @OptIn(FlowPreview::class)
+    val settledNetworkChanges: Flow<Unit> =
+        merge(networkSwitchEvents, networkDropEvents).debounce(500.milliseconds)
 
     private val networks = mutableSetOf<Network>()
 

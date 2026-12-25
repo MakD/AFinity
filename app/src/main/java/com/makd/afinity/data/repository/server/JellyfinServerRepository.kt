@@ -15,8 +15,10 @@ import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.di.NetworkModule
 import com.makd.afinity.di.ProberClient
+import com.makd.afinity.player.VideoPlayerPresence
 import com.makd.afinity.util.LocalNetworkPermission
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import com.makd.afinity.util.retryHomeAddress
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
@@ -27,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -38,8 +41,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -69,6 +74,7 @@ constructor(
     private val serverAddressResolverProvider: Provider<ServerAddressResolver>,
     private val connectionFailureSignal: ConnectionFailureSignal,
     private val mediaRefreshBus: MediaRefreshBus,
+    private val videoPlayerPresence: VideoPlayerPresence,
     @ApplicationScope private val scope: CoroutineScope,
 ) : ServerRepository {
 
@@ -152,13 +158,13 @@ constructor(
             combine(
                     sessionManager.isServerReachable,
                     networkConnectivityMonitor.isNetworkAvailable,
-                ) { reachable, networkAvailable ->
-                    !reachable && networkAvailable
+                    sessionManager.currentSession,
+                ) { reachable, networkAvailable, session ->
+                    !reachable && networkAvailable && session != null
                 }
                 .distinctUntilChanged()
                 .collectLatest { shouldRecover ->
                     if (!shouldRecover) return@collectLatest
-                    if (sessionManager.currentSession.value == null) return@collectLatest
                     var delayMs = RECONNECT_INITIAL_DELAY_MS
                     while (
                         currentCoroutineContext().isActive &&
@@ -175,12 +181,35 @@ constructor(
                     }
                 }
         }
+        scope.launch {
+            combine(
+                    sessionManager.currentSession
+                        .map { it?.serverId to it?.serverUrl }
+                        .distinctUntilChanged(),
+                    sessionManager.isServerReachable,
+                    networkConnectivityMonitor.settledNetworkChanges.onStart { emit(Unit) },
+                ) { (serverId, _), reachable, _ ->
+                    serverId != null && reachable
+                }
+                .collectLatest { connected ->
+                    if (connected) retryHomeAddress("Jellyfin") { returnToHomeAddress() }
+                }
+        }
+    }
+
+    private suspend fun returnToHomeAddress(): Boolean {
+        videoPlayerPresence.awaitClosed()
+        val session = sessionManager.currentSession.value ?: return false
+        if (!serverAddressResolver.hasHomeAddress(session.serverId, session.serverUrl)) return false
+        return withContext(NonCancellable) { tryResolveAndConnect(homeOnly = true) }
     }
 
     @Volatile
     private var lastUnreachableReason: UnreachableReason = UnreachableReason.ALL_ADDRESSES_FAILED
 
-    private suspend fun tryResolveAndConnect(): Boolean = reconnectMutex.withLock {
+    private suspend fun tryResolveAndConnect(
+        homeOnly: Boolean = false,
+    ): Boolean = reconnectMutex.withLock {
         val session = sessionManager.currentSession.value ?: return@withLock false
         if (_currentBaseUrl.value.isBlank()) return@withLock false
         val serverId = session.serverId
@@ -189,6 +218,12 @@ constructor(
             if (sessionManager.currentSession.value?.serverId != serverId) {
                 Timber.d("Session changed during re-resolution, discarding result for $serverId")
                 return@withLock false
+            }
+            if (homeOnly) {
+                val movesHome =
+                    result is AddressResolutionResult.Success &&
+                        serverAddressResolver.isHomeAddress(result.address)
+                if (!movesHome || videoPlayerPresence.isOpen) return@withLock false
             }
             when (result) {
                 is AddressResolutionResult.Success -> {

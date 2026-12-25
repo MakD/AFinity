@@ -48,6 +48,14 @@ constructor(
         return matches
     }
 
+    suspend fun isHomeAddress(address: String): Boolean = networkLocality.isHomeAddress(address)
+
+    suspend fun hasHomeAddress(serverId: String, current: String): Boolean {
+        val server = databaseRepository.getServer(serverId) ?: return false
+        val alternates = databaseRepository.getServerAddresses(serverId).map { it.address }
+        return networkLocality.hasHomeAddress(current, listOf(server.address) + alternates)
+    }
+
     suspend fun resolveAddress(
         serverId: String,
         identityTimeoutMs: Long = 2000L,

@@ -56,6 +56,7 @@ import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.SeriesItemsResult
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import com.makd.afinity.util.retryHomeAddress
 import dagger.Lazy
 import java.io.File
 import java.io.IOException
@@ -65,16 +66,24 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -83,6 +92,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -162,10 +172,66 @@ constructor(
     private val _isReachable = MutableStateFlow(true)
     override val isReachable: StateFlow<Boolean> = _isReachable.asStateFlow()
 
+    private val _reconnected = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val reconnected: SharedFlow<Unit> = _reconnected.asSharedFlow()
+
     override suspend fun retryConnection() {
         val (serverId, userId) = activeContext ?: return
         _isAuthenticated.value = false
         setActiveJellyfinSession(serverId, userId)
+    }
+
+    override suspend fun recheckConnection() {
+        sessionSwitchMutex.withLock { if (!_isReachable.value) refreshAddressLocked() }
+    }
+
+    private suspend fun followNetworkChange() {
+        val context = activeContext ?: return
+        if (sessionSwitchMutex.withLock { refreshAddressLocked() } != false) return
+
+        delay(UNREACHABLE_CONFIRM_DELAY_MS.milliseconds)
+        sessionSwitchMutex.withLock {
+            if (activeContext == context && refreshAddressLocked() == false) {
+                Timber.w("Audiobookshelf: No address answers after the network change")
+                _isReachable.value = false
+            }
+        }
+    }
+
+    private suspend fun returnToHomeAddress(): Boolean {
+        val (serverId, userId) = activeContext ?: return false
+        val current = securePreferencesRepository.getCachedAudiobookshelfServerUrl() ?: return false
+        val owner = userId.toString()
+        val config = audiobookshelfDao.getConfig(serverId, owner) ?: return false
+        if (!addressResolver.hasHomeAddress(serverId, owner, config.serverUrl, current)) {
+            return false
+        }
+        return withContext(NonCancellable) {
+            sessionSwitchMutex.withLock { refreshAddressLocked(homeOnly = true) } == true
+        }
+    }
+
+    private suspend fun refreshAddressLocked(homeOnly: Boolean = false): Boolean? {
+        if (!_isAuthenticated.value || !canReachServer()) return null
+        val context = activeContext ?: return null
+        val (serverId, userId) = context
+        val config = audiobookshelfDao.getConfig(serverId, userId.toString()) ?: return null
+        val result = addressResolver.resolveAddress(serverId, userId.toString(), config.serverUrl)
+        if (activeContext != context) return null
+        if (result !is AudiobookshelfAddressResult.Success) return false
+        if (homeOnly && !addressResolver.isHomeAddress(result.address)) return null
+
+        if (result.address != securePreferencesRepository.getCachedAudiobookshelfServerUrl()) {
+            Timber.d("Audiobookshelf: Switching to ${result.address}")
+            securePreferencesRepository.updateCachedAudiobookshelfServerUrl(result.address)
+            _currentConfig.value = _currentConfig.value?.copy(serverUrl = result.address)
+        }
+        if (!_isReachable.value) {
+            Timber.d("Audiobookshelf: Reachable again at ${result.address}")
+            _isReachable.value = true
+            _reconnected.tryEmit(Unit)
+        }
+        return true
     }
 
     private val _personalizedCache =
@@ -209,43 +275,29 @@ constructor(
         }
 
         repositoryScope.launch {
-            networkConnectivityMonitor.isNetworkAvailable.collect { isAvailable ->
-                if (!isAvailable || preferencesRepository.getOfflineMode()) return@collect
-                val context = activeContext ?: return@collect
-                val (serverId, userId) = context
-                if (!_isAuthenticated.value) return@collect
-
-                val config =
-                    audiobookshelfDao.getConfig(serverId, userId.toString()) ?: return@collect
+            networkConnectivityMonitor.settledNetworkChanges.collectLatest {
                 try {
-                    val result =
-                        addressResolver.resolveAddress(
-                            serverId,
-                            userId.toString(),
-                            config.serverUrl,
-                        )
-                    if (activeContext != context) return@collect
-                    if (
-                        result is AudiobookshelfAddressResult.Success &&
-                            result.address !=
-                                securePreferencesRepository.getCachedAudiobookshelfServerUrl()
-                    ) {
-                        Timber.d("Audiobookshelf: Network changed, switching to ${result.address}")
-                        securePreferencesRepository.updateCachedAudiobookshelfServerUrl(
-                            result.address,
-                        )
-                        _currentConfig.value =
-                            _currentConfig.value?.copy(serverUrl = result.address)
-                    }
+                    followNetworkChange()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Timber.e(
-                        e,
-                        "Audiobookshelf: Failed to re-playbackCompletionResolved address on network change",
-                    )
+                    Timber.e(e, "Audiobookshelf: Failed to re-resolve address on network change")
                 }
             }
+        }
+
+        repositoryScope.launch {
+            combine(
+                    _currentSessionId,
+                    _isAuthenticated,
+                    _isReachable,
+                    networkConnectivityMonitor.settledNetworkChanges.onStart { emit(Unit) },
+                ) { sessionId, authenticated, reachable, _ ->
+                    sessionId != null && authenticated && reachable
+                }
+                .collectLatest { connected ->
+                    if (connected) retryHomeAddress("Audiobookshelf") { returnToHomeAddress() }
+                }
         }
     }
 
@@ -265,6 +317,7 @@ constructor(
         private const val ENRICHMENT_CACHE_MAX_ENTRIES = 64
         private const val LOGOUT_SERVER_TIMEOUT_MS = 5_000L
         private const val HTTP_NOT_FOUND = 404
+        private const val UNREACHABLE_CONFIRM_DELAY_MS = 4_000L
     }
 
     private data class EnrichmentEntry(val fetchedAt: Long, val value: Any)
