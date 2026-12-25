@@ -2123,7 +2123,7 @@
     <string name="pref_group_audio_players">Müzik ve sesli kitaplar</string>
     <string name="pref_music_swipe_skip_title">Parça değiştirmek için kaydır</string>
     <string name="pref_music_swipe_skip_summary">Müzik çalarda kapağı sola veya sağa kaydırın</string>
-    <string name="pref_lastfm_popular_sort_title">Last.fm’e göre popüler parçalar</string>
+    <string name="pref_lastfm_popular_sort_title">Popüler parçalar</string>
     <string name="pref_lastfm_popular_sort_summary">Kendi çalma sayınıza göre sıralamak için kapatın</string>
     <string name="pref_abs_swipe_skip_title">Bölüm değiştirmek için kaydır</string>
     <string name="pref_abs_swipe_skip_summary">Sesli kitap oynatıcısında kapağı sola veya sağa kaydırın; podcast’lerde bölüm değişir</string>
@@ -4011,7 +4011,7 @@
     <string name="services_hub_add_address_placeholder">Başka bir adres ekle…</string>
     <string name="services_hub_action_verify">Doğrula</string>
     <string name="services_hub_action_edit">Düzenle</string>
-    <string name="services_hub_ratings_intro">IMDb, Rotten Tomatoes ve TMDb puanlarını ve müzikte Last.fm’den popüler parçaları göstermek için API anahtarları ekleyin.</string>
+    <string name="services_hub_ratings_intro">IMDb, Rotten Tomatoes ve TMDb puanlarını ve müzikte ListenBrainz veya Last.fm’den popüler parçaları göstermek için API anahtarları ekleyin.</string>
     <string name="lastfm_key_meta">Popüler parçalar</string>
     <string name="services_hub_disconnect_title">%1$s bağlantısı kesilsin mi?</string>
     <string name="services_hub_disconnect_message">Buradan istediğiniz zaman yeniden bağlanabilirsiniz.</string>
@@ -4446,4 +4446,15 @@
     <string name="player_picture_mode_fmt">Görüntü: %1$s</string>
     <string name="pref_show_curated_lists_title">Seçki listelerini göster</string>
     <string name="pref_show_curated_lists_summary">Bir yapımın yer aldığı IMDb Top 250 gibi listeler, “Yer Aldığı Listeler” altında gösterilir</string>
+    <string name="tv_profile_switch_offline">Sunucu yeniden erişilebilir olduğunda geçiş yapabilirsiniz.</string>
+    <string name="tv_profile_switch_failed_fmt">%1$s hesabına geçilemedi. Yeniden deneyin veya o hesapta tekrar oturum açın.</string>
+    <string name="watch_path_part_special">Özel Bölüm</string>
+    <string name="watch_path_part_specials">Özel Bölümler</string>
+    <string name="cd_listenbrainz">ListenBrainz</string>
+    <string name="service_label_listenbrainz">ListenBrainz</string>
+    <string name="listenbrainz_attribution">Popülerlik verileri: ListenBrainz</string>
+    <string name="api_key_refused_meta">Artık kabul edilmiyor</string>
+    <string name="listenbrainz_token_hint">listenbrainz.org/settings adresindeki ücretsiz kullanıcı belirteciniz</string>
+    <string name="error_invalid_listenbrainz_token">Geçersiz ListenBrainz kullanıcı belirteci</string>
+    <string name="error_lastfm_pro_required">Last.fm buna yalnızca Pro abonelikle izin veriyor. ListenBrainz ise ücretsiz.</string>
 </resources>
