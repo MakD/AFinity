@@ -62,6 +62,7 @@ import com.makd.afinity.data.repository.home.HomeLayoutSync
 import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.home.HomeThemedRows
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.repository.watchpath.WatchPathCard
 import com.makd.afinity.data.storage.StorageLocationProvider
@@ -91,13 +92,16 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -130,6 +134,7 @@ constructor(
     private val homeLayoutSync: HomeLayoutSync,
     private val curatedListRepository: CuratedListRepository,
     private val randomItemDelegate: RandomItemDelegate,
+    private val serverRepository: ServerRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -522,7 +527,37 @@ constructor(
         }
 
         viewModelScope.launch {
-            var previousIsOffline: Boolean? = null
+            serverRepository.currentBaseUrl
+                .filter { it.isNotBlank() }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    if (!appDataRepository.isInitialDataLoaded.value) return@collect
+                    if (_uiState.value.upcomingEpisodes.isEmpty()) launch { loadUpcomingEpisodes() }
+                    if (appDataRepository.combinedGenres.value.isEmpty()) {
+                        launch { loadCombinedGenres() }
+                    }
+                }
+        }
+
+        viewModelScope.launch {
+            var wasOffline = false
+            offlineModeManager.connectivity
+                .map { it != Connectivity.Online }
+                .distinctUntilChanged()
+                .collectLatest { isOffline ->
+                    if (isOffline) {
+                        wasOffline = true
+                    } else if (wasOffline) {
+                        serverRepository.awaitSettledAddress()
+                        wasOffline = false
+                        scheduleHomeDataReload()
+                        reloadDiscoveryAfterReconnect()
+                    }
+                }
+        }
+
+        viewModelScope.launch {
             offlineModeManager.connectivity.collect { connectivity ->
                 val isOffline = connectivity != Connectivity.Online
                 Timber.d("Offline mode changed: $isOffline")
@@ -533,12 +568,6 @@ constructor(
                         offlineContentLoaded = if (isOffline) it.offlineContentLoaded else false,
                     )
                 }
-
-                if (previousIsOffline == true && !isOffline) {
-                    scheduleHomeDataReload()
-                    reloadDiscoveryAfterReconnect()
-                }
-                previousIsOffline = isOffline
             }
         }
         viewModelScope.launch {

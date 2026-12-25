@@ -43,6 +43,13 @@ constructor(
         background.value = color
     }
 
+    fun onHomeScreenOpened() {
+        val process = ProcessLifecycleOwner.get().lifecycle
+        if (process.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            homeButtonManager.onPressedInAfinity()
+        }
+    }
+
     fun start() {
         if (!isStarted.compareAndSet(false, true)) return
         scope.launch {
@@ -93,6 +100,7 @@ constructor(
 
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.getStringExtra(EXTRA_REASON) != REASON_HOME_KEY) return
+            homeButtonManager.onPressedInAfinity()
             report(HomeButtonProtocol.METHOD_HOME_PRESSED)
         }
 

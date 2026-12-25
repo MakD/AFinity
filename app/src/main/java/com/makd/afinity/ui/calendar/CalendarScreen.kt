@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -472,14 +473,20 @@ private fun FollowSelection(
     jumps: Int,
     animates: Boolean,
 ) {
-    val shownRows = remember { mutableStateOf<List<CalendarRow>?>(null) }
+    fun selectedIndex() =
+        rows.indexOfFirst { it.date >= selected }.takeIf { it >= 0 } ?: rows.lastIndex
+
+    val placedRows = remember { mutableStateOf<List<CalendarRow>?>(null) }
+    SideEffect {
+        if (placedRows.value !== rows) {
+            placedRows.value = rows
+            if (isFollowing && rows.isNotEmpty()) listState.requestScrollToItem(selectedIndex())
+        }
+    }
     LaunchedEffect(rows, selected, isFollowing, jumps) {
-        val isSameList = shownRows.value === rows
-        shownRows.value = rows
         if (!isFollowing || rows.isEmpty()) return@LaunchedEffect
-        val index = rows.indexOfFirst { it.date >= selected }.takeIf { it >= 0 } ?: rows.lastIndex
-        if (animates && isSameList) listState.animateScrollToItem(index)
-        else listState.scrollToItem(index)
+        if (animates) listState.animateScrollToItem(selectedIndex())
+        else listState.scrollToItem(selectedIndex())
     }
 }
 

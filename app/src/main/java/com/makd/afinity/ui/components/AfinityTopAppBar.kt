@@ -159,6 +159,7 @@ fun AfinityTopAppBar(
     isTopLevel: Boolean = false,
 ) {
     val connectionType by viewModel.connectionType.collectAsStateWithLifecycle()
+    val connectionPulse = rememberConnectionPulse(connectionType)
     val connectivity by viewModel.connectivity.collectAsStateWithLifecycle()
     val isForcedOffline = connectivity == Connectivity.ForcedOffline
     val isRetrying by viewModel.isRetrying.collectAsStateWithLifecycle()
@@ -384,6 +385,7 @@ fun AfinityTopAppBar(
 
                     ConnectionIndicatorBadge(
                         connectionType = connectionType,
+                        pulse = connectionPulse,
                         modifier = Modifier.align(Alignment.BottomEnd),
                     )
                 }
@@ -396,7 +398,7 @@ fun AfinityTopAppBar(
             }
             actions()
         },
-        modifier = modifier,
+        modifier = modifier.connectionPulseHost(connectionPulse),
         backgroundOpacity = backgroundOpacity,
     )
 }

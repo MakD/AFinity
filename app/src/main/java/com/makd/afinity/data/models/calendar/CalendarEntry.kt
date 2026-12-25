@@ -90,9 +90,10 @@ data class CalendarContent(
         window: CalendarWindow,
         filters: CalendarFilters,
         deviceZone: ZoneId = ZoneId.systemDefault(),
-    ): List<CalendarDay> =
-        (episodeEntries(deviceZone) +
-                requestedEpisodeEntries() +
+    ): List<CalendarDay> {
+        val schedule = LibrarySchedule(library, requestedEpisodes, deviceZone)
+        return (episodeEntries(schedule, deviceZone) +
+                requestedEpisodeEntries(schedule) +
                 movieEntries() +
                 requestedMovieEntries())
             .filter { it.date in window && filters.allows(it) }
@@ -100,18 +101,20 @@ data class CalendarContent(
             .groupBy { it.date }
             .map { (date, entries) -> CalendarDay(date, entries.sortedWith(EntryOrder)) }
             .sortedBy { it.date }
+    }
 
-    private fun episodeEntries(deviceZone: ZoneId): List<CalendarEntry> {
-        val shows = library.shows.associateBy { it.show.id }
-        return library.episodes
+    private fun episodeEntries(
+        schedule: LibrarySchedule,
+        deviceZone: ZoneId,
+    ): List<CalendarEntry> =
+        library.episodes
             .mapNotNull { episode ->
-                val scheduled = shows[episode.seriesId]
+                val premiereDate = episode.premiereDate ?: return@mapNotNull null
                 val moment =
-                    airMoment(
-                        premiereDate = episode.premiereDate ?: return@mapNotNull null,
-                        airTime = scheduled?.airTime,
-                        showZone = scheduled?.zone,
-                        deviceZone = deviceZone,
+                    schedule.moment(
+                        show = schedule.show(episode.seriesId),
+                        season = episode.parentIndexNumber,
+                        date = nominalAirDate(premiereDate, deviceZone),
                     )
                 moment to episode
             }
@@ -122,7 +125,7 @@ data class CalendarContent(
                 val (seriesId, date, season) = group
                 val episodes = timed.map { it.second }.sortedBy { it.indexNumber }
                 val first = episodes.first()
-                val show = shows[seriesId]?.show
+                val show = schedule.show(seriesId)?.show
                 val images = first.images
                 CalendarEntry(
                     key = "episode_${seriesId}_${date}_$season",
@@ -158,7 +161,6 @@ data class CalendarContent(
                         ),
                 )
             }
-    }
 
     private fun availability(episodes: List<AfinityEpisode>): MediaStatus? =
         when {
@@ -167,12 +169,18 @@ data class CalendarContent(
             else -> MediaStatus.PARTIALLY_AVAILABLE
         }
 
-    private fun requestedEpisodeEntries(): List<CalendarEntry> {
-        val libraryTvdbIds = library.shows.mapNotNullTo(HashSet()) { it.show.externalId("tvdb") }
-        val libraryTmdbIds = library.shows.mapNotNullTo(HashSet()) { it.show.externalId("tmdb") }
-        return requestedEpisodes
-            .filter {
-                it.show.tvdbId !in libraryTvdbIds && it.show.tmdbId.toString() !in libraryTmdbIds
+    private fun requestedEpisodeEntries(schedule: LibrarySchedule): List<CalendarEntry> =
+        requestedEpisodes
+            .mapNotNull { episode ->
+                val show = schedule.show(episode.show) ?: return@mapNotNull episode
+                when {
+                    schedule.hasEpisode(show, episode.season, episode.number) -> null
+                    episode.moment.time != null -> episode
+                    else ->
+                        episode.copy(
+                            moment = schedule.moment(show, episode.season, episode.airDate),
+                        )
+                }
             }
             .groupBy { Triple(it.show, it.moment.date, it.season) }
             .map { (group, scheduled) ->
@@ -205,7 +213,6 @@ data class CalendarContent(
                         ),
                 )
             }
-    }
 
     private fun movieEntries(): List<CalendarEntry> = movies.flatMap { (releases, movie) ->
         releases.byDate.map { (date, kinds) ->

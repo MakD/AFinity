@@ -1,9 +1,15 @@
 package com.makd.afinity.data.models.calendar
 
+import com.makd.afinity.data.models.jellyseerr.JellyseerrRequest
+import com.makd.afinity.data.models.jellyseerr.MediaInfo
 import com.makd.afinity.data.models.jellyseerr.MediaStatus
+import com.makd.afinity.data.models.jellyseerr.MediaType
 import com.makd.afinity.data.models.jellyseerr.ReleaseDate
 import com.makd.afinity.data.models.jellyseerr.ReleaseResult
 import com.makd.afinity.data.models.jellyseerr.Releases
+import com.makd.afinity.data.models.jellyseerr.RequestUser
+import com.makd.afinity.data.models.jellyseerr.SeasonRequest
+import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.models.media.AfinityShow
 import java.time.DayOfWeek
@@ -278,6 +284,123 @@ class CalendarTest {
         )
         assertTrue(titles(CalendarFilters(favorites = true)).isEmpty())
     }
+
+    @Test
+    fun `requested episodes join the show in the library`() {
+        val friday = date("2026-12-25")
+        val sunday = date("2027-01-03")
+        val content =
+            CalendarContent(
+                library =
+                    CalendarEpisodes(
+                        episodes = listOf(episode(1, friday), episode(2, friday)),
+                        shows = listOf(sundayShow("20:00")),
+                    ),
+                requestedEpisodes =
+                    listOf(
+                        requested("Show", friday, number = 1),
+                        requested("Show", friday, number = 2),
+                        requested("Show", sunday, number = 3),
+                    ),
+            )
+
+        val window = CalendarWindow(friday, date("2027-01-31"))
+        val days = content.daysIn(window, CalendarFilters(), india)
+
+        assertEquals(listOf(friday, date("2027-01-04")), days.map { it.date })
+        val (premiere, weekly) = days.map { it.entries.single() }
+        assertEquals(MediaStatus.AVAILABLE, premiere.status)
+        assertEquals(EpisodeSpan(1, 1, 2, 2, null), premiere.episodes)
+        assertNull(premiere.time)
+        assertEquals(MediaStatus.PENDING, weekly.status)
+        assertEquals(LocalTime.of(6, 30), weekly.time)
+    }
+
+    @Test
+    fun `only evening shows lose their time on an unusual day`() {
+        val thursday = date("2026-12-24")
+        val sunday = date("2026-12-27")
+        fun times(airTime: String, vararg dates: LocalDate) =
+            CalendarContent(
+                    library =
+                        CalendarEpisodes(
+                            episodes = dates.mapIndexed { index, day -> episode(index + 1, day) },
+                            shows = listOf(sundayShow(airTime)),
+                        ),
+                )
+                .daysIn(CalendarWindow(thursday, date("2026-12-31")), CalendarFilters(), newYork)
+                .map { it.entries.single().time }
+
+        assertEquals(listOf(null, LocalTime.of(20, 0)), times("20:00", thursday, sunday))
+        assertEquals(List(2) { LocalTime.of(3, 0) }, times("03:00", thursday, sunday))
+        assertEquals(listOf(LocalTime.of(20, 0)), times("20:00", thursday))
+    }
+
+    @Test
+    fun `partly available shows are still awaited`() {
+        val requests =
+            listOf(
+                request(1, "tv", MediaStatus.PARTIALLY_AVAILABLE, season = 1),
+                request(1, "tv", MediaStatus.PARTIALLY_AVAILABLE, season = 3),
+                request(2, "tv", MediaStatus.AVAILABLE, season = 5),
+                request(3, "movie", MediaStatus.PARTIALLY_AVAILABLE, season = 6),
+            )
+
+        assertEquals(listOf(1), requests.awaited(MediaType.TV).map { it.media.tmdbId })
+        assertTrue(requests.awaited(MediaType.MOVIE).isEmpty())
+        assertEquals(setOf(1, 3), requests.requestedSeasons(1))
+    }
+
+    private fun request(tmdbId: Int, type: String, status: MediaStatus, season: Int) =
+        JellyseerrRequest(
+            id = tmdbId,
+            status = 2,
+            media = MediaInfo(tmdbId, type, tmdbId, null, status.value),
+            requestedBy = RequestUser(1, null, null),
+            createdAt = "",
+            updatedAt = "",
+            seasons = listOf(SeasonRequest(season, season, 2)),
+        )
+
+    private fun sundayShow(airTime: String) =
+        CalendarShow(
+            show = plainShow().copy(providerIds = mapOf("Tmdb" to "1")),
+            airTime = airTime,
+            network = "HBO",
+            airDays = setOf(DayOfWeek.SUNDAY),
+        )
+
+    private fun episode(number: Int, date: LocalDate) =
+        AfinityEpisode(
+            id = UUID(1, number.toLong()),
+            name = "Name",
+            originalTitle = null,
+            overview = "",
+            indexNumber = number,
+            indexNumberEnd = null,
+            parentIndexNumber = 1,
+            sources = emptyList(),
+            played = false,
+            favorite = false,
+            liked = false,
+            canPlay = true,
+            canDownload = false,
+            runtimeTicks = 0,
+            playbackPositionTicks = 0,
+            premiereDate = date.atStartOfDay(),
+            seriesName = "Show",
+            seriesId = UUID(0, 1),
+            seriesLogo = null,
+            seriesLogoBlurHash = null,
+            seasonId = UUID(0, 2),
+            communityRating = null,
+            people = emptyList(),
+            images = AfinityImages(),
+            chapters = emptyList(),
+            trickplayInfo = null,
+            providerIds = null,
+            externalUrls = null,
+        )
 
     private fun requested(
         title: String,

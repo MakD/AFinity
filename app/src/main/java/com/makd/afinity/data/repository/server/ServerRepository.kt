@@ -18,6 +18,8 @@ interface ServerRepository {
 
     suspend fun verifyReachability(): Boolean
 
+    suspend fun awaitSettledAddress()
+
     fun getBaseUrl(): String
 
     suspend fun setBaseUrl(baseUrl: String)

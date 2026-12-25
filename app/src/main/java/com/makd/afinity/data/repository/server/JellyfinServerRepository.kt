@@ -41,8 +41,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.isActive
@@ -99,6 +100,11 @@ constructor(
 
     private val reconnectMutex = Mutex()
 
+    private val isResolvingAddress = MutableStateFlow(false)
+
+    private val verifiedNetworkGeneration =
+        MutableStateFlow(networkConnectivityMonitor.networkGeneration.value)
+
     init {
         scope.launch {
             sessionManager.currentSession.collect { session ->
@@ -131,14 +137,14 @@ constructor(
             }
         }
         scope.launch {
-            merge(
-                    networkConnectivityMonitor.networkSwitchEvents,
-                    networkConnectivityMonitor.networkDropEvents,
-                )
+            networkConnectivityMonitor.networkGeneration
+                .filter { it != verifiedNetworkGeneration.value }
                 .onEach { lastDisruptionAt = SystemClock.elapsedRealtime() }
-                .debounce(500.milliseconds)
-                .collectLatest {
-                    if (verify() == Verification.RECOVERED) notifyRecovered()
+                .debounce(NetworkConnectivityMonitor.NETWORK_SETTLE_TIME)
+                .collectLatest { generation ->
+                    val verification = verify()
+                    verifiedNetworkGeneration.value = generation
+                    if (verification == Verification.RECOVERED) notifyRecovered()
                 }
         }
         scope.launch {
@@ -213,6 +219,7 @@ constructor(
         val session = sessionManager.currentSession.value ?: return@withLock false
         if (_currentBaseUrl.value.isBlank()) return@withLock false
         val serverId = session.serverId
+        isResolvingAddress.value = true
         try {
             val result = serverAddressResolver.resolveAddress(serverId)
             if (sessionManager.currentSession.value?.serverId != serverId) {
@@ -259,7 +266,20 @@ constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to re-resolve server address")
             false
+        } finally {
+            isResolvingAddress.value = false
         }
+    }
+
+    override suspend fun awaitSettledAddress() {
+        combine(
+                networkConnectivityMonitor.networkGeneration,
+                verifiedNetworkGeneration,
+                isResolvingAddress,
+            ) { current, verified, isResolving ->
+                current == verified && !isResolving
+            }
+            .first { it }
     }
 
     private suspend fun confirmUnreachable(serverId: String): Boolean {

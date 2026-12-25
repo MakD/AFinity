@@ -2,6 +2,7 @@ package com.makd.afinity.data.repository.franchise
 
 import com.makd.afinity.data.manager.BackgroundWorkQueue
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.models.extensions.toAfinityItem
 import com.makd.afinity.data.models.franchise.Franchise
 import com.makd.afinity.data.models.franchise.FranchiseCard
 import com.makd.afinity.data.models.franchise.FranchiseTitle
@@ -81,10 +82,13 @@ constructor(
                 .flatMap { (_, pair) -> listOf(pair.first, pair.second) }
                 .distinct()
                 .mapNotNull { it.toUuidOrNull() }
+        val baseUrl = mediaRepository.getBaseUrl()
         val items =
-            mediaRepository.getItemsByIds(wanted, FieldSets.MEDIA_ITEM_CARDS).associateBy {
-                it.id.toString()
-            }
+            mediaRepository
+                .getItemsByIdsResult(wanted, FieldSets.MEDIA_ITEM_CARDS, enableUserData = true)
+                .getOrThrow()
+                .mapNotNull { it.toAfinityItem(baseUrl) }
+                .associateBy { it.id.toString() }
         return picks.map { (franchise, pair) ->
             val logoItem = items[pair.first]
             val backdropItem = items[pair.second]?.takeIf { it.images.backdrop != null } ?: logoItem

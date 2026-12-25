@@ -10,6 +10,7 @@ import com.makd.afinity.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.ConnectionPool
 import timber.log.Timber
@@ -53,14 +55,23 @@ constructor(
 
     val networkDropEvents: SharedFlow<Unit> = _networkDropEvents.asSharedFlow()
 
+    private val _networkGeneration = MutableStateFlow(0)
+
+    val networkGeneration: StateFlow<Int> = _networkGeneration.asStateFlow()
+
     @OptIn(FlowPreview::class)
     val settledNetworkChanges: Flow<Unit> =
-        merge(networkSwitchEvents, networkDropEvents).debounce(500.milliseconds)
+        merge(networkSwitchEvents, networkDropEvents).debounce(NETWORK_SETTLE_TIME)
 
     private val networks = mutableSetOf<Network>()
 
     private val _isNetworkAvailable = MutableStateFlow(isCurrentlyConnected())
     val isNetworkAvailable: StateFlow<Boolean> = _isNetworkAvailable.asStateFlow()
+
+    @OptIn(FlowPreview::class)
+    val settledNetworkAvailability: Flow<Boolean> = isNetworkAvailable.debounce { isAvailable ->
+        if (isAvailable) Duration.ZERO else NETWORK_SETTLE_TIME
+    }
 
     private val _isOnWifi = MutableStateFlow(isOnWifi())
     val isOnWifiFlow: StateFlow<Boolean> = _isOnWifi.asStateFlow()
@@ -80,6 +91,7 @@ constructor(
                             networks.add(network)
                             networks.size
                         }
+                    _networkGeneration.update { it + 1 }
                     _isNetworkAvailable.value = true
                     if (!_isOnWifi.value) {
                         _isOnWifi.value = isOnWifi()
@@ -94,6 +106,7 @@ constructor(
                             networks.remove(network)
                             networks.size
                         }
+                    _networkGeneration.update { it + 1 }
                     _isNetworkAvailable.value = remaining > 0
                     _networkDropEvents.tryEmit(Unit)
                     Timber.d("Network lost: $network, Remaining networks: $remaining")
@@ -112,6 +125,7 @@ constructor(
 
                 override fun onAvailable(network: Network) {
                     Timber.d("Default network available: $network")
+                    _networkGeneration.update { it + 1 }
                     _networkSwitchEvents.tryEmit(Unit)
                 }
 
@@ -120,11 +134,13 @@ constructor(
                     linkProperties: LinkProperties,
                 ) {
                     Timber.d("Default network routes changed: $network")
+                    _networkGeneration.update { it + 1 }
                     _networkSwitchEvents.tryEmit(Unit)
                 }
 
                 override fun onLost(network: Network) {
                     _isOnWifi.value = false
+                    _networkGeneration.update { it + 1 }
                     _networkSwitchEvents.tryEmit(Unit)
                 }
             },
@@ -212,5 +228,9 @@ constructor(
                     .onFailure { Timber.w(it, "Failed to evict connection pool") }
             }
         }
+    }
+
+    companion object {
+        val NETWORK_SETTLE_TIME = 500.milliseconds
     }
 }

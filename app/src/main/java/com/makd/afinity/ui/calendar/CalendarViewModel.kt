@@ -32,6 +32,7 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -89,6 +90,7 @@ constructor(
     private var monthsJob: Job? = null
     private var moviesJob: Job? = null
     private var requestsJob: Job? = null
+    private var firstMovies = CompletableDeferred(Unit)
 
     private val _uiState = MutableStateFlow(initialState())
 
@@ -219,8 +221,8 @@ constructor(
 
     private fun reload() {
         updateToday()
-        loadMonths(refreshes = true)
         loadMovies()
+        loadMonths(refreshes = true)
         loadRequests()
     }
 
@@ -250,9 +252,9 @@ constructor(
                     val state = _uiState.value
                     val loaded = state.months
                     if (loaded == null) {
-                        val current = YearMonth.from(state.today)
-                        val months = MonthRange(current, current)
+                        val months = state.wantedMonths
                         val episodes = calendarRepository.libraryEpisodes(months)
+                        firstMovies.await()
                         showEpisodes(months) { episodes }
                     } else {
                         val months = state.wantedMonths.missingFrom(loaded) ?: break
@@ -289,10 +291,13 @@ constructor(
 
     private fun loadMovies() {
         moviesJob?.cancel()
+        val answered = CompletableDeferred<Unit>()
+        firstMovies = answered
         moviesJob = viewModelScope.launch {
             try {
                 calendarRepository.libraryMovies().collect { movies ->
                     _uiState.update { it.copy(content = it.content.copy(movies = movies)) }
+                    answered.complete(Unit)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -300,6 +305,8 @@ constructor(
                 if (e !is NoActiveSessionException) {
                     Timber.w(e, "Failed to load movies for the calendar")
                 }
+            } finally {
+                answered.complete(Unit)
             }
         }
     }

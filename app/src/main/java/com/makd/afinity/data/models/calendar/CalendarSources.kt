@@ -9,6 +9,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -38,6 +39,7 @@ data class CalendarShow(
     val network: String? = null,
     val language: String? = null,
     val lookedUpZone: ZoneId? = null,
+    val airDays: Set<DayOfWeek> = emptySet(),
 ) {
     private val knownZone: ZoneId? = knownZone(network, language)
 
@@ -82,6 +84,7 @@ data class RequestedEpisode(
     val number: Int,
     val name: String,
     val show: RequestedTitle,
+    val airDate: LocalDate = moment.date,
 )
 
 data class RequestedMovie(val releases: MovieReleases, val movie: RequestedTitle)
@@ -123,9 +126,16 @@ fun List<JellyseerrRequest>.awaited(type: MediaType): List<JellyseerrRequest> = 
     val status = MediaStatus.fromValue(it.media.status ?: 0)
     it.getMediaType() == type &&
         it.media.tmdbId != null &&
-        (status == MediaStatus.PENDING || status == MediaStatus.PROCESSING)
+        (status == MediaStatus.PENDING ||
+            status == MediaStatus.PROCESSING ||
+            type == MediaType.TV && status == MediaStatus.PARTIALLY_AVAILABLE)
 }
     .distinctBy { it.media.tmdbId }
+
+fun List<JellyseerrRequest>.requestedSeasons(tmdbId: Int): Set<Int> = filter {
+    it.getMediaType() == MediaType.TV && it.media.tmdbId == tmdbId
+}
+    .flatMapTo(HashSet()) { request -> request.seasons.orEmpty().map { it.seasonNumber } }
 
 fun Releases?.toMovieReleases(): MovieReleases {
     val dates = this?.results.orEmpty().flatMap { it.release_dates.orEmpty() }

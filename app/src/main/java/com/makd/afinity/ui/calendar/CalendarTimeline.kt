@@ -194,8 +194,12 @@ internal fun CalendarTimeline(
                     }
                 }
                 if (isLoadingLater) {
-                    item(key = "later", contentType = "later") {
-                        LaterMonths(loadFailed = loadFailed, onRetry = actions.onRetry)
+                    item(key = "after_${rows.lastOrNull()?.key}", contentType = "later") {
+                        LaterMonths(
+                            loadFailed = loadFailed,
+                            onRetry = actions.onRetry,
+                            modifier = Modifier.fillParentMaxHeight(),
+                        )
                     }
                 }
             }
@@ -267,10 +271,14 @@ private fun EmptyMonth(isFirst: Boolean, isLast: Boolean) {
 }
 
 @Composable
-private fun LaterMonths(loadFailed: Boolean, onRetry: () -> Unit) {
+private fun LaterMonths(
+    loadFailed: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        contentAlignment = Alignment.Center,
+        modifier = modifier.fillMaxWidth().padding(16.dp),
+        contentAlignment = Alignment.TopCenter,
     ) {
         if (loadFailed) {
             TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }

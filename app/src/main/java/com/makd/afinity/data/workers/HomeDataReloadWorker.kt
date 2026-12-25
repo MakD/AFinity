@@ -23,7 +23,7 @@ constructor(
         Timber.d("HomeDataReloadWorker: starting home data reload (attempt ${runAttemptCount + 1})")
 
         return try {
-            appDataRepository.reloadHomeData()
+            appDataRepository.reloadAfterReconnect()
 
             if (appDataRepository.libraries.value.isNotEmpty()) {
                 Timber.d("HomeDataReloadWorker: libraries loaded successfully")

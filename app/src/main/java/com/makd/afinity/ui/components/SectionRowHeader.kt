@@ -67,7 +67,7 @@ fun SectionRowHeader(
                 painter = painterResource(id = R.drawable.ic_chevron_right),
                 contentDescription = stringResource(R.string.cd_view_all),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp).size(afinitySectionChevronSize()),
+                modifier = Modifier.padding(start = 2.dp).size(afinitySectionChevronSize()),
             )
         }
     }

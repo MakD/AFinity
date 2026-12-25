@@ -14,6 +14,8 @@ import com.makd.afinity.data.models.calendar.airMoment
 import com.makd.afinity.data.models.calendar.awaited
 import com.makd.afinity.data.models.calendar.externalId
 import com.makd.afinity.data.models.calendar.notDeclined
+import com.makd.afinity.data.models.calendar.parseDate
+import com.makd.afinity.data.models.calendar.requestedSeasons
 import com.makd.afinity.data.models.calendar.toMovieReleases
 import com.makd.afinity.data.models.calendar.withoutDuplicates
 import com.makd.afinity.data.models.extensions.toAfinityShow
@@ -25,6 +27,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -155,7 +158,14 @@ constructor(
                 val show = requestedShow(request, tmdbId) ?: return@inParallel emptyList()
                 val title =
                     show.details.toRequestedTitle(request, tmdbId) ?: return@inParallel emptyList()
+                val seasons =
+                    if (request.media.status == MediaStatus.PARTIALLY_AVAILABLE.value) {
+                        requests.requestedSeasons(tmdbId)
+                    } else {
+                        emptySet()
+                    }
                 show.episodes.mapNotNull { episode ->
+                    if (seasons.isNotEmpty() && episode.season !in seasons) return@mapNotNull null
                     airMoment(
                             airDate = episode.airDate,
                             airTime = episode.airTime,
@@ -169,6 +179,7 @@ constructor(
                                 number = episode.number,
                                 name = episode.name,
                                 show = title,
+                                airDate = parseDate(episode.airDate) ?: it.date,
                             )
                         }
                 }
@@ -217,6 +228,8 @@ constructor(
                     airTime = item.airTime?.ifBlank { null },
                     network = item.studios?.firstOrNull()?.name,
                     language = item.originalLanguage?.ifBlank { null },
+                    airDays =
+                        item.airDays.orEmpty().mapTo(HashSet()) { DayOfWeek.valueOf(it.name) },
                 )
             }
     }
@@ -274,7 +287,10 @@ constructor(
             tvdbId = (request.media.tvdbId ?: externalIds?.tvdbId)?.toString(),
             title = shownTitle,
             imageUrl = getBackdropUrl(BACKDROP_BASE_URL) ?: getPosterUrl(),
-            status = MediaStatus.fromValue(request.media.status ?: 0),
+            status =
+                MediaStatus.fromValue(request.media.status ?: 0).let {
+                    if (it == MediaStatus.PARTIALLY_AVAILABLE) MediaStatus.PROCESSING else it
+                },
         )
     }
 

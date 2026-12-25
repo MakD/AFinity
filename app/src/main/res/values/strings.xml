@@ -102,6 +102,9 @@
     <string name="home_button_way_automatic_summary">If AFinity doesn\'t open twice in a row, the Home button goes back to your TV\'s own home.</string>
     <string name="home_button_way_settings">Without AFinity</string>
     <string name="home_button_way_settings_summary">Turn AFinity Home Button off under Accessibility in the TV\'s settings, or uninstall it. Nothing else on your TV is changed.</string>
+    <string name="home_screensaver_group">Screensaver</string>
+    <string name="home_screensaver_title">Back starts the screensaver</string>
+    <string name="home_screensaver_summary">Press Back at the top of Home to start your TV\'s screensaver</string>
     <string name="home_replace_group">For advanced users</string>
     <string name="home_replace_title">Replace the TV\'s own home</string>
     <string name="home_replace_summary_off">The TV\'s own home never shows up anymore. Needs a computer, and some buttons on the remote can stop working.</string>

@@ -507,14 +507,14 @@ constructor(
     private val studiosMutex = Mutex()
     private var cachedStudios: List<AfinityStudio>? = null
     private var studiosFetchedAt = 0L
-    private var studiosFailedAt = 0L
+    @Volatile private var studiosFailedAt = 0L
     private var studiosRefreshJob: Job? = null
 
     private val boxSetsMutex = Mutex()
     private var cachedBoxSets: List<AfinityBoxSet>? = null
     private val notInAnyCollection: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
     private var boxSetsFetchedAt = 0L
-    private var boxSetsFailedAt = 0L
+    @Volatile private var boxSetsFailedAt = 0L
     private var boxSetsRefreshJob: Job? = null
 
     private suspend fun studiosPool(force: Boolean): List<AfinityStudio> {
@@ -1670,6 +1670,37 @@ constructor(
             HomeSectionContent.Empty,
             HomeSectionContent.Unavailable -> content
         }
+    }
+
+    suspend fun resumeAfterAddressChange() {
+        if (sessionKey() == null) return
+        val interrupted = hydrationMutex.withLock {
+            val pending = inFlightKeys + hydrationQueue
+            hydrationGeneration++
+            hydrationQueue.clear()
+            inFlightKeys.clear()
+            activeHydrations = 0
+            pending
+        }
+        _content.update { map ->
+            if (map.values.none { it == HomeSectionContent.Unavailable }) map
+            else map.filterValues { it != HomeSectionContent.Unavailable }
+        }
+        buildJob?.cancel()
+        if (_watchAgain.value.isEmpty()) watchAgainJob?.cancel()
+        if (_criticsChoice.value.isEmpty()) criticsChoiceJob?.cancel()
+        if (_popularStudios.value.isEmpty()) popularStudiosJob?.cancel()
+        if (_franchises.value.isEmpty()) franchisesJob?.cancel()
+        watchPathsJob?.cancel()
+        studiosFailedAt = 0L
+        boxSetsFailedAt = 0L
+        homeThemedRows.resumeAfterAddressChange()
+        ensureLayout()
+        val (shown, missing) =
+            (interrupted + visibleSectionKeys).partition { _content.value.containsKey(it) }
+        val refreshes = shown.filter { it in interrupted }
+        if (missing.isNotEmpty()) enqueueHydration(missing)
+        if (refreshes.isNotEmpty()) enqueueHydration(refreshes, refresh = true)
     }
 
     suspend fun clearAllData() {

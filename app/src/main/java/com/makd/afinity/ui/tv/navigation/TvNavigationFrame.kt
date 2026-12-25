@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.tv.navigation
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,11 +15,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import com.makd.afinity.navigation.Destination
+import com.makd.afinity.navigation.HomeKey
 import com.makd.afinity.navigation.LoginKey
 import com.makd.afinity.navigation.Navigator
 import com.makd.afinity.ui.components.LocalTvTopTabs
 import com.makd.afinity.ui.components.TvTopTabs
 import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
+import com.makd.afinity.ui.tv.homebutton.TvHomeBackHandler
 import com.makd.afinity.ui.tv.homebutton.TvHomeButtonViewModel
 
 @Composable
@@ -33,7 +34,14 @@ fun TvNavigationFrame(
     content: @Composable () -> Unit,
 ) {
     val homeButton by homeButtonViewModel.state.collectAsStateWithLifecycle()
-    BackHandler(enabled = homeButton.opensAfinity) {}
+    val backStartsScreensaver by
+        homeButtonViewModel.backStartsScreensaver.collectAsStateWithLifecycle()
+    TvHomeBackHandler(
+        enabled = homeButton.opensAfinity,
+        startsScreensaver = backStartsScreensaver == true,
+        isHomeShown = { navigator.currentKey == HomeKey },
+        onStartScreensaver = { homeButtonViewModel.startScreensaver() },
+    )
 
     val tabFocusPending = rememberSaveable { mutableStateOf(true) }
     val tabs =

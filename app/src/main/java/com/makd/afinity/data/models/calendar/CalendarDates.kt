@@ -107,8 +107,15 @@ fun airMoment(
     airTime: String?,
     showZone: ZoneId?,
     deviceZone: ZoneId,
+): CalendarMoment =
+    airMoment(nominalAirDate(premiereDate, deviceZone), airTime, showZone, deviceZone)
+
+fun airMoment(
+    date: LocalDate,
+    airTime: String?,
+    showZone: ZoneId?,
+    deviceZone: ZoneId,
 ): CalendarMoment {
-    val date = nominalAirDate(premiereDate, deviceZone)
     val time = parseAirTime(airTime)
     if (time == null || showZone == null) return CalendarMoment(date)
     return ZonedDateTime.of(date, time, showZone).toMoment(deviceZone)

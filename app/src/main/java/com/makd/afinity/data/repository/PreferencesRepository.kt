@@ -609,6 +609,10 @@ interface PreferencesRepository {
 
     fun getLockdownNoticeSeenFlow(): Flow<Boolean>
 
+    suspend fun setBackStartsScreensaver(enabled: Boolean)
+
+    fun getBackStartsScreensaverFlow(): Flow<Boolean>
+
     suspend fun setCastHevcEnabled(enabled: Boolean)
 
     suspend fun getCastHevcEnabled(): Boolean

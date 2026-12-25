@@ -2,6 +2,7 @@ package com.makd.afinity.homebutton
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.os.Build
@@ -24,8 +25,11 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -75,6 +79,9 @@ constructor(
     private val _state = MutableStateFlow(HomeButtonState())
     val state: StateFlow<HomeButtonState> = _state.asStateFlow()
 
+    private val _pressesInAfinity = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val pressesInAfinity: SharedFlow<Unit> = _pressesInAfinity.asSharedFlow()
+
     private val helperChanges =
         object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) = refresh()
@@ -83,6 +90,10 @@ constructor(
     fun prepareOnTv() {
         checkHomeScreen()
         refresh()
+    }
+
+    fun onPressedInAfinity() {
+        _pressesInAfinity.tryEmit(Unit)
     }
 
     fun refresh() = send(HomeButtonProtocol.METHOD_STATE)
@@ -185,6 +196,12 @@ constructor(
         return context.tryToStart(home.launchIntent())
     }
 
+    fun startScreensaver(): Boolean =
+        context.tryToStart(Intent(SCREENSAVER_ACTION)) ||
+            context.tryToStart(
+                Intent(Intent.ACTION_MAIN).setClassName(SYSTEM_UI_PACKAGE, SYSTEM_UI_SCREENSAVER),
+            )
+
     fun isTurnedOnInTvSettings(): Boolean =
         servicesInTvSettings().any {
             ComponentName.unflattenFromString(it) == helperService
@@ -257,5 +274,8 @@ constructor(
     companion object {
         const val EXTRA_HOME_PRESSED = HomeButtonProtocol.EXTRA_HOME_PRESSED
         private const val TCL = "TCL"
+        private const val SCREENSAVER_ACTION = "com.google.android.pano.action.SLEEP"
+        private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
+        private const val SYSTEM_UI_SCREENSAVER = "com.android.systemui.Somnambulator"
     }
 }

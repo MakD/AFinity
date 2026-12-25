@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -59,6 +60,7 @@ import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
 import com.makd.afinity.ui.tv.apps.TvAppsRow
+import com.makd.afinity.ui.tv.homebutton.TvHomeButtonViewModel
 import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
 import com.makd.afinity.ui.utils.forgetRowOnTvFocus
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
@@ -78,6 +80,7 @@ fun TvHomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
     yearEntryViewModel: YourYearEntryViewModel = hiltViewModel(),
+    homeButtonViewModel: TvHomeButtonViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val yearBanner by yearEntryViewModel.banner.collectAsStateWithLifecycle()
@@ -105,7 +108,7 @@ fun TvHomeScreen(
     val contentFocusRequester = remember { FocusRequester() }
     val tabs = LocalTvTopTabs.current
     var topBarHasFocus by remember { mutableStateOf(tabs?.isFocusPending == true) }
-    var showsTopBarForBack by remember { mutableStateOf(false) }
+    var isGoingToTop by remember { mutableStateOf(false) }
     val appsRow: (@Composable () -> Unit)? =
         if (LocalIsTvHomeScreen.current) {
             { TvAppsRow(onAllAppsClick = onAllAppsClick) }
@@ -122,21 +125,36 @@ fun TvHomeScreen(
         }
     }
 
-    BackHandler(enabled = isScrolledDown || (tabs != null && !topBarHasFocus)) {
-        scope.launch {
-            try {
-                showsTopBarForBack = true
-                val tabFocused = tabs != null && tabs.selectedFocus.requestFocusWhenReady()
-                if (listState.firstVisibleItemIndex > SMOOTH_SCROLL_ITEMS) {
-                    listState.scrollToItem(SMOOTH_SCROLL_ITEMS)
+    val goToTop: () -> Unit = {
+        if (!isGoingToTop) {
+            isGoingToTop = true
+            scope.launch {
+                try {
+                    val tabFocused = tabs != null && tabs.selectedFocus.requestFocusWhenReady()
+                    if (listState.firstVisibleItemIndex > SMOOTH_SCROLL_ITEMS) {
+                        listState.scrollToItem(SMOOTH_SCROLL_ITEMS)
+                    }
+                    listState.animateScrollToItem(0)
+                    if (!tabFocused && !playFocusRequester.requestFocus()) {
+                        contentFocusRequester.requestFocus()
+                    }
+                } finally {
+                    isGoingToTop = false
                 }
-                listState.animateScrollToItem(0)
-                if (!tabFocused && !playFocusRequester.requestFocus()) {
-                    contentFocusRequester.requestFocus()
-                }
-            } finally {
-                showsTopBarForBack = false
             }
+        }
+    }
+
+    BackHandler(
+        enabled = isScrolledDown || (tabs != null && !topBarHasFocus),
+        onBack = goToTop,
+    )
+
+    val currentGoToTop by rememberUpdatedState(goToTop)
+    LaunchedEffect(lifecycleOwner, homeButtonViewModel) {
+        homeButtonViewModel.pressesInAfinity.collect {
+            val isShown = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            if (isShown) currentGoToTop()
         }
     }
 
@@ -175,8 +193,8 @@ fun TvHomeScreen(
         modifier = modifier,
         mode = AfinityScreenMode.Immersive,
         scrollOpacity = { topBarOpacity },
-        hideTopBarOnTv = { isScrolledDown && !showsTopBarForBack },
-        intendsTopBarFocusOnTv = { showsTopBarForBack },
+        hideTopBarOnTv = { isScrolledDown && !isGoingToTop },
+        intendsTopBarFocusOnTv = { isGoingToTop },
         preferredFocus = {
             if ((showHero || heroPending) && !isScrolledDown) playFocusRequester else null
         },

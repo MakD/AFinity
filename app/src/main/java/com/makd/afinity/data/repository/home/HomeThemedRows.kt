@@ -68,6 +68,12 @@ constructor(
         slots.forEach { ensure(it, sessionKey, force) }
     }
 
+    fun resumeAfterAddressChange() {
+        if (!isStarted) return
+        slots.forEach { it.job?.cancel() }
+        ensure(force = false)
+    }
+
     fun recheck() {
         if (isStarted) ensure(force = false)
     }

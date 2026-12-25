@@ -98,21 +98,21 @@ interface MediaRepository {
 
     suspend fun restoreCachedLibraries(): List<AfinityCollection>? = null
 
-    suspend fun getLatestMedia(
+    suspend fun getLatestMediaResult(
         parentId: UUID? = null,
         limit: Int = 16,
         fields: List<ItemFields>? = null,
         groupItems: Boolean = true,
         includeItemTypes: List<BaseItemKind>? = null,
-    ): List<AfinityItem>
+    ): Result<List<AfinityItem>>
 
-    suspend fun getLatestDtos(
+    suspend fun getLatestDtosResult(
         parentId: UUID? = null,
         limit: Int = 16,
         fields: List<ItemFields>? = null,
         groupItems: Boolean = true,
         includeItemTypes: List<BaseItemKind>? = null,
-    ): List<BaseItemDto>
+    ): Result<List<BaseItemDto>>
 
     suspend fun getContinueWatching(
         limit: Int = 16,
@@ -257,6 +257,19 @@ interface MediaRepository {
         fields: List<ItemFields>? = null,
     ): List<AfinityMovie>
 
+    suspend fun getMoviesResult(
+        parentId: UUID? = null,
+        sortBy: SortBy = SortBy.NAME,
+        sortDescending: Boolean = false,
+        limit: Int? = null,
+        startIndex: Int = 0,
+        searchTerm: String? = null,
+        isPlayed: Boolean? = null,
+        isFavorite: Boolean? = null,
+        isLiked: Boolean? = null,
+        fields: List<ItemFields>? = null,
+    ): Result<List<AfinityMovie>>
+
     suspend fun getMoviesByGenre(
         genre: String,
         parentId: UUID? = null,
@@ -285,6 +298,19 @@ interface MediaRepository {
         isLiked: Boolean? = null,
         fields: List<ItemFields>? = null,
     ): List<AfinityShow>
+
+    suspend fun getShowsResult(
+        parentId: UUID? = null,
+        sortBy: SortBy = SortBy.NAME,
+        sortDescending: Boolean = false,
+        limit: Int? = null,
+        startIndex: Int = 0,
+        searchTerm: String? = null,
+        isPlayed: Boolean? = null,
+        isFavorite: Boolean? = null,
+        isLiked: Boolean? = null,
+        fields: List<ItemFields>? = null,
+    ): Result<List<AfinityShow>>
 
     suspend fun getSeasons(seriesId: UUID, fields: List<ItemFields>? = null): List<AfinitySeason>
 

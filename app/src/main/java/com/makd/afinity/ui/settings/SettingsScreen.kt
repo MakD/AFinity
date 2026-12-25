@@ -92,6 +92,8 @@ import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
+import com.makd.afinity.ui.components.connectionPulseHost
+import com.makd.afinity.ui.components.rememberConnectionPulse
 import com.makd.afinity.ui.components.rememberTvListFocus
 import com.makd.afinity.ui.components.tvListFocus
 import com.makd.afinity.ui.lockdown.LockdownPane
@@ -785,13 +787,14 @@ fun ProfileHeader(
     userProfileImageUrl: String?,
     connectionType: ConnectionType,
 ) {
+    val connectionPulse = rememberConnectionPulse(connectionType)
     Column(
         modifier = modifier.fillMaxWidth().padding(top = 24.dp, bottom = 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier =
-                Modifier.size(96.dp).graphicsLayer {
+                Modifier.size(96.dp).connectionPulseHost(connectionPulse).graphicsLayer {
                     compositingStrategy = CompositingStrategy.Offscreen
                 },
         ) {
@@ -822,6 +825,7 @@ fun ProfileHeader(
 
             ConnectionIndicatorBadge(
                 connectionType = connectionType,
+                pulse = connectionPulse,
                 modifier = Modifier.align(Alignment.BottomEnd),
                 size = 28.dp,
                 iconSize = 14.dp,
