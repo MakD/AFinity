@@ -64,7 +64,10 @@ import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityPersonDetail
+import com.makd.afinity.data.models.media.toPerson
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
@@ -100,14 +103,14 @@ fun FavoritesScreen(
     modifier: Modifier = Modifier,
     mainUiState: MainUiState,
     onItemClick: (AfinityItem) -> Unit = {},
-    onPersonClick: (String) -> Unit = {},
+    onPersonClick: (AfinityPerson) -> Unit = {},
     onViewAllClick: (FavoritesCategory) -> Unit = {},
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
     onBrowseMediaClick: () -> Unit,
     onSeriesClick: (String) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicPlaylistClick: (String) -> Unit,
     viewModel: FavoritesViewModel = hiltViewModel(),
     playerViewModel: MusicPlayerViewModel = hiltViewModel(),
@@ -117,7 +120,6 @@ fun FavoritesScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val layout by viewModel.chips.layout.collectAsStateWithLifecycle()
-    val savedChips by viewModel.chips.saved.collectAsStateWithLifecycle()
     val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeWatchlistStatus by
@@ -199,20 +201,16 @@ fun FavoritesScreen(
                             onActionClick = onBrowseMediaClick,
                         )
                     } else if (layout == FavoritesLayout.CHIPS) {
-                        savedChips?.let { saved ->
-                            FavoritesChips(
-                                uiState = uiState,
-                                saved = saved,
-                                widthSizeClass = widthSizeClass,
-                                viewModel = viewModel,
-                                playerViewModel = playerViewModel,
-                                onItemClick = onItemClick,
-                                onPersonClick = onPersonClick,
-                                onMusicAlbumClick = onMusicAlbumClick,
-                                onMusicArtistClick = onMusicArtistClick,
-                                onMusicPlaylistClick = onMusicPlaylistClick,
-                            )
-                        }
+                        FavoritesChips(
+                            widthSizeClass = widthSizeClass,
+                            viewModel = viewModel,
+                            playerViewModel = playerViewModel,
+                            onItemClick = onItemClick,
+                            onPersonClick = onPersonClick,
+                            onMusicAlbumClick = onMusicAlbumClick,
+                            onMusicArtistClick = onMusicArtistClick,
+                            onMusicPlaylistClick = onMusicPlaylistClick,
+                        )
                     } else if (layout == FavoritesLayout.ROWS) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
@@ -382,6 +380,7 @@ fun FavoritesScreen(
                                             onMusicAlbumClick(album.id.toString())
                                         },
                                         coverPlace = "favorites/row",
+                                        closesGaps = true,
                                         onViewAllClick = {
                                             onViewAllClick(FavoritesCategory.ALBUMS)
                                         },
@@ -393,9 +392,8 @@ fun FavoritesScreen(
                                     MusicArtistsRow(
                                         title = stringResource(R.string.favorites_artists),
                                         artists = uiState.favoriteArtists,
-                                        onArtistClick = { artist ->
-                                            onMusicArtistClick(artist.id.toString())
-                                        },
+                                        onArtistClick = onMusicArtistClick,
+                                        closesGaps = true,
                                         onViewAllClick = {
                                             onViewAllClick(FavoritesCategory.ARTISTS)
                                         },
@@ -473,7 +471,7 @@ fun FavoritesScreen(
 private fun FavoritePeopleSection(
     title: String,
     people: List<AfinityPersonDetail>,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     cardWidth: Dp,
     onViewAllClick: (() -> Unit)? = null,
 ) {
@@ -489,11 +487,11 @@ private fun FavoritePeopleSection(
         verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
     ) {
         SectionRowHeader(title = title, onViewAllClick = onViewAllClick)
-        CardRow(modifier = Modifier.height(fixedRowHeight)) {
+        CardRow(modifier = Modifier.height(fixedRowHeight), closesGaps = true) {
             items(people, key = { it.id.toString() }) { person ->
                 FavoritePersonCard(
                     person = person,
-                    onClick = { onPersonClick(person.id.toString()) },
+                    onClick = { onPersonClick(person.toPerson()) },
                     cardWidth = cardWidth,
                 )
             }
@@ -562,7 +560,7 @@ private fun FavoriteChannelsSection(
         verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap),
     ) {
         SectionRowHeader(title = title, onViewAllClick = onViewAllClick)
-        CardRow(modifier = Modifier.height(fixedRowHeight)) {
+        CardRow(modifier = Modifier.height(fixedRowHeight), closesGaps = true) {
             items(channels, key = { it.id.toString() }) { channel ->
                 FavoriteChannelCard(
                     channel = channel,
@@ -652,7 +650,7 @@ private fun FavoriteTracksSection(
             title = stringResource(R.string.favorites_songs),
             onViewAllClick = onViewAllClick,
         )
-        CardRow(modifier = Modifier.height(fixedRowHeight)) {
+        CardRow(modifier = Modifier.height(fixedRowHeight), closesGaps = true) {
             items(tracks, key = { it.id }) { track ->
                 FavoriteTrackCard(
                     track = track,

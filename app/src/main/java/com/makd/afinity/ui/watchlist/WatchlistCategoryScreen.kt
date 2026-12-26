@@ -20,6 +20,7 @@ import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -47,7 +48,7 @@ fun WatchlistCategoryScreen(
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSeriesClick: (String) -> Unit,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     viewModel: WatchlistViewModel = hiltViewModel(),

@@ -25,6 +25,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.DetailActionRow
+import com.makd.afinity.ui.components.DetailContentLoading
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DetailStateScreen
@@ -72,6 +74,7 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.ImageHeroKind
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
+import com.makd.afinity.ui.components.LocalDetailReveal
 import com.makd.afinity.ui.components.MusicVideoCardRow
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
@@ -79,7 +82,9 @@ import com.makd.afinity.ui.components.SeeMoreButton
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.detailListBottomPadding
+import com.makd.afinity.ui.components.detailReveal
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.rememberDetailReveal
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.item.components.shared.ExternalLinksSection
 import com.makd.afinity.ui.item.components.shared.OverviewSection
@@ -169,14 +174,23 @@ fun MusicArtistScreen(
         viewModel = adminViewModel,
     )
 
-    if (uiState.isLoading) {
+    val shownArtist = uiState.artist ?: uiState.preview
+    val reveal = rememberDetailReveal(isLoaded = !uiState.isLoading)
+    val revealModifier = Modifier.detailReveal(reveal)
+
+    if (uiState.isLoading && shownArtist == null) {
         DetailStateScreen(onHomeClick = onHomeClick, onBackClick = onBackClick) {
             FullScreenLoading()
         }
         return
     }
 
-    if (uiState.artist == null && uiState.topTracks.isEmpty() && uiState.albums.isEmpty()) {
+    if (
+        !uiState.isLoading &&
+            uiState.artist == null &&
+            uiState.topTracks.isEmpty() &&
+            uiState.albums.isEmpty()
+    ) {
         DetailStateScreen(onHomeClick = onHomeClick, onBackClick = onBackClick) {
             if (uiState.loadFailed) {
                 FullScreenError(
@@ -267,13 +281,13 @@ fun MusicArtistScreen(
         }
     }
 
-    val artistHeader: @Composable ColumnScope.() -> Unit = {
-        val logoUrl = uiState.artist?.images?.logo?.toString()
+    val artistTitle: @Composable ColumnScope.() -> Unit = {
+        val logoUrl = shownArtist?.images?.logo?.toString()
         if (logoUrl != null) {
             val logoWidth = minOf(400.dp, windowWidthDp() * 0.8f)
             AsyncImage(
                 imageUrl = logoUrl,
-                contentDescription = uiState.artist?.name,
+                contentDescription = shownArtist.name,
                 blurHash = null,
                 modifier =
                     Modifier.fillMaxWidth(0.8f)
@@ -287,7 +301,7 @@ fun MusicArtistScreen(
             )
         } else {
             Text(
-                text = uiState.artist?.name ?: "",
+                text = shownArtist?.name ?: "",
                 style =
                     MaterialTheme.typography.headlineLarge.copy(
                         fontWeight = FontWeight.Bold,
@@ -300,7 +314,9 @@ fun MusicArtistScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
 
+    val artistDetails: @Composable ColumnScope.() -> Unit = {
         if (!isLandscape) artistActionRow()
 
         val overview = uiState.artist?.overview
@@ -328,10 +344,17 @@ fun MusicArtistScreen(
         }
     }
 
-    val artistItems: LazyListScope.() -> Unit = {
+    val artistItems: LazyListScope.() -> Unit = items@{
+        if (uiState.isLoading) {
+            if (isLandscape) item(key = "loading") { DetailContentLoading() }
+            return@items
+        }
+
         if (isLandscape) {
             item(key = "actions") {
-                Box(modifier = Modifier.padding(horizontal = DetailGutter)) { artistActionRow() }
+                Box(modifier = Modifier.padding(horizontal = DetailGutter).then(revealModifier)) {
+                    artistActionRow()
+                }
             }
         }
 
@@ -347,10 +370,11 @@ fun MusicArtistScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier =
                         Modifier.padding(
-                            start = DetailGutter,
-                            top = CardDimensions.RowSectionGap,
-                            bottom = CardDimensions.RowTitleGap,
-                        ),
+                                start = DetailGutter,
+                                top = CardDimensions.RowSectionGap,
+                                bottom = CardDimensions.RowTitleGap,
+                            )
+                            .then(revealModifier),
                 )
             }
 
@@ -373,7 +397,7 @@ fun MusicArtistScreen(
                             }
                     } else Modifier
 
-                Box(modifier = Modifier.animateItem().then(rowModifier)) {
+                Box(modifier = Modifier.animateItem().then(revealModifier).then(rowModifier)) {
                     MusicTrackRow(
                         track = track,
                         isPlaying = track.id == currentTrackId,
@@ -504,6 +528,7 @@ fun MusicArtistScreen(
                     SeeMoreButton(
                         expanded = showAllTracks,
                         onToggle = { showAllTracks = !showAllTracks },
+                        modifier = revealModifier,
                     )
                 }
             }
@@ -518,6 +543,7 @@ fun MusicArtistScreen(
                         source = popularitySource,
                         artistName = uiState.artist?.name,
                         musicBrainzId = uiState.artist?.musicBrainzId,
+                        modifier = revealModifier,
                     )
                 }
             }
@@ -525,7 +551,7 @@ fun MusicArtistScreen(
 
         if (uiState.albums.isNotEmpty()) {
             item(key = "albums_section") {
-                Column(modifier = Modifier.padding(horizontal = DetailGutter)) {
+                Column(modifier = revealModifier.padding(horizontal = DetailGutter)) {
                     Text(
                         text = stringResource(R.string.music_section_albums),
                         style = afinitySectionTitleStyle(),
@@ -553,7 +579,7 @@ fun MusicArtistScreen(
 
         if (uiState.appearsOn.isNotEmpty()) {
             item(key = "appears_on_section") {
-                Column(modifier = Modifier.padding(horizontal = DetailGutter)) {
+                Column(modifier = revealModifier.padding(horizontal = DetailGutter)) {
                     Text(
                         text = stringResource(R.string.music_section_appears_on),
                         style = afinitySectionTitleStyle(),
@@ -581,7 +607,7 @@ fun MusicArtistScreen(
 
         if (uiState.musicVideos.isNotEmpty()) {
             item(key = "music_videos_section") {
-                Column(modifier = Modifier.padding(horizontal = DetailGutter)) {
+                Column(modifier = revealModifier.padding(horizontal = DetailGutter)) {
                     Text(
                         text = stringResource(R.string.music_section_music_videos),
                         style = afinitySectionTitleStyle(),
@@ -619,16 +645,15 @@ fun MusicArtistScreen(
                 backdropStyle = BackdropStyle.BlurredCover,
                 backdrop =
                     backdropChainOf(
-                        (uiState.artist?.images?.backdrop ?: uiState.artist?.images?.primary)
-                            ?.toString(),
+                        (shownArtist?.images?.backdrop ?: shownArtist?.images?.primary)?.toString(),
                     ),
                 listState = lazyListState,
                 arrangement = LandscapeDetailArrangement.Split,
                 pane = {
                     AsyncImage(
-                        imageUrl = uiState.artist?.images?.primary?.toString(),
-                        contentDescription = uiState.artist?.name,
-                        blurHash = uiState.artist?.images?.primaryImageBlurHash,
+                        imageUrl = shownArtist?.images?.primary?.toString(),
+                        contentDescription = shownArtist?.name,
+                        blurHash = shownArtist?.images?.primaryImageBlurHash,
                         targetWidth = 180.dp,
                         targetHeight = 180.dp,
                         modifier = Modifier.size(180.dp).clip(CircleShape),
@@ -640,31 +665,43 @@ fun MusicArtistScreen(
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
-                        content = artistHeader,
-                    )
+                    ) {
+                        artistTitle()
+                        if (!uiState.isLoading) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().then(revealModifier),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                content = artistDetails,
+                            )
+                        }
+                    }
                 },
                 items = artistItems,
             )
         } else {
-            PortraitDetailLayout(
-                hero =
-                    PortraitHero.Image(
-                        kind = ImageHeroKind.Photo,
-                        backdrop =
-                            listOfNotNull(
-                                uiState.artist?.images?.backdrop?.let {
-                                    it.toString() to uiState.artist?.images?.backdropImageBlurHash
-                                },
-                                uiState.artist?.images?.primary?.let {
-                                    it.toString() to uiState.artist?.images?.primaryImageBlurHash
-                                },
-                            ),
-                        contentDescription = uiState.artist?.name,
-                    ),
-                listState = portraitListState,
-                header = artistHeader,
-                items = artistItems,
-            )
+            CompositionLocalProvider(LocalDetailReveal provides reveal) {
+                PortraitDetailLayout(
+                    hero =
+                        PortraitHero.Image(
+                            kind = ImageHeroKind.Photo,
+                            backdrop =
+                                listOfNotNull(
+                                    shownArtist?.images?.backdrop?.let {
+                                        it.toString() to shownArtist.images.backdropImageBlurHash
+                                    },
+                                    shownArtist?.images?.primary?.let {
+                                        it.toString() to shownArtist.images.primaryImageBlurHash
+                                    },
+                                ),
+                            contentDescription = shownArtist?.name,
+                        ),
+                    listState = portraitListState,
+                    isLoaded = !uiState.isLoading,
+                    title = artistTitle,
+                    header = artistDetails,
+                    items = artistItems,
+                )
+            }
         }
 
         SnackbarHost(

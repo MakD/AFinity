@@ -12,7 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.makd.afinity.data.models.common.DetailLayout
+import com.makd.afinity.ui.components.LoadingArea
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.components.detailReveal
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.gapIfNotEmpty
 
@@ -33,10 +36,20 @@ fun LazyListScope.detailItem(
 }
 
 @Composable
-fun DetailItemBox(horizontalPadding: Dp, gap: Dp, content: @Composable () -> Unit) {
+fun DetailItemBox(
+    horizontalPadding: Dp,
+    gap: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     Box(
         modifier =
-            Modifier.fillMaxWidth().gapIfNotEmpty(gap).padding(horizontal = horizontalPadding),
+            modifier
+                .fillMaxWidth()
+                .detailReveal()
+                .loadingFade(LoadingArea.ROW)
+                .gapIfNotEmpty(gap)
+                .padding(horizontal = horizontalPadding),
     ) {
         content()
     }

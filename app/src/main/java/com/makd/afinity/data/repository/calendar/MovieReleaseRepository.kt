@@ -13,14 +13,16 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.Serializable
+import retrofit2.HttpException
 import timber.log.Timber
 
 @Serializable
@@ -58,9 +60,9 @@ constructor(
 ) {
     private val cache =
         PublicLookupCache(homeCacheRepository, "movie_releases", StoredReleases.serializer())
-    private val tmdbPermits = Semaphore(PARALLEL_TMDB_LOOKUPS)
     private val seerrPermits = Semaphore(PARALLEL_SEERR_LOOKUPS)
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun releases(tmdbIds: List<Int>): Flow<Map<Int, MovieReleases>> = flow {
         val stored = cache.read()
         emit(stored.forTitles(tmdbIds))
@@ -71,36 +73,34 @@ constructor(
         val apiKey = apiKey()
         val lookups =
             when {
-                apiKey != null -> due
-                jellyseerrRepository.isAuthenticated.value -> due.take(MAX_SEERR_LOOKUPS)
+                apiKey != null || jellyseerrRepository.isAuthenticated.value -> due
                 else -> emptyList()
             }
-        for (page in lookups.chunked(LOOKUPS_PER_UPDATE)) {
-            val loaded = coroutineScope {
-                page.map { id -> async { id to load(id, apiKey) } }.awaitAll()
-            }
-            val found = loaded.mapNotNull { (id, releases) ->
-                releases?.let { id.toString() to it.toStored(now) }
-            }
-            if (found.isEmpty()) return@flow
+        val found = HashMap<String, StoredReleases>()
+        suspend fun save(): Map<Int, MovieReleases> {
             val updated =
                 cache.putAll(found.toMap()) { now - it.checkedAt < StoredReleases.KEEP_MS }
-            emit(updated.forTitles(tmdbIds))
+            found.clear()
+            return updated.forTitles(tmdbIds)
         }
+        var misses = 0
+        lookups
+            .asFlow()
+            .flatMapMerge(PARALLEL_LOOKUPS) { id -> flow { emit(id to load(id, apiKey)) } }
+            .takeWhile { (_, releases) ->
+                misses = if (releases == null) misses + 1 else 0
+                misses < MAX_MISSES_IN_A_ROW
+            }
+            .collect { (id, releases) ->
+                if (releases == null) return@collect
+                found[id.toString()] = releases.toStored(now)
+                if (found.size >= LOOKUPS_PER_UPDATE) emit(save())
+            }
+        if (found.isNotEmpty()) emit(save())
     }
 
     private suspend fun load(tmdbId: Int, apiKey: String?): MovieReleases? =
-        if (apiKey != null) {
-            tmdbPermits.withPermit { fromTmdb(tmdbId, apiKey) }
-        } else {
-            seerrPermits.withPermit {
-                jellyseerrRepository
-                    .getMovieDetails(tmdbId)
-                    .getOrNull()
-                    ?.releases
-                    ?.toMovieReleases()
-            }
-        }
+        apiKey?.let { fromTmdb(tmdbId, it) } ?: fromSeerr(tmdbId)
 
     private suspend fun fromTmdb(tmdbId: Int, apiKey: String): MovieReleases? =
         try {
@@ -109,8 +109,15 @@ constructor(
             throw e
         } catch (e: Exception) {
             Timber.w("Release dates of $tmdbId failed: ${e.javaClass.simpleName}")
-            null
+            if ((e as? HttpException)?.code() == HTTP_NOT_FOUND) MovieReleases() else null
         }
+
+    private suspend fun fromSeerr(tmdbId: Int): MovieReleases? {
+        if (!jellyseerrRepository.isAuthenticated.value) return null
+        return seerrPermits.withPermit {
+            jellyseerrRepository.getMovieDetails(tmdbId).getOrNull()?.releases?.toMovieReleases()
+        }
+    }
 
     private suspend fun apiKey(): String? {
         val session = sessionManager.currentSession.value ?: return null
@@ -126,9 +133,10 @@ constructor(
         ids.mapNotNull { id -> this[id.toString()]?.let { id to it.releases } }.toMap()
 
     private companion object {
-        const val PARALLEL_TMDB_LOOKUPS = 8
+        const val PARALLEL_LOOKUPS = 10
         const val PARALLEL_SEERR_LOOKUPS = 4
-        const val LOOKUPS_PER_UPDATE = 24
-        const val MAX_SEERR_LOOKUPS = 60
+        const val LOOKUPS_PER_UPDATE = 10
+        const val MAX_MISSES_IN_A_ROW = 20
+        const val HTTP_NOT_FOUND = 404
     }
 }

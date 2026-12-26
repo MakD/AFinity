@@ -174,11 +174,12 @@ constructor(
     private val playlistManager: PlaylistManager,
     private val curatedListRepository: CuratedListRepository,
     @param:Assisted private val navKey: ItemDetailKey,
+    @Assisted openedItem: AfinityItem?,
 ) : ViewModel() {
 
     @AssistedFactory
     interface Factory {
-        fun create(navKey: ItemDetailKey): ItemDetailViewModel
+        fun create(navKey: ItemDetailKey, openedItem: AfinityItem?): ItemDetailViewModel
     }
 
     private val itemId: UUID = UUID.fromString(navKey.itemId)
@@ -212,7 +213,10 @@ constructor(
         const val SERVER_SYNC_FRESHNESS_MS = 3_000L
     }
 
-    private val _uiState = MutableStateFlow(ItemDetailUiState())
+    private val _uiState =
+        MutableStateFlow(
+            ItemDetailUiState(preview = openedItem ?: itemStore.getAs<AfinityItem>(itemId)),
+        )
     val uiState: StateFlow<ItemDetailUiState> =
         itemStore.project(viewModelScope, _uiState) { state ->
             val similar = live(state.similarItems)
@@ -2446,6 +2450,7 @@ private class BoxSetChildren(
 
 data class ItemDetailUiState(
     val item: AfinityItem? = null,
+    val preview: AfinityItem? = null,
     val seasons: List<AfinitySeason> = emptyList(),
     val boxSetItems: List<AfinityItem> = emptyList(),
     val boxSetAlbums: List<AfinityAlbum> = emptyList(),

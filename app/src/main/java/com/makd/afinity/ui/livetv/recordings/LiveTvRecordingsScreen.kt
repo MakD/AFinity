@@ -52,6 +52,7 @@ import com.makd.afinity.data.models.livetv.SeriesRecordingOptions
 import com.makd.afinity.data.models.livetv.SeriesRecordingRule
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
@@ -98,7 +99,7 @@ fun LiveTvRecordingsScreen(
     onProgramClick: (String) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onSeriesClick: (String) -> Unit,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LiveTvRecordingsViewModel = hiltViewModel(),
 ) {

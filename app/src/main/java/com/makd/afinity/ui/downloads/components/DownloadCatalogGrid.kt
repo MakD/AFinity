@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardPill
+import com.makd.afinity.ui.components.closesGap
 import com.makd.afinity.ui.downloads.DownloadCatalogEntry
 import com.makd.afinity.ui.downloads.DownloadCategory
 import com.makd.afinity.ui.downloads.DownloadCategoryUsage
@@ -81,7 +82,7 @@ fun LazyGridScope.downloadCatalogSections(
         if (inCategory.isEmpty()) return@forEach
 
         item(key = "header_${category.name}", span = { GridItemSpan(maxLineSpan) }) {
-            DownloadSectionHeader(downloadCategoryLabel(category))
+            DownloadSectionHeader(downloadCategoryLabel(category), modifier = closesGap())
         }
 
         items(count = inCategory.size, key = { index -> inCategory[index].key }) { index ->
@@ -93,6 +94,7 @@ fun LazyGridScope.downloadCatalogSections(
                 selected = entry.key in selectedKeys,
                 onClick = { onEntryClick(entry) },
                 onLongClick = { onEntryLongClick(entry) },
+                modifier = closesGap(),
             )
         }
     }

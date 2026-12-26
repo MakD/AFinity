@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
-import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.data.models.audiobookshelf.PodcastEpisode
 import com.makd.afinity.ui.components.AfinityActionMenu
@@ -47,8 +46,11 @@ import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
+import com.makd.afinity.ui.components.DownloadFace
+import com.makd.afinity.ui.components.DownloadFaceSwap
 import com.makd.afinity.ui.components.DownloadProgressRing
 import com.makd.afinity.ui.components.MetadataOverflowRow
+import com.makd.afinity.ui.components.face
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.components.matches
@@ -106,6 +108,66 @@ fun LazyListScope.episodeListItems(
                 onMediaInfo = onEpisodeMediaInfo?.let { { it(episode) } },
                 toggleFinishedEnabled = nowPlayingEpisodeId != episode.id,
             )
+        }
+    }
+}
+
+@Composable
+private fun EpisodeDownloadButton(
+    downloadInfo: AbsDownloadInfo?,
+    onDownload: () -> Unit,
+    onDownloadLongClick: (() -> Unit)?,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val currentFace = downloadInfo?.status.face
+    DownloadButtonFrame(
+        onClick =
+            when (currentFace) {
+                DownloadFace.DONE -> onDelete
+                DownloadFace.RUNNING,
+                DownloadFace.QUEUED -> onCancel
+                else -> onDownload
+            },
+        onLongClick = onDownloadLongClick?.takeIf { currentFace == DownloadFace.START },
+        size = 32.dp,
+    ) {
+        DownloadFaceSwap(
+            face = currentFace,
+            iconSize = 18.dp,
+            doneColor = MaterialTheme.colorScheme.primary,
+        ) { face ->
+            when (face) {
+                DownloadFace.DONE ->
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_check),
+                        contentDescription = stringResource(R.string.cd_abs_downloaded_delete),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                DownloadFace.RUNNING,
+                DownloadFace.QUEUED ->
+                    Box(contentAlignment = Alignment.Center) {
+                        DownloadProgressRing(
+                            progress = { downloadInfo?.progress ?: 0f },
+                            size = 20.dp,
+                            active = face == DownloadFace.RUNNING,
+                        )
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_cancel),
+                            contentDescription = stringResource(R.string.cd_cancel_download),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                else ->
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_download),
+                        contentDescription = stringResource(R.string.cd_abs_download_episode),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+            }
         }
     }
 }
@@ -294,65 +356,16 @@ private fun ExpandableEpisodeItem(
                 }
 
                 if (onDownload != null || downloadInfo != null) {
-                    when (downloadInfo?.status) {
-                        AbsDownloadStatus.COMPLETED ->
-                            IconButton(
-                                onClick = {
-                                    pendingDeleteConfirm =
-                                        downloadInfo.singleDownloadConfirm(episode.title)
-                                },
-                                modifier = Modifier.size(32.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription =
-                                        stringResource(R.string.cd_abs_downloaded_delete),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-
-                        AbsDownloadStatus.DOWNLOADING,
-                        AbsDownloadStatus.QUEUED -> {
-                            Box(
-                                modifier = Modifier.size(32.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                DownloadProgressRing(
-                                    progress = { downloadInfo.progress },
-                                    size = 20.dp,
-                                    active = downloadInfo.status == AbsDownloadStatus.DOWNLOADING,
-                                )
-                                IconButton(
-                                    onClick = { onCancelDownload?.invoke() },
-                                    modifier = Modifier.size(32.dp),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_cancel),
-                                        contentDescription =
-                                            stringResource(R.string.cd_cancel_download),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                }
-                            }
-                        }
-
-                        else ->
-                            DownloadButtonFrame(
-                                onClick = { onDownload?.invoke() },
-                                onLongClick = onDownloadLongClick,
-                                size = 32.dp,
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_download),
-                                    contentDescription =
-                                        stringResource(R.string.cd_abs_download_episode),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                    }
+                    EpisodeDownloadButton(
+                        downloadInfo = downloadInfo,
+                        onDownload = { onDownload?.invoke() },
+                        onDownloadLongClick = onDownloadLongClick,
+                        onCancel = { onCancelDownload?.invoke() },
+                        onDelete = {
+                            pendingDeleteConfirm =
+                                downloadInfo?.singleDownloadConfirm(episode.title)
+                        },
+                    )
                 }
 
                 if (onMediaInfo != null && !isTelevision) {

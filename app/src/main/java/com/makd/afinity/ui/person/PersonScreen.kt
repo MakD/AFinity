@@ -91,9 +91,17 @@ fun PersonScreen(
             if (expectsTitles) titlesFocus else null
         },
     ) {
+        val person = uiState.person ?: uiState.preview
         when {
-            uiState.person != null -> {
-                val person = uiState.person!!
+            uiState.person == null && uiState.error != null -> {
+                FullScreenError(
+                    message = uiState.error,
+                    actionText = stringResource(R.string.action_retry),
+                    onActionClick = { viewModel.retry() },
+                )
+            }
+
+            person != null -> {
                 val personId = person.id.toString()
                 val adminActions =
                     if (isAdmin) {
@@ -137,6 +145,7 @@ fun PersonScreen(
                 }
                 PersonDetailContent(
                     person = person,
+                    isLoaded = uiState.person != null,
                     adminActions = adminActions,
                     onShowSnackbar = onShowSnackbar,
                     movies = uiState.movies,
@@ -164,14 +173,6 @@ fun PersonScreen(
                     widthSizeClass = widthSizeClass,
                     lazyListState = lazyListState,
                     titlesFocus = titlesFocus,
-                )
-            }
-
-            uiState.error != null -> {
-                FullScreenError(
-                    message = uiState.error,
-                    actionText = stringResource(R.string.action_retry),
-                    onActionClick = { viewModel.retry() },
                 )
             }
 

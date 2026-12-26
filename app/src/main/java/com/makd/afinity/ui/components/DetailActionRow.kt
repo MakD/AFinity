@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
+import com.makd.afinity.ui.item.components.shared.CompactButtonIconSize
 import com.makd.afinity.ui.item.components.shared.DetailPrimaryButton
 import com.makd.afinity.ui.preview.FontScalePreviews
 import com.makd.afinity.ui.preview.PreviewHost
@@ -86,10 +87,15 @@ fun DetailActionRow(
                 modifier =
                     if (playFocusRequester != null) Modifier.focusRequester(playFocusRequester)
                     else Modifier,
-                icon =
-                    painterResource(
-                        if (showPause) R.drawable.ic_player_pause_filled else playIconRes,
-                    ),
+                iconContent = {
+                    PlayPauseIcon(
+                        isPlaying = showPause,
+                        size = CompactButtonIconSize,
+                        playIconRes = playIconRes,
+                        playDescription = null,
+                        pauseDescription = null,
+                    )
+                },
                 enabled = playbackEnabled,
                 compactHeight = TvActionButtonSize,
             )
@@ -181,15 +187,11 @@ private fun PhoneActionRow(
                 shape = CircleShape,
                 modifier = Modifier.size(56.dp),
             ) {
-                Icon(
-                    painter =
-                        painterResource(
-                            if (showPause) R.drawable.ic_player_pause_filled else playIconRes,
-                        ),
-                    contentDescription =
-                        if (showPause) stringResource(R.string.cd_pause)
-                        else playContentDescription ?: stringResource(R.string.cd_play),
-                    modifier = Modifier.size(26.dp),
+                PlayPauseIcon(
+                    isPlaying = showPause,
+                    size = 26.dp,
+                    playIconRes = playIconRes,
+                    playDescription = playContentDescription ?: stringResource(R.string.cd_play),
                 )
             }
         }

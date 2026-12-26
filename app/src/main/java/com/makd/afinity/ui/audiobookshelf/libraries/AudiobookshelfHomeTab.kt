@@ -42,7 +42,10 @@ import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LibraryShortcutCard
 import com.makd.afinity.ui.components.LibraryShortcutsRow
+import com.makd.afinity.ui.components.LoadingArea
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
+import com.makd.afinity.ui.components.loadingFadeItems
+import com.makd.afinity.ui.components.loadingPlaceholder
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.theme.CardDimensions
@@ -161,7 +164,7 @@ fun AudiobookshelfHomeTab(
                         modifier = Modifier.padding(top = CardDimensions.RowSectionGap),
                     )
                 }
-                items(
+                loadingFadeItems(
                     items = sections,
                     key = { it.id },
                     contentType = { section ->
@@ -174,7 +177,7 @@ fun AudiobookshelfHomeTab(
                 ) { section ->
                     if (section.isPending) {
                         LaunchedEffect(section.id) { onSectionVisible(section.id) }
-                        Column {
+                        Column(modifier = Modifier.loadingPlaceholder(LoadingArea.ROW)) {
                             Spacer(modifier = Modifier.height(CardDimensions.RowSectionGap))
                             Column(
                                 modifier = Modifier.padding(horizontal = CardDimensions.RowGutter),
@@ -193,7 +196,7 @@ fun AudiobookshelfHomeTab(
                                 )
                             }
                         }
-                        return@items
+                        return@loadingFadeItems
                     }
                     val rowListState = rememberLazyListState()
                     val currentFirstItemId =

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,6 +53,8 @@ import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.ServiceUnreachableBanner
+import com.makd.afinity.ui.components.loadingFade
+import com.makd.afinity.ui.components.loadingFadeItems
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.main.MainUiState
@@ -146,7 +147,7 @@ fun RequestsScreen(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
-                Box(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f).loadingFade()) {
                     when {
                         uiState.isLoadingDiscover && uiState.discoverSections.isEmpty() -> {
                             FullScreenLoading()
@@ -272,7 +273,7 @@ fun RequestsScreen(
                                     }
                                 }
 
-                                items(
+                                loadingFadeItems(
                                     items = uiState.discoverSections,
                                     key = { section -> section.key },
                                 ) { section ->

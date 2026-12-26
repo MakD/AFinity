@@ -42,6 +42,7 @@ import com.makd.afinity.data.models.common.SortBy
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityFolder
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityPhoto
 import com.makd.afinity.data.models.media.AfinityPhotoAlbum
 import com.makd.afinity.data.models.media.AfinityVideo
@@ -67,6 +68,7 @@ import com.makd.afinity.ui.components.MediaItemGridCardPlaceholder
 import com.makd.afinity.ui.components.PaginatedMediaGrid
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.bottomClearance
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.player.PlayerLauncher
@@ -81,7 +83,7 @@ fun LibraryContentScreen(
     onSearchClick: () -> Unit,
     onFolderClick: (folder: AfinityItem, gallery: Boolean) -> Unit,
     onSeriesClick: (String) -> Unit,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryContentViewModel,
     onMenuClick: (() -> Unit)? = null,
@@ -166,6 +168,11 @@ fun LibraryContentScreen(
         val selectedLetter = uiState.selectedLetter
         val isEmpty = lazyPagingItems.itemCount == 0
         val refreshState = lazyPagingItems.loadState.refresh
+        val isWaitingForItems =
+            isEmpty &&
+                refreshState is LoadState.Loading &&
+                uiState.error == null &&
+                !uiState.booksUnsupported
         val listUnavailable =
             uiState.isLoading ||
                 uiState.error != null ||
@@ -187,16 +194,9 @@ fun LibraryContentScreen(
             }
 
         Row(modifier = Modifier.fillMaxSize().nestedScroll(toolbarScroll)) {
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight().loadingFade()) {
                 when {
-                    uiState.isLoading -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            FullScreenLoading()
-                        }
-                    }
+                    uiState.isLoading -> Unit
 
                     uiState.error != null -> {
                         Box(
@@ -349,6 +349,7 @@ fun LibraryContentScreen(
                         }
                     }
                 }
+                if (uiState.isLoading || isWaitingForItems) FullScreenLoading()
             }
             if (showLetters) {
                 Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {

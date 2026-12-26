@@ -45,17 +45,21 @@ private val RingEasing = CubicBezierEasing(0.2f, 0.6f, 0.3f, 1f)
 class TogglePop internal constructor(private val haptics: HapticFeedback?) {
     private val scale = Animatable(1f)
     private val ring = Animatable(1f)
-    private var isTapped = false
+    private var playsNext = false
 
     fun onTap() {
-        isTapped = true
+        playsNext = true
         haptics?.performHapticFeedback(HapticFeedbackType.ContextClick)
     }
 
+    internal fun expectArrival() {
+        playsNext = true
+    }
+
     internal suspend fun play(isOn: Boolean) {
-        val answersTap = isTapped
-        isTapped = false
-        if (!answersTap) {
+        val shouldPlay = playsNext
+        playsNext = false
+        if (!shouldPlay) {
             scale.snapTo(1f)
             ring.snapTo(1f)
             return
@@ -111,5 +115,14 @@ fun rememberTogglePop(isOn: Boolean): TogglePop {
     val haptics = LocalHapticFeedback.current.takeUnless { LocalIsTelevision.current }
     val pop = remember(haptics) { TogglePop(haptics) }
     LaunchedEffect(pop, isOn) { pop.play(isOn) }
+    return pop
+}
+
+@Composable
+fun rememberArrivalPop(isUnderway: Boolean, hasArrived: Boolean): TogglePop {
+    val pop = remember { TogglePop(haptics = null) }
+    LaunchedEffect(pop, isUnderway, hasArrived) {
+        if (isUnderway) pop.expectArrival() else pop.play(hasArrived)
+    }
     return pop
 }

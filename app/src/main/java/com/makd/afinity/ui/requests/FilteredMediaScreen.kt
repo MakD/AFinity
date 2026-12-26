@@ -39,6 +39,7 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.TvGridCard
 import com.makd.afinity.ui.components.bottomClearance
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberTvGridFocus
@@ -145,101 +146,106 @@ fun FilteredMediaScreen(
         },
         modifier = modifier.fillMaxSize().nestedScroll(toolbarScroll),
     ) { innerPadding ->
-        when {
-            uiState.isLoading && uiState.items.isEmpty() -> {
-                FullScreenLoading(modifier = Modifier.padding(innerPadding))
-            }
+        Box(modifier = Modifier.fillMaxSize().loadingFade()) {
+            when {
+                uiState.isLoading && uiState.items.isEmpty() -> {
+                    FullScreenLoading(modifier = Modifier.padding(innerPadding))
+                }
 
-            uiState.error != null && uiState.items.isEmpty() -> {
-                FullScreenError(
-                    message = uiState.error,
-                    actionText = stringResource(R.string.action_retry),
-                    onActionClick = { viewModel.loadContent(filterParams) },
-                    modifier = Modifier.padding(innerPadding),
-                )
-            }
+                uiState.error != null && uiState.items.isEmpty() -> {
+                    FullScreenError(
+                        message = uiState.error,
+                        actionText = stringResource(R.string.action_retry),
+                        onActionClick = { viewModel.loadContent(filterParams) },
+                        modifier = Modifier.padding(innerPadding),
+                    )
+                }
 
-            uiState.items.isEmpty() -> {
-                FullScreenEmpty(
-                    message = stringResource(R.string.error_no_content),
-                    modifier = Modifier.padding(innerPadding),
-                )
-            }
+                uiState.items.isEmpty() -> {
+                    FullScreenEmpty(
+                        message = stringResource(R.string.error_no_content),
+                        modifier = Modifier.padding(innerPadding),
+                    )
+                }
 
-            else -> {
-                val gridState = rememberLazyGridState()
-                val tvFocus = rememberTvGridFocus(gridState)
-                LazyVerticalGrid(
-                    columns = CardDimensions.gridCells(),
-                    modifier = Modifier.fillMaxSize().padding(innerPadding).tvGridFocus(tvFocus),
-                    state = gridState,
-                    contentPadding =
-                        PaddingValues(
-                            start = 16.dp,
-                            top = 16.dp,
-                            end = 16.dp,
-                            bottom =
-                                (if (showSortAndFilterControls) FAB_CONTENT_BOTTOM_PADDING
-                                else 16.dp) + playerClearance,
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
-                    verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
-                ) {
-                    items(
-                        count = uiState.items.size,
-                        key = { index -> uiState.items[index].let { "${it.mediaType}_${it.id}" } },
-                    ) { index ->
-                        val item =
-                            uiState.items[index].let {
-                                if (isWatchlistGrid) it.withArtwork(watchlistArtwork) else it
+                else -> {
+                    val gridState = rememberLazyGridState()
+                    val tvFocus = rememberTvGridFocus(gridState)
+                    LazyVerticalGrid(
+                        columns = CardDimensions.gridCells(),
+                        modifier =
+                            Modifier.fillMaxSize().padding(innerPadding).tvGridFocus(tvFocus),
+                        state = gridState,
+                        contentPadding =
+                            PaddingValues(
+                                start = 16.dp,
+                                top = 16.dp,
+                                end = 16.dp,
+                                bottom =
+                                    (if (showSortAndFilterControls) FAB_CONTENT_BOTTOM_PADDING
+                                    else 16.dp) + playerClearance,
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
+                        verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
+                    ) {
+                        items(
+                            count = uiState.items.size,
+                            key = { index ->
+                                uiState.items[index].let { "${it.mediaType}_${it.id}" }
+                            },
+                        ) { index ->
+                            val item =
+                                uiState.items[index].let {
+                                    if (isWatchlistGrid) it.withArtwork(watchlistArtwork) else it
+                                }
+
+                            if (isWatchlistGrid) {
+                                LaunchedEffect(item.mediaType, item.id) {
+                                    viewModel.onWatchlistItemVisible(item)
+                                }
                             }
 
-                        if (isWatchlistGrid) {
-                            LaunchedEffect(item.mediaType, item.id) {
-                                viewModel.onWatchlistItemVisible(item)
-                            }
-                        }
-
-                        if (
-                            index >= uiState.items.size - 5 &&
-                                !uiState.isLoading &&
-                                !uiState.hasReachedEnd
-                        ) {
-                            LaunchedEffect(Unit) { viewModel.loadNextPage() }
-                        }
-
-                        val openItem = {
-                            if (item.mediaInfo?.isFullyAvailable() == true) {
-                                item.mediaInfo.getAvailableJellyfinItemId()?.let { jellyfinId ->
-                                    val mappedType =
-                                        when (item.mediaType.lowercase()) {
-                                            "tv" -> "Series"
-                                            "movie" -> "Movie"
-                                            else -> null
-                                        }
-                                    onItemClick(jellyfinId, mappedType)
-                                } ?: onNavigateToSeerrMedia(item)
-                            } else {
-                                onNavigateToSeerrMedia(item)
-                            }
-                        }
-                        TvGridCard(tvFocus, index) {
-                            DiscoverMediaCard(
-                                item = item,
-                                onClick = openItem,
-                                cardWidth = cardWidth,
-                                fillWidth = true,
-                            )
-                        }
-                    }
-
-                    if (uiState.isLoading && uiState.items.isNotEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().height(80.dp).padding(16.dp),
-                                contentAlignment = Alignment.Center,
+                            if (
+                                index >= uiState.items.size - 5 &&
+                                    !uiState.isLoading &&
+                                    !uiState.hasReachedEnd
                             ) {
-                                CircularProgressIndicator()
+                                LaunchedEffect(Unit) { viewModel.loadNextPage() }
+                            }
+
+                            val openItem = {
+                                if (item.mediaInfo?.isFullyAvailable() == true) {
+                                    item.mediaInfo.getAvailableJellyfinItemId()?.let { jellyfinId ->
+                                        val mappedType =
+                                            when (item.mediaType.lowercase()) {
+                                                "tv" -> "Series"
+                                                "movie" -> "Movie"
+                                                else -> null
+                                            }
+                                        onItemClick(jellyfinId, mappedType)
+                                    } ?: onNavigateToSeerrMedia(item)
+                                } else {
+                                    onNavigateToSeerrMedia(item)
+                                }
+                            }
+                            TvGridCard(tvFocus, index) {
+                                DiscoverMediaCard(
+                                    item = item,
+                                    onClick = openItem,
+                                    cardWidth = cardWidth,
+                                    fillWidth = true,
+                                )
+                            }
+                        }
+
+                        if (uiState.isLoading && uiState.items.isNotEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().height(80.dp).padding(16.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CircularProgressIndicator()
+                                }
                             }
                         }
                     }

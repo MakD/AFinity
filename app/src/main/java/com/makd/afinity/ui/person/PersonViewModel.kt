@@ -15,9 +15,11 @@ import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityPersonDetail
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.groupedIntoBooks
+import com.makd.afinity.data.models.media.toPersonDetail
 import com.makd.afinity.data.models.wikidata.WikidataAwards
 import com.makd.afinity.data.models.wikidata.WikidataSubjectType
 import com.makd.afinity.data.repository.AppDataRepository
@@ -65,11 +67,12 @@ constructor(
     private val externalTitlesRepository: ExternalTitlesRepository,
     private val sessionManager: SessionManager,
     @param:Assisted private val navKey: PersonKey,
+    @Assisted openedPerson: AfinityPerson?,
 ) : ViewModel() {
 
     @AssistedFactory
     interface Factory {
-        fun create(navKey: PersonKey): PersonViewModel
+        fun create(navKey: PersonKey, openedPerson: AfinityPerson?): PersonViewModel
     }
 
     val isAdmin: StateFlow<Boolean> =
@@ -86,7 +89,7 @@ constructor(
             null
         }
 
-    private val _uiState = MutableStateFlow(PersonUiState())
+    private val _uiState = MutableStateFlow(PersonUiState(preview = openedPerson?.toPersonDetail()))
     val uiState: StateFlow<PersonUiState> =
         itemStore.project(viewModelScope, _uiState) { state ->
             val movies = live(state.movies)
@@ -131,7 +134,7 @@ constructor(
                 if (isLoaded) {
                     loadPersonDetails()
                 } else {
-                    _uiState.update { PersonUiState() }
+                    _uiState.update { PersonUiState(preview = it.preview) }
                 }
             }
         }
@@ -410,6 +413,7 @@ private fun AfinityPersonDetail.isRicherThan(other: AfinityPersonDetail): Boolea
 
 data class PersonUiState(
     val person: AfinityPersonDetail? = null,
+    val preview: AfinityPersonDetail? = null,
     val movies: List<AfinityMovie> = emptyList(),
     val shows: List<AfinityShow> = emptyList(),
     val books: List<AfinityBook> = emptyList(),

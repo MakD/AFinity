@@ -46,6 +46,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.navigation.LocalShowRatings
+import com.makd.afinity.ui.components.DetailHeader
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.ratings.MdbListRatingDisplay
 import com.makd.afinity.ui.components.ratings.toDisplay
@@ -90,17 +91,19 @@ internal fun TvDetailHeader(
     modifier: Modifier = Modifier,
     actions: @Composable () -> Unit,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(TvDetailHeaderSpacing),
+    DetailHeader(
+        isLoaded = uiState.item != null,
+        title = {
+            MediaLogoHeader(
+                item = item,
+                isLandscape = true,
+                showSeasonName = false,
+                landscapeLogoSize = if (item is AfinitySeason) SeasonLogoSize else TvDetailLogoSize,
+            )
+        },
+        modifier = modifier,
+        spacing = TvDetailHeaderSpacing,
     ) {
-        MediaLogoHeader(
-            item = item,
-            isLandscape = true,
-            showSeasonName = false,
-            landscapeLogoSize = if (item is AfinitySeason) SeasonLogoSize else TvDetailLogoSize,
-        )
-
         if (item is AfinitySeason) {
             SeasonOrEpisodeDetails(
                 season = item,

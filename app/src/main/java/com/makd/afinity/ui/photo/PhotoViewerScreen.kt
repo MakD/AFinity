@@ -8,9 +8,12 @@ import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.SnapSpec
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -84,8 +87,10 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPhoto
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.EmphasizedEasing
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.PlayPauseIcon
 import com.makd.afinity.ui.components.cachedImageKey
 import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.player.PlayerLauncher
@@ -113,6 +118,7 @@ private const val MAX_SCALE = 5f
 private const val DOUBLE_TAP_SCALE = 2.5f
 private const val ZOOMED_FRACTION = 0.01f
 private const val DISMISS_FRACTION = 0.15f
+private const val GLIDE_BACK_MILLIS = 320
 internal const val SLIDESHOW_INTERVAL_MS = 5_000L
 private const val SCREEN_QUALITY = 80
 private const val DETAIL_CAP_PX = 2688
@@ -348,6 +354,9 @@ private fun ZoomablePhoto(
     }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var dismissDrag by remember { mutableFloatStateOf(0f) }
+    val dragState = rememberDraggableState { delta ->
+        dismissDrag = (dismissDrag + delta).coerceAtLeast(0f)
+    }
 
     LaunchedEffect(zoomed) { onZoomChanged(zoomed) }
     LaunchedEffect(pagerState.settledPage) {
@@ -371,14 +380,15 @@ private fun ZoomablePhoto(
                 .draggable(
                     orientation = Orientation.Vertical,
                     enabled = !zoomed,
-                    state =
-                        rememberDraggableState { delta ->
-                            dismissDrag = (dismissDrag + delta).coerceAtLeast(0f)
-                        },
+                    state = dragState,
                     onDragStopped = {
                         val height = viewport.height
-                        if (height > 0 && dismissDrag > height * DISMISS_FRACTION) onDismiss()
-                        else dismissDrag = 0f
+                        if (height > 0 && dismissDrag > height * DISMISS_FRACTION) {
+                            onDismiss()
+                        } else {
+                            dragState.glideBack(dismissDrag)
+                            dismissDrag = 0f
+                        }
                     },
                 )
                 .graphicsLayer {
@@ -396,6 +406,15 @@ private fun ZoomablePhoto(
             onDoubleClick = DoubleClickToZoomListener.cycle(maxZoomFactor = DOUBLE_TAP_SCALE),
             modifier = Modifier.fillMaxSize(),
         )
+    }
+}
+
+private suspend fun DraggableState.glideBack(distance: Float) = drag {
+    var previous = distance
+    animate(distance, 0f, animationSpec = tween(GLIDE_BACK_MILLIS, 0, EmphasizedEasing)) { value, _
+        ->
+        dragBy(value - previous)
+        previous = value
     }
 }
 
@@ -567,18 +586,11 @@ private fun BottomChrome(
             }
         }
         IconButton(onClick = onToggleSlideshow) {
-            Icon(
-                painter =
-                    painterResource(
-                        id =
-                            if (slideshow) R.drawable.ic_player_pause_filled
-                            else R.drawable.ic_player_play_filled,
-                    ),
-                contentDescription =
-                    stringResource(
-                        if (slideshow) R.string.photo_action_slideshow_stop
-                        else R.string.photo_action_slideshow_start,
-                    ),
+            PlayPauseIcon(
+                isPlaying = slideshow,
+                size = 24.dp,
+                playDescription = stringResource(R.string.photo_action_slideshow_start),
+                pauseDescription = stringResource(R.string.photo_action_slideshow_stop),
             )
         }
         if (isPhoto && canDownload) {

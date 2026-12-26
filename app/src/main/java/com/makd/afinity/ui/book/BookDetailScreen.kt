@@ -83,7 +83,6 @@ import com.makd.afinity.ui.theme.isDarkSurface
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.UUID
 import kotlin.math.roundToInt
 import org.jellyfin.sdk.model.api.PersonKind
 
@@ -97,7 +96,7 @@ private const val CoverAspect = 2f / 3f
 fun BookDetailScreen(
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
-    onPersonClick: (UUID) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     onBookClick: (AfinityBook) -> Unit,
     onReadClick: (AfinityBook) -> Unit,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
@@ -467,7 +466,7 @@ private fun LazyListScope.bookDetailBody(
     seriesBooks: List<AfinityBook>,
     seriesStartIndex: Int,
     onBookClick: (AfinityBook) -> Unit,
-    onPersonClick: ((UUID) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
 ) {
     val overview = plainOverview(book.overview)

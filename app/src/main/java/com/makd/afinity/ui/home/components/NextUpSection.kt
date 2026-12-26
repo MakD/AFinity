@@ -43,7 +43,11 @@ fun NextUpSection(
     Column(modifier = Modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = stringResource(R.string.home_next_up))
 
-        CardRow(state = scrollState, modifier = Modifier.height(fixedRowHeight)) {
+        CardRow(
+            state = scrollState,
+            modifier = Modifier.height(fixedRowHeight),
+            closesGaps = true,
+        ) {
             items(items = episodes, key = { episode -> "nextup_${episode.id}" }) { episode ->
                 ContinueWatchingCard(
                     item = episode,

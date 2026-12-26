@@ -4,6 +4,7 @@ import com.makd.afinity.data.database.dao.ServerDatabaseDao
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
+import com.makd.afinity.data.repository.calendar.CalendarStore
 import com.makd.afinity.data.repository.download.DownloadRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -24,6 +25,7 @@ constructor(
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val sessionManager: SessionManager,
     private val authRepository: AuthRepository,
+    private val calendarStore: CalendarStore,
 ) {
 
     suspend operator fun invoke(serverId: String, userId: UUID): Result<Unit> =
@@ -58,6 +60,7 @@ constructor(
                 securePreferencesRepository.clearAudiobookshelfAuthForUser(serverId, userId)
 
                 serverDatabaseDao.clearAllDataForUser(serverId, userId)
+                calendarStore.delete(serverId, userId)
                 Timber.i("Forgot account $userId on server $serverId")
                 Result.success(Unit)
             } catch (e: CancellationException) {

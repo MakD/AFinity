@@ -20,7 +20,10 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
+import com.makd.afinity.ui.components.DownloadFace
+import com.makd.afinity.ui.components.DownloadFaceSwap
 import com.makd.afinity.ui.components.DownloadProgressRing
+import com.makd.afinity.ui.components.face
 
 @Composable
 fun DownloadProgressIndicator(
@@ -66,7 +69,7 @@ fun DownloadProgressIndicator(
         )
     }
 
-    if (longClick != null) {
+    if (onDownloadLongClick != null) {
         val interactionSource = remember { MutableInteractionSource() }
         Box(
             modifier =
@@ -96,77 +99,71 @@ private fun DownloadIndicatorContent(
     isUnavailable: Boolean = false,
     iconSize: Dp = 28.dp,
 ) {
-    if (isUnavailable && downloadInfo?.status == DownloadStatus.COMPLETED) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_cloud_off),
-            contentDescription = stringResource(R.string.download_unavailable_indicator),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(iconSize),
-        )
-        return
-    }
-    when (downloadInfo?.status) {
-        null,
-        DownloadStatus.FAILED,
-        DownloadStatus.CANCELLED -> {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_download),
-                contentDescription = stringResource(R.string.action_download),
-                tint =
-                    if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                modifier = Modifier.size(iconSize),
-            )
-        }
-
-        DownloadStatus.DOWNLOADING -> {
-            Box(contentAlignment = Alignment.Center) {
-                DownloadProgressRing(
-                    progress = { downloadInfo.progress },
-                    size = iconSize,
-                    active = true,
-                )
+    val statusFace = downloadInfo?.status.face
+    val progress = { downloadInfo?.progress ?: 0f }
+    DownloadFaceSwap(
+        face =
+            if (isUnavailable && statusFace == DownloadFace.DONE) DownloadFace.UNAVAILABLE
+            else statusFace,
+        iconSize = iconSize,
+        doneColor = MaterialTheme.colorScheme.error,
+    ) { face ->
+        when (face) {
+            DownloadFace.UNAVAILABLE ->
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_cancel),
-                    contentDescription = stringResource(R.string.cd_cancel_download),
-                    modifier = Modifier.size(iconSize * 0.57f),
-                    tint = MaterialTheme.colorScheme.error,
+                    painter = painterResource(id = R.drawable.ic_cloud_off),
+                    contentDescription = stringResource(R.string.download_unavailable_indicator),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(iconSize),
                 )
-            }
-        }
 
-        DownloadStatus.QUEUED -> {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_hourglass_empty),
-                contentDescription = stringResource(R.string.cd_queued_tap_cancel),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(iconSize),
-            )
-        }
-
-        DownloadStatus.PAUSED -> {
-            Box(contentAlignment = Alignment.Center) {
-                DownloadProgressRing(
-                    progress = { downloadInfo.progress },
-                    size = iconSize,
-                    active = false,
-                )
+            DownloadFace.START ->
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_cloud_pause),
-                    contentDescription = stringResource(R.string.cd_resume_download),
-                    modifier = Modifier.size(iconSize * 0.57f),
+                    painter = painterResource(id = R.drawable.ic_download),
+                    contentDescription = stringResource(R.string.action_download),
+                    tint =
+                        if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                    modifier = Modifier.size(iconSize),
+                )
+
+            DownloadFace.RUNNING ->
+                Box(contentAlignment = Alignment.Center) {
+                    DownloadProgressRing(progress = progress, size = iconSize, active = true)
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_cancel),
+                        contentDescription = stringResource(R.string.cd_cancel_download),
+                        modifier = Modifier.size(iconSize * 0.57f),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                }
+
+            DownloadFace.QUEUED ->
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_hourglass_empty),
+                    contentDescription = stringResource(R.string.cd_queued_tap_cancel),
                     tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(iconSize),
                 )
-            }
-        }
 
-        DownloadStatus.COMPLETED -> {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_delete),
-                contentDescription = stringResource(R.string.cd_delete_download),
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(iconSize),
-            )
+            DownloadFace.PAUSED ->
+                Box(contentAlignment = Alignment.Center) {
+                    DownloadProgressRing(progress = progress, size = iconSize, active = false)
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_cloud_pause),
+                        contentDescription = stringResource(R.string.cd_resume_download),
+                        modifier = Modifier.size(iconSize * 0.57f),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+            DownloadFace.DONE ->
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_delete),
+                    contentDescription = stringResource(R.string.cd_delete_download),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(iconSize),
+                )
         }
     }
 }

@@ -48,6 +48,7 @@ import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
 import com.makd.afinity.data.models.tmdb.TmdbReview
@@ -63,7 +64,6 @@ import com.makd.afinity.ui.components.ratings.toDisplay
 import com.makd.afinity.ui.curated.CuratedListCardState
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.isDarkSurface
-import java.util.UUID
 
 fun LazyListScope.baseMediaDetailItems(
     item: AfinityItem,
@@ -79,7 +79,7 @@ fun LazyListScope.baseMediaDetailItems(
     isRatingsFromCache: Boolean = false,
     onSpecialFeatureClick: (AfinityItem) -> Unit,
     onBoxSetClick: (AfinityBoxSet) -> Unit,
-    onPersonClick: ((UUID) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
     detailLayout: DetailLayout,

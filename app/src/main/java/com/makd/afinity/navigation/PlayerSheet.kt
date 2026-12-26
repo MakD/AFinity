@@ -64,7 +64,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private const val PLAYER_SHEET = "com.makd.afinity.player.sheet"
-private const val CARD_ALPHA = 0.95f
 private const val CORNER_HOLD = 0.9f
 private val CardCorner = 32.dp
 private val CardShadow = 4.dp
@@ -168,7 +167,7 @@ internal fun PlayerSheet(
                     AudioMiniPlayer(
                         state = mini,
                         progress = miniPlayerProgress,
-                        coverAlpha = sheet::miniCoverAlpha,
+                        sheet = sheet,
                         onPlayPauseClick = miniPlayerActions.onPlayPause,
                         onBackward = miniPlayerActions.onBackward,
                         onForward = miniPlayerActions.onForward,
@@ -193,7 +192,7 @@ private fun PlayerSheetCard(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = CARD_ALPHA)
+    val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val flickVelocity = with(density) { FlickVelocity.toPx() }
     val swipeDistance = with(density) { SwipeAwayDistance.toPx() }
     val swipeVelocity = with(density) { SwipeAwayVelocity.toPx() }
@@ -238,7 +237,12 @@ private fun PlayerSheetCard(
                 .drawBehind {
                     if (sheet.progress < 1f) {
                         val bounds = sheet.bounds()
-                        drawRect(cardColor, topLeft = bounds.topLeft, size = bounds.size)
+                        drawRect(
+                            color = cardColor,
+                            topLeft = bounds.topLeft,
+                            size = bounds.size,
+                            alpha = sheet.cardAlpha,
+                        )
                     }
                 }
                 .nestedScroll(scrollConnection)
@@ -302,7 +306,6 @@ private fun Modifier.miniPlayerPlace(sheet: PlayerSheetState): Modifier = layout
         val bounds = sheet.bounds()
         translationX = bounds.left
         translationY = bounds.top
-        alpha = sheet.miniAlpha
     }
 
 private fun Modifier.blockTouches(): Modifier =

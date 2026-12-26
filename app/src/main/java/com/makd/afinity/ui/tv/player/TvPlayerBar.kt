@@ -57,10 +57,13 @@ import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.models.player.VideoZoomMode
+import com.makd.afinity.ui.components.PlayPauseIcon
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.player.PlayerViewModel
 import com.makd.afinity.ui.player.components.PlaybackBadges
 import com.makd.afinity.ui.player.components.PlayerPanelState
+import com.makd.afinity.ui.player.components.SkipNudge
+import com.makd.afinity.ui.player.components.rememberSkipNudge
 import com.makd.afinity.ui.utils.requestFocusWhenReady
 import com.makd.afinity.ui.utils.tvFocusFillIndication
 import kotlin.math.abs
@@ -138,6 +141,7 @@ internal fun TvPlayerBar(
                         onClick = onPreviousClick,
                         tint = Color.White,
                         iconSize = TransportIconSize,
+                        nudge = rememberSkipNudge(isForward = false),
                     )
                     BarButton(
                         painter = painterResource(id = R.drawable.ic_player_skip_forward),
@@ -145,6 +149,7 @@ internal fun TvPlayerBar(
                         onClick = onNextClick,
                         tint = Color.White,
                         iconSize = TransportIconSize,
+                        nudge = rememberSkipNudge(isForward = true),
                     )
                 }
                 if (hasEpisodes) {
@@ -273,25 +278,21 @@ private fun PlayPauseButton(
         onClick = { onPlayerEvent(if (pauses) PlayerEvent.Pause else PlayerEvent.Play) },
         modifier = modifier,
     ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(TransportIconSize),
-                color = Color.White,
-                strokeWidth = 3.dp,
-            )
-        } else {
-            Icon(
-                painter =
-                    painterResource(
-                        id =
-                            if (pauses) R.drawable.ic_player_pause_filled
-                            else R.drawable.ic_player_play_filled,
-                    ),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(TransportIconSize),
-            )
-        }
+        PlayPauseIcon(
+            isPlaying = pauses,
+            size = TransportIconSize,
+            tint = Color.White,
+            playDescription = null,
+            pauseDescription = null,
+            isBuffering = isLoading,
+            bufferingIndicator = {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(TransportIconSize),
+                    color = Color.White,
+                    strokeWidth = 3.dp,
+                )
+            },
+        )
     }
 }
 
@@ -362,13 +363,21 @@ private fun BarButton(
     tint: Color = SecondaryTint,
     iconSize: Dp = IconSize,
     value: String? = null,
+    nudge: SkipNudge? = null,
 ) {
-    BarControl(name = name, onClick = onClick, modifier = modifier) {
+    BarControl(
+        name = name,
+        onClick = {
+            nudge?.play()
+            onClick()
+        },
+        modifier = modifier,
+    ) {
         Icon(
             painter = painter,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(iconSize),
+            modifier = (nudge?.modifier ?: Modifier).size(iconSize),
         )
         if (value != null) {
             Text(

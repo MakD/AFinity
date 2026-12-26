@@ -26,7 +26,10 @@ import com.makd.afinity.data.models.jellyseerr.MediaType
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.repository.JellyseerrRepository
+import com.makd.afinity.data.repository.NoActiveSessionException
+import com.makd.afinity.data.repository.home.HomeCacheRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.di.ApplicationScope
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
@@ -35,14 +38,25 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -59,6 +73,7 @@ data class CalendarSnapshot(
     val content: CalendarContent,
 )
 
+@OptIn(FlowPreview::class)
 @Singleton
 class CalendarRepository
 @Inject
@@ -68,6 +83,9 @@ constructor(
     private val jellyseerrRepository: JellyseerrRepository,
     private val showScheduleRepository: ShowScheduleRepository,
     private val movieReleaseRepository: MovieReleaseRepository,
+    private val homeCacheRepository: HomeCacheRepository,
+    private val calendarStore: CalendarStore,
+    @param:ApplicationScope private val scope: CoroutineScope,
 ) {
     private class RequestedShow(
         val details: MediaDetails,
@@ -90,7 +108,17 @@ constructor(
     private val requestedShows = ConcurrentHashMap<Int, RequestedShow>()
     private val seerrPermits = Semaphore(PARALLEL_SEERR_LOOKUPS)
     private val zoneLookups = Mutex()
+    private val unsaved =
+        MutableSharedFlow<CalendarSnapshot>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
     @Volatile private var snapshot: CalendarSnapshot? = null
+    @Volatile private var movieDatesJob: Job? = null
+
+    init {
+        scope.launch { unsaved.debounce(SAVE_DEBOUNCE).collect { calendarStore.write(it) } }
+    }
 
     fun currentOwner(): CalendarOwner? =
         sessionManager.currentSession.value?.let { CalendarOwner(it.serverId, it.userId) }
@@ -100,7 +128,26 @@ constructor(
     }
 
     fun saveCalendar(calendar: CalendarSnapshot) {
-        if (calendar.owner == currentOwner()) snapshot = calendar
+        if (calendar.owner != currentOwner()) return
+        snapshot = calendar
+        unsaved.tryEmit(calendar)
+    }
+
+    suspend fun restoreCalendar(owner: CalendarOwner): CalendarSnapshot? {
+        savedCalendar(owner)?.let {
+            return it
+        }
+        val stored = calendarStore.read(owner) ?: return null
+        savedCalendar(owner)?.let {
+            return it
+        }
+        snapshot = stored
+        return stored
+    }
+
+    suspend fun clearSavedCalendars() {
+        snapshot = null
+        calendarStore.deleteAll()
     }
 
     suspend fun libraryEpisodes(months: MonthRange): CalendarEpisodes =
@@ -125,6 +172,31 @@ constructor(
         .map { it.show }
 
     fun libraryMovies(): Flow<List<CalendarMovie>> = flow {
+        movieDatesJob?.cancelAndJoin()
+        emitAll(datedMovies())
+    }
+
+    suspend fun lookUpMovieDates(owner: CalendarOwner) {
+        val key = "calendar_movie_dates_${owner.serverId}_${owner.userId}"
+        try {
+            val checkedAt = homeCacheRepository.cachedAt(key) ?: 0L
+            if (System.currentTimeMillis() - checkedAt in 0 until MOVIE_DATES_INTERVAL_MS) return
+            coroutineScope {
+                movieDatesJob = launch {
+                    datedMovies().collect {}
+                    homeCacheRepository.putRaw(key, "")
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e !is NoActiveSessionException) {
+                Timber.w(e, "Failed to look up movie dates for the calendar")
+            }
+        }
+    }
+
+    private fun datedMovies(): Flow<List<CalendarMovie>> = flow {
         val since = LocalDate.now().minusMonths(MOVIE_MONTHS).atStartOfDay()
         val movies =
             mediaRepository.getMoviesPremieredSinceResult(since).getOrThrow().mapNotNull { movie ->
@@ -313,5 +385,7 @@ constructor(
         const val PARALLEL_SEERR_LOOKUPS = 4
         const val MAX_REQUESTED_TITLES = 100
         val SHOW_TTL_MS = 6.hours.inWholeMilliseconds
+        val MOVIE_DATES_INTERVAL_MS = 12.hours.inWholeMilliseconds
+        val SAVE_DEBOUNCE = 2.seconds
     }
 }

@@ -87,6 +87,8 @@ constructor(
 ) : ViewModel() {
 
     private val owner = calendarRepository.currentOwner()
+    private var restoreJob: Job? = null
+    private var reloadJob: Job? = null
     private var monthsJob: Job? = null
     private var moviesJob: Job? = null
     private var requestsJob: Job? = null
@@ -143,6 +145,7 @@ constructor(
     private val refresh = VisibleRefresh(viewModelScope, REFRESH_INTERVAL) { reload() }
 
     init {
+        restoreJob = viewModelScope.launch { restore() }
         viewModelScope.launch {
             merge(
                     mediaRefreshBus.events
@@ -220,10 +223,14 @@ constructor(
     }
 
     private fun reload() {
-        updateToday()
-        loadMovies()
-        loadMonths(refreshes = true)
-        loadRequests()
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
+            restoreJob?.join()
+            updateToday()
+            loadMovies()
+            loadMonths(refreshes = true)
+            loadRequests()
+        }
     }
 
     private fun updateToday(): Boolean {
@@ -343,13 +350,24 @@ constructor(
         val saved =
             calendarRepository.savedCalendar(owner)?.takeIf { currentMonth in it.months }
                 ?: return state
-        val content = saved.content
+        keepItems(saved.content)
+        return state.copy(months = saved.months, content = saved.content).withDays()
+    }
+
+    private suspend fun restore() {
+        if (owner == null || _uiState.value.months != null) return
+        val saved = calendarRepository.restoreCalendar(owner) ?: return
+        if (YearMonth.from(_uiState.value.today) !in saved.months) return
+        keepItems(saved.content)
+        _uiState.update { it.copy(months = saved.months, content = saved.content) }
+    }
+
+    private fun keepItems(content: CalendarContent) {
         itemStore.putCached(
             content.library.episodes +
                 content.library.shows.map { it.show } +
                 content.movies.map { it.movie },
         )
-        return state.copy(months = saved.months, content = content).withDays()
     }
 
     private companion object {

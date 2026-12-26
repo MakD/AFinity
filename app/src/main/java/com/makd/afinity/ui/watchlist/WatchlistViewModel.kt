@@ -14,6 +14,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
@@ -22,11 +23,15 @@ import com.makd.afinity.data.repository.media.MediaRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.ui.components.EpisodeSelection
+import com.makd.afinity.ui.favorites.chips.MediaTypeChip
 import com.makd.afinity.ui.favorites.chips.MediaTypeChipsState
+import com.makd.afinity.ui.favorites.chips.MediaTypeChipsView
+import com.makd.afinity.ui.favorites.chips.MediaTypeFactsState
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -35,7 +40,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -80,6 +88,13 @@ constructor(
             key = MediaTypeChipsState.WATCHLIST_KEY,
         )
 
+    val chipFacts =
+        MediaTypeFactsState(
+            scope = viewModelScope,
+            mediaRepository = mediaRepository,
+            membership = ItemFilterCriteria(isLiked = true),
+        )
+
     fun onSeerrItemVisible(item: SearchResultItem) {
         jellyseerrRepository.loadWatchlistArtwork(item)
     }
@@ -113,6 +128,25 @@ constructor(
                 )
             }
         }
+
+    private val showsSeerrChip =
+        combine(seerrItems, _isSeerrLoading, chips.saved) { items, loading, saved ->
+                items.isNotEmpty() || (loading && saved?.selected == MediaTypeChip.NOT_IN_LIBRARY)
+            }
+            .distinctUntilChanged()
+
+    internal val chipsView: StateFlow<MediaTypeChipsView<List<AfinityItem>>?> =
+        combine(uiState, chips.saved, chipFacts.entries, showsSeerrChip) {
+                state,
+                saved,
+                entries,
+                showsSeerr ->
+                { saved?.let { state.chipsView(it, entries, showsSeerr) } }
+            }
+            .conflate()
+            .map { build -> build() }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val episodeSelection =
         EpisodeSelection(

@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.components.PlayPauseIcon
 import com.makd.afinity.ui.components.TogglePop
 import com.makd.afinity.ui.components.favoriteOnFocusFillColor
 import com.makd.afinity.ui.components.inWatchlistColor
@@ -130,6 +131,7 @@ internal fun TvActionButton(
     showsLabel: Boolean = true,
     focusedIconTint: Color = Color.Unspecified,
     pop: TogglePop? = null,
+    isPlaying: Boolean? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -173,13 +175,27 @@ internal fun TvActionButton(
                 .padding(horizontal = (size - IconSize) / 2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            tint = currentIconTint.copy(alpha = currentIconTint.alpha * contentAlpha),
-            modifier =
-                (pop?.ring(currentIconTint, IconSize)?.then(pop.icon()) ?: Modifier).size(IconSize),
-        )
+        val tint = currentIconTint.copy(alpha = currentIconTint.alpha * contentAlpha)
+        if (isPlaying != null) {
+            PlayPauseIcon(
+                isPlaying = isPlaying,
+                size = IconSize,
+                tint = tint,
+                playIconRes = iconRes,
+                playDescription = null,
+                pauseDescription = null,
+            )
+        } else {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = tint,
+                modifier =
+                    (pop?.ring(currentIconTint, IconSize)?.then(pop.icon()) ?: Modifier).size(
+                        IconSize,
+                    ),
+            )
+        }
         AnimatedVisibility(
             visible = isFocused && showsLabel,
             enter = fadeIn(tween(LABEL_MILLIS)) + expandHorizontally(tween(LABEL_MILLIS)),

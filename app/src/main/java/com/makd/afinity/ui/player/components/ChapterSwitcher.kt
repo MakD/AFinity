@@ -1,8 +1,7 @@
 package com.makd.afinity.ui.player.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -54,6 +53,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.getChapterImageUrl
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.EmphasizedEasing
 import com.makd.afinity.ui.components.formatClock
 import java.util.UUID
 
@@ -61,7 +61,7 @@ private val ChapterCardWidth = 220.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ChapterSwitcher(
+fun AnimatedVisibilityScope.ChapterSwitcher(
     chapters: List<AfinityChapter>,
     currentPosition: () -> Long,
     itemId: UUID,
@@ -93,48 +93,49 @@ fun ChapterSwitcher(
                 .panelBackdrop(onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        AnimatedVisibility(
-            visible = true,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
+        Surface(
+            modifier =
+                Modifier.animateEnterExit(
+                        enter =
+                            slideInVertically(tween(DRAWER_ENTER_MILLIS, 0, EmphasizedEasing)) {
+                                it
+                            },
+                        exit = slideOutVertically(tween(DRAWER_EXIT_MILLIS)) { it },
+                    )
+                    .fillMaxWidth()
+                    .windowInsetsPadding(
+                        WindowInsets.systemBarsIgnoringVisibility.only(
+                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                        ),
+                    )
+                    .windowInsetsPadding(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
+                    )
+                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                    .panelSurface(),
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f),
+            tonalElevation = 4.dp,
         ) {
-            Surface(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .windowInsetsPadding(
-                            WindowInsets.systemBarsIgnoringVisibility.only(
-                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                            ),
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp)) {
+                LazyRow(
+                    state = listState,
+                    flingBehavior = flingBehavior,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                ) {
+                    itemsIndexed(
+                        items = chapters,
+                        key = { _, chapter -> chapter.startPosition },
+                    ) { index, chapter ->
+                        ChapterSwitcherCard(
+                            chapter = chapter,
+                            index = index,
+                            itemId = itemId,
+                            imageBase = imageBase,
+                            isCurrent = index == activeChapterIndex,
+                            onClick = { onChapterClick(chapter.startPosition) },
                         )
-                        .windowInsetsPadding(
-                            WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
-                        )
-                        .padding(horizontal = 16.dp, vertical = 16.dp)
-                        .panelSurface(),
-                shape = RoundedCornerShape(32.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f),
-                tonalElevation = 4.dp,
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp)) {
-                    LazyRow(
-                        state = listState,
-                        flingBehavior = flingBehavior,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    ) {
-                        itemsIndexed(
-                            items = chapters,
-                            key = { _, chapter -> chapter.startPosition },
-                        ) { index, chapter ->
-                            ChapterSwitcherCard(
-                                chapter = chapter,
-                                index = index,
-                                itemId = itemId,
-                                imageBase = imageBase,
-                                isCurrent = index == activeChapterIndex,
-                                onClick = { onChapterClick(chapter.startPosition) },
-                            )
-                        }
                     }
                 }
             }

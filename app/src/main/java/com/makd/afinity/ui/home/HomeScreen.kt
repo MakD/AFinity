@@ -83,12 +83,14 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.HeroCarousel
 import com.makd.afinity.ui.components.JumpFab
+import com.makd.afinity.ui.components.LoadingArea
 import com.makd.afinity.ui.components.LocalHeroPictureShown
 import com.makd.afinity.ui.components.ReportHomeReady
 import com.makd.afinity.ui.components.TopBarControlColor
 import com.makd.afinity.ui.components.TopBarControlSize
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.heroCarouselLayoutHeight
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.downloads.DownloadedCategory
 import com.makd.afinity.ui.home.components.AudiobookRowSection
 import com.makd.afinity.ui.home.components.ContinueReadingSection
@@ -320,6 +322,7 @@ fun HomeScreen(
                         .windowInsetsPadding(
                             WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
                         )
+                        .loadingFade(LoadingArea.ROW)
 
                 LazyColumn(
                     state = lazyListState,

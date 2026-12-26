@@ -46,7 +46,7 @@ fun MediaRowSection(
     ) {
         SectionRowHeader(title = title, onViewAllClick = onViewAllClick)
 
-        CardRow(modifier = Modifier.height(fixedRowHeight)) {
+        CardRow(modifier = Modifier.height(fixedRowHeight), closesGaps = true) {
             items(items, key = { it.id }) { item ->
                 if (item is AfinityEpisode) {
                     ContinueWatchingCard(

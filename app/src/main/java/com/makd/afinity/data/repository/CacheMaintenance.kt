@@ -4,6 +4,7 @@ import android.content.Context
 import coil3.SingletonImageLoader
 import com.makd.afinity.data.database.AfinityDatabase
 import com.makd.afinity.data.database.entities.SeerrArtworkEntity
+import com.makd.afinity.data.repository.calendar.CalendarRepository
 import com.makd.afinity.data.repository.home.HomeCacheRepository
 import com.makd.afinity.data.repository.home.HomeSectionsRepository
 import com.makd.afinity.data.repository.media.MediaRepository
@@ -119,6 +120,7 @@ constructor(
     private val jellyseerrRepository: JellyseerrRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val deletedItemsRepository: DeletedItemsRepository,
+    private val calendarRepository: CalendarRepository,
 ) {
     suspend fun usage(): CacheUsage =
         withContext(Dispatchers.IO) {
@@ -200,6 +202,8 @@ constructor(
             if (CacheSection.JELLYFIN_METADATA in sections) {
                 runCatching { homeCacheRepository.invalidateAll() }
                     .onFailure { Timber.e(it, "Failed to clear home cache") }
+                runCatching { calendarRepository.clearSavedCalendars() }
+                    .onFailure { Timber.e(it, "Failed to clear saved calendars") }
                 runCatching { genreRepository.clearAllData() }
                     .onFailure { Timber.e(it, "Failed to clear genre cache") }
                 runCatching { peopleRepository.clearAllData() }

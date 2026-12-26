@@ -26,6 +26,7 @@ import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
+import com.makd.afinity.data.repository.calendar.CalendarStore
 import com.makd.afinity.data.repository.lastfm.LastFmRepository
 import com.makd.afinity.data.repository.lastfm.PopularitySource
 import com.makd.afinity.data.repository.server.ServerRepository
@@ -183,6 +184,7 @@ constructor(
     private val jellyfinRepositoryProvider: Provider<JellyfinRepository>,
     private val networkLocality: NetworkLocality,
     private val lastFmRepository: LastFmRepository,
+    private val calendarStore: CalendarStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ServerManagementState())
@@ -287,6 +289,7 @@ constructor(
 
                     databaseRepository.deleteServer(serverId)
                     databaseRepository.clearServerData(serverId)
+                    calendarStore.deleteServer(serverId)
                     securePreferencesRepository.clearAllServerTokens(serverId)
                 }
                 loadServers()

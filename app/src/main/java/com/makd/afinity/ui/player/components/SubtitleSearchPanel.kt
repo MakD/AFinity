@@ -64,6 +64,7 @@ import com.makd.afinity.ui.player.SubtitleOptInReason
 import com.makd.afinity.ui.player.SubtitleSearchStage
 import com.makd.afinity.ui.player.SubtitleSearchUiState
 import com.makd.afinity.ui.player.subtitleLanguageDisplayName
+import com.makd.afinity.ui.utils.LocalIsLeaving
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import java.text.NumberFormat
 
@@ -86,7 +87,7 @@ fun SubtitleSearchPanel(
         showAllLanguages = false
     }
 
-    BackHandler { if (menuOpen) closeMenu() else onBack() }
+    BackHandler(enabled = !LocalIsLeaving.current) { if (menuOpen) closeMenu() else onBack() }
 
     PlayerPanel(
         onDismiss = onDismiss,

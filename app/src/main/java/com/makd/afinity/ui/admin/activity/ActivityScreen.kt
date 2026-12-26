@@ -58,6 +58,7 @@ import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.settings.logs.LogLevelColors
 import com.makd.afinity.ui.settings.logs.LogTextStyles
 import com.makd.afinity.ui.settings.servers.components.SectionHeader
@@ -165,16 +166,18 @@ fun ActivityScreen(
             }
 
             val refresh = items.loadState.refresh
-            when {
-                items.itemCount > 0 -> ActivityTimeline(pagingItems = items)
-                refresh is LoadState.Error ->
-                    FullScreenError(
-                        message = stringResource(R.string.error_load_content_generic),
-                        actionText = stringResource(R.string.action_retry),
-                        onActionClick = { items.retry() },
-                    )
-                refresh is LoadState.Loading -> FullScreenLoading()
-                else -> FullScreenEmpty(message = stringResource(R.string.activity_empty))
+            Box(modifier = Modifier.fillMaxSize().loadingFade()) {
+                when {
+                    items.itemCount > 0 -> ActivityTimeline(pagingItems = items)
+                    refresh is LoadState.Error ->
+                        FullScreenError(
+                            message = stringResource(R.string.error_load_content_generic),
+                            actionText = stringResource(R.string.action_retry),
+                            onActionClick = { items.retry() },
+                        )
+                    refresh is LoadState.Loading -> FullScreenLoading()
+                    else -> FullScreenEmpty(message = stringResource(R.string.activity_empty))
+                }
             }
         }
     }

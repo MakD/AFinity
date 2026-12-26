@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +41,9 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
+import com.makd.afinity.ui.components.LocalDetailReveal
 import com.makd.afinity.ui.components.mediainfo.JellyfinMediaInfoSheet
+import com.makd.afinity.ui.components.rememberDetailReveal
 import com.makd.afinity.ui.item.CollectionPlayButton
 import com.makd.afinity.ui.item.DeleteConfirmationDialog
 import com.makd.afinity.ui.item.ItemDetailActions
@@ -96,6 +99,7 @@ fun TvItemDetailScreen(
     val listState = rememberLazyListState()
     val topBarOpacity by rememberTopBarOpacity(listState)
     val playFocusRequester = remember { FocusRequester() }
+    val reveal = rememberDetailReveal(isLoaded = uiState.item != null)
 
     ItemDetailHost(
         actions = actions,
@@ -122,10 +126,9 @@ fun TvItemDetailScreen(
                 }
             },
         ) {
-            val item = uiState.item
+            val item = uiState.item ?: uiState.preview
             val error = uiState.error
             when {
-                uiState.isLoading -> FullScreenLoading()
                 error != null ->
                     FullScreenError(
                         message = error,
@@ -133,16 +136,19 @@ fun TvItemDetailScreen(
                         onActionClick = { viewModel.loadItem() },
                     )
                 item != null ->
-                    TvItemDetailContent(
-                        item = item,
-                        uiState = uiState,
-                        actions = actions,
-                        onPlayClick = onPlayClick,
-                        viewModel = viewModel,
-                        widthSizeClass = widthSizeClass,
-                        listState = listState,
-                        playFocusRequester = playFocusRequester,
-                    )
+                    CompositionLocalProvider(LocalDetailReveal provides reveal) {
+                        TvItemDetailContent(
+                            item = item,
+                            uiState = uiState,
+                            actions = actions,
+                            onPlayClick = onPlayClick,
+                            viewModel = viewModel,
+                            widthSizeClass = widthSizeClass,
+                            listState = listState,
+                            playFocusRequester = playFocusRequester,
+                        )
+                    }
+                uiState.isLoading -> FullScreenLoading()
             }
         }
     }
@@ -166,6 +172,7 @@ private fun TvItemDetailContent(
     playFocusRequester: FocusRequester,
 ) {
     val context = LocalContext.current
+    val isPreview = uiState.item == null
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
     val selectedMediaSource by viewModel.selectedMediaSource.collectAsStateWithLifecycle()
     val mediaSourceOptions = rememberMediaSourceOptions(item)
@@ -174,15 +181,15 @@ private fun TvItemDetailContent(
     val episodes = uiState.episodesPagingData?.collectAsLazyPagingItems()
     val focusedEpisode = remember(item.id) { mutableStateOf<AfinityEpisode?>(null) }
 
-    LaunchedEffect(mediaSourceOptions) {
-        if (selectedMediaSource == null && mediaSourceOptions.isNotEmpty()) {
+    LaunchedEffect(mediaSourceOptions, isPreview) {
+        if (!isPreview && selectedMediaSource == null && mediaSourceOptions.isNotEmpty()) {
             viewModel.selectMediaSource(mediaSourceOptions.first())
         }
     }
 
     LandscapeDetailLayout(
         backdropStyle = BackdropStyle.Cinematic,
-        backdrop = rememberItemBackdropChain(item),
+        backdrop = rememberItemBackdropChain(item, isPreview),
         listState = listState,
         arrangement = LandscapeDetailArrangement.Single,
         backdropDescription = stringResource(R.string.cd_backdrop_fmt, item.name),
@@ -244,6 +251,8 @@ private fun TvItemDetailContent(
                     }
                 }
             }
+
+            if (isPreview) return@LandscapeDetailLayout
 
             tvDetailSections(
                 item = item,

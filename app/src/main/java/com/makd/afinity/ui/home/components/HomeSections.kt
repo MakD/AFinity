@@ -87,7 +87,11 @@ fun OptimizedContinueWatchingSection(
     Column(modifier = Modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = stringResource(R.string.home_continue_watching))
 
-        CardRow(state = scrollState, modifier = Modifier.height(fixedRowHeight)) {
+        CardRow(
+            state = scrollState,
+            modifier = Modifier.height(fixedRowHeight),
+            closesGaps = true,
+        ) {
             items(items = items, key = { item -> "continue_${item.id}" }) { item ->
                 ContinueWatchingCard(
                     item = item,
@@ -125,7 +129,11 @@ fun ContinueReadingSection(
             }
         }
 
-        CardRow(state = scrollState, modifier = Modifier.height(fixedRowHeight)) {
+        CardRow(
+            state = scrollState,
+            modifier = Modifier.height(fixedRowHeight),
+            closesGaps = true,
+        ) {
             items(items = books, key = { book -> "continue_reading_${book.id}" }) { book ->
                 ContinueReadingCard(
                     book = book,
@@ -275,7 +283,11 @@ fun AudiobookRowSection(
             }
         }
 
-        CardRow(state = scrollState, modifier = Modifier.height(fixedRowHeight)) {
+        CardRow(
+            state = scrollState,
+            modifier = Modifier.height(fixedRowHeight),
+            closesGaps = true,
+        ) {
             items(items = books, key = { book -> "audiobook_${book.id}" }) { book ->
                 AudiobookCard(
                     book = book,

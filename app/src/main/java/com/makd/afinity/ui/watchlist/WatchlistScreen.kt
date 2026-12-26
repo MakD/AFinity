@@ -29,6 +29,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.common.FavoritesLayout
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -58,7 +59,7 @@ fun WatchlistScreen(
     onProfileClick: () -> Unit,
     onBrowseMediaClick: () -> Unit,
     onSeriesClick: (String) -> Unit,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     viewModel: WatchlistViewModel = hiltViewModel(),
     widthSizeClass: WindowWidthSizeClass,
     onMenuClick: (() -> Unit)? = null,
@@ -69,7 +70,6 @@ fun WatchlistScreen(
     val seerrItems by viewModel.seerrItems.collectAsStateWithLifecycle()
     val isSeerrLoading by viewModel.isSeerrLoading.collectAsStateWithLifecycle()
     val layout by viewModel.chips.layout.collectAsStateWithLifecycle()
-    val savedChips by viewModel.chips.saved.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeWatchlistStatus by
         viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
@@ -148,19 +148,15 @@ fun WatchlistScreen(
             }
 
             layout == FavoritesLayout.CHIPS ->
-                savedChips?.let { saved ->
-                    WatchlistChips(
-                        uiState = uiState,
-                        seerrItems = seerrItems,
-                        isSeerrLoading = isSeerrLoading,
-                        saved = saved,
-                        widthSizeClass = widthSizeClass,
-                        viewModel = viewModel,
-                        onItemClick = onItemClick,
-                        onNavigateToSeerrMedia = onNavigateToSeerrMedia,
-                        modifier = Modifier.padding(innerPadding),
-                    )
-                }
+                WatchlistChips(
+                    seerrItems = seerrItems,
+                    isSeerrLoading = isSeerrLoading,
+                    widthSizeClass = widthSizeClass,
+                    viewModel = viewModel,
+                    onItemClick = onItemClick,
+                    onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                    modifier = Modifier.padding(innerPadding),
+                )
 
             layout == FavoritesLayout.ROWS -> {
                 LazyColumn(
@@ -244,6 +240,7 @@ fun WatchlistScreen(
                                     onItemClick = onNavigateToSeerrMedia,
                                     onItemVisible = viewModel::onSeerrItemVisible,
                                     widthSizeClass = widthSizeClass,
+                                    closesGaps = true,
                                     onViewAllClick = {
                                         onNavigateToFilteredMedia(
                                             FilterParams(

@@ -27,6 +27,7 @@ import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.data.models.media.LibraryFormatFilter
 import com.makd.afinity.data.models.media.LibraryLanguageOption
+import com.makd.afinity.data.models.media.PersonRoleFilter
 import com.makd.afinity.data.models.media.SeriesStatusFilter
 import com.makd.afinity.data.models.media.VideoTypeFilter
 import com.makd.afinity.ui.components.AfinityToggleChip
@@ -44,12 +45,24 @@ data class LibraryFilterCapabilities(
     val features: Boolean = true,
     val languages: Boolean = true,
     val studios: Boolean = false,
+    val played: Boolean = true,
+    val resumable: Boolean = true,
+    val favorites: Boolean = true,
     val watchlist: Boolean = true,
     val readingStatus: Boolean = false,
     val listeningStatus: Boolean = false,
     val formats: Boolean = false,
     val galleryFormats: Boolean = false,
-)
+    val channelFormats: Boolean = false,
+    val playlistFormats: Boolean = false,
+    val roles: Boolean = false,
+) {
+    val hasStatus: Boolean
+        get() = played || resumable || favorites || watchlist
+
+    val hasFormats: Boolean
+        get() = formats || galleryFormats || channelFormats || playlistFormats
+}
 
 @Composable
 private fun LanguageFilterSection(
@@ -96,6 +109,36 @@ private fun LanguageFilterSection(
         )
     }
 }
+
+private val PersonRoleFilter.labelRes: Int
+    get() =
+        when (this) {
+            PersonRoleFilter.ACTOR -> R.string.admin_person_type_actor
+            PersonRoleFilter.GUEST_STAR -> R.string.admin_person_type_guest_star
+            PersonRoleFilter.DIRECTOR -> R.string.admin_person_type_director
+            PersonRoleFilter.WRITER -> R.string.admin_person_type_writer
+            PersonRoleFilter.PRODUCER -> R.string.admin_person_type_producer
+            PersonRoleFilter.CREATOR -> R.string.admin_person_type_creator
+            PersonRoleFilter.COMPOSER -> R.string.admin_person_type_composer
+            PersonRoleFilter.CONDUCTOR -> R.string.person_kind_conductor
+            PersonRoleFilter.LYRICIST -> R.string.person_kind_lyricist
+            PersonRoleFilter.ARRANGER -> R.string.person_kind_arranger
+            PersonRoleFilter.ENGINEER -> R.string.person_kind_engineer
+            PersonRoleFilter.MIXER -> R.string.person_kind_mixer
+            PersonRoleFilter.REMIXER -> R.string.person_kind_remixer
+            PersonRoleFilter.ARTIST -> R.string.music_sort_field_artist
+            PersonRoleFilter.ALBUM_ARTIST -> R.string.person_kind_album_artist
+            PersonRoleFilter.AUTHOR -> R.string.person_kind_author
+            PersonRoleFilter.NARRATOR -> R.string.person_kind_narrator
+            PersonRoleFilter.ILLUSTRATOR -> R.string.person_kind_illustrator
+            PersonRoleFilter.PENCILLER -> R.string.person_kind_penciller
+            PersonRoleFilter.INKER -> R.string.person_kind_inker
+            PersonRoleFilter.COLORIST -> R.string.person_kind_colorist
+            PersonRoleFilter.LETTERER -> R.string.person_kind_letterer
+            PersonRoleFilter.COVER_ARTIST -> R.string.person_kind_cover_artist
+            PersonRoleFilter.EDITOR -> R.string.person_kind_editor
+            PersonRoleFilter.TRANSLATOR -> R.string.person_kind_translator
+        }
 
 fun libraryFilterCapabilities(
     type: CollectionType?,
@@ -210,6 +253,7 @@ fun LibraryFilterBottomSheet(
             buildSet {
                 add("status")
                 if (working.formats.isNotEmpty()) add("formats")
+                if (working.roles.isNotEmpty() || capabilities.roles) add("roles")
                 if (working.seriesStatuses.isNotEmpty()) add("series_status")
                 if (working.features.isNotEmpty()) add("features")
                 if (working.genres.isNotEmpty()) add("genres")
@@ -251,59 +295,81 @@ fun LibraryFilterBottomSheet(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        val statusSummary = buildList {
-            if (working.played) add(stringResource(R.string.filter_played))
-            if (working.unplayed) add(stringResource(R.string.filter_unplayed))
-            if (working.resumable) add(resumableLabel)
-            if (working.favorites) add(stringResource(R.string.filter_favorites))
-            if (working.watchlist) add(stringResource(R.string.filter_watchlist))
-        }
-            .let { if (it.isEmpty()) anyLabel else it.joinToString(", ") }
+        if (capabilities.hasStatus) {
+            val statusSummary = buildList {
+                if (working.played) add(stringResource(R.string.filter_played))
+                if (working.unplayed) add(stringResource(R.string.filter_unplayed))
+                if (working.resumable) add(resumableLabel)
+                if (working.favorites) add(stringResource(R.string.filter_favorites))
+                if (working.watchlist) add(stringResource(R.string.filter_watchlist))
+            }
+                .let { if (it.isEmpty()) anyLabel else it.joinToString(", ") }
 
-        FilterAccordionSection(
-            title = stringResource(R.string.library_filter_status),
-            summary = statusSummary,
-            expanded = expandedSections.contains("status"),
-            onToggle = { toggleSection("status") },
-        ) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            FilterAccordionSection(
+                title = stringResource(R.string.library_filter_status),
+                summary = statusSummary,
+                expanded = expandedSections.contains("status"),
+                onToggle = { toggleSection("status") },
             ) {
-                AfinityToggleChip(
-                    label = stringResource(R.string.filter_played),
-                    selected = working.played,
-                    onSelectedChange = { working = working.copy(played = it, unplayed = false) },
-                )
-                AfinityToggleChip(
-                    label = stringResource(R.string.filter_unplayed),
-                    selected = working.unplayed,
-                    onSelectedChange = { working = working.copy(unplayed = it, played = false) },
-                )
-                AfinityToggleChip(
-                    label = resumableLabel,
-                    selected = working.resumable,
-                    onSelectedChange = { working = working.copy(resumable = it) },
-                )
-                AfinityToggleChip(
-                    label = stringResource(R.string.filter_favorites),
-                    selected = working.favorites,
-                    onSelectedChange = { working = working.copy(favorites = it) },
-                )
-                if (capabilities.watchlist) {
-                    AfinityToggleChip(
-                        label = stringResource(R.string.filter_watchlist),
-                        selected = working.watchlist,
-                        onSelectedChange = { working = working.copy(watchlist = it) },
-                    )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (capabilities.played) {
+                        AfinityToggleChip(
+                            label = stringResource(R.string.filter_played),
+                            selected = working.played,
+                            onSelectedChange = {
+                                working = working.copy(played = it, unplayed = false)
+                            },
+                        )
+                        AfinityToggleChip(
+                            label = stringResource(R.string.filter_unplayed),
+                            selected = working.unplayed,
+                            onSelectedChange = {
+                                working = working.copy(unplayed = it, played = false)
+                            },
+                        )
+                    }
+                    if (capabilities.resumable) {
+                        AfinityToggleChip(
+                            label = resumableLabel,
+                            selected = working.resumable,
+                            onSelectedChange = { working = working.copy(resumable = it) },
+                        )
+                    }
+                    if (capabilities.favorites) {
+                        AfinityToggleChip(
+                            label = stringResource(R.string.filter_favorites),
+                            selected = working.favorites,
+                            onSelectedChange = { working = working.copy(favorites = it) },
+                        )
+                    }
+                    if (capabilities.watchlist) {
+                        AfinityToggleChip(
+                            label = stringResource(R.string.filter_watchlist),
+                            selected = working.watchlist,
+                            onSelectedChange = { working = working.copy(watchlist = it) },
+                        )
+                    }
                 }
             }
         }
 
-        if (capabilities.formats || capabilities.galleryFormats) {
-            val formatLabels =
-                if (capabilities.galleryFormats) {
+        if (capabilities.hasFormats && options.formats.isNotEmpty()) {
+            val allFormatLabels =
+                if (capabilities.channelFormats) {
+                    listOf(
+                        LibraryFormatFilter.TV to stringResource(R.string.media_type_tv),
+                        LibraryFormatFilter.RADIO to stringResource(R.string.filter_format_radio),
+                    )
+                } else if (capabilities.playlistFormats) {
+                    listOf(
+                        LibraryFormatFilter.MUSIC to stringResource(R.string.section_music),
+                        LibraryFormatFilter.VIDEOS to stringResource(R.string.filter_format_videos),
+                    )
+                } else if (capabilities.galleryFormats) {
                     listOf(
                         LibraryFormatFilter.PHOTOS to stringResource(R.string.filter_format_photos),
                         LibraryFormatFilter.PHOTO_ALBUMS to
@@ -317,6 +383,7 @@ fun LibraryFilterBottomSheet(
                             stringResource(R.string.filter_format_audiobooks),
                     )
                 }
+            val formatLabels = allFormatLabels.filter { it.first in options.formats }
             val formatSummary =
                 formatLabels
                     .filter { working.formats.contains(it.first) }
@@ -350,15 +417,55 @@ fun LibraryFilterBottomSheet(
             }
         }
 
-        if (capabilities.seriesStatus) {
+        if (capabilities.roles && options.roles.isNotEmpty()) {
+            val roleLabels =
+                PersonRoleFilter.entries
+                    .filter { it in options.roles }
+                    .map { it to stringResource(it.labelRes) }
+
+            FilterAccordionSection(
+                title = stringResource(R.string.label_role),
+                summary =
+                    roleLabels
+                        .filter { it.first in working.roles }
+                        .joinToString(", ") { it.second }
+                        .ifEmpty { anyLabel },
+                expanded = expandedSections.contains("roles"),
+                onToggle = { toggleSection("roles") },
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    roleLabels.forEach { (role, label) ->
+                        AfinityToggleChip(
+                            label = label,
+                            selected = role in working.roles,
+                            onSelectedChange = { selected ->
+                                working =
+                                    working.copy(
+                                        roles =
+                                            if (selected) working.roles + role
+                                            else working.roles - role,
+                                    )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (capabilities.seriesStatus && options.seriesStatuses.isNotEmpty()) {
             val seriesStatusLabels =
                 listOf(
-                    SeriesStatusFilter.CONTINUING to
-                        stringResource(R.string.series_status_continuing),
-                    SeriesStatusFilter.ENDED to stringResource(R.string.series_status_ended),
-                    SeriesStatusFilter.UNRELEASED to
-                        stringResource(R.string.series_status_unreleased),
-                )
+                        SeriesStatusFilter.CONTINUING to
+                            stringResource(R.string.series_status_continuing),
+                        SeriesStatusFilter.ENDED to stringResource(R.string.series_status_ended),
+                        SeriesStatusFilter.UNRELEASED to
+                            stringResource(R.string.series_status_unreleased),
+                    )
+                    .filter { it.first in options.seriesStatuses }
             val seriesStatusSummary =
                 seriesStatusLabels
                     .filter { working.seriesStatuses.contains(it.first) }
@@ -394,15 +501,16 @@ fun LibraryFilterBottomSheet(
             }
         }
 
-        if (capabilities.features) {
+        if (capabilities.features && options.features.isNotEmpty()) {
             val featureLabels =
                 listOf(
-                    LibraryFeature.SUBTITLES to stringResource(R.string.feature_subtitles),
-                    LibraryFeature.TRAILER to stringResource(R.string.feature_trailer),
-                    LibraryFeature.SPECIAL_FEATURE to stringResource(R.string.feature_special),
-                    LibraryFeature.THEME_SONG to stringResource(R.string.feature_theme_song),
-                    LibraryFeature.THEME_VIDEO to stringResource(R.string.feature_theme_video),
-                )
+                        LibraryFeature.SUBTITLES to stringResource(R.string.feature_subtitles),
+                        LibraryFeature.TRAILER to stringResource(R.string.feature_trailer),
+                        LibraryFeature.SPECIAL_FEATURE to stringResource(R.string.feature_special),
+                        LibraryFeature.THEME_SONG to stringResource(R.string.feature_theme_song),
+                        LibraryFeature.THEME_VIDEO to stringResource(R.string.feature_theme_video),
+                    )
+                    .filter { it.first in options.features }
             val featuresSummary =
                 featureLabels
                     .filter { working.features.contains(it.first) }
@@ -617,16 +725,17 @@ fun LibraryFilterBottomSheet(
             )
         }
 
-        if (capabilities.videoType) {
+        if (capabilities.videoType && options.videoTypes.isNotEmpty()) {
             val videoTypeLabels =
                 listOf(
-                    VideoTypeFilter.BLU_RAY to stringResource(R.string.video_type_bluray),
-                    VideoTypeFilter.DVD to stringResource(R.string.video_type_dvd),
-                    VideoTypeFilter.HD to stringResource(R.string.video_type_hd),
-                    VideoTypeFilter.UHD_4K to stringResource(R.string.video_type_4k),
-                    VideoTypeFilter.SD to stringResource(R.string.video_type_sd),
-                    VideoTypeFilter.THREE_D to stringResource(R.string.video_type_3d),
-                )
+                        VideoTypeFilter.BLU_RAY to stringResource(R.string.video_type_bluray),
+                        VideoTypeFilter.DVD to stringResource(R.string.video_type_dvd),
+                        VideoTypeFilter.HD to stringResource(R.string.video_type_hd),
+                        VideoTypeFilter.UHD_4K to stringResource(R.string.video_type_4k),
+                        VideoTypeFilter.SD to stringResource(R.string.video_type_sd),
+                        VideoTypeFilter.THREE_D to stringResource(R.string.video_type_3d),
+                    )
+                    .filter { it.first in options.videoTypes }
             val videoTypeSummary =
                 videoTypeLabels
                     .filter { working.videoTypes.contains(it.first) }

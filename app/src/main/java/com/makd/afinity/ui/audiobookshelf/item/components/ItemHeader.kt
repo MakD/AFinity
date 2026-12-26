@@ -45,7 +45,6 @@ import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.components.AbsDownloadStatusLine
-import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.CircleFlagIcon
 import com.makd.afinity.ui.components.DetailActionIcon
 import com.makd.afinity.ui.components.DetailActionRow
@@ -54,7 +53,10 @@ import com.makd.afinity.ui.components.DetailCoverTitle
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadConfirmKind
+import com.makd.afinity.ui.components.DownloadFace
+import com.makd.afinity.ui.components.DownloadFaceSwap
 import com.makd.afinity.ui.components.DownloadProgressRing
+import com.makd.afinity.ui.components.face
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.components.getAutoFlagUrl
@@ -385,44 +387,47 @@ internal fun ItemActionRow(
                     downloadInfo?.status != AbsDownloadStatus.COMPLETED
             val longClick = onDownloadLongClick?.takeIf { isStartState }
             DownloadButtonFrame(onClick = onDownloadButtonClick, onLongClick = longClick) {
-                when (downloadInfo?.status) {
-                    AbsDownloadStatus.DOWNLOADING -> {
-                        Box(contentAlignment = Alignment.Center) {
-                            DownloadProgressRing(
-                                progress = { downloadInfo.progress },
-                                size = 26.dp,
-                                active = true,
+                DownloadFaceSwap(
+                    face = downloadInfo?.status.face,
+                    iconSize = 26.dp,
+                    doneColor = MaterialTheme.colorScheme.error,
+                ) { face ->
+                    when (face) {
+                        DownloadFace.RUNNING ->
+                            Box(contentAlignment = Alignment.Center) {
+                                DownloadProgressRing(
+                                    progress = { downloadInfo?.progress ?: 0f },
+                                    size = 26.dp,
+                                    active = true,
+                                )
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_cancel),
+                                    contentDescription =
+                                        stringResource(R.string.cd_cancel_download),
+                                    modifier = Modifier.size(14.dp),
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        DownloadFace.QUEUED ->
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(26.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary,
                             )
+                        DownloadFace.DONE ->
                             Icon(
-                                painter = painterResource(id = R.drawable.ic_cancel),
-                                contentDescription = stringResource(R.string.cd_cancel_download),
-                                modifier = Modifier.size(14.dp),
+                                painter = painterResource(id = R.drawable.ic_delete),
+                                contentDescription = stringResource(R.string.cd_delete_download),
                                 tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(26.dp),
                             )
-                        }
-                    }
-                    AbsDownloadStatus.QUEUED -> {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(26.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    AbsDownloadStatus.COMPLETED -> {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_delete),
-                            contentDescription = stringResource(R.string.cd_delete_download),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
-                    else -> {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_download),
-                            contentDescription = stringResource(R.string.cd_abs_download),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(26.dp),
-                        )
+                        else ->
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_download),
+                                contentDescription = stringResource(R.string.cd_abs_download),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(26.dp),
+                            )
                     }
                 }
             }
@@ -445,10 +450,6 @@ internal fun DownloadButtonFrame(
     size: Dp = 48.dp,
     content: @Composable () -> Unit,
 ) {
-    if (onLongClick == null) {
-        IconButton(onClick = onClick, modifier = Modifier.size(size)) { content() }
-        return
-    }
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier =

@@ -1,17 +1,20 @@
 package com.makd.afinity.ui.player
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,9 +46,15 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.BookChapter
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.PlayPauseIcon
 import com.makd.afinity.ui.player.components.BufferingIndicator
 import com.makd.afinity.ui.player.components.MiniPlayerCoverSize
 import com.makd.afinity.ui.player.components.MiniPlayerPadding
+import com.makd.afinity.ui.player.components.PlayerSheetState
+import com.makd.afinity.ui.player.components.miniPlayerControls
+import com.makd.afinity.ui.player.components.miniPlayerCover
+import com.makd.afinity.ui.player.components.miniPlayerFill
+import com.makd.afinity.ui.player.components.miniPlayerText
 import com.makd.afinity.ui.player.components.rememberDominantColor
 import kotlinx.coroutines.flow.collectLatest
 
@@ -92,7 +100,7 @@ internal const val MINI_PLAYER_COVER_PX = 144
 fun AudioMiniPlayer(
     state: AudioMiniPlayerState,
     progress: () -> Float,
-    coverAlpha: () -> Float,
+    sheet: PlayerSheetState,
     onPlayPauseClick: () -> Unit,
     onBackward: () -> Unit,
     onForward: () -> Unit,
@@ -114,132 +122,147 @@ fun AudioMiniPlayer(
     val dominantColor = rememberDominantColor(url = state.coverUrl, defaultColor = defaultColor)
     val animatedDominantColor by animateColorAsState(targetValue = dominantColor, label = "color")
 
-    Row(
-        modifier =
-            modifier
-                .clip(RoundedCornerShape(32.dp))
-                .clickable(onClick = onClick)
-                .drawBehind {
-                    drawRect(
-                        color = animatedDominantColor.copy(alpha = 0.35f),
-                        size =
-                            Size(
-                                width = size.width * animatedProgress.value,
-                                height = size.height,
-                            ),
-                    )
-                }
-                .padding(MiniPlayerPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val hasControls = { sheet.miniControlsAlpha > 0f }
+
+    Box(modifier = modifier) {
         Box(
             modifier =
-                Modifier.graphicsLayer { alpha = coverAlpha() }
-                    .size(MiniPlayerCoverSize)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            if (state.coverUrl != null || state is AudioMiniPlayerState.Music) {
-                val title =
-                    when (state) {
-                        is AudioMiniPlayerState.Abs -> state.title
-                        is AudioMiniPlayerState.Music -> state.title
+                Modifier.matchParentSize()
+                    .miniPlayerFill(sheet)
+                    .clip(RoundedCornerShape(32.dp))
+                    .drawBehind {
+                        drawRect(
+                            color = animatedDominantColor.copy(alpha = 0.35f),
+                            size =
+                                Size(
+                                    width = size.width * animatedProgress.value,
+                                    height = size.height,
+                                ),
+                        )
                     }
-                AsyncImage(
-                    imageUrl =
-                        when (state) {
-                            is AudioMiniPlayerState.Abs -> state.coverImageUrl
-                            is AudioMiniPlayerState.Music -> state.coverUrl
-                        },
-                    contentDescription = title,
-                    blurHash = (state as? AudioMiniPlayerState.Music)?.blurHash,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize(),
-                    targetWidth = 48.dp,
-                    targetHeight = 48.dp,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(
-            modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .indication(interactionSource, LocalIndication.current),
+        )
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                    )
+                    .padding(MiniPlayerPadding),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            when (state) {
-                is AudioMiniPlayerState.Abs -> AbsTextContent(state)
-                is AudioMiniPlayerState.Music -> MusicTextContent(state)
-            }
-        }
-
-        IconButton(onClick = onBackward) {
-            Icon(
-                painter =
-                    painterResource(
+            Box(
+                modifier =
+                    Modifier.miniPlayerCover(sheet)
+                        .size(MiniPlayerCoverSize)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                if (state.coverUrl != null || state is AudioMiniPlayerState.Music) {
+                    val title =
                         when (state) {
-                            is AudioMiniPlayerState.Abs -> state.seekBackStep.backIcon
-                            is AudioMiniPlayerState.Music -> R.drawable.ic_player_skip_back
-                        },
-                    ),
-                contentDescription =
-                    when (state) {
-                        is AudioMiniPlayerState.Abs ->
-                            stringResource(
-                                R.string.cd_rewind_seconds_fmt,
-                                state.seekBackStep.seconds,
-                            )
-                        is AudioMiniPlayerState.Music -> stringResource(R.string.cd_previous)
-                    },
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+                            is AudioMiniPlayerState.Abs -> state.title
+                            is AudioMiniPlayerState.Music -> state.title
+                        }
+                    AsyncImage(
+                        imageUrl =
+                            when (state) {
+                                is AudioMiniPlayerState.Abs -> state.coverImageUrl
+                                is AudioMiniPlayerState.Music -> state.coverUrl
+                            },
+                        contentDescription = title,
+                        blurHash = (state as? AudioMiniPlayerState.Music)?.blurHash,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize(),
+                        targetWidth = 48.dp,
+                        targetHeight = 48.dp,
+                    )
+                }
+            }
 
-        IconButton(onClick = onPlayPauseClick) {
-            if (state.isBuffering && state.isPlaying) {
-                BufferingIndicator(
-                    size = 22.dp,
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            } else {
-                AnimatedContent(targetState = state.isPlaying, label = "play_pause") { playing ->
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f).miniPlayerText(sheet).padding(vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                when (state) {
+                    is AudioMiniPlayerState.Abs -> AbsTextContent(state)
+                    is AudioMiniPlayerState.Music -> MusicTextContent(state)
+                }
+            }
+
+            Row(
+                modifier = Modifier.miniPlayerControls(sheet),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { if (hasControls()) onBackward() }) {
                     Icon(
                         painter =
-                            if (playing) painterResource(R.drawable.ic_player_pause_filled)
-                            else painterResource(R.drawable.ic_player_play_filled),
+                            painterResource(
+                                when (state) {
+                                    is AudioMiniPlayerState.Abs -> state.seekBackStep.backIcon
+                                    is AudioMiniPlayerState.Music -> R.drawable.ic_player_skip_back
+                                },
+                            ),
                         contentDescription =
-                            if (playing) stringResource(R.string.cd_pause)
-                            else stringResource(R.string.cd_play),
-                        modifier = Modifier.size(32.dp),
+                            when (state) {
+                                is AudioMiniPlayerState.Abs ->
+                                    stringResource(
+                                        R.string.cd_rewind_seconds_fmt,
+                                        state.seekBackStep.seconds,
+                                    )
+                                is AudioMiniPlayerState.Music ->
+                                    stringResource(R.string.cd_previous)
+                            },
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+
+                IconButton(onClick = { if (hasControls()) onPlayPauseClick() }) {
+                    PlayPauseIcon(
+                        isPlaying = state.isPlaying,
+                        size = 32.dp,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        isBuffering = state.isBuffering && state.isPlaying,
+                        bufferingIndicator = {
+                            BufferingIndicator(
+                                size = 22.dp,
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                    )
+                }
+
+                IconButton(onClick = { if (hasControls()) onForward() }) {
+                    Icon(
+                        painter =
+                            painterResource(
+                                when (state) {
+                                    is AudioMiniPlayerState.Abs -> state.seekForwardStep.forwardIcon
+                                    is AudioMiniPlayerState.Music ->
+                                        R.drawable.ic_player_skip_forward
+                                },
+                            ),
+                        contentDescription =
+                            when (state) {
+                                is AudioMiniPlayerState.Abs ->
+                                    stringResource(
+                                        R.string.cd_forward_seconds_fmt,
+                                        state.seekForwardStep.seconds,
+                                    )
+                                is AudioMiniPlayerState.Music -> stringResource(R.string.cd_next)
+                            },
+                        modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
-        }
-
-        IconButton(onClick = onForward) {
-            Icon(
-                painter =
-                    painterResource(
-                        when (state) {
-                            is AudioMiniPlayerState.Abs -> state.seekForwardStep.forwardIcon
-                            is AudioMiniPlayerState.Music -> R.drawable.ic_player_skip_forward
-                        },
-                    ),
-                contentDescription =
-                    when (state) {
-                        is AudioMiniPlayerState.Abs ->
-                            stringResource(
-                                R.string.cd_forward_seconds_fmt,
-                                state.seekForwardStep.seconds,
-                            )
-                        is AudioMiniPlayerState.Music -> stringResource(R.string.cd_next)
-                    },
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
         }
     }
 }

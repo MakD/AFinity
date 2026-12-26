@@ -2,7 +2,9 @@ package com.makd.afinity.ui.favorites.chips
 
 import androidx.annotation.StringRes
 import com.makd.afinity.R
+import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.livetv.AfinityChannel
+import com.makd.afinity.data.models.livetv.ChannelType
 import com.makd.afinity.data.models.media.AfinityAudiobook
 import com.makd.afinity.data.models.media.AfinityBook
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -15,16 +17,25 @@ import com.makd.afinity.data.models.media.AfinityPhoto
 import com.makd.afinity.data.models.media.AfinityPhotoAlbum
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.data.models.media.AfinityUserDataOwner
 import com.makd.afinity.data.models.media.AfinityVideo
+import com.makd.afinity.data.models.media.BookLibraryComposition
+import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
+import com.makd.afinity.data.models.media.LibraryFormatFilter
+import com.makd.afinity.data.models.media.SeriesStatusFilter
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityPlaylist
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.ui.favorites.FavoritesCategory
+import com.makd.afinity.ui.library.LibraryFilterCapabilities
+import com.makd.afinity.ui.library.libraryFilterCapabilities
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.UUID
 import kotlinx.serialization.Serializable
+import org.jellyfin.sdk.model.api.MediaType
 
 enum class MediaTypeSort(@param:StringRes val labelRes: Int) {
     TITLE(R.string.sort_option_title),
@@ -40,12 +51,27 @@ enum class MediaTypeSort(@param:StringRes val labelRes: Int) {
     RUNTIME(R.string.sort_option_runtime),
 }
 
+private val NoFilterCapabilities =
+    LibraryFilterCapabilities(
+        genres = false,
+        ratings = false,
+        tags = false,
+        years = false,
+        videoType = false,
+        seriesStatus = false,
+        features = false,
+        languages = false,
+        played = false,
+        resumable = false,
+        favorites = false,
+        watchlist = false,
+    )
+
 enum class MediaTypeChip(
     @param:StringRes val labelRes: Int,
     val sorts: List<MediaTypeSort>,
     val favoritesCategory: FavoritesCategory? = null,
-    val hasFilters: Boolean = false,
-    val hasGenres: Boolean = false,
+    val filters: LibraryFilterCapabilities? = null,
 ) {
     BOXSETS(
         labelRes = R.string.section_boxset,
@@ -56,6 +82,9 @@ enum class MediaTypeChip(
                 MediaTypeSort.RELEASE_DATE,
             ),
         favoritesCategory = FavoritesCategory.BOXSETS,
+        filters =
+            libraryFilterCapabilities(CollectionType.BoxSets)
+                .copy(ratings = true, tags = true, years = true),
     ),
     MOVIES(
         labelRes = R.string.section_movies,
@@ -70,8 +99,7 @@ enum class MediaTypeChip(
                 MediaTypeSort.RUNTIME,
             ),
         favoritesCategory = FavoritesCategory.MOVIES,
-        hasFilters = true,
-        hasGenres = true,
+        filters = libraryFilterCapabilities(CollectionType.Movies),
     ),
     SHOWS(
         labelRes = R.string.section_tv_shows,
@@ -85,13 +113,14 @@ enum class MediaTypeChip(
                 MediaTypeSort.RUNTIME,
             ),
         favoritesCategory = FavoritesCategory.SHOWS,
-        hasFilters = true,
-        hasGenres = true,
+        filters = libraryFilterCapabilities(CollectionType.TvShows),
     ),
     SEASONS(
         labelRes = R.string.section_seasons,
         sorts = listOf(MediaTypeSort.SERIES, MediaTypeSort.RELEASE_DATE),
         favoritesCategory = FavoritesCategory.SEASONS,
+        filters =
+            libraryFilterCapabilities(CollectionType.Movies).copy(genres = false, ratings = false),
     ),
     EPISODES(
         labelRes = R.string.section_episodes,
@@ -103,12 +132,13 @@ enum class MediaTypeChip(
                 MediaTypeSort.RUNTIME,
             ),
         favoritesCategory = FavoritesCategory.EPISODES,
-        hasFilters = true,
+        filters = libraryFilterCapabilities(CollectionType.Movies),
     ),
     BOOKS(
         labelRes = R.string.section_books,
         sorts = listOf(MediaTypeSort.TITLE, MediaTypeSort.RELEASE_DATE),
         favoritesCategory = FavoritesCategory.BOOKS,
+        filters = libraryFilterCapabilities(CollectionType.Books),
     ),
     AUDIOBOOKS(
         labelRes = R.string.section_audiobooks,
@@ -120,26 +150,37 @@ enum class MediaTypeChip(
                 MediaTypeSort.RUNTIME,
             ),
         favoritesCategory = FavoritesCategory.AUDIOBOOKS,
+        filters =
+            libraryFilterCapabilities(
+                CollectionType.Books,
+                BookLibraryComposition.AUDIOBOOKS,
+            ),
     ),
     VIDEOS(
         labelRes = R.string.section_videos,
         sorts = listOf(MediaTypeSort.TITLE, MediaTypeSort.RELEASE_DATE, MediaTypeSort.RUNTIME),
         favoritesCategory = FavoritesCategory.VIDEOS,
+        filters = libraryFilterCapabilities(CollectionType.Movies).copy(watchlist = false),
     ),
     PHOTOS(
         labelRes = R.string.section_photos,
         sorts = listOf(MediaTypeSort.TITLE, MediaTypeSort.DATE_ADDED),
         favoritesCategory = FavoritesCategory.PHOTOS,
+        filters =
+            libraryFilterCapabilities(CollectionType.Photos)
+                .copy(played = false, resumable = false),
     ),
     CHANNELS(
         labelRes = R.string.section_tv_channels,
         sorts = listOf(MediaTypeSort.CHANNEL_NUMBER, MediaTypeSort.TITLE),
         favoritesCategory = FavoritesCategory.CHANNELS,
+        filters = NoFilterCapabilities.copy(tags = true, channelFormats = true),
     ),
     PEOPLE(
         labelRes = R.string.section_people,
         sorts = listOf(MediaTypeSort.TITLE),
         favoritesCategory = FavoritesCategory.PEOPLE,
+        filters = NoFilterCapabilities.copy(roles = true),
     ),
     ALBUMS(
         labelRes = R.string.section_albums,
@@ -152,11 +193,19 @@ enum class MediaTypeChip(
                 MediaTypeSort.RUNTIME,
             ),
         favoritesCategory = FavoritesCategory.ALBUMS,
+        filters =
+            NoFilterCapabilities.copy(
+                played = true,
+                genres = true,
+                tags = true,
+                years = true,
+            ),
     ),
     ARTISTS(
         labelRes = R.string.section_artists,
         sorts = listOf(MediaTypeSort.TITLE),
         favoritesCategory = FavoritesCategory.ARTISTS,
+        filters = NoFilterCapabilities.copy(genres = true, tags = true),
     ),
     TRACKS(
         labelRes = R.string.section_songs,
@@ -169,11 +218,13 @@ enum class MediaTypeChip(
                 MediaTypeSort.RUNTIME,
             ),
         favoritesCategory = FavoritesCategory.TRACKS,
+        filters = NoFilterCapabilities.copy(played = true, genres = true, years = true),
     ),
     PLAYLISTS(
         labelRes = R.string.section_playlists,
         sorts = listOf(MediaTypeSort.TITLE),
         favoritesCategory = FavoritesCategory.PLAYLISTS,
+        filters = NoFilterCapabilities.copy(genres = true, tags = true, playlistFormats = true),
     ),
     NOT_IN_LIBRARY(
         labelRes = R.string.section_seerr_watchlist_not_in_library,
@@ -196,11 +247,15 @@ data class SavedMediaTypeChips(
     fun selectedIn(types: List<MediaTypeChip>): MediaTypeChip? =
         selected?.takeIf { it in types } ?: types.firstOrNull()
 
-    fun optionsFor(type: MediaTypeChip, genres: List<String>): MediaTypeOptions {
+    fun optionsFor(
+        type: MediaTypeChip,
+        available: LibraryFilterOptions,
+        loaded: Set<FactTask>,
+    ): MediaTypeOptions {
         val saved = options[type] ?: MediaTypeOptions(sort = type.defaultSort)
         return saved.copy(
             sort = saved.sort.takeIf { it in type.sorts } ?: type.defaultSort,
-            filters = saved.filters.copy(genres = saved.filters.genres intersect genres.toSet()),
+            filters = saved.filters.limitedTo(type, available, loaded),
         )
     }
 }
@@ -208,26 +263,125 @@ data class SavedMediaTypeChips(
 private val MediaTypeChip.defaultSort: MediaTypeSort
     get() = sorts.firstOrNull() ?: MediaTypeSort.TITLE
 
-internal fun List<Any>.genreNames(): List<String> = flatMap {
-    genresOf(it)
+private fun LibraryFilters.limitedTo(
+    type: MediaTypeChip,
+    available: LibraryFilterOptions,
+    loaded: Set<FactTask>,
+): LibraryFilters {
+    val hasDetails = FactTask.Details in loaded
+    return copy(
+        genres =
+            if (hasDetails || !type.asksServerForGenres) {
+                genres intersect available.genres.toSet()
+            } else {
+                genres
+            },
+        officialRatings =
+            if (hasDetails || !type.asksServerForRatings) {
+                officialRatings intersect available.officialRatings.toSet()
+            } else {
+                officialRatings
+            },
+        years =
+            if (hasDetails || !type.asksServerForYears) {
+                years intersect available.years.toSet()
+            } else {
+                years
+            },
+        seriesStatuses = seriesStatuses intersect available.seriesStatuses,
+        formats = formats intersect available.formats,
+        tags = if (hasDetails) tags intersect available.tags.toSet() else tags,
+        studios = if (hasDetails) studios intersect available.studios.toSet() else studios,
+        features =
+            features.filterTo(LinkedHashSet()) {
+                it in available.features || type.taskFor(it) !in loaded
+            },
+        videoTypes =
+            videoTypes.filterTo(LinkedHashSet()) {
+                it in available.videoTypes || type.taskFor(it) !in loaded
+            },
+        roles =
+            roles.filterTo(LinkedHashSet()) {
+                it in available.roles || FactTask.Role(it) !in loaded
+            },
+    )
 }
-    .distinct()
-    .sortedWith(String.CASE_INSENSITIVE_ORDER)
 
-internal fun <T : Any> List<T>.arrangedBy(options: MediaTypeOptions): List<T> {
-    val shown = if (options.filters.isEmpty) this else filter { it.matches(options.filters) }
+internal fun List<Any>.availableFilters(facts: MediaTypeFacts?): LibraryFilterOptions {
+    val items = this
+    val ids = itemIds()
+    return LibraryFilterOptions(
+        genres =
+            items
+                .flatMap { genresOf(it, facts) }
+                .distinct()
+                .sortedWith(String.CASE_INSENSITIVE_ORDER),
+        tags =
+            items
+                .flatMap { facts?.of(it)?.tags.orEmpty() }
+                .distinct()
+                .sortedWith(String.CASE_INSENSITIVE_ORDER),
+        officialRatings =
+            items
+                .mapNotNull { officialRatingOf(it, facts) }
+                .distinct()
+                .sortedWith(compareBy(nullsLast<Int>()) { parentalAge(it) }),
+        years = items.mapNotNull { yearOf(it, facts) }.distinct().sortedDescending(),
+        studios =
+            items
+                .flatMap { facts?.of(it)?.studios.orEmpty() }
+                .distinct()
+                .sortedWith(String.CASE_INSENSITIVE_ORDER),
+        audioLanguages = facts?.audioLanguages.orEmpty(),
+        subtitleLanguages = facts?.subtitleLanguages.orEmpty(),
+        features = facts?.features.orEmpty().keysMatching(ids),
+        videoTypes = facts?.videoTypes.orEmpty().keysMatching(ids),
+        roles = facts?.roles.orEmpty().keysMatching(ids),
+        seriesStatuses =
+            SeriesStatusFilter.entries.filterTo(HashSet()) { status ->
+                items.any { statusOf(it, facts).equals(status.serialName, ignoreCase = true) }
+            },
+        formats = items.mapNotNullTo(HashSet()) { formatOf(it) }.takeIf { it.size > 1 }.orEmpty(),
+    )
+}
+
+private fun <K> Map<K, Set<UUID>>.keysMatching(ids: Set<UUID>): Set<K> = filterValues { matching ->
+    matching.any { it in ids }
+}
+    .keys
+
+internal fun <T : Any> List<T>.arrangedBy(
+    options: MediaTypeOptions,
+    facts: MediaTypeFacts? = null,
+): List<T> {
+    val filters = options.filters
+    val shown = if (filters.isEmpty) this else filter { it.matches(filters, facts) }
     return shown.sortedWith(options.sort.comparator(options.descending))
 }
 
-private fun Any.matches(filters: LibraryFilters): Boolean {
-    val item = this as? AfinityItem ?: return true
-    return (!filters.played || item.played) &&
-        (!filters.unplayed || !item.played) &&
-        (!filters.resumable || item.isResumable()) &&
-        (filters.genres.isEmpty() || genresOf(item).any { it in filters.genres })
+private fun Any.matches(filters: LibraryFilters, facts: MediaTypeFacts?): Boolean {
+    val item = this
+    return (item !is AfinityUserDataOwner || item.matchesStatus(filters)) &&
+        (filters.formats.isEmpty() || formatOf(item) in filters.formats) &&
+        (filters.genres.isEmpty() || genresOf(item, facts).any { it in filters.genres }) &&
+        (filters.officialRatings.isEmpty() ||
+            officialRatingOf(item, facts) in filters.officialRatings) &&
+        (filters.years.isEmpty() || yearOf(item, facts) in filters.years) &&
+        (filters.seriesStatuses.isEmpty() ||
+            filters.seriesStatuses.any {
+                it.serialName.equals(statusOf(item, facts), ignoreCase = true)
+            }) &&
+        (!filters.needsServerFacts || facts?.matches(item, filters) == true)
 }
 
-private fun AfinityItem.isResumable(): Boolean {
+private fun AfinityUserDataOwner.matchesStatus(filters: LibraryFilters): Boolean =
+    (!filters.played || played) &&
+        (!filters.unplayed || !played) &&
+        (!filters.resumable || isResumable()) &&
+        (!filters.favorites || favorite) &&
+        (!filters.watchlist || liked)
+
+private fun AfinityUserDataOwner.isResumable(): Boolean {
     if (playbackPositionTicks > 0) return true
     if (this !is AfinityShow || played) return false
     val unplayed = unplayedItemCount ?: return false
@@ -352,6 +506,9 @@ private fun officialRatingOf(item: Any): String? =
     when (item) {
         is AfinityMovie -> item.officialRating
         is AfinityShow -> item.officialRating
+        is AfinityBoxSet -> item.officialRating
+        is AfinityVideo -> item.officialRating
+        is AfinityMusicVideo -> item.officialRating
         else -> null
     }
 
@@ -370,12 +527,63 @@ private fun runtimeOf(item: Any): Long =
         else -> 0L
     }
 
-private fun genresOf(item: Any): List<String> =
+private fun officialRatingOf(item: Any, facts: MediaTypeFacts?): String? =
+    (officialRatingOf(item) ?: facts?.of(item)?.officialRating)?.ifBlank { null }
+
+private fun genresOf(item: Any, facts: MediaTypeFacts?): List<String> =
     when (item) {
         is AfinityMovie -> item.genres
         is AfinityShow -> item.genres
+        is AfinityBoxSet -> item.genres
+        is AfinityBook -> item.genres
+        is AfinityAudiobook -> item.genres
+        is AfinityVideo -> item.genres
+        is AfinityMusicVideo -> item.genres
+        is AfinityPhoto -> item.genres
+        is AfinityAlbum -> item.genres
+        is AfinityArtist -> item.genres
         else -> emptyList()
+    }.ifEmpty { facts?.of(item)?.genres.orEmpty() }
+
+private fun yearOf(item: Any, facts: MediaTypeFacts?): Int? =
+    when (item) {
+        is AfinityMovie -> item.productionYear
+        is AfinityShow -> item.productionYear
+        is AfinitySeason -> item.productionYear
+        is AfinityBoxSet -> item.productionYear
+        is AfinityBook -> item.productionYear
+        is AfinityAudiobook -> item.productionYear
+        is AfinityVideo -> item.productionYear
+        is AfinityMusicVideo -> item.productionYear
+        is AfinityPhoto -> item.productionYear ?: item.dateTaken?.year
+        is AfinityAlbum -> item.productionYear
+        is AfinityTrack -> item.productionYear
+        else -> null
+    } ?: facts?.of(item)?.year ?: releaseDateOf(item)?.year
+
+private fun formatOf(item: Any): LibraryFormatFilter? =
+    when (item) {
+        is AfinityPhoto -> LibraryFormatFilter.PHOTOS
+        is AfinityPhotoAlbum -> LibraryFormatFilter.PHOTO_ALBUMS
+        is AfinityChannel ->
+            when (item.channelType) {
+                ChannelType.TV -> LibraryFormatFilter.TV
+                ChannelType.RADIO -> LibraryFormatFilter.RADIO
+            }
+        is AfinityPlaylist ->
+            when (item.mediaType) {
+                MediaType.AUDIO -> LibraryFormatFilter.MUSIC
+                MediaType.VIDEO -> LibraryFormatFilter.VIDEOS
+                else -> null
+            }
+        else -> null
     }
+
+private fun statusOf(item: Any, facts: MediaTypeFacts?): String? {
+    if (item !is AfinityShow) return null
+    val known = facts?.of(item) ?: return item.status
+    return known.status
+}
 
 internal fun parentalAge(rating: String?): Int? {
     val name = rating?.trim()?.uppercase()?.ifEmpty { null } ?: return null

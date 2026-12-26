@@ -31,11 +31,12 @@ private const val TV_SKELETON_COUNT = 10
 fun MediaRowSkeleton(
     cardWidth: Dp,
     height: Dp,
+    modifier: Modifier = Modifier,
     itemCount: Int = if (LocalIsTelevision.current) TV_SKELETON_COUNT else SKELETON_COUNT,
     aspectRatio: Float = CardDimensions.ASPECT_RATIO_PORTRAIT,
     showText: Boolean = true,
 ) {
-    CardRow(modifier = Modifier.height(height)) {
+    CardRow(modifier = modifier.height(height)) {
         items(itemCount) {
             Column(modifier = Modifier.width(cardWidth)) {
                 Card(

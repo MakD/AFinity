@@ -43,14 +43,20 @@ fun DetailStateScreen(
         topBar = {
             AfinityTopAppBar(title = {}, onHomeClick = onHomeClick, onBackClick = onBackClick)
         },
+        modifier = Modifier.loadingPlaceholder(LoadingArea.PAGE),
     ) {
         content()
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FullScreenLoading(modifier: Modifier = Modifier) {
+    ScreenSpinner(modifier = Modifier.loadingPlaceholder().then(modifier))
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ScreenSpinner(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         LoadingIndicator()
     }

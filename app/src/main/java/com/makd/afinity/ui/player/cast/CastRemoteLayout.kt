@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.PlayPauseIcon
 
 private val RemoteBaseColor = Color(0xFF0B0E12)
 private val TwoPaneMinWidth = 600.dp
@@ -577,26 +578,18 @@ fun CastRemoteTransport(
                 modifier = Modifier.size(playSize),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    if (isBuffering) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(playSize * 0.45f),
-                            color = RemoteBaseColor,
-                            strokeWidth = 3.dp,
-                        )
-                    } else {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    if (isPlaying) R.drawable.ic_player_pause_filled
-                                    else R.drawable.ic_player_play_filled,
-                                ),
-                            contentDescription =
-                                stringResource(
-                                    if (isPlaying) R.string.cd_pause else R.string.cd_play,
-                                ),
-                            modifier = Modifier.size(playSize * 0.45f),
-                        )
-                    }
+                    PlayPauseIcon(
+                        isPlaying = isPlaying,
+                        size = playSize * 0.45f,
+                        isBuffering = isBuffering,
+                        bufferingIndicator = {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(playSize * 0.45f),
+                                color = RemoteBaseColor,
+                                strokeWidth = 3.dp,
+                            )
+                        },
+                    )
                 }
             }
             IconButton(onClick = onForward, modifier = Modifier.size(52.dp)) {

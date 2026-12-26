@@ -17,7 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.data.models.CustomSectionCardStyle
+import com.makd.afinity.ui.components.LoadingArea
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.loadingPlaceholder
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
@@ -44,7 +46,7 @@ fun PendingSection(
         val isLandscape = isLandscapeWindow()
         val containerWidth = windowWidthDp()
         val containerHeight = windowHeightDp()
-        Column(modifier = modifier) {
+        Column(modifier = modifier.loadingPlaceholder(LoadingArea.ROW)) {
             HomeSectionHeader(title = title, startPadding = CardDimensions.RowGutter)
             BoxWithConstraints(
                 modifier =
@@ -98,7 +100,12 @@ fun RowSkeleton(
     modifier: Modifier = Modifier,
     showText: Boolean = true,
 ) {
-    Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
+    Column(
+        modifier =
+            modifier
+                .loadingPlaceholder(LoadingArea.ROW)
+                .padding(horizontal = CardDimensions.RowGutter),
+    ) {
         HomeSectionHeader(title = title)
 
         MediaRowSkeleton(

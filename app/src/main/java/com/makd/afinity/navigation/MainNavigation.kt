@@ -64,7 +64,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.media3.common.util.UnstableApi
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.makd.afinity.AuthenticationState
@@ -88,6 +87,7 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
 import com.makd.afinity.data.models.media.BookFormat
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathNodeType
 import com.makd.afinity.data.updater.UpdateManager
@@ -736,8 +736,8 @@ fun MainNavigation(
                                             onSeriesClick = { seriesId ->
                                                 navigator.navigateToSeries(seriesId)
                                             },
-                                            onPersonClick = { personId ->
-                                                navigator.navigateToPerson(personId)
+                                            onPersonClick = { person ->
+                                                navigator.openPerson(person)
                                             },
                                             onAbsItemClick = { itemId ->
                                                 navigator.navigate(AudiobookshelfItemKey(itemId))
@@ -815,8 +815,8 @@ fun MainNavigation(
                                     onSeriesClick = { seriesId ->
                                         navigator.navigateToSeries(seriesId)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     modifier = Modifier.fillMaxSize(),
                                     onMenuClick = libraryMenuClick,
@@ -855,8 +855,8 @@ fun MainNavigation(
                                     onSeriesClick = { seriesId ->
                                         navigator.navigateToSeries(seriesId)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -891,8 +891,8 @@ fun MainNavigation(
                                     onSeriesClick = { seriesId ->
                                         navigator.navigateToSeries(seriesId)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -928,8 +928,8 @@ fun MainNavigation(
                                     onSeriesClick = { seriesId ->
                                         navigator.navigateToSeries(seriesId)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     modifier = Modifier.fillMaxSize(),
                                     onPhotoClick = { photo, sortBy, descending ->
@@ -963,7 +963,7 @@ fun MainNavigation(
                                         ItemDetailViewModel,
                                         ItemDetailViewModel.Factory,
                                     > {
-                                        it.create(key)
+                                        it.create(key, navigator.openedItem(key))
                                     }
                                 val itemDetailActions =
                                     remember(
@@ -975,8 +975,8 @@ fun MainNavigation(
                                         context,
                                     ) {
                                         ItemDetailActions(
-                                            onMusicArtistClick = { artistId ->
-                                                navigator.navigateToMusicArtist(artistId)
+                                            onMusicArtistClick = { artist ->
+                                                navigator.openArtist(artist)
                                             },
                                             onMusicAlbumClick = { albumId ->
                                                 navigator.navigateToMusicAlbum(albumId)
@@ -990,8 +990,8 @@ fun MainNavigation(
                                             onSeasonClick = { season ->
                                                 navigator.navigateToSeason(season)
                                             },
-                                            onPersonClick = { personId ->
-                                                navigator.navigateToPerson(personId)
+                                            onPersonClick = { person ->
+                                                navigator.openPerson(person)
                                             },
                                             onNavigateToSeerrMedia = { seerrItem ->
                                                 navigator.navigateToSeerrMedia(seerrItem)
@@ -1080,7 +1080,7 @@ fun MainNavigation(
                                 val up = rememberUpNavigation(navigator, key)
                                 val personViewModel =
                                     hiltViewModel<PersonViewModel, PersonViewModel.Factory> {
-                                        it.create(key)
+                                        it.create(key, navigator.openedPerson(key))
                                     }
                                 PersonScreen(
                                     viewModel = personViewModel,
@@ -1183,8 +1183,8 @@ fun MainNavigation(
                                     onItemClick = { item ->
                                         navigator.navigateToItem(item)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     onViewAllClick = { category ->
                                         navigator.navigate(FavoritesCategoryKey(category.name))
@@ -1198,8 +1198,8 @@ fun MainNavigation(
                                     onMusicAlbumClick = { albumId ->
                                         navigator.navigateToMusicAlbum(albumId)
                                     },
-                                    onMusicArtistClick = { artistId ->
-                                        navigator.navigateToMusicArtist(artistId)
+                                    onMusicArtistClick = { artist ->
+                                        navigator.openArtist(artist)
                                     },
                                     onMusicPlaylistClick = { playlistId ->
                                         navigator.navigateToMusicPlaylist(playlistId)
@@ -1225,8 +1225,8 @@ fun MainNavigation(
                                     onSeriesClick = { seriesId ->
                                         navigator.navigateToSeries(seriesId)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     onNavigateToSeerrMedia = { seerrItem ->
                                         navigator.navigateToSeerrMedia(seerrItem)
@@ -1357,8 +1357,8 @@ fun MainNavigation(
                                     onSeriesClick = { seriesId ->
                                         navigator.navigateToSeries(seriesId)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -1456,8 +1456,8 @@ fun MainNavigation(
                                     onItemClick = { item ->
                                         navigator.navigateToItem(item)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     onSearchClick = { navigator.navigateToSearch() },
                                     onProfileClick = { navigator.navigateToSettings() },
@@ -1467,8 +1467,8 @@ fun MainNavigation(
                                     onMusicAlbumClick = { albumId ->
                                         navigator.navigateToMusicAlbum(albumId)
                                     },
-                                    onMusicArtistClick = { artistId ->
-                                        navigator.navigateToMusicArtist(artistId)
+                                    onMusicArtistClick = { artist ->
+                                        navigator.openArtist(artist)
                                     },
                                     onMusicPlaylistClick = { playlistId ->
                                         navigator.navigateToMusicPlaylist(playlistId)
@@ -1579,8 +1579,8 @@ fun MainNavigation(
                                     onSeriesClick = { seriesId ->
                                         navigator.navigateToSeries(seriesId)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     onRequestClick = { mediaType, tmdbId, title ->
                                         navigator.navigate(
@@ -1690,8 +1690,8 @@ fun MainNavigation(
                                     onSeriesClick = { seriesId ->
                                         navigator.navigateToSeries(seriesId)
                                     },
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId)
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     widthSizeClass = widthSizeClass,
                                     modifier = Modifier.fillMaxSize(),
@@ -1775,8 +1775,8 @@ fun MainNavigation(
                                             onSeriesClick = { seriesId ->
                                                 navigator.navigateToSeries(seriesId)
                                             },
-                                            onPersonClick = { personId ->
-                                                navigator.navigateToPerson(personId)
+                                            onPersonClick = { person ->
+                                                navigator.openPerson(person)
                                             },
                                             onAudiobookshelfItemClick = { itemId ->
                                                 navigator.navigate(AudiobookshelfItemKey(itemId))
@@ -1789,8 +1789,8 @@ fun MainNavigation(
                                             onMusicAlbumClick = { albumId ->
                                                 navigator.navigateToMusicAlbum(albumId)
                                             },
-                                            onMusicArtistClick = { artistId ->
-                                                navigator.navigateToMusicArtist(artistId)
+                                            onMusicArtistClick = { artist ->
+                                                navigator.openArtist(artist)
                                             },
                                             onMusicPlaylistClick = { playlistId ->
                                                 navigator.navigate(PlaylistKey(playlistId))
@@ -2036,8 +2036,8 @@ fun MainNavigation(
                                     onMusicAlbumClick = { albumId ->
                                         navigator.navigateToMusicAlbum(albumId)
                                     },
-                                    onMusicArtistClick = { artistId ->
-                                        navigator.navigateToMusicArtist(artistId)
+                                    onMusicArtistClick = { artist ->
+                                        navigator.openArtist(artist)
                                     },
                                     onBrowseClick = { libraryId, libraryName, tab ->
                                         navigator.navigate(
@@ -2076,8 +2076,8 @@ fun MainNavigation(
                                     onMusicAlbumClick = { albumId ->
                                         navigator.navigateToMusicAlbum(albumId)
                                     },
-                                    onMusicArtistClick = { artistId ->
-                                        navigator.navigateToMusicArtist(artistId)
+                                    onMusicArtistClick = { artist ->
+                                        navigator.openArtist(artist)
                                     },
                                     onMusicPlaylistClick = { playlistId ->
                                         navigator.navigateToMusicPlaylist(playlistId)
@@ -2120,8 +2120,8 @@ fun MainNavigation(
                                     viewModel = audiobookDetailViewModel,
                                     onBackClick = up.onBack,
                                     onHomeClick = up.onHome,
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId.toString())
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     onPlayClick = { book, startSeconds ->
                                         navigator.navigate(
@@ -2150,8 +2150,8 @@ fun MainNavigation(
                                     viewModel = bookDetailViewModel,
                                     onBackClick = up.onBack,
                                     onHomeClick = up.onHome,
-                                    onPersonClick = { personId ->
-                                        navigator.navigateToPerson(personId.toString())
+                                    onPersonClick = { person ->
+                                        navigator.openPerson(person)
                                     },
                                     onBookClick = { book ->
                                         navigator.navigateToItem(book)
@@ -2217,8 +2217,8 @@ fun MainNavigation(
                                     onMusicAlbumClick = { albumId ->
                                         navigator.navigateToMusicAlbum(albumId)
                                     },
-                                    onMusicArtistClick = { artistId ->
-                                        navigator.navigateToMusicArtist(artistId)
+                                    onMusicArtistClick = { artist ->
+                                        navigator.openArtist(artist)
                                     },
                                     onMusicVideoClick = { videoId ->
                                         navigator.navigate(ItemDetailKey(videoId))
@@ -2255,7 +2255,7 @@ fun MainNavigation(
                                         MusicArtistViewModel,
                                         MusicArtistViewModel.Factory,
                                     > {
-                                        it.create(key)
+                                        it.create(key, navigator.openedArtist(key))
                                     }
                                 MusicArtistScreen(
                                     viewModel = musicArtistViewModel,
@@ -2322,8 +2322,8 @@ fun MainNavigation(
                                     onMusicAlbumClick = { albumId ->
                                         navigator.navigateToMusicAlbum(albumId)
                                     },
-                                    onMusicArtistClick = { artistId ->
-                                        navigator.navigateToMusicArtist(artistId)
+                                    onMusicArtistClick = { artist ->
+                                        navigator.openArtist(artist)
                                     },
                                     onBackClick = up.onBack,
                                     onHomeClick = up.onHome,
@@ -2557,12 +2557,12 @@ fun MainNavigation(
                                 val playerLifecycleOwner = LocalLifecycleOwner.current
                                 val onNavigateToAlbum: (String) -> Unit = { albumId ->
                                     if (playerLifecycleOwner.isResumed()) {
-                                        navigator.leaveMusicPlayerForAlbum(albumId)
+                                        navigator.leavePlayerFor(MusicAlbumKey(albumId))
                                     }
                                 }
-                                val onNavigateToArtist: (String) -> Unit = { artistId ->
+                                val onNavigateToArtist: (AfinityArtist) -> Unit = { artist ->
                                     if (playerLifecycleOwner.isResumed()) {
-                                        navigator.leaveMusicPlayerForArtist(artistId)
+                                        navigator.openArtistFromPlayer(artist)
                                     }
                                 }
                                 if (isTelevision) {
@@ -2868,33 +2868,12 @@ internal fun navigationFade(isTelevision: Boolean): ContentTransform {
 private fun LifecycleOwner.isResumed(): Boolean =
     lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
-private fun Navigator.leaveMusicPlayerForAlbum(albumId: String) {
-    leaveMusicPlayerFor(MusicAlbumKey(albumId))
-}
-
-private fun Navigator.leaveMusicPlayerForArtist(artistId: String) {
-    leaveMusicPlayerFor(MusicArtistKey(artistId))
-}
-
-private fun Navigator.leaveMusicPlayerFor(target: NavKey) {
-    val keys = visibleKeys
-    if (keys.size > 1 && keys[keys.size - 2] == target) {
-        goBack()
-    } else {
-        replaceTop(target)
-    }
-}
-
 private fun Navigator.navigateToSearch() {
     navigate(SearchKey)
 }
 
 private fun Navigator.navigateToSettings() {
     openSettings()
-}
-
-private fun Navigator.navigateToPerson(personId: String) {
-    navigate(PersonKey(personId))
 }
 
 private fun Navigator.navigateToSeries(seriesId: String) {
@@ -2921,10 +2900,6 @@ private fun Navigator.navigateToMusicAlbum(albumId: String) {
     navigate(MusicAlbumKey(albumId))
 }
 
-private fun Navigator.navigateToMusicArtist(artistId: String) {
-    navigate(MusicArtistKey(artistId))
-}
-
 private fun Navigator.navigateToMusicPlaylist(playlistId: String) {
     navigate(PlaylistKey(playlistId, audioOnly = true))
 }
@@ -2942,12 +2917,13 @@ private fun Navigator.navigateToEditLyrics(itemId: String) {
 }
 
 private fun Navigator.navigateToSeason(season: AfinitySeason) {
-    navigate(
+    openItem(
         ItemDetailKey(
             itemId = season.id.toString(),
             itemType = "Season",
             seriesId = season.seriesId.toString(),
         ),
+        season,
     )
 }
 
@@ -3026,7 +3002,7 @@ private fun Navigator.navigateToItem(item: AfinityItem) {
         navigate(AudiobookDetailKey(partId.toString()))
         return
     }
-    navigate(
+    openItem(
         ItemDetailKey(
             itemId = item.id.toString(),
             itemType =
@@ -3037,5 +3013,6 @@ private fun Navigator.navigateToItem(item: AfinityItem) {
                 },
             seriesId = (item as? AfinitySeason)?.seriesId?.toString(),
         ),
+        item,
     )
 }
