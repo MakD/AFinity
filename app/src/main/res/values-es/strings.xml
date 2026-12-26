@@ -663,7 +663,6 @@
     <string name="play_error_missing_source">No se encontró ningún elemento reproducible en el servidor</string>
     <string name="abs_server_url_placeholder">https://abs.example.com</string>
     <string name="discovery_found_on_network">Encontrado en su red</string>
-    <string name="cd_random_item">Reproducir algo aleatorio</string>
     <string name="random_item_none">Nada nuevo que coincida</string>
     <string name="cd_vpn_connection">Conexión VPN</string>
     <string name="cd_retry_connection">Reintentar conexión</string>

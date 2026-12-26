@@ -406,7 +406,6 @@
     <string name="sort_option_popularity">Popolarità</string>
     <string name="sort_option_rating">Valutazione</string>
     <string name="discover_filter_title">Filtri</string>
-    <string name="cd_random_item">Riproduci qualcosa a caso</string>
     <string name="random_item_none">Niente di nuovo da guardare</string>
     <string name="cd_scroll_to_top">Torna all\'inizio</string>
     <string name="drawer_app_version">AFinity v%1$s</string>

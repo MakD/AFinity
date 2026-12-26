@@ -830,7 +830,6 @@
     <string name="dialog_quickconnect_authorized">Gerät erfolgreich autorisiert</string>
     <string name="action_authorize">Autorisieren</string>
     <string name="section_ratings">Bewertungen</string>
-    <string name="cd_random_item">Spiele etwas zufälliges ab</string>
     <string name="random_item_none">Nichts neues zu schauen</string>
     <string name="cd_vpn_connection">VPN Verbindung</string>
     <string name="cd_retry_connection">Verbindung erneut versuchen</string>

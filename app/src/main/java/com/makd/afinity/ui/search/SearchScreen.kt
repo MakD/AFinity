@@ -51,7 +51,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,7 +60,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -152,13 +150,14 @@ import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.requests.SeerrImages
+import com.makd.afinity.ui.surprise.SurpriseScope
+import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.ui.utils.rememberHideKeyboard
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -229,19 +228,20 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
-    val isFetchingRandomItem by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val onSurpriseClick: () -> Unit = {
-        if (!isFetchingRandomItem) {
-            keyboardController?.hide()
-            scope.launch {
-                val item = viewModel.getRandomUnwatchedItem()
-                if (item != null) {
-                    actions.onItemClick(item)
-                } else {
-                    Toast.makeText(context, R.string.random_item_none, Toast.LENGTH_SHORT).show()
-                }
-            }
+    val surprise =
+        surpriseSheet(
+            onItemClick = actions.onItemClick,
+            onAlbumClick = actions.onMusicAlbumClick,
+            onAudiobookshelfItemClick = actions.onAudiobookshelfItemClick,
+        )
+    val surpriseButton: @Composable () -> Unit = {
+        if (!isOffline) {
+            SurpriseMeButton(
+                onClick = {
+                    keyboardController?.hide()
+                    surprise.open(SurpriseScope.Everything)
+                },
+            )
         }
     }
 
@@ -339,27 +339,24 @@ fun SearchScreen(
                     !uiState.isJellyseerrSearching &&
                     !uiState.isAudiobookshelfSearching -> {
                     when {
-                        uiState.isJellyseerrSearchMode -> {}
+                        uiState.isJellyseerrSearchMode -> {
+                            Box(modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) {
+                                surpriseButton()
+                            }
+                        }
                         uiState.isAudiobookshelfSearchMode -> {
                             SearchHomeContent(
                                 genres = uiState.audiobookshelfGenres,
                                 onGenreClick = actions.onAudiobookshelfGenreClick,
                                 isAudiobookshelf = true,
+                                headerAction = surpriseButton,
                             )
                         }
                         else -> {
-                            val canSurprise = !isOffline && uiState.randomItemTypes.isNotEmpty()
                             SearchHomeContent(
                                 genres = uiState.genres,
                                 onGenreClick = actions.onGenreClick,
-                                headerAction = {
-                                    if (canSurprise) {
-                                        SurpriseMeButton(
-                                            isLoading = isFetchingRandomItem,
-                                            onClick = onSurpriseClick,
-                                        )
-                                    }
-                                },
+                                headerAction = surpriseButton,
                             )
                         }
                     }
@@ -821,25 +818,17 @@ private fun ScopeChip(
 }
 
 @Composable
-private fun SurpriseMeButton(isLoading: Boolean, onClick: () -> Unit) {
+private fun SurpriseMeButton(onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
         modifier = Modifier.wrapContentHeight(unbounded = true).heightIn(min = 36.dp),
         contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
     ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = LocalContentColor.current,
-            )
-        } else {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_dice5),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        Icon(
+            painter = painterResource(id = R.drawable.ic_dice5),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
         Spacer(modifier = Modifier.width(8.dp))
         Text(text = stringResource(R.string.random_item_surprise), maxLines = 1)
     }

@@ -30,7 +30,6 @@
     <string name="login_quick_connect_instructions">Írd be ezt a kódot a böngésződbe</string>
     <string name="cd_server_icon">Szerver ikon</string>
     <string name="cd_search_icon">Keresés</string>
-    <string name="cd_random_item">Véletlenszerű lejátszása</string>
     <string name="random_item_none">Nincs semmi új látnivaló</string>
     <string name="cd_profile_icon">Profil</string>
     <string name="cd_offline_mode">Offline mód</string>

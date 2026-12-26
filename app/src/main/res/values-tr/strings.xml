@@ -1016,7 +1016,6 @@
     <string name="tv_seerr_use_seerr_account">Seerr hesabı kullan</string>
     <string name="tv_seerr_use_jellyfin_account">Jellyfin hesabınızı kullanın</string>
     <string name="discovery_found_on_network">Ağınızda bulundu</string>
-    <string name="cd_random_item">Rastgele bir şey oynat</string>
     <string name="random_item_none">İzlenecek yeni bir şey yok</string>
     <string name="cd_vpn_connection">VPN bağlantısı</string>
     <string name="cd_retry_connection">Yeniden bağlanmayı dene</string>

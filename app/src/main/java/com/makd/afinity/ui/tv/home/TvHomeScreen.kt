@@ -62,6 +62,8 @@ import com.makd.afinity.ui.home.rememberHomeRowsState
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
+import com.makd.afinity.ui.surprise.SurpriseScope
+import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
 import com.makd.afinity.ui.tv.apps.TvAppsRow
@@ -89,11 +91,15 @@ fun TvHomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val yearBanner by yearEntryViewModel.banner.collectAsStateWithLifecycle()
-    val isFetchingRandom by viewModel.isFetchingRandomItem.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val playerOffset = LocalPlayerOffset.current
-    val randomNoneMessage = stringResource(R.string.random_item_none)
+    val surprise =
+        surpriseSheet(
+            onItemClick = actions.onItemClick,
+            onAlbumClick = actions.onMusicAlbumClick,
+            onAudiobookshelfItemClick = actions.onAbsItemClick,
+        )
 
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -170,16 +176,7 @@ fun TvHomeScreen(
                 title = {},
                 onSearchClick = actions.onSearchClick,
                 onCalendarClick = actions.onCalendarClick,
-                onRandomClick = {
-                    scope.launch {
-                        val item = viewModel.getRandomUnwatchedItem()
-                        if (item != null) {
-                            actions.onItemClick(item)
-                        } else {
-                            snackbarHostState.showSnackbar(randomNoneMessage)
-                        }
-                    }
-                },
+                onRandomClick = { surprise.open(SurpriseScope.Everything) },
                 profile =
                     AppBarProfile(
                         onClick = actions.onProfileClick,
@@ -187,7 +184,6 @@ fun TvHomeScreen(
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
                 backgroundOpacity = backgroundOpacity,
-                isFetchingRandom = isFetchingRandom,
                 isTopLevel = true,
                 modifier =
                     Modifier.onFocusChanged {

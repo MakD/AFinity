@@ -72,6 +72,9 @@ import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.player.PlayerLauncher
+import com.makd.afinity.ui.surprise.SurpriseScope
+import com.makd.afinity.ui.surprise.SurpriseType
+import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.LocalIsTelevision
 
@@ -132,6 +135,8 @@ fun LibraryContentScreen(
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
     val context = LocalContext.current
     val isTelevision = LocalIsTelevision.current
+    val surprise = surpriseSheet(onItemClick = onItemClick)
+    val surpriseScope = uiState.surpriseScope().takeIf { surprise.isAvailable }
     val playVideo: (AfinityVideo) -> Unit = { video ->
         viewModel.resolveVideoPlayback(video) { mediaSourceId, startPositionMs ->
             PlayerLauncher.launch(
@@ -388,6 +393,7 @@ fun LibraryContentScreen(
                 scrollBehavior = toolbarScroll,
                 visible = !showSortDialog && !showFilterSheet,
                 sortLabel = stringResource(uiState.currentSortBy.labelRes),
+                onSurpriseClick = surpriseScope?.let { { surprise.open(it) } },
             )
         }
     }
@@ -499,3 +505,25 @@ private fun librarySortOptions(
                 SortBy.RELEASE_DATE,
             )
     }
+
+private fun LibraryContentUiState.surpriseScope(): SurpriseScope? {
+    val id = libraryId ?: return null
+    if (filtersLocked || isStudioMode) return null
+    val types =
+        when (libraryType) {
+            CollectionType.Movies -> setOf(SurpriseType.MOVIE)
+            CollectionType.TvShows -> setOf(SurpriseType.SHOW)
+            CollectionType.Mixed -> setOf(SurpriseType.MOVIE, SurpriseType.SHOW)
+            CollectionType.HomeVideos,
+            CollectionType.Photos,
+            CollectionType.MusicVideos -> setOf(SurpriseType.VIDEO)
+            CollectionType.Books ->
+                when (bookComposition) {
+                    BookLibraryComposition.AUDIOBOOKS -> setOf(SurpriseType.AUDIOBOOK)
+                    BookLibraryComposition.MIXED -> setOf(SurpriseType.BOOK, SurpriseType.AUDIOBOOK)
+                    else -> setOf(SurpriseType.BOOK)
+                }
+            else -> return null
+        }
+    return SurpriseScope.JellyfinLibrary(id, libraryName, types)
+}

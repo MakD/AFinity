@@ -1153,7 +1153,6 @@
     <string name="library_filter_years_hint">Sök år</string>
     <string name="cd_toggle_keyboard">Växla tangentbord</string>
     <string name="cd_scroll_to_top">Bläddra högst upp</string>
-    <string name="cd_random_item">Spela något slumpmässigt</string>
     <string name="random_item_none">Inget nytt att titta på</string>
     <string name="abs_recently_added_series">Senast tillagda serier</string>
     <string name="library_load_failed">Det gick inte att läsa in biblioteket. Kontrollera anslutningen och försök igen.</string>

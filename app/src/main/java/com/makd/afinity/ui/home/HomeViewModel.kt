@@ -71,7 +71,6 @@ import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.data.workers.HomeDataReloadWorker
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
-import com.makd.afinity.ui.item.delegates.RandomItemDelegate
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.util.requireServerNetwork
@@ -133,7 +132,6 @@ constructor(
     private val audiobookDownloadStore: AudiobookDownloadStore,
     private val homeLayoutSync: HomeLayoutSync,
     private val curatedListRepository: CuratedListRepository,
-    private val randomItemDelegate: RandomItemDelegate,
     private val serverRepository: ServerRepository,
 ) : ViewModel() {
 
@@ -145,8 +143,6 @@ constructor(
 
     val uiState: StateFlow<HomeUiState> =
         itemStore.project(viewModelScope, _uiState) { state -> projectHome(state) }
-
-    val isFetchingRandomItem: StateFlow<Boolean> = randomItemDelegate.isFetching
 
     private var libraryContentReloadJob: Job? = null
     private var secondaryLoadJob: Job? = null
@@ -921,8 +917,6 @@ constructor(
     fun selectEpisode(episode: AfinityEpisode) = episodeSelection.select(episode)
 
     fun clearSelectedEpisode() = episodeSelection.clear()
-
-    suspend fun getRandomUnwatchedItem(): AfinityItem? = randomItemDelegate.getUnwatchedItem()
 
     fun toggleEpisodeFavorite(episode: AfinityEpisode) = episodeSelection.toggleFavorite(episode)
 

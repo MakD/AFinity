@@ -181,9 +181,12 @@
 
     <!--TopAppBar-->
     <string name="cd_search_icon">Search</string>
-    <string name="cd_random_item">Play something random</string>
     <string name="random_item_surprise">Surprise me</string>
     <string name="random_item_none">Nothing new to watch</string>
+    <string name="random_item_none_here">Nothing new here</string>
+    <string name="surprise_from_fmt">From %1$s</string>
+    <string name="surprise_type_anything">Anything</string>
+    <string name="surprise_type_show">TV Show</string>
     <string name="calendar_title">Calendar</string>
     <string name="calendar_show_month">Show the whole month</string>
     <string name="calendar_show_weeks">Show two weeks</string>

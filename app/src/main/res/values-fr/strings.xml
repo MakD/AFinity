@@ -569,7 +569,6 @@
     <string name="section_available_requests">Demandes disponibles</string>
     <string name="abs_server_url_placeholder">https://abs.example.com</string>
     <string name="cd_queued_tap_cancel">En file d\'attente — appuyez pour annuler</string>
-    <string name="cd_random_item">Lire un contenu au hasard</string>
     <string name="random_item_none">Rien de nouveau à visionner</string>
     <string name="cd_retry_connection">Réessayer la connexion</string>
     <string name="connection_retry">Réessayer</string>

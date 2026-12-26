@@ -32,6 +32,8 @@ object FieldSets {
 
     val PLAYLIST_GRID = listOf(ItemFields.CHILD_COUNT)
 
+    val SURPRISE_PICKS = listOf(ItemFields.PARENT_ID, ItemFields.PEOPLE)
+
     val BOOK_GRID =
         listOf(
             ItemFields.PATH,

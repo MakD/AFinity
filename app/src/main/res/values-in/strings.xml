@@ -1049,7 +1049,6 @@
     <string name="seerr_recommendations_title">Rekomendasi</string>
     <string name="seerr_details_title">Detail</string>
     <string name="request_quota_exceeded_message">Sisa permintaan Anda tidak mencukupi. Kuota Anda akan direset secara otomatis.</string>
-    <string name="cd_random_item">Putar sesuatu secara acak</string>
     <string name="random_item_none">Tidak ada yang baru untuk ditonton</string>
     <string name="cd_scroll_to_top">Gulir ke atas</string>
     <string name="filter_empty_filtered">Tidak ada item yang cocok dengan filter Anda</string>

@@ -43,7 +43,6 @@ import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
-import com.makd.afinity.ui.item.delegates.RandomItemDelegate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
@@ -94,7 +93,6 @@ constructor(
     private val musicRepository: MusicRepository,
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
-    private val randomItemDelegate: RandomItemDelegate,
     offlineModeManager: OfflineModeManager,
 ) : ViewModel() {
 
@@ -115,7 +113,6 @@ constructor(
     val isJellyseerrAuthenticated = jellyseerrRepository.isAuthenticated
     val isAudiobookshelfAuthenticated = audiobookshelfRepository.isAuthenticated
     val isOffline: StateFlow<Boolean> = offlineModeManager.isOffline
-    val isFetchingRandomItem: StateFlow<Boolean> = randomItemDelegate.isFetching
 
     private val episodeSelection =
         EpisodeSelection(
@@ -225,14 +222,6 @@ constructor(
                 }
             }
         }
-    }
-
-    suspend fun getRandomUnwatchedItem(): AfinityItem? {
-        val state = uiState.value
-        return randomItemDelegate.getUnwatchedItem(
-            itemTypes = state.randomItemTypes,
-            libraryId = state.selectedLibrary?.id,
-        )
     }
 
     fun selectEpisode(episode: AfinityEpisode) = episodeSelection.select(episode)
@@ -924,25 +913,6 @@ data class SearchUiState(
 
     val isAudiobookshelfSearchMode: Boolean
         get() = selectedFilter == SearchFilter.AUDIOBOOKS
-
-    val randomItemTypes: List<String>
-        get() {
-            val libraryTypes =
-                when (selectedLibrary?.type) {
-                    null,
-                    CollectionType.Mixed -> RandomItemDelegate.PLAYABLE_TYPES
-                    CollectionType.Movies -> listOf(RandomItemDelegate.MOVIE_TYPE)
-                    CollectionType.TvShows -> listOf(RandomItemDelegate.SERIES_TYPE)
-                    else -> emptyList()
-                }
-            return when (selectedFilter) {
-                SearchFilter.ALL -> libraryTypes
-                SearchFilter.MOVIES -> libraryTypes.filter { it == RandomItemDelegate.MOVIE_TYPE }
-                SearchFilter.TV_SHOWS ->
-                    libraryTypes.filter { it == RandomItemDelegate.SERIES_TYPE }
-                else -> emptyList()
-            }
-        }
 }
 
 enum class SearchFilter {

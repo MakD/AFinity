@@ -1199,7 +1199,6 @@
     <string name="music_sort_field_runtime">Длительность</string>
     <string name="music_sort_field_random">В случайном порядке</string>
     <string name="music_sort_field_album">Альбом</string>
-    <string name="cd_random_item">Подобрать что-нибудь для просмотра</string>
     <string name="abs_recently_added_series">Недавно добавленные серии</string>
     <string name="library_load_failed">Не удалось загрузить библиотеку. Проверьте соединение и попробуйте еще раз.</string>
     <string name="home_load_failed">Не удалось связаться с вашим сервером. Проверьте соединение и попробуйте еще раз.</string>

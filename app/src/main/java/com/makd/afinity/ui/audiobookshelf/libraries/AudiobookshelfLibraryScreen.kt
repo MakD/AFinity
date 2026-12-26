@@ -46,6 +46,8 @@ import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberTvGridFocus
 import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.main.MainUiState
+import com.makd.afinity.ui.surprise.SurpriseScope
+import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.theme.CardDimensions
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,6 +72,7 @@ fun AudiobookshelfLibraryScreen(
     val isPodcastLibrary by viewModel.isPodcastLibrary.collectAsStateWithLifecycle()
     val playerClearance = playerClearance()
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
+    val surprise = surpriseSheet(onAudiobookshelfItemClick = onNavigateToItem)
     var showSortDialog by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
@@ -226,6 +229,20 @@ fun AudiobookshelfLibraryScreen(
                     filterCount = filters.activeCount,
                     onSortClick = { showSortDialog = true },
                     scrollBehavior = toolbarScroll,
+                    onSurpriseClick =
+                        if (surprise.isAvailable) {
+                            {
+                                surprise.open(
+                                    SurpriseScope.AudiobookshelfLibrary(
+                                        id = viewModel.libraryId,
+                                        name = viewModel.libraryName,
+                                        isPodcast = isPodcastLibrary,
+                                    ),
+                                )
+                            }
+                        } else {
+                            null
+                        },
                 )
             }
         }

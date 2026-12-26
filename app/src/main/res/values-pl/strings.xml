@@ -987,7 +987,6 @@
     <string name="seerr_recommendations_title">Polecane</string>
     <string name="seerr_details_title">Szczegóły</string>
     <string name="request_quota_exceeded_message">Nie masz wystarczającej liczby żądań. Twój limit zostanie automatycznie zresetowany.</string>
-    <string name="cd_random_item">Odtwórz coś losowego</string>
     <string name="random_item_none">Nic nowego do obejrzenia</string>
     <string name="cd_vpn_connection">Połączenie VPN</string>
     <string name="cd_retry_connection">Ponów próbę połączenia</string>

@@ -52,6 +52,9 @@ import com.makd.afinity.ui.music.components.musicFiltersSummary
 import com.makd.afinity.ui.music.components.musicSortSummary
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
+import com.makd.afinity.ui.surprise.SurpriseScope
+import com.makd.afinity.ui.surprise.SurpriseType
+import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -126,6 +129,7 @@ fun MusicBrowseScreen(
 
     val bottomClearance = bottomClearance()
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
+    val surprise = surpriseSheet(onAlbumClick = onMusicAlbumClick)
     val lazyGenres = viewModel.genresPagingFlow.collectAsLazyPagingItems()
 
     val lazyTracks = viewModel.tracksPagingFlow.collectAsLazyPagingItems()
@@ -353,6 +357,20 @@ fun MusicBrowseScreen(
                     filterActive = albumFilters.isActive,
                     onSortClick = { showAlbumSortDialog = true },
                     scrollBehavior = toolbarScroll,
+                    onSurpriseClick =
+                        if (surprise.isAvailable) {
+                            {
+                                surprise.open(
+                                    SurpriseScope.JellyfinLibrary(
+                                        id = viewModel.libraryId,
+                                        name = viewModel.libraryName,
+                                        types = setOf(SurpriseType.ALBUM),
+                                    ),
+                                )
+                            }
+                        } else {
+                            null
+                        },
                 )
             LibraryFilter.AlbumArtists ->
                 FilterSortToolbar(

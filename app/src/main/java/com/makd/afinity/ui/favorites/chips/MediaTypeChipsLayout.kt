@@ -1,17 +1,11 @@
 package com.makd.afinity.ui.favorites.chips
 
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,30 +13,24 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.LibraryFilters
-import com.makd.afinity.ui.components.AfinitySelectableChip
 import com.makd.afinity.ui.components.FAB_CONTENT_BOTTOM_PADDING
 import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.SelectableChipRow
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.library.LibraryFilterBottomSheet
 import com.makd.afinity.ui.library.LibraryFilterCapabilities
-import com.makd.afinity.ui.utils.LocalIsTelevision
-import com.makd.afinity.ui.utils.forgetRowOnTvFocus
 
 @Composable
 internal fun MediaTypeChipsLayout(
@@ -83,7 +71,13 @@ internal fun MediaTypeChipsLayout(
 
     Column(modifier = modifier.fillMaxSize()) {
         if (showsChips) {
-            MediaTypeChipRow(types = types, selected = selected, onSelect = onSelect)
+            SelectableChipRow(
+                options = types,
+                selected = selected,
+                label = { stringResource(it.labelRes) },
+                onSelect = onSelect,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
         Box(modifier = Modifier.fillMaxWidth().weight(1f).nestedScroll(toolbarScroll)) {
             if (missingFacts.any { it in facts.failed }) {
@@ -164,53 +158,5 @@ internal fun MediaTypeChipsLayout(
             onApply = { onOptionsChange(options.copy(filters = it)) },
             onDismiss = { showFilterDialog = false },
         )
-    }
-}
-
-@Composable
-private fun MediaTypeChipRow(
-    types: List<MediaTypeChip>,
-    selected: MediaTypeChip,
-    onSelect: (MediaTypeChip) -> Unit,
-) {
-    val isTelevision = LocalIsTelevision.current
-    val selectedFocus = remember { FocusRequester() }
-    val selectedVisibility = remember { BringIntoViewRequester() }
-
-    LaunchedEffect(selected) {
-        withFrameNanos {}
-        selectedVisibility.bringIntoView()
-    }
-
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .forgetRowOnTvFocus()
-                .focusProperties {
-                    if (isTelevision) onEnter = { selectedFocus.requestFocus() }
-                }
-                .focusGroup()
-                .horizontalScroll(rememberScrollState())
-                .padding(start = 12.dp, top = 8.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        types.forEach { type ->
-            key(type) {
-                val isSelected = type == selected
-                AfinitySelectableChip(
-                    text = stringResource(type.labelRes),
-                    isSelected = isSelected,
-                    onClick = { onSelect(type) },
-                    modifier =
-                        if (isSelected) {
-                            Modifier.bringIntoViewRequester(selectedVisibility)
-                                .padding(horizontal = 4.dp)
-                                .focusRequester(selectedFocus)
-                        } else {
-                            Modifier.padding(horizontal = 4.dp)
-                        },
-                )
-            }
-        }
     }
 }
