@@ -4524,4 +4524,20 @@
     <string name="lockdown_ended_options_title">AFinity yüklenmiyor veya güncellenmiyorsa</string>
     <string name="action_got_it">Anladım</string>
     <string name="action_learn_more">Daha fazla bilgi</string>
+    <string name="tv_other_music_title">Diğer uygulamalardan müzik</string>
+    <string name="tv_other_music_summary">Diğer uygulamalarda çalanları üst çubukta gösterin ve oradan kontrol edin</string>
+    <string name="tv_other_music_allow_message">Bildirim erişimi bölümünde AFinity’yi seçip açın. AFinity bunu yalnızca neyin çaldığını görmek için kullanır. Bildirimlerinizi okumaz.</string>
+    <string name="tv_other_music_with_computer">Orada açamıyor musunuz? Android, dosyadan yüklenen uygulamalarda bunu engelleyebilir. TV’ye ADB ile bağlı bir bilgisayarda şu satırı çalıştırın:</string>
+    <string name="random_item_none_here">Burada yeni bir şey yok</string>
+    <string name="surprise_from_fmt">Kaynak: %1$s</string>
+    <string name="surprise_type_anything">Fark etmez</string>
+    <string name="surprise_type_show">Dizi</string>
+    <string name="filter_format_radio">Radyo</string>
+    <string name="person_kind_conductor">Orkestra şefi</string>
+    <string name="person_kind_lyricist">Söz yazarı</string>
+    <string name="person_kind_arranger">Aranjör</string>
+    <string name="person_kind_engineer">Ses mühendisi</string>
+    <string name="person_kind_mixer">Miks mühendisi</string>
+    <string name="person_kind_remixer">Remiksçi</string>
+    <string name="person_kind_album_artist">Albüm sanatçısı</string>
 </resources>
