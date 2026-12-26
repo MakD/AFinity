@@ -19,6 +19,8 @@ import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.jellyseerr.SeerrMediaKey
 import com.makd.afinity.data.models.jellyseerr.Studio
 import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.LoadingArea
+import com.makd.afinity.ui.components.loadingPlaceholder
 import com.makd.afinity.ui.home.components.HomeSectionHeader
 import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.theme.CardDimensions
@@ -104,6 +106,7 @@ fun DiscoverSection(
     onViewAllClick: (() -> Unit)? = null,
     horizontalPadding: androidx.compose.ui.unit.Dp = CardDimensions.RowGutter,
     onItemVisible: ((SearchResultItem) -> Unit)? = null,
+    closesGaps: Boolean = false,
 ) {
     val cardWidth = widthSizeClass.portraitWidth
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
@@ -111,7 +114,7 @@ fun DiscoverSection(
     Column(modifier = modifier.padding(horizontal = horizontalPadding)) {
         HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
 
-        CardRow(modifier = Modifier.height(fixedRowHeight)) {
+        CardRow(modifier = Modifier.height(fixedRowHeight), closesGaps = closesGaps) {
             items(
                 items = items,
                 key = { item -> "${title.replace(" ", "_")}_${item.mediaType}_${item.id}" },
@@ -138,7 +141,12 @@ fun DiscoverSectionSkeleton(
     val cardWidth = widthSizeClass.portraitWidth
     val fixedRowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_PORTRAIT)
 
-    Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
+    Column(
+        modifier =
+            modifier
+                .loadingPlaceholder(LoadingArea.ROW)
+                .padding(horizontal = CardDimensions.RowGutter),
+    ) {
         HomeSectionHeader(title = title)
         MediaRowSkeleton(cardWidth = cardWidth, height = fixedRowHeight)
     }
@@ -154,7 +162,12 @@ fun GenresSectionSkeleton(
     val fixedRowHeight =
         CardDimensions.pictureRowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
 
-    Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
+    Column(
+        modifier =
+            modifier
+                .loadingPlaceholder(LoadingArea.ROW)
+                .padding(horizontal = CardDimensions.RowGutter),
+    ) {
         HomeSectionHeader(title = title)
         MediaRowSkeleton(
             cardWidth = cardWidth,

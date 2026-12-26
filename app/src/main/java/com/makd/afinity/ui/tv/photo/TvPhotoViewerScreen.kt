@@ -340,9 +340,7 @@ private fun TvPhotoOverlay(
             modifier = Modifier.align(Alignment.BottomStart).focusRequester(buttonsFocus),
         ) {
             TvActionButton(
-                iconRes =
-                    if (slideshow) R.drawable.ic_player_pause_filled
-                    else R.drawable.ic_player_play_filled,
+                iconRes = R.drawable.ic_player_play_filled,
                 label = stringResource(R.string.tv_photo_slideshow),
                 onClick = onToggleSlideshow,
                 size = TvActionButtonSize,
@@ -351,6 +349,7 @@ private fun TvPhotoOverlay(
                         if (slideshow) R.string.photo_action_slideshow_stop
                         else R.string.photo_action_slideshow_start,
                     ),
+                isPlaying = slideshow,
             )
             TvFavoriteButton(
                 isFavorite = item.favorite,

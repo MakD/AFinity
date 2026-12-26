@@ -77,6 +77,7 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
+import com.makd.afinity.ui.components.LoadingArea
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.TvListFocusArea
@@ -84,6 +85,7 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.detailListBottomPadding
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.loadingPlaceholder
 import com.makd.afinity.ui.components.rememberDownloadVolumes
 import com.makd.afinity.ui.components.rememberTvListFocus
 import com.makd.afinity.ui.components.tvListFocus
@@ -248,7 +250,12 @@ fun PlaylistScreen(
     }
 
     if (uiState.isLoading) {
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .loadingPlaceholder(LoadingArea.PAGE)
+                    .background(MaterialTheme.colorScheme.background),
+        ) {
             FullScreenLoading()
         }
         return

@@ -163,7 +163,7 @@ internal fun TvSearchRows(
                             name = artist.name,
                             imageUrl = artist.images.primary?.toString(),
                             blurHash = artist.images.primaryImageBlurHash,
-                            onClick = { actions.onMusicArtistClick(artist.id.toString()) },
+                            onClick = { actions.onMusicArtistClick(artist) },
                             size = posterWidth,
                         )
                     }

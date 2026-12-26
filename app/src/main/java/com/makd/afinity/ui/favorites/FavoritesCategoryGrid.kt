@@ -18,8 +18,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
+import com.makd.afinity.data.models.media.toPerson
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.ui.components.MasonryItemGrid
 import com.makd.afinity.ui.components.TvGridCard
+import com.makd.afinity.ui.components.closesGap
 import com.makd.afinity.ui.components.rememberTvGridFocus
 import com.makd.afinity.ui.components.tvGridFocus
 import com.makd.afinity.ui.music.components.MusicAlbumCard
@@ -60,9 +64,9 @@ internal fun FavoritesCategoryGrid(
     viewModel: FavoritesViewModel,
     playerViewModel: MusicPlayerViewModel,
     onItemClick: (AfinityItem) -> Unit,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicPlaylistClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     mediaGrid:
@@ -116,7 +120,7 @@ internal fun FavoritesCategoryGrid(
             ) { person ->
                 FavoritePersonCard(
                     person = person,
-                    onClick = { onPersonClick(person.id.toString()) },
+                    onClick = { onPersonClick(person.toPerson()) },
                     cardWidth = widthSizeClass.scaledPortraitWidth,
                 )
             }
@@ -148,7 +152,7 @@ internal fun FavoritesCategoryGrid(
                     name = artist.name,
                     imageUrl = artist.images.primary?.toString(),
                     blurHash = artist.images.primaryImageBlurHash,
-                    onClick = { onMusicArtistClick(artist.id.toString()) },
+                    onClick = { onMusicArtistClick(artist) },
                     size = widthSizeClass.scaledPortraitWidth,
                 )
             }
@@ -219,7 +223,7 @@ private fun <T> FavoritesGrid(
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
     ) {
         itemsIndexed(items = items, key = { _, item -> key(item) }) { index, item ->
-            TvGridCard(tvFocus, index) { itemContent(item) }
+            TvGridCard(tvFocus, index, closesGap()) { itemContent(item) }
         }
     }
 }

@@ -129,7 +129,7 @@ fun MasonryItemGrid(
         modifier = modifier.tvGridFocus(tvFocus),
     ) {
         itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
-            TvGridCard(tvFocus, index) {
+            TvGridCard(tvFocus, index, closesGap()) {
                 GalleryTile(item = item, onClick = { onItemClick(item) })
             }
         }

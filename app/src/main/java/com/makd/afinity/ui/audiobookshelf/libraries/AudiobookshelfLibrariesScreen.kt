@@ -37,6 +37,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.ServiceUnreachableBanner
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.main.MainUiState
@@ -159,7 +160,7 @@ fun AudiobookshelfLibrariesScreen(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
-                Box(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f).loadingFade()) {
                     if (libraries.isEmpty() && uiState.isRefreshing) {
                         FullScreenLoading()
                     } else if (libraries.isEmpty()) {

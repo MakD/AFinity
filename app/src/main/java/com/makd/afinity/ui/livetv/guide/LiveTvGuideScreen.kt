@@ -69,6 +69,7 @@ import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.livetv.components.EpgChannelCell
@@ -157,26 +158,28 @@ private fun BoxScope.GuideContentWithFilters(
     val activeCount = viewOptions.activeCount(includeGuideOptions = true)
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
 
-    LiveTvGuideContent(
-        uiState = uiState,
-        viewOptions = viewOptions,
-        onChannelClick = { channel -> onChannelClick(channel.id.toString()) },
-        onChannelLongClick = { channel ->
-            PlayerLauncher.launchLiveChannel(
-                context = context,
-                channelId = channel.id,
-                channelName = channel.name,
-            )
-        },
-        onProgramClick = { program -> onProgramClick(program.id.toString()) },
-        onJumpToNow = viewModel::jumpToNow,
-        onSelectDay = viewModel::selectDay,
-        onScrollConsumed = viewModel::onScrollConsumed,
-        onVisibleChannelsChanged = viewModel::onVisibleChannelsChanged,
-        onRetry = viewModel::retry,
-        modifier = Modifier.fillMaxSize().nestedScroll(toolbarScroll),
-        widthSizeClass = widthSizeClass,
-    )
+    Box(modifier = Modifier.fillMaxSize().loadingFade()) {
+        LiveTvGuideContent(
+            uiState = uiState,
+            viewOptions = viewOptions,
+            onChannelClick = { channel -> onChannelClick(channel.id.toString()) },
+            onChannelLongClick = { channel ->
+                PlayerLauncher.launchLiveChannel(
+                    context = context,
+                    channelId = channel.id,
+                    channelName = channel.name,
+                )
+            },
+            onProgramClick = { program -> onProgramClick(program.id.toString()) },
+            onJumpToNow = viewModel::jumpToNow,
+            onSelectDay = viewModel::selectDay,
+            onScrollConsumed = viewModel::onScrollConsumed,
+            onVisibleChannelsChanged = viewModel::onVisibleChannelsChanged,
+            onRetry = viewModel::retry,
+            modifier = Modifier.fillMaxSize().nestedScroll(toolbarScroll),
+            widthSizeClass = widthSizeClass,
+        )
+    }
 
     FilterSortToolbar(
         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp + playerClearance),

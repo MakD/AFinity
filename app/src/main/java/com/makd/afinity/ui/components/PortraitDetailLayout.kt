@@ -72,6 +72,8 @@ fun PortraitDetailLayout(
     header: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     listVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    title: @Composable ColumnScope.() -> Unit = {},
+    isLoaded: Boolean = true,
     items: LazyListScope.() -> Unit,
 ) {
     LazyColumn(
@@ -84,9 +86,10 @@ fun PortraitDetailLayout(
             is PortraitHero.Image -> {
                 item(key = "hero") { ImageHero(hero) }
                 item(key = "header") {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = DetailGutter),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    DetailHeader(
+                        isLoaded = isLoaded,
+                        title = title,
+                        modifier = Modifier.padding(horizontal = DetailGutter),
                         content = header,
                     )
                 }

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,13 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.PlayPauseIcon
 import com.makd.afinity.ui.player.components.BufferingIndicator
 import com.makd.afinity.ui.theme.isDarkSurface
 import com.makd.afinity.ui.tv.components.TvActionButton
@@ -111,20 +110,17 @@ internal fun TvAudioPlayButton(
                 .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        if (isBuffering && isPlaying) {
-            BufferingIndicator(size = 28.dp, strokeWidth = 3.dp, color = contentColor)
-        } else {
-            Icon(
-                painter =
-                    painterResource(
-                        if (isPlaying) R.drawable.ic_player_pause_filled
-                        else R.drawable.ic_player_play_filled,
-                    ),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(32.dp),
-            )
-        }
+        PlayPauseIcon(
+            isPlaying = isPlaying,
+            size = 32.dp,
+            tint = contentColor,
+            playDescription = null,
+            pauseDescription = null,
+            isBuffering = isBuffering && isPlaying,
+            bufferingIndicator = {
+                BufferingIndicator(size = 28.dp, strokeWidth = 3.dp, color = contentColor)
+            },
+        )
     }
 }
 

@@ -7,10 +7,12 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -133,6 +135,8 @@ import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.ui.components.AfinityBadge
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.IconSwap
+import com.makd.afinity.ui.components.PlayPauseIcon
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.ratings.communityRatingOf
@@ -158,6 +162,7 @@ import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.TranscodeReason
 
 internal val PlayerControlsClearance = 100.dp
+private const val CENTER_CONTROLS_SCALE = 0.85f
 
 data class AudioStreamOption(
     val stream: AfinityMediaStream,
@@ -601,6 +606,8 @@ fun PlayerControls(
             label = "overlayBottomPadding",
         )
 
+    val controlsMotion = rememberControlsMotion()
+
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible = shouldShowControls,
@@ -626,8 +633,8 @@ fun PlayerControls(
                 !uiState.isInPictureInPictureMode &&
                     !showPauseDetails &&
                     (!uiState.logoAutoHide || uiState.showControls),
-            enter = fadeIn(animationSpec = tween(300)),
-            exit = fadeOut(animationSpec = tween(300)),
+            enter = fadeIn(animationSpec = tween(CONTROLS_MILLIS)) + controlsMotion.topEnter,
+            exit = fadeOut(animationSpec = tween(CONTROLS_MILLIS)) + controlsMotion.topExit,
         ) {
             Box(
                 modifier =
@@ -647,12 +654,17 @@ fun PlayerControls(
         }
         AnimatedVisibility(
             visible = shouldShowControls,
-            enter = fadeIn(animationSpec = tween(300)),
-            exit = fadeOut(animationSpec = tween(300)),
+            enter = fadeIn(animationSpec = tween(CONTROLS_MILLIS)),
+            exit = fadeOut(animationSpec = tween(CONTROLS_MILLIS)),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 TopControls(
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier =
+                        Modifier.align(Alignment.TopCenter)
+                            .animateEnterExit(
+                                enter = controlsMotion.topEnter,
+                                exit = controlsMotion.topExit,
+                            ),
                     uiState = uiState,
                     onPlayerEvent = onPlayerEvent,
                     onBackClick = onBackClick,
@@ -664,15 +676,12 @@ fun PlayerControls(
                     },
                 )
 
-                if (
-                    !uiState.isControlsLocked &&
-                        !uiState.isInPictureInPictureMode &&
-                        !showPauseDetails
-                ) {
+                if (!uiState.isInPictureInPictureMode) {
+                    val showsPlaybackControls = !uiState.isControlsLocked && !showPauseDetails
                     CenterPlayButton(
                         uiState = uiState,
                         isPlaying = uiState.isPlaying,
-                        visible = uiState.showControls,
+                        visible = uiState.showControls && showsPlaybackControls,
                         isBuffering = uiState.isBuffering && uiState.playWhenReady,
                         hasQueueNeighbors = playlistQueue.size > 1,
                         onPlayPauseClick = {
@@ -689,34 +698,45 @@ fun PlayerControls(
                         onPreviousClick = onPreviousClick,
                         modifier = Modifier.align(Alignment.Center),
                     )
-                    BottomControls(
-                        uiState = uiState,
-                        playbackProgress = playbackProgress,
-                        onPlayerEvent = onPlayerEvent,
-                        onSpeedToggle = { panels.speed = !panels.speed },
-                        onTrackPanelToggle = { panels.tracks = !panels.tracks },
-                        onQualityToggle =
-                            if (
-                                uiState.availableQualities.size > 1 &&
-                                    !uiState.isLiveChannel &&
-                                    !uiState.isQualityLocked
-                            ) {
-                                { panels.quality = !panels.quality }
-                            } else {
-                                null
-                            },
-                        onSleepTimerToggle = { panels.sleepTimer = !panels.sleepTimer },
-                        onEpisodeSwitcherToggle = { panels.episodes = !panels.episodes },
-                        showEpisodeSwitcherButton =
-                            (playlistQueue.size - playlistContentStartIndex) > 1 &&
-                                !uiState.isPlayingIntro,
-                        onChapterSwitcherToggle = { panels.chapters = !panels.chapters },
-                        showChapterSwitcherButton =
-                            uiState.chapters.isNotEmpty() && !uiState.isPlayingIntro,
-                        onVersionToggle = onVersionToggleRequest,
-                        seekBarAnchor = seekBarAnchor,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
+                    AnimatedVisibility(
+                        visible = showsPlaybackControls,
+                        modifier =
+                            Modifier.align(Alignment.BottomCenter)
+                                .animateEnterExit(
+                                    enter = controlsMotion.bottomEnter,
+                                    exit = controlsMotion.bottomExit,
+                                ),
+                        enter = fadeIn(tween(200)) + controlsMotion.bottomEnter,
+                        exit = fadeOut(tween(200)) + controlsMotion.bottomExit,
+                    ) {
+                        BottomControls(
+                            uiState = uiState,
+                            playbackProgress = playbackProgress,
+                            onPlayerEvent = onPlayerEvent,
+                            onSpeedToggle = { panels.speed = !panels.speed },
+                            onTrackPanelToggle = { panels.tracks = !panels.tracks },
+                            onQualityToggle =
+                                if (
+                                    uiState.availableQualities.size > 1 &&
+                                        !uiState.isLiveChannel &&
+                                        !uiState.isQualityLocked
+                                ) {
+                                    { panels.quality = !panels.quality }
+                                } else {
+                                    null
+                                },
+                            onSleepTimerToggle = { panels.sleepTimer = !panels.sleepTimer },
+                            onEpisodeSwitcherToggle = { panels.episodes = !panels.episodes },
+                            showEpisodeSwitcherButton =
+                                (playlistQueue.size - playlistContentStartIndex) > 1 &&
+                                    !uiState.isPlayingIntro,
+                            onChapterSwitcherToggle = { panels.chapters = !panels.chapters },
+                            showChapterSwitcherButton =
+                                uiState.chapters.isNotEmpty() && !uiState.isPlayingIntro,
+                            onVersionToggle = onVersionToggleRequest,
+                            seekBarAnchor = seekBarAnchor,
+                        )
+                    }
                 }
             }
         }
@@ -933,7 +953,7 @@ internal fun BoxScope.PlayerPanels(
     val audioStreamOptions = trackOptions.audio
     val subtitleStreamOptions = trackOptions.subtitles
 
-    if (panels.chapters && uiState.chapters.isNotEmpty()) {
+    PlayerDrawerVisibility(visible = panels.chapters && uiState.chapters.isNotEmpty()) {
         val chapterItemId = uiState.currentItem?.id
         if (chapterItemId != null) {
             ChapterSwitcher(
@@ -949,14 +969,13 @@ internal fun BoxScope.PlayerPanels(
                     panels.chapters = false
                 },
                 onDismiss = { panels.chapters = false },
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
 
-    if (panels.sleepTimer) {
+    PlayerPanelVisibility(visible = panels.sleepTimer) {
         SleepTimerPanel(
-            uiState = uiState,
+            uiState = heldWhileLeaving(uiState),
             endOfItemRemainingMs = sleepTimerEndOfItemRemainingMs,
             onSelectMode = { mode -> onPlayerEvent(PlayerEvent.SetSleepTimer(mode)) },
             onCancel = { onPlayerEvent(PlayerEvent.CancelSleepTimer) },
@@ -964,7 +983,7 @@ internal fun BoxScope.PlayerPanels(
         )
     }
 
-    if (panels.tracks) {
+    PlayerPanelVisibility(visible = panels.tracks) {
         TrackPanel(
             uiState = uiState,
             audioOptions = audioStreamOptions,
@@ -1027,7 +1046,7 @@ internal fun BoxScope.PlayerPanels(
         )
     }
 
-    if (panels.subtitleSearch) {
+    PlayerPanelVisibility(visible = panels.subtitleSearch) {
         SubtitleSearchPanel(
             state = subtitleSearchState,
             onBack = {
@@ -1044,7 +1063,7 @@ internal fun BoxScope.PlayerPanels(
         )
     }
 
-    if (panels.quality) {
+    PlayerPanelVisibility(visible = panels.quality) {
         val qualitySource =
             uiState.currentItem?.sources?.firstOrNull { it.id == uiState.currentMediaSourceId }
         val qualitySourceVideo =
@@ -1066,7 +1085,7 @@ internal fun BoxScope.PlayerPanels(
         )
     }
 
-    if (panels.speed) {
+    PlayerPanelVisibility(visible = panels.speed) {
         PlayerPanelFrame(onDismiss = { panels.speed = false }, maxWidth = 560.dp) { modifier ->
             PlaybackSpeedPanel(
                 currentSpeed = uiState.playbackSpeed,
@@ -1078,9 +1097,10 @@ internal fun BoxScope.PlayerPanels(
         }
     }
 
-    if (panels.episodes && playlistQueue.isNotEmpty()) {
+    PlayerDrawerVisibility(visible = panels.episodes && playlistQueue.isNotEmpty()) {
         val switcherQueue = playlistQueue.drop(playlistContentStartIndex)
-        val switcherIndex = (currentPlaylistIndex - playlistContentStartIndex).coerceAtLeast(0)
+        val switcherIndex =
+            heldWhileLeaving((currentPlaylistIndex - playlistContentStartIndex).coerceAtLeast(0))
         EpisodeSwitcher(
             episodes = switcherQueue,
             currentIndex = switcherIndex,
@@ -1096,7 +1116,10 @@ internal fun BoxScope.PlayerPanels(
         )
     }
 
-    if (panels.members && isSyncPlay) {
+    PlayerPanelVisibility(
+        visible = panels.members && isSyncPlay,
+        transformOrigin = TransformOrigin(1f, 0f),
+    ) {
         Box(modifier = Modifier.fillMaxSize().panelBackdrop { panels.members = false }) {
             Box(
                 modifier =
@@ -1340,82 +1363,111 @@ private fun TopControls(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onLockToggle, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        painter =
-                            painterResource(
-                                id =
-                                    if (uiState.isControlsLocked) R.drawable.ic_unlock_player
-                                    else R.drawable.ic_lock_player,
-                            ),
-                        contentDescription =
-                            if (uiState.isControlsLocked) stringResource(R.string.cd_unlock)
-                            else stringResource(R.string.cd_lock),
-                        tint = Color.White.copy(alpha = 0.72f),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-
-                if (!uiState.isControlsLocked && !uiState.isInPictureInPictureMode) {
-                    IconButton(
-                        onClick = onSyncPlayClick,
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_users_group),
-                            contentDescription = stringResource(R.string.cd_watch_party),
-                            tint =
-                                if (isSyncPlay) MaterialTheme.colorScheme.primary
-                                else Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { onPlayerEvent(PlayerEvent.RequestCastDeviceSelection) },
-                        modifier = Modifier.size(40.dp),
-                    ) {
+                    IconSwap(target = uiState.isControlsLocked) { isLocked ->
                         Icon(
                             painter =
                                 painterResource(
                                     id =
-                                        if (uiState.isCasting) R.drawable.ic_cast_connected
-                                        else R.drawable.ic_cast,
+                                        if (isLocked) R.drawable.ic_unlock_player
+                                        else R.drawable.ic_lock_player,
                                 ),
-                            contentDescription = stringResource(R.string.cd_cast),
-                            tint =
-                                if (uiState.isCasting) MaterialTheme.colorScheme.primary
-                                else Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-
-                    IconButton(onClick = onPipToggle, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_pip),
-                            contentDescription = stringResource(R.string.cd_enter_pip),
-                            tint = Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { onPlayerEvent(PlayerEvent.CycleVideoZoomMode) },
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(
-                            painter = uiState.videoZoomMode.getIconPainter(),
-                            contentDescription = stringResource(R.string.cd_aspect_ratio),
+                            contentDescription =
+                                if (isLocked) stringResource(R.string.cd_unlock)
+                                else stringResource(R.string.cd_lock),
                             tint = Color.White.copy(alpha = 0.72f),
                             modifier = Modifier.size(20.dp),
                         )
                     }
                 }
+
+                if (!uiState.isInPictureInPictureMode) {
+                    AnimatedVisibility(
+                        visible = !uiState.isControlsLocked,
+                        enter = fadeIn(tween(200)) + expandHorizontally(expandFrom = Alignment.End),
+                        exit =
+                            fadeOut(tween(200)) + shrinkHorizontally(shrinkTowards = Alignment.End),
+                    ) {
+                        TopActions(
+                            uiState = uiState,
+                            onPlayerEvent = onPlayerEvent,
+                            onPipToggle = onPipToggle,
+                            isSyncPlay = isSyncPlay,
+                            onSyncPlayClick = onSyncPlayClick,
+                            modifier = Modifier.padding(start = 14.dp),
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun TopActions(
+    uiState: PlayerViewModel.PlayerUiState,
+    onPlayerEvent: (PlayerEvent) -> Unit,
+    onPipToggle: () -> Unit,
+    isSyncPlay: Boolean,
+    onSyncPlayClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onSyncPlayClick, modifier = Modifier.size(40.dp)) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_users_group),
+                contentDescription = stringResource(R.string.cd_watch_party),
+                tint =
+                    if (isSyncPlay) MaterialTheme.colorScheme.primary
+                    else Color.White.copy(alpha = 0.72f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        IconButton(
+            onClick = { onPlayerEvent(PlayerEvent.RequestCastDeviceSelection) },
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                painter =
+                    painterResource(
+                        id =
+                            if (uiState.isCasting) R.drawable.ic_cast_connected
+                            else R.drawable.ic_cast,
+                    ),
+                contentDescription = stringResource(R.string.cd_cast),
+                tint =
+                    if (uiState.isCasting) MaterialTheme.colorScheme.primary
+                    else Color.White.copy(alpha = 0.72f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        IconButton(onClick = onPipToggle, modifier = Modifier.size(40.dp)) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_pip),
+                contentDescription = stringResource(R.string.cd_enter_pip),
+                tint = Color.White.copy(alpha = 0.72f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        IconButton(
+            onClick = { onPlayerEvent(PlayerEvent.CycleVideoZoomMode) },
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                painter = uiState.videoZoomMode.getIconPainter(),
+                contentDescription = stringResource(R.string.cd_aspect_ratio),
+                tint = Color.White.copy(alpha = 0.72f),
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -1444,27 +1496,44 @@ private fun CenterPlayButton(
 
     AnimatedVisibility(
         visible = visible,
-        enter = scaleIn(animationSpec = tween(200)) + fadeIn(),
-        exit = scaleOut(animationSpec = tween(200)) + fadeOut(),
+        enter = scaleIn(tween(200), CENTER_CONTROLS_SCALE) + fadeIn(tween(200)),
+        exit = scaleOut(tween(200), CENTER_CONTROLS_SCALE) + fadeOut(tween(200)),
         modifier = modifier,
     ) {
+        val previousNudge = rememberSkipNudge(isForward = false)
+        val backNudge = rememberSkipNudge(isForward = false)
+        val forwardNudge = rememberSkipNudge(isForward = true)
+        val nextNudge = rememberSkipNudge(isForward = true)
+
         Row(
             horizontalArrangement = Arrangement.spacedBy(spacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showSkipButtons) {
-                IconButton(onClick = onPreviousClick, modifier = Modifier.size(buttonSize)) {
+                IconButton(
+                    onClick = {
+                        previousNudge.play()
+                        onPreviousClick()
+                    },
+                    modifier = Modifier.size(buttonSize),
+                ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_player_skip_back),
                         contentDescription = stringResource(R.string.cd_previous),
                         tint = Color.White,
-                        modifier = Modifier.size(iconSize),
+                        modifier = previousNudge.modifier.size(iconSize),
                     )
                 }
             }
 
             if (!uiState.isPlayingIntro) {
-                IconButton(onClick = onSeekBackward, modifier = Modifier.size(buttonSize)) {
+                IconButton(
+                    onClick = {
+                        backNudge.play()
+                        onSeekBackward()
+                    },
+                    modifier = Modifier.size(buttonSize),
+                ) {
                     Icon(
                         painter = painterResource(id = uiState.seekBackStep.backIcon),
                         contentDescription =
@@ -1473,34 +1542,35 @@ private fun CenterPlayButton(
                                 uiState.seekBackStep.seconds,
                             ),
                         tint = Color.White,
-                        modifier = Modifier.size(iconSize),
+                        modifier = backNudge.modifier.size(iconSize),
                     )
                 }
             }
 
             IconButton(onClick = onPlayPauseClick, modifier = Modifier.size(buttonSize)) {
-                if (isBuffering) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(playIconSize),
-                        color = Color.White,
-                        strokeWidth = if (isCompact) 3.dp else 4.dp,
-                    )
-                } else {
-                    Icon(
-                        painter =
-                            if (isPlaying) painterResource(id = R.drawable.ic_player_pause_filled)
-                            else painterResource(id = R.drawable.ic_player_play_filled),
-                        contentDescription =
-                            if (isPlaying) stringResource(R.string.cd_pause)
-                            else stringResource(R.string.cd_play),
-                        tint = Color.White,
-                        modifier = Modifier.size(playIconSize),
-                    )
-                }
+                PlayPauseIcon(
+                    isPlaying = isPlaying,
+                    size = playIconSize,
+                    tint = Color.White,
+                    isBuffering = isBuffering,
+                    bufferingIndicator = {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(playIconSize),
+                            color = Color.White,
+                            strokeWidth = if (isCompact) 3.dp else 4.dp,
+                        )
+                    },
+                )
             }
 
             if (!uiState.isPlayingIntro) {
-                IconButton(onClick = onSeekForward, modifier = Modifier.size(buttonSize)) {
+                IconButton(
+                    onClick = {
+                        forwardNudge.play()
+                        onSeekForward()
+                    },
+                    modifier = Modifier.size(buttonSize),
+                ) {
                     Icon(
                         painter = painterResource(id = uiState.seekForwardStep.forwardIcon),
                         contentDescription =
@@ -1509,18 +1579,24 @@ private fun CenterPlayButton(
                                 uiState.seekForwardStep.seconds,
                             ),
                         tint = Color.White,
-                        modifier = Modifier.size(iconSize),
+                        modifier = forwardNudge.modifier.size(iconSize),
                     )
                 }
             }
 
             if (showSkipButtons) {
-                IconButton(onClick = onNextClick, modifier = Modifier.size(buttonSize)) {
+                IconButton(
+                    onClick = {
+                        nextNudge.play()
+                        onNextClick()
+                    },
+                    modifier = Modifier.size(buttonSize),
+                ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_player_skip_forward),
                         contentDescription = stringResource(R.string.cd_next),
                         tint = Color.White,
-                        modifier = Modifier.size(iconSize),
+                        modifier = nextNudge.modifier.size(iconSize),
                     )
                 }
             }

@@ -34,19 +34,49 @@ import java.util.UUID
 fun CardRow(
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
+    closesGaps: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     val rowFocus = LocalTvRowFocus.current
     if (rowFocus != null) {
-        TvCardRow(rowFocus = rowFocus, modifier = modifier, state = state, content = content)
+        TvCardRow(
+            rowFocus = rowFocus,
+            modifier = modifier,
+            state = state,
+            closesGaps = closesGaps,
+            content = content,
+        )
         return
     }
     LazyRow(
         modifier = modifier,
         state = state,
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
-        content = content,
+        content = { if (closesGaps) GapClosingRowScope(this).content() else content() },
     )
+}
+
+private class GapClosingRowScope(private val delegate: LazyListScope) : LazyListScope by delegate {
+    override fun item(
+        key: Any?,
+        contentType: Any?,
+        content: @Composable LazyItemScope.() -> Unit,
+    ) {
+        delegate.item(key, contentType) {
+            Box(modifier = closesGap(), propagateMinConstraints = true) { content() }
+        }
+    }
+
+    override fun items(
+        count: Int,
+        key: ((index: Int) -> Any)?,
+        contentType: (index: Int) -> Any?,
+        itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
+    ) {
+        delegate.items(count, key, contentType) { index ->
+            Box(modifier = closesGap(), propagateMinConstraints = true) { itemContent(index) }
+        }
+    }
 }
 
 @Composable
@@ -54,6 +84,7 @@ private fun TvCardRow(
     rowFocus: TvRowFocusMemory,
     modifier: Modifier,
     state: LazyListState,
+    closesGaps: Boolean,
     content: LazyListScope.() -> Unit,
 ) {
     val rowId = rememberSaveable { UUID.randomUUID().toString() }
@@ -83,7 +114,7 @@ private fun TvCardRow(
         state = state,
         contentPadding = PaddingValues(horizontal = CardDimensions.RowGutter),
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
-        content = { TvCardRowScope(this, lastIndex, cardRequesters).content() },
+        content = { TvCardRowScope(this, lastIndex, cardRequesters, closesGaps).content() },
     )
 }
 
@@ -93,6 +124,7 @@ private class TvCardRowScope(
     private val delegate: LazyListScope,
     private val lastIndex: MutableIntState,
     private val cardRequesters: MutableMap<Int, FocusRequester>,
+    private val closesGaps: Boolean,
 ) : LazyListScope by delegate {
     private var nextIndex = 0
 
@@ -104,7 +136,10 @@ private class TvCardRowScope(
         val index = nextIndex++
         val rowIndex = lastIndex
         val requesters = cardRequesters
-        delegate.item(key, contentType) { TvCard(index, rowIndex, requesters) { content() } }
+        val isMoving = closesGaps
+        delegate.item(key, contentType) {
+            TvCard(index, rowIndex, requesters, closesGapIf(isMoving)) { content() }
+        }
     }
 
     override fun items(
@@ -117,17 +152,24 @@ private class TvCardRowScope(
         nextIndex += count
         val rowIndex = lastIndex
         val requesters = cardRequesters
+        val isMoving = closesGaps
         delegate.items(count, key, contentType) { index ->
-            TvCard(firstIndex + index, rowIndex, requesters) { itemContent(index) }
+            TvCard(firstIndex + index, rowIndex, requesters, closesGapIf(isMoving)) {
+                itemContent(index)
+            }
         }
     }
 }
+
+private fun LazyItemScope.closesGapIf(isMoving: Boolean): Modifier =
+    if (isMoving) closesGap() else Modifier
 
 @Composable
 internal fun TvCard(
     index: Int,
     lastIndex: MutableIntState,
     cardRequesters: MutableMap<Int, FocusRequester>,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -139,7 +181,8 @@ internal fun TvCard(
     }
     Box(
         modifier =
-            Modifier.onFocusChanged {
+            modifier
+                .onFocusChanged {
                     hasFocus = it.hasFocus
                     if (it.hasFocus) lastIndex.intValue = index
                 }

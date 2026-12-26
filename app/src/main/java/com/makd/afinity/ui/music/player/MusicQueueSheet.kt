@@ -178,8 +178,8 @@ fun MusicQueueSheet(
                                 if (
                                     dismissState.currentValue == SwipeToDismissBoxValue.EndToStart
                                 ) {
+                                    localNextTracks = localNextTracks.filter { it.uid != entry.uid }
                                     viewModel.removeFromQueue(absoluteIndex)
-                                    dismissState.snapTo(SwipeToDismissBoxValue.Settled)
                                 }
                             }
 

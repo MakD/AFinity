@@ -447,7 +447,7 @@ constructor(
                             includeItemTypes = itemTypes,
                             limit = SEARCH_RESULT_LIMIT,
                             fields = FieldSets.SEARCH_RESULTS,
-                            enableImageTypes = listOf("PRIMARY"),
+                            enableImageTypes = listOf("PRIMARY", "BACKDROP", "LOGO"),
                         )
                         .getOrElse { e ->
                             if (e is CancellationException) throw e

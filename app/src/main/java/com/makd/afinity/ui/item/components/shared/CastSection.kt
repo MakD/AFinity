@@ -42,7 +42,6 @@ import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.tvFocusRing
-import java.util.UUID
 import org.jellyfin.sdk.model.api.PersonKind
 
 fun AfinityItem.displayPeople(): List<AfinityPerson> =
@@ -64,7 +63,7 @@ fun AfinityItem.peopleOfKind(kind: PersonKind): List<AfinityPerson> =
 @Composable
 fun CastSection(
     item: AfinityItem,
-    onPersonClick: ((UUID) -> Unit)? = {},
+    onPersonClick: ((AfinityPerson) -> Unit)? = {},
     widthSizeClass: WindowWidthSizeClass,
     cardWidth: Dp? = null,
 ) {
@@ -80,7 +79,7 @@ fun CastSection(
 @Composable
 fun GuestStarSection(
     item: AfinityItem,
-    onPersonClick: ((UUID) -> Unit)? = {},
+    onPersonClick: ((AfinityPerson) -> Unit)? = {},
     widthSizeClass: WindowWidthSizeClass,
     cardWidth: Dp? = null,
 ) {
@@ -97,7 +96,7 @@ fun GuestStarSection(
 fun CreditsSection(
     title: String,
     people: List<AfinityPerson>,
-    onPersonClick: ((UUID) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     roleText: @Composable (AfinityPerson) -> String,
 ) {
@@ -114,7 +113,7 @@ fun CreditsSection(
 private fun PeopleRow(
     title: String,
     people: List<AfinityPerson>,
-    onPersonClick: ((UUID) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     roleText: @Composable (AfinityPerson) -> String = { person ->
         if (person.role.isNotEmpty()) stringResource(R.string.cast_role_format, person.role) else ""
@@ -144,7 +143,7 @@ private fun PeopleRow(
 @Composable
 private fun CastMemberCard(
     person: AfinityPerson,
-    onPersonClick: ((UUID) -> Unit)? = {},
+    onPersonClick: ((AfinityPerson) -> Unit)? = {},
     cardWidth: Dp,
     roleText: String,
 ) {
@@ -159,7 +158,7 @@ private fun CastMemberCard(
                             interactionSource = interactionSource,
                             role = Role.Button,
                         ) {
-                            onPersonClick(person.id)
+                            onPersonClick(person)
                         }
                     } else {
                         Modifier

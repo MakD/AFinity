@@ -39,6 +39,7 @@ import com.makd.afinity.ui.tv.components.tvActionContainerColor
 import com.makd.afinity.ui.tv.components.tvActionContentColor
 import com.makd.afinity.ui.utils.LocalIsTelevision
 
+internal val CompactButtonIconSize = 20.dp
 private val CompactContentPadding = PaddingValues(start = 16.dp, end = 20.dp)
 
 @Composable
@@ -50,6 +51,7 @@ fun DetailPrimaryButton(
     enabled: Boolean = true,
     isLoading: Boolean = false,
     compactHeight: Dp? = null,
+    iconContent: (@Composable () -> Unit)? = null,
 ) {
     val isTelevision = LocalIsTelevision.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -91,11 +93,15 @@ fun DetailPrimaryButton(
                             else ProgressIndicatorDefaults.circularColor,
                         strokeWidth = 2.dp,
                     )
+                } else if (iconContent != null) {
+                    iconContent()
                 } else if (icon != null) {
                     Icon(
                         painter = icon,
                         contentDescription = null,
-                        modifier = if (compactHeight != null) Modifier.size(20.dp) else Modifier,
+                        modifier =
+                            if (compactHeight != null) Modifier.size(CompactButtonIconSize)
+                            else Modifier,
                     )
                 }
                 Text(text = text, style = MaterialTheme.typography.labelLarge)

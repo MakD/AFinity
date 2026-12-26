@@ -1,8 +1,5 @@
 package com.makd.afinity.ui.music.album
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,7 +24,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -53,7 +48,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.music.AfinityAlbum
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.RadioSeed
+import com.makd.afinity.data.models.music.mainArtist
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
@@ -61,6 +58,7 @@ import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.DetailActionRow
+import com.makd.afinity.ui.components.DetailContentLoading
 import com.makd.afinity.ui.components.DetailCoverImage
 import com.makd.afinity.ui.components.DetailCoverTitle
 import com.makd.afinity.ui.components.DetailGutter
@@ -83,8 +81,10 @@ import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.detailListBottomPadding
+import com.makd.afinity.ui.components.detailReveal
 import com.makd.afinity.ui.components.flyingCover
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.rememberDetailReveal
 import com.makd.afinity.ui.components.rememberDownloadVolumes
 import com.makd.afinity.ui.item.components.DownloadProgressIndicator
 import com.makd.afinity.ui.item.components.MusicDownloadQualityDialog
@@ -115,7 +115,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MusicAlbumScreen(
     onMusicAlbumClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicVideoClick: (String) -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
@@ -143,15 +143,7 @@ fun MusicAlbumScreen(
         } else {
             loadedState
         }
-    val reveal =
-        animateFloatAsState(
-            targetValue = if (uiState.isLoading) 0f else 1f,
-            animationSpec = tween(REVEAL_MILLIS),
-            label = "albumReveal",
-        )
-    val isRevealing by remember { derivedStateOf { reveal.value < 1f } }
-    val revealModifier =
-        if (isRevealing) Modifier.graphicsLayer { alpha = reveal.value } else Modifier
+    val revealModifier = Modifier.detailReveal(rememberDetailReveal(isLoaded = !uiState.isLoading))
     val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val isPlayerPlaying by remember {
         playerViewModel.playbackState.map { it.isPlaying }.distinctUntilChanged()
@@ -229,6 +221,8 @@ fun MusicAlbumScreen(
     val coverUrl =
         uiState.album?.images?.primary?.toString()
             ?: uiState.tracks.firstOrNull()?.images?.primary?.toString()
+
+    val albumArtist = uiState.albumArtist ?: uiState.album?.mainArtist()
 
     val actionButtonsContent: @Composable () -> Unit = {
         DetailActionRow(
@@ -369,7 +363,6 @@ fun MusicAlbumScreen(
     val relatedSectionsContent: @Composable () -> Unit = {
         Column {
             val artist = uiState.album?.artist ?: uiState.album?.artists?.firstOrNull()
-            val artistId = uiState.album?.artistId
 
             if (uiState.musicVideos.isNotEmpty()) {
                 Column(modifier = Modifier.padding(horizontal = DetailGutter)) {
@@ -395,7 +388,7 @@ fun MusicAlbumScreen(
                     title = stringResource(R.string.music_section_more_from_fmt, artist),
                     albums = uiState.moreFromArtist,
                     showArtist = false,
-                    onViewAllClick = artistId?.let { { onMusicArtistClick(it.toString()) } },
+                    onViewAllClick = albumArtist?.let { { onMusicArtistClick(it) } },
                     onAlbumClick = { album -> onMusicAlbumClick(album.id.toString()) },
                     coverPlace = "album/${viewModel.albumId}/artist",
                 )
@@ -426,7 +419,6 @@ fun MusicAlbumScreen(
         )
 
         val artist = uiState.album?.artist ?: uiState.tracks.firstOrNull()?.artist
-        val artistId = uiState.album?.artistId
         if (artist != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -434,7 +426,7 @@ fun MusicAlbumScreen(
                 modifier =
                     Modifier.padding(top = 10.dp)
                         .then(
-                            if (artistId != null)
+                            if (albumArtist != null)
                                 Modifier.clickable(
                                     indication =
                                         tvFocusIndication(
@@ -444,12 +436,15 @@ fun MusicAlbumScreen(
                                     interactionSource = remember { MutableInteractionSource() },
                                     enabled = !uiState.isLoading,
                                 ) {
-                                    onMusicArtistClick(artistId.toString())
+                                    onMusicArtistClick(albumArtist)
                                 }
                             else Modifier,
                         ),
             ) {
-                ArtistPhotoCard(imageUrl = uiState.artistImageUrl, fallbackUrl = coverUrl)
+                ArtistPhotoCard(
+                    imageUrl = uiState.albumArtist?.images?.primary?.toString(),
+                    fallbackUrl = coverUrl,
+                )
                 Column {
                     Text(
                         text = artist,
@@ -474,7 +469,7 @@ fun MusicAlbumScreen(
 
     val albumItems: LazyListScope.() -> Unit = items@{
         if (uiState.isLoading) {
-            item(key = "loading") { AlbumTracksLoading() }
+            item(key = "loading") { DetailContentLoading() }
             return@items
         }
 
@@ -655,10 +650,6 @@ fun MusicAlbumScreen(
     }
 }
 
-private const val REVEAL_MILLIS = 260
-private const val SPINNER_FADE_MILLIS = 200
-private const val SPINNER_DELAY_MILLIS = 700
-
 private fun Modifier.unavailable(): Modifier =
     pointerInput(Unit) {
             awaitPointerEventScope {
@@ -668,24 +659,6 @@ private fun Modifier.unavailable(): Modifier =
             }
         }
         .clearAndSetSemantics {}
-
-@Composable
-private fun AlbumTracksLoading() {
-    val spinnerAlpha = remember { Animatable(0f) }
-    LaunchedEffect(spinnerAlpha) {
-        spinnerAlpha.animateTo(
-            targetValue = 1f,
-            animationSpec =
-                tween(
-                    durationMillis = SPINNER_FADE_MILLIS,
-                    delayMillis = SPINNER_DELAY_MILLIS,
-                ),
-        )
-    }
-    FullScreenLoading(
-        modifier = Modifier.padding(vertical = 48.dp).graphicsLayer { alpha = spinnerAlpha.value },
-    )
-}
 
 @Composable
 private fun ArtistPhotoCard(

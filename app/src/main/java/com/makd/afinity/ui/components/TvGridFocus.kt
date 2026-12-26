@@ -2,6 +2,7 @@ package com.makd.afinity.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Composable
@@ -127,15 +128,23 @@ fun Modifier.tvGridFocus(focus: TvGridFocus?): Modifier {
 }
 
 @Composable
-fun TvGridCard(focus: TvGridFocus?, index: Int, content: @Composable () -> Unit) {
-    if (focus == null) {
-        content()
-    } else {
+fun TvGridCard(
+    focus: TvGridFocus?,
+    index: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (focus != null) {
         TvCard(
             index = index,
             lastIndex = focus.lastIndex,
             cardRequesters = focus.cardRequesters,
+            modifier = modifier,
             content = content,
         )
+    } else if (modifier === Modifier) {
+        content()
+    } else {
+        Box(modifier = modifier, propagateMinConstraints = true) { content() }
     }
 }

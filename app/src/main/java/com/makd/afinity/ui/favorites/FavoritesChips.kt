@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.ui.components.MediaItemsGrid
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.favorites.chips.MediaTypeChip
@@ -26,9 +28,9 @@ internal fun FavoritesChips(
     viewModel: FavoritesViewModel,
     playerViewModel: MusicPlayerViewModel,
     onItemClick: (AfinityItem) -> Unit,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicPlaylistClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {

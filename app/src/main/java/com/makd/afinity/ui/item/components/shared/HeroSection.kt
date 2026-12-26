@@ -27,8 +27,12 @@ import com.makd.afinity.ui.theme.LocalDarkColorScheme
 import com.makd.afinity.ui.theme.isDarkSurface
 
 @Composable
-fun rememberItemBackdropChain(item: AfinityItem): List<Pair<String, String?>> =
-    remember(item.id) {
+fun rememberItemBackdropChain(
+    item: AfinityItem,
+    isPreview: Boolean = false,
+): List<Pair<String, String?>> =
+    remember(item.id, isPreview) {
+        if (isPreview) return@remember item.previewBackdrop()
         when (item) {
             is AfinityShow ->
                 listOfNotNull(
@@ -54,6 +58,15 @@ fun rememberItemBackdropChain(item: AfinityItem): List<Pair<String, String?>> =
                 )
         }
     }
+
+private fun AfinityItem.previewBackdrop(): List<Pair<String, String?>> {
+    val own = images.backdropImageUrl?.let { it to images.backdropBlurHash }
+    val inherited =
+        images.showBackdropImageUrl
+            ?.takeIf { this is AfinitySeason }
+            ?.let { it to images.showBackdropBlurHash }
+    return listOfNotNull(own ?: inherited)
+}
 
 val LocalDetailPageColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 

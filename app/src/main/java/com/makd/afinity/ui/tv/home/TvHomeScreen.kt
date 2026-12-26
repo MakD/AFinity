@@ -46,9 +46,11 @@ import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AppBarProfile
 import com.makd.afinity.ui.components.FullScreenError
+import com.makd.afinity.ui.components.LoadingArea
 import com.makd.afinity.ui.components.LocalHeroPictureShown
 import com.makd.afinity.ui.components.LocalTvTopTabs
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.home.HomeActions
 import com.makd.afinity.ui.home.HomeContentState
 import com.makd.afinity.ui.home.HomeEpisodeOverlay
@@ -285,7 +287,7 @@ fun TvHomeScreen(
                     yearEntryViewModel = yearEntryViewModel,
                     widthSizeClass = widthSizeClass,
                     context = context,
-                    baseModifier = Modifier.fillMaxWidth(),
+                    baseModifier = Modifier.fillMaxWidth().loadingFade(LoadingArea.ROW),
                 )
             }
         }

@@ -2,9 +2,16 @@ package com.makd.afinity.navigation
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.ui.settings.SettingsPaneDestination
 
 class Navigator(private val state: NavigationState) {
+
+    private var openedItem: AfinityItem? = null
+    private var openedPerson: AfinityPerson? = null
+    private var openedArtist: AfinityArtist? = null
 
     val currentKey: NavKey?
         get() = state.visibleKeys().lastOrNull()
@@ -21,6 +28,43 @@ class Navigator(private val state: NavigationState) {
         } else {
             state.currentBackStack().add(key)
         }
+    }
+
+    fun openItem(key: ItemDetailKey, item: AfinityItem) {
+        openedItem = item
+        navigate(key)
+    }
+
+    fun openedItem(key: ItemDetailKey): AfinityItem? = openedItem?.takeIf {
+        it.id.toString() == key.itemId
+    }
+
+    fun openPerson(person: AfinityPerson) {
+        openedPerson = person
+        navigate(PersonKey(person.id.toString()))
+    }
+
+    fun openedPerson(key: PersonKey): AfinityPerson? = openedPerson?.takeIf {
+        it.id.toString() == key.personId
+    }
+
+    fun openArtist(artist: AfinityArtist) {
+        openedArtist = artist
+        navigate(MusicArtistKey(artist.id.toString()))
+    }
+
+    fun openArtistFromPlayer(artist: AfinityArtist) {
+        openedArtist = artist
+        leavePlayerFor(MusicArtistKey(artist.id.toString()))
+    }
+
+    fun openedArtist(key: MusicArtistKey): AfinityArtist? = openedArtist?.takeIf {
+        it.id.toString() == key.artistId
+    }
+
+    fun leavePlayerFor(target: NavKey) {
+        val keys = visibleKeys
+        if (keys.size > 1 && keys[keys.size - 2] == target) goBack() else replaceTop(target)
     }
 
     fun navigateSingleTop(key: NavKey) {

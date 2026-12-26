@@ -29,6 +29,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.common.FavoritesLayout
 import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -58,7 +59,7 @@ fun WatchlistScreen(
     onProfileClick: () -> Unit,
     onBrowseMediaClick: () -> Unit,
     onSeriesClick: (String) -> Unit,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     viewModel: WatchlistViewModel = hiltViewModel(),
     widthSizeClass: WindowWidthSizeClass,
     onMenuClick: (() -> Unit)? = null,
@@ -244,6 +245,7 @@ fun WatchlistScreen(
                                     onItemClick = onNavigateToSeerrMedia,
                                     onItemVisible = viewModel::onSeerrItemVisible,
                                     widthSizeClass = widthSizeClass,
+                                    closesGaps = true,
                                     onViewAllClick = {
                                         onNavigateToFilteredMedia(
                                             FilterParams(

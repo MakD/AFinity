@@ -2,6 +2,7 @@ package com.makd.afinity.ui.downloads
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +56,7 @@ import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.MediaItemCard
 import com.makd.afinity.ui.components.MediaItemGridCard
 import com.makd.afinity.ui.components.bottomClearance
+import com.makd.afinity.ui.components.closesGap
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
@@ -822,6 +824,8 @@ private fun <T> DownloadedGrid(
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
     ) {
-        items(items = items, key = { key(it) }) { item -> itemContent(item) }
+        items(items = items, key = { key(it) }) { item ->
+            Box(modifier = closesGap(), propagateMinConstraints = true) { itemContent(item) }
+        }
     }
 }

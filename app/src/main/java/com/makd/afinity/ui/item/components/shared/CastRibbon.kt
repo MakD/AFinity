@@ -42,7 +42,6 @@ import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.horizontalBleed
 import com.makd.afinity.ui.utils.tvFocusIndication
 import com.makd.afinity.ui.utils.tvFocusRing
-import java.util.UUID
 import org.jellyfin.sdk.model.api.PersonKind
 
 private val RibbonAvatarSize = 56.dp
@@ -55,7 +54,7 @@ fun CastRibbon(
     modifier: Modifier = Modifier,
     item: AfinityItem,
     onSeeAllClick: () -> Unit,
-    onPersonClick: ((UUID) -> Unit)? = null,
+    onPersonClick: ((AfinityPerson) -> Unit)? = null,
     horizontalPadding: Dp = 24.dp,
 ) {
     val cast = item.peopleOfKind(PersonKind.ACTOR)
@@ -106,7 +105,7 @@ fun CastRibbon(
 }
 
 @Composable
-private fun RibbonFace(entry: RibbonEntry, onPersonClick: ((UUID) -> Unit)?) {
+private fun RibbonFace(entry: RibbonEntry, onPersonClick: ((AfinityPerson) -> Unit)?) {
     val person = entry.person
     val ringColor = if (entry.isGuest) MaterialTheme.colorScheme.primary else Color.Transparent
     val roleLabel =
@@ -123,7 +122,7 @@ private fun RibbonFace(entry: RibbonEntry, onPersonClick: ((UUID) -> Unit)?) {
                             interactionSource = interactionSource,
                             role = Role.Button,
                         ) {
-                            onPersonClick(person.id)
+                            onPersonClick(person)
                         }
                     else Modifier,
                 ),

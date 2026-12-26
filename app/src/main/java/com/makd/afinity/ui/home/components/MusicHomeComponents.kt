@@ -306,6 +306,7 @@ fun MusicAlbumRowSection(
     onAlbumClick: (AfinityAlbum) -> Unit,
     coverPlace: String,
     modifier: Modifier = Modifier,
+    closesGaps: Boolean = false,
     onViewAllClick: (() -> Unit)? = null,
 ) {
     if (albums.isEmpty()) return
@@ -313,7 +314,7 @@ fun MusicAlbumRowSection(
     val rowHeight = CardDimensions.rowHeight(cardWidth, CardDimensions.ASPECT_RATIO_SQUARE)
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
-        CardRow(modifier = Modifier.height(rowHeight)) {
+        CardRow(modifier = Modifier.height(rowHeight), closesGaps = closesGaps) {
             items(albums, key = { it.id }) { album ->
                 MusicAlbumCard(
                     album = album,
@@ -338,7 +339,10 @@ fun MusicPlaylistRowSection(
     val cardWidth = CardDimensions.posterCardWidth
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
         HomeSectionHeader(title = title, onViewAllClick = onViewAllClick)
-        CardRow(modifier = Modifier.height(musicPlaylistRowHeight(cardWidth))) {
+        CardRow(
+            modifier = Modifier.height(musicPlaylistRowHeight(cardWidth)),
+            closesGaps = true,
+        ) {
             items(playlists, key = { it.id }) { playlist ->
                 MusicPlaylistCard(
                     playlist = playlist,

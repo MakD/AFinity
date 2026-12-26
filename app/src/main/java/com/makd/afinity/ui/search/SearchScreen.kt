@@ -118,6 +118,7 @@ import com.makd.afinity.data.models.media.AfinityPhoto
 import com.makd.afinity.data.models.media.AfinityPhotoAlbum
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MusicSearchResults
 import com.makd.afinity.navigation.LocalShowRatings
@@ -135,6 +136,7 @@ import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.episodeBlur
 import com.makd.afinity.ui.components.formatRuntimeSeconds
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.rememberSyncedTextFieldState
@@ -289,7 +291,7 @@ fun SearchScreen(
             )
         }
 
-        Box(modifier = Modifier.fillMaxSize().hideKeyboardOnTouch()) {
+        Box(modifier = Modifier.fillMaxSize().hideKeyboardOnTouch().loadingFade()) {
             val isAllMode =
                 !uiState.isJellyseerrSearchMode &&
                     !uiState.isAudiobookshelfSearchMode &&
@@ -1630,7 +1632,7 @@ private fun CombinedSearchResultsContent(
     onAudiobookshelfItemClick: (String) -> Unit,
     onMusicTrackClick: (AfinityTrack, List<AfinityTrack>) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicInstantMix: (java.util.UUID) -> Unit,
     onMusicTrackFavorite: (java.util.UUID) -> Unit,
     onRequestClick: (SearchResultItem) -> Unit,
@@ -1897,7 +1899,7 @@ private fun CombinedSearchResultsContent(
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
-                            .clickable { onMusicArtistClick(artist.id.toString()) }
+                            .clickable { onMusicArtistClick(artist) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1927,7 +1929,7 @@ private fun MusicSearchResultsContent(
     isMusicSearching: Boolean,
     onTrackClick: (AfinityTrack, List<AfinityTrack>) -> Unit,
     onAlbumClick: (String) -> Unit,
-    onArtistClick: (String) -> Unit,
+    onArtistClick: (AfinityArtist) -> Unit,
     onPlaylistClick: (String) -> Unit,
     onInstantMix: (java.util.UUID) -> Unit,
     onAddNext: (AfinityTrack) -> Unit,
@@ -2009,7 +2011,7 @@ private fun MusicSearchResultsContent(
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
-                            .clickable { onArtistClick(artist.id.toString()) }
+                            .clickable { onArtistClick(artist) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

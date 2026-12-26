@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -32,6 +33,8 @@ import androidx.compose.ui.unit.dp
 private const val FOCUS_ATTEMPTS = 30
 private const val QUIET_STOP_ALPHA = 0.08f
 private val QuietStopShape = RoundedCornerShape(12.dp)
+
+val LocalIsLeaving = compositionLocalOf { false }
 
 suspend fun FocusRequester.requestFocusWhenReady(): Boolean {
     repeat(FOCUS_ATTEMPTS) {
@@ -58,12 +61,17 @@ fun Modifier.skipFocusOnTv(): Modifier =
 @Composable
 fun Modifier.tvPanelFocus(key: Any? = Unit, startFocus: FocusRequester? = null): Modifier {
     if (!LocalIsTelevision.current) return this
+    val isLeaving = LocalIsLeaving.current
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(key) {
+    LaunchedEffect(key, isLeaving) {
+        if (isLeaving) return@LaunchedEffect
         if (startFocus?.requestFocusWhenReady() != true) focusRequester.requestFocusWhenReady()
     }
     return focusRequester(focusRequester)
-        .focusProperties { onExit = { cancelFocusChange() } }
+        .focusProperties {
+            onEnter = { if (isLeaving) cancelFocusChange() }
+            onExit = { if (!isLeaving) cancelFocusChange() }
+        }
         .focusGroup()
 }
 

@@ -15,6 +15,7 @@ import com.makd.afinity.data.models.download.hasEstimatedTotal
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.models.music.AfinityAlbum
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.network.HotTracks
@@ -53,7 +54,7 @@ import timber.log.Timber
 data class MusicAlbumUiState(
     val album: AfinityAlbum? = null,
     val tracks: List<AfinityTrack> = emptyList(),
-    val artistImageUrl: String? = null,
+    val albumArtist: AfinityArtist? = null,
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
     val albumDownloadInfo: DownloadInfo? = null,
@@ -191,13 +192,13 @@ constructor(
                     }
                 }
                 val tracks = tracksDeferred.await()
-                val artistImageUrl = artistDeferred.await()?.images?.primary?.toString()
+                val albumArtist = artistDeferred.await()
                 val hasInternet = offlineModeManager.isInternetAvailable()
                 _uiState.update {
                     it.copy(
                         album = album,
                         tracks = tracks,
-                        artistImageUrl = artistImageUrl,
+                        albumArtist = albumArtist,
                         isLoading = false,
                         loadFailed = albumResult.isFailure,
                         hasInternet = hasInternet,

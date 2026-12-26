@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
@@ -85,7 +86,7 @@ import com.makd.afinity.ui.utils.rememberTopBarOpacity
 @Composable
 fun MusicGenreScreen(
     onMusicAlbumClick: (String) -> Unit,
-    onMusicArtistClick: (String) -> Unit,
+    onMusicArtistClick: (AfinityArtist) -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
     onEditMetadataClick: (String) -> Unit,
@@ -267,7 +268,7 @@ fun MusicGenreScreen(
                                 imageUrl = artist.images.primary?.toString(),
                                 blurHash = artist.images.primaryImageBlurHash,
                                 size = relatedCardWidth,
-                                onClick = { onMusicArtistClick(artist.id.toString()) },
+                                onClick = { onMusicArtistClick(artist) },
                             )
                         }
                     }

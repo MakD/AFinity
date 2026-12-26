@@ -54,6 +54,7 @@ import com.makd.afinity.data.models.calendar.compactStart
 import com.makd.afinity.data.models.calendar.compactWindow
 import com.makd.afinity.data.models.calendar.monthWindow
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -66,6 +67,7 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.JumpFab
 import com.makd.afinity.ui.components.TvTopBarAction
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberTvListFocus
@@ -85,7 +87,7 @@ fun CalendarScreen(
     onBackClick: () -> Unit,
     onItemClick: (AfinityItem) -> Unit,
     onSeriesClick: (String) -> Unit,
-    onPersonClick: (String) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     onRequestClick: (mediaType: String, tmdbId: Int, title: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel(),
@@ -367,55 +369,57 @@ private fun CalendarPanes(
 
     val timeline: @Composable (Modifier) -> Unit = { timelineModifier ->
         Box(modifier = timelineModifier.nestedScroll(toolbarScroll)) {
-            when {
-                !isShownMonthLoaded ->
-                    if (uiState.loadFailed) {
-                        FullScreenError(
-                            message = stringResource(R.string.error_load_content_generic),
-                            actionText = stringResource(R.string.action_retry),
-                            onActionClick = onRetry,
+            Box(modifier = Modifier.fillMaxSize().loadingFade()) {
+                when {
+                    !isShownMonthLoaded ->
+                        if (uiState.loadFailed) {
+                            FullScreenError(
+                                message = stringResource(R.string.error_load_content_generic),
+                                actionText = stringResource(R.string.action_retry),
+                                onActionClick = onRetry,
+                            )
+                        } else {
+                            FullScreenLoading()
+                        }
+                    uiState.days.isNotEmpty() ->
+                        CalendarTimeline(
+                            rows = rows,
+                            today = uiState.today,
+                            markedDay = markedDay,
+                            isLoadingLater = uiState.isLoadingLater,
+                            loadFailed = uiState.loadFailed,
+                            listState = listState,
+                            listFocus = listFocus,
+                            contentPadding =
+                                PaddingValues(
+                                    start = ScreenPadding,
+                                    top = TimelineTopFade,
+                                    end = ScreenPadding,
+                                    bottom =
+                                        playerClearance +
+                                            if (isTelevision) ScreenPadding
+                                            else FAB_CONTENT_BOTTOM_PADDING,
+                                ),
+                            actions =
+                                CalendarTimelineActions(
+                                    onEntryClick = onEntryClick,
+                                    onEntryFocused = { if (isTelevision) highlight(it.date) },
+                                    onRetry = onRetry,
+                                ),
+                            modifier =
+                                Modifier.onFocusChanged {
+                                    if (isTelevision && it.hasFocus) followsSelection = false
+                                },
                         )
-                    } else {
-                        FullScreenLoading()
-                    }
-                uiState.days.isNotEmpty() ->
-                    CalendarTimeline(
-                        rows = rows,
-                        today = uiState.today,
-                        markedDay = markedDay,
-                        isLoadingLater = uiState.isLoadingLater,
-                        loadFailed = uiState.loadFailed,
-                        listState = listState,
-                        listFocus = listFocus,
-                        contentPadding =
-                            PaddingValues(
-                                start = ScreenPadding,
-                                top = TimelineTopFade,
-                                end = ScreenPadding,
-                                bottom =
-                                    playerClearance +
-                                        if (isTelevision) ScreenPadding
-                                        else FAB_CONTENT_BOTTOM_PADDING,
-                            ),
-                        actions =
-                            CalendarTimelineActions(
-                                onEntryClick = onEntryClick,
-                                onEntryFocused = { if (isTelevision) highlight(it.date) },
-                                onRetry = onRetry,
-                            ),
-                        modifier =
-                            Modifier.onFocusChanged {
-                                if (isTelevision && it.hasFocus) followsSelection = false
-                            },
-                    )
-                uiState.filters.activeCount > 0 ->
-                    FullScreenEmpty(
-                        title = stringResource(R.string.library_empty_title),
-                        message = stringResource(R.string.filter_empty_filtered),
-                        actionText = stringResource(R.string.action_clear_filter),
-                        onActionClick = onClearFilters,
-                    )
-                else -> FullScreenEmpty(message = stringResource(R.string.calendar_empty))
+                    uiState.filters.activeCount > 0 ->
+                        FullScreenEmpty(
+                            title = stringResource(R.string.library_empty_title),
+                            message = stringResource(R.string.filter_empty_filtered),
+                            actionText = stringResource(R.string.action_clear_filter),
+                            onActionClick = onClearFilters,
+                        )
+                    else -> FullScreenEmpty(message = stringResource(R.string.calendar_empty))
+                }
             }
             if (isTelevision || !isWide) {
                 FilterSortToolbar(

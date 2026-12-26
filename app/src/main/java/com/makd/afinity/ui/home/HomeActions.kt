@@ -2,6 +2,7 @@ package com.makd.afinity.ui.home
 
 import com.makd.afinity.data.models.media.AfinityCollection
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.ui.downloads.DownloadedCategory
 
 class HomeActions(
@@ -20,7 +21,7 @@ class HomeActions(
     val onWatchPathClick: (String) -> Unit,
     val onCustomSectionClick: (String) -> Unit,
     val onSeriesClick: (String) -> Unit,
-    val onPersonClick: (String) -> Unit,
+    val onPersonClick: (AfinityPerson) -> Unit,
     val onAbsItemClick: (String) -> Unit,
     val onOpenYourYear: (Int) -> Unit,
 )

@@ -216,7 +216,7 @@ fun AudioPlayerScaffold(
                         onMoreClick = onMoreClick,
                         sleepTimerLabel = sleepTimerLabel,
                         onSleepTimerClick = onSleepTimerClick,
-                        modifier = Modifier.padding(top = 16.dp).sheetContent(sheet),
+                        modifier = Modifier.padding(top = 16.dp).sheetHeader(sheet),
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Box(
@@ -226,7 +226,7 @@ fun AudioPlayerScaffold(
                         cover(PortraitCoverStyle)
                     }
                     Column(
-                        modifier = Modifier.fillMaxWidth().sheetContent(sheet),
+                        modifier = Modifier.fillMaxWidth().sheetFooter(sheet),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Spacer(modifier = Modifier.height(12.dp))

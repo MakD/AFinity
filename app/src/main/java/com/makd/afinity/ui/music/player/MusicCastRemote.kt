@@ -23,8 +23,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityLyricLine
 import com.makd.afinity.data.models.music.RepeatMode
+import com.makd.afinity.data.models.music.mainArtist
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.rememberTogglePop
@@ -48,7 +50,7 @@ fun MusicCastRemote(
     lyricsLoading: Boolean,
     onNavigateBack: () -> Unit,
     onNavigateToAlbum: (String) -> Unit,
-    onNavigateToArtist: (String) -> Unit,
+    onNavigateToArtist: (AfinityArtist) -> Unit,
     onOpenQueue: () -> Unit,
     onOpenMore: () -> Unit,
 ) {
@@ -86,7 +88,7 @@ fun MusicCastRemote(
                         ?.albumId
                         ?.takeIf { album != null }
                         ?.let { id -> { onNavigateToAlbum(id.toString()) } },
-                onMetaClick = track?.artistId?.let { id -> { onNavigateToArtist(id.toString()) } },
+                onMetaClick = track?.mainArtist()?.let { target -> { onNavigateToArtist(target) } },
                 trailing = {
                     val pop = rememberTogglePop(track?.favorite == true)
                     IconButton(

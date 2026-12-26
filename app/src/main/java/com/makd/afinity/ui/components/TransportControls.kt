@@ -211,23 +211,21 @@ fun TransportControls(
                 shadowElevation = 8.dp,
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    if (isBuffering && isPlaying) {
-                        BufferingIndicator(
-                            size = 32.dp,
-                            strokeWidth = 3.dp,
-                            color = if (isDark) accentColor else playButtonTint,
-                        )
-                    } else {
-                        Icon(
-                            painter =
-                                if (isPlaying) painterResource(R.drawable.ic_player_pause_filled)
-                                else painterResource(R.drawable.ic_player_play_filled),
-                            contentDescription =
-                                if (isPlaying) pauseContentDescription else playContentDescription,
-                            tint = playButtonTint,
-                            modifier = Modifier.size(38.dp),
-                        )
-                    }
+                    PlayPauseIcon(
+                        isPlaying = isPlaying,
+                        size = 38.dp,
+                        tint = playButtonTint,
+                        playDescription = playContentDescription,
+                        pauseDescription = pauseContentDescription,
+                        isBuffering = isBuffering && isPlaying,
+                        bufferingIndicator = {
+                            BufferingIndicator(
+                                size = 32.dp,
+                                strokeWidth = 3.dp,
+                                color = if (isDark) accentColor else playButtonTint,
+                            )
+                        },
+                    )
                 }
             }
 

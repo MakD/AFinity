@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.media.AfinityEpisode
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.storage.StorageVolumeInfo
@@ -21,7 +22,6 @@ import com.makd.afinity.ui.item.components.EpisodeDetailOverlay
 import com.makd.afinity.ui.item.components.QualitySelectionDialog
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.util.rememberItemDownloadDelegate
-import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
@@ -37,14 +37,14 @@ fun EpisodeOverlayHandler(
     onToggleWatchlist: (AfinityEpisode) -> Unit,
     onToggleWatched: (AfinityEpisode) -> Unit,
     onNavigateToSeries: (seriesId: String) -> Unit,
-    onNavigateToPerson: ((personId: String) -> Unit)? = null,
+    onNavigateToPerson: ((AfinityPerson) -> Unit)? = null,
     isOffline: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val downloadDelegate = rememberItemDownloadDelegate()
     var pendingNavigationSeriesId by remember { mutableStateOf<String?>(null) }
-    var pendingNavigationPersonId by remember { mutableStateOf<String?>(null) }
+    var pendingPerson by remember { mutableStateOf<AfinityPerson?>(null) }
 
     var showQualityDialog by remember { mutableStateOf(false) }
     var volumes by remember { mutableStateOf<List<StorageVolumeInfo>>(emptyList()) }
@@ -125,9 +125,9 @@ fun EpisodeOverlayHandler(
                 onNavigateToPerson
                     ?.takeIf { !isOffline }
                     ?.let {
-                        { personId: UUID ->
+                        { person: AfinityPerson ->
                             onClearSelection()
-                            pendingNavigationPersonId = personId.toString()
+                            pendingPerson = person
                         }
                     },
         )
@@ -167,11 +167,12 @@ fun EpisodeOverlayHandler(
         }
     }
 
-    LaunchedEffect(selectedEpisode, pendingNavigationPersonId) {
-        if (selectedEpisode == null && pendingNavigationPersonId != null) {
+    LaunchedEffect(selectedEpisode, pendingPerson) {
+        val person = pendingPerson
+        if (selectedEpisode == null && person != null) {
             delay(300.milliseconds)
-            onNavigateToPerson?.invoke(pendingNavigationPersonId!!)
-            pendingNavigationPersonId = null
+            onNavigateToPerson?.invoke(person)
+            pendingPerson = null
         }
     }
 }

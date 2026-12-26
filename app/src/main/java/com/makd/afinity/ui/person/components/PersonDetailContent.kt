@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,19 +67,24 @@ import com.makd.afinity.navigation.LocalShowAwards
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.DetailContentLoading
+import com.makd.afinity.ui.components.DetailHeader
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DetailMoreMenu
 import com.makd.afinity.ui.components.FavoriteToggleButton
 import com.makd.afinity.ui.components.ImageHeroKind
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
 import com.makd.afinity.ui.components.LandscapeDetailLayout
+import com.makd.afinity.ui.components.LocalDetailReveal
 import com.makd.afinity.ui.components.MediaItemCard
 import com.makd.afinity.ui.components.PortraitDetailLayout
 import com.makd.afinity.ui.components.PortraitHero
 import com.makd.afinity.ui.components.afinitySectionTitleStyle
 import com.makd.afinity.ui.components.backdropChainOf
+import com.makd.afinity.ui.components.detailReveal
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.mediaItemRowHeight
+import com.makd.afinity.ui.components.rememberDetailReveal
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.item.components.shared.AwardsSectionStyle
 import com.makd.afinity.ui.item.components.shared.ExternalTitlesSection
@@ -101,6 +107,7 @@ private val TvSidebarWidth = 200.dp
 @Composable
 fun PersonDetailContent(
     person: AfinityPersonDetail,
+    isLoaded: Boolean,
     movies: List<AfinityMovie>,
     shows: List<AfinityShow>,
     books: List<AfinityBook>,
@@ -120,6 +127,7 @@ fun PersonDetailContent(
     titlesFocus: FocusRequester? = null,
 ) {
     val isLandscape = isLandscapeWindow()
+    val reveal = rememberDetailReveal(isLoaded = isLoaded)
 
     val missingCredits =
         remember(externalCredits, movies, shows) {
@@ -146,46 +154,50 @@ fun PersonDetailContent(
         externalCredits?.source == ExternalTitlesSource.SEERR
     }
 
-    if (isLandscape) {
-        LandscapePersonDetailContent(
-            titlesFocus = titlesFocus,
-            person = person,
-            movies = movies,
-            shows = shows,
-            books = books,
-            audiobooks = audiobooks,
-            musicVideos = musicVideos,
-            onItemClick = onItemClick,
-            onToggleFavorite = onToggleFavorite,
-            awards = awards,
-            missingCredits = missingCredits,
-            onExternalItemClick = onExternalItemClick,
-            onViewAllCredits = viewAllCredits,
-            modifier = modifier,
-            lazyListState = lazyListState,
-            adminActions = adminActions,
-            onShowSnackbar = onShowSnackbar,
-        )
-    } else {
-        PortraitPersonDetailContent(
-            person = person,
-            movies = movies,
-            shows = shows,
-            books = books,
-            audiobooks = audiobooks,
-            musicVideos = musicVideos,
-            onItemClick = onItemClick,
-            onToggleFavorite = onToggleFavorite,
-            awards = awards,
-            missingCredits = missingCredits,
-            onExternalItemClick = onExternalItemClick,
-            onViewAllCredits = viewAllCredits,
-            widthSizeClass = widthSizeClass,
-            modifier = modifier,
-            lazyListState = lazyListState,
-            adminActions = adminActions,
-            onShowSnackbar = onShowSnackbar,
-        )
+    CompositionLocalProvider(LocalDetailReveal provides reveal) {
+        if (isLandscape) {
+            LandscapePersonDetailContent(
+                titlesFocus = titlesFocus,
+                person = person,
+                isLoaded = isLoaded,
+                movies = movies,
+                shows = shows,
+                books = books,
+                audiobooks = audiobooks,
+                musicVideos = musicVideos,
+                onItemClick = onItemClick,
+                onToggleFavorite = onToggleFavorite,
+                awards = awards,
+                missingCredits = missingCredits,
+                onExternalItemClick = onExternalItemClick,
+                onViewAllCredits = viewAllCredits,
+                modifier = modifier,
+                lazyListState = lazyListState,
+                adminActions = adminActions,
+                onShowSnackbar = onShowSnackbar,
+            )
+        } else {
+            PortraitPersonDetailContent(
+                person = person,
+                isLoaded = isLoaded,
+                movies = movies,
+                shows = shows,
+                books = books,
+                audiobooks = audiobooks,
+                musicVideos = musicVideos,
+                onItemClick = onItemClick,
+                onToggleFavorite = onToggleFavorite,
+                awards = awards,
+                missingCredits = missingCredits,
+                onExternalItemClick = onExternalItemClick,
+                onViewAllCredits = viewAllCredits,
+                widthSizeClass = widthSizeClass,
+                modifier = modifier,
+                lazyListState = lazyListState,
+                adminActions = adminActions,
+                onShowSnackbar = onShowSnackbar,
+            )
+        }
     }
 }
 
@@ -193,6 +205,7 @@ fun PersonDetailContent(
 private fun LandscapePersonDetailContent(
     titlesFocus: FocusRequester?,
     person: AfinityPersonDetail,
+    isLoaded: Boolean,
     movies: List<AfinityMovie>,
     shows: List<AfinityShow>,
     books: List<AfinityBook>,
@@ -272,27 +285,31 @@ private fun LandscapePersonDetailContent(
                     targetHeight = sidebarWidth * 3f / 2f,
                 )
             }
-            if (isTelevision) {
-                Spacer(modifier = Modifier.height(14.dp))
-                metadata()
+            if (isTelevision && isLoaded) {
+                Column(modifier = Modifier.padding(top = 14.dp).detailReveal()) { metadata() }
             }
         },
         items = {
             if (isTelevision) {
                 item {
-                    Column(
+                    DetailHeader(
+                        isLoaded = isLoaded,
+                        title = { name() },
                         modifier = Modifier.bringIntoViewFromTopOnTv(),
-                        verticalArrangement = Arrangement.spacedBy(CardDimensions.RowSectionGap),
-                    ) {
-                        name()
-                        titles()
-                    }
+                        spacing = CardDimensions.RowSectionGap,
+                        content = { titles() },
+                    )
                 }
             } else {
                 item { name() }
-                item { metadata() }
+                if (!isLoaded) {
+                    item { DetailContentLoading() }
+                    return@LandscapeDetailLayout
+                }
+                item { Column(modifier = Modifier.detailReveal()) { metadata() } }
                 item {
                     Column(
+                        modifier = Modifier.detailReveal(),
                         verticalArrangement = Arrangement.spacedBy(CardDimensions.RowSectionGap),
                     ) {
                         titles()
@@ -307,6 +324,7 @@ private fun LandscapePersonDetailContent(
 @Composable
 private fun PortraitPersonDetailContent(
     person: AfinityPersonDetail,
+    isLoaded: Boolean,
     movies: List<AfinityMovie>,
     shows: List<AfinityShow>,
     books: List<AfinityBook>,
@@ -336,7 +354,8 @@ private fun PortraitPersonDetailContent(
             ),
         listState = lazyListState,
         modifier = modifier,
-        header = {
+        isLoaded = isLoaded,
+        title = {
             Text(
                 text = person.name,
                 style =
@@ -348,7 +367,8 @@ private fun PortraitPersonDetailContent(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-
+        },
+        header = {
             PersonMetadataSection(
                 person = person,
                 onToggleFavorite = onToggleFavorite,

@@ -70,7 +70,7 @@ fun LazyListScope.boxSetDetailItems(
     load: BoxSetLoad,
     onItemClick: (AfinityItem) -> Unit,
     onAlbumClick: ((String) -> Unit)?,
-    onArtistClick: ((String) -> Unit)?,
+    onArtistClick: ((AfinityArtist) -> Unit)?,
     onTrackFavorite: (AfinityTrack) -> Unit,
     onRetry: () -> Unit,
     missingParts: ExternalTitles?,
@@ -120,7 +120,7 @@ internal fun LazyListScope.boxSetContentItems(
     load: BoxSetLoad,
     onItemClick: (AfinityItem) -> Unit,
     onAlbumClick: ((String) -> Unit)?,
-    onArtistClick: ((String) -> Unit)?,
+    onArtistClick: ((AfinityArtist) -> Unit)?,
     onTrackFavorite: (AfinityTrack) -> Unit,
     onRetry: () -> Unit,
     missingParts: ExternalTitles?,
@@ -221,7 +221,7 @@ internal fun LazyListScope.boxSetContentItems(
         detailItem("boxset_artists", horizontalPadding) {
             BoxSetArtistsSection(
                 artists = artists,
-                onArtistClick = { artist -> onArtistClick?.invoke(artist.id.toString()) },
+                onArtistClick = { artist -> onArtistClick?.invoke(artist) },
             )
         }
     }

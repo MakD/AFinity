@@ -1,6 +1,7 @@
 package com.makd.afinity.ui.watchlist
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -17,6 +18,8 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MediaItemsGrid
 import com.makd.afinity.ui.components.TvGridCard
+import com.makd.afinity.ui.components.closesGap
+import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberTvGridFocus
 import com.makd.afinity.ui.components.tvGridFocus
@@ -99,18 +102,22 @@ internal fun WatchlistChips(
                 )
             }
 
-            seerrItems.isEmpty() -> FullScreenLoading()
-
             else ->
-                SeerrImages {
-                    SeerrWatchlistGrid(
-                        items = seerrItems,
-                        widthSizeClass = widthSizeClass,
-                        contentPadding = contentPadding,
-                        onItemClick = onNavigateToSeerrMedia,
-                        onItemVisible = viewModel::onSeerrItemVisible,
-                        onEndReached = viewModel::loadMoreSeerrItems,
-                    )
+                Box(modifier = Modifier.fillMaxSize().loadingFade()) {
+                    if (seerrItems.isEmpty()) {
+                        FullScreenLoading()
+                    } else {
+                        SeerrImages {
+                            SeerrWatchlistGrid(
+                                items = seerrItems,
+                                widthSizeClass = widthSizeClass,
+                                contentPadding = contentPadding,
+                                onItemClick = onNavigateToSeerrMedia,
+                                onItemVisible = viewModel::onSeerrItemVisible,
+                                onEndReached = viewModel::loadMoreSeerrItems,
+                            )
+                        }
+                    }
                 }
         }
     }
@@ -142,7 +149,7 @@ private fun SeerrWatchlistGrid(
             if (index >= items.size - SEERR_LOAD_AHEAD) {
                 LaunchedEffect(items.size) { onEndReached() }
             }
-            TvGridCard(tvFocus, index) {
+            TvGridCard(tvFocus, index, closesGap()) {
                 DiscoverMediaCard(
                     item = item,
                     onClick = { onItemClick(item) },

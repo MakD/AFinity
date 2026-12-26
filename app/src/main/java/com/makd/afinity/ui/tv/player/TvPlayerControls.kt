@@ -34,12 +34,14 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.models.syncplay.SyncPlayMemberInfo
 import com.makd.afinity.ui.player.PlayerViewModel
+import com.makd.afinity.ui.player.components.CONTROLS_MILLIS
 import com.makd.afinity.ui.player.components.PauseDetailsOverlay
 import com.makd.afinity.ui.player.components.PlayerPanelState
 import com.makd.afinity.ui.player.components.PlayerPanels
 import com.makd.afinity.ui.player.components.PlayerPrompts
 import com.makd.afinity.ui.player.components.PlayerTitle
 import com.makd.afinity.ui.player.components.SeekBarAnchor
+import com.makd.afinity.ui.player.components.rememberControlsMotion
 import com.makd.afinity.ui.player.components.rememberPauseDetailsVisible
 import com.makd.afinity.ui.utils.requestFocusWhenReady
 import com.makd.afinity.ui.utils.tvPanelFocus
@@ -164,6 +166,7 @@ internal fun TvPlayerControls(
             animationSpec = tween(300),
             label = "promptBottomPadding",
         )
+    val controlsMotion = rememberControlsMotion()
 
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(
@@ -188,8 +191,8 @@ internal fun TvPlayerControls(
         AnimatedVisibility(
             visible = !showPauseDetails && (!uiState.logoAutoHide || showControls),
             modifier = Modifier.align(Alignment.TopStart),
-            enter = fadeIn(tween(300)),
-            exit = fadeOut(tween(300)),
+            enter = fadeIn(tween(CONTROLS_MILLIS)) + controlsMotion.topEnter,
+            exit = fadeOut(tween(CONTROLS_MILLIS)) + controlsMotion.topExit,
         ) {
             PlayerTitle(
                 uiState = uiState,
@@ -200,8 +203,8 @@ internal fun TvPlayerControls(
         }
         AnimatedVisibility(
             visible = showControls && !showPauseDetails,
-            enter = fadeIn(tween(300)),
-            exit = fadeOut(tween(300)),
+            enter = fadeIn(tween(CONTROLS_MILLIS)) + controlsMotion.bottomEnter,
+            exit = fadeOut(tween(CONTROLS_MILLIS)) + controlsMotion.bottomExit,
         ) {
             Box(
                 modifier =

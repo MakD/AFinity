@@ -2,7 +2,6 @@ package com.makd.afinity.ui.components
 
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -16,7 +15,6 @@ val LocalCoverMotion = staticCompositionLocalOf<CoverMotion?> { null }
 
 private const val COVER_MILLIS = 450
 private const val TV_COVER_MILLIS = 300
-private val CoverEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 fun coverKey(place: String, itemId: UUID): String = "cover/$place/$itemId"
 
@@ -29,7 +27,7 @@ class CoverMotion(internal val scope: SharedTransitionScope, isTelevision: Boole
     internal val boundsTransform = BoundsTransform { _, _ ->
         tween(
             durationMillis = if (isTelevision) TV_COVER_MILLIS else COVER_MILLIS,
-            easing = CoverEasing,
+            easing = EmphasizedEasing,
         )
     }
 

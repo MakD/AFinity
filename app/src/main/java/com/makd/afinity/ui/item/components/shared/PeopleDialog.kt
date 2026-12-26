@@ -34,13 +34,12 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.afinityDialogProperties
-import java.util.UUID
 import org.jellyfin.sdk.model.api.PersonKind
 
 @Composable
 fun PeopleDialog(
     item: AfinityItem,
-    onPersonClick: ((UUID) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
     onDismiss: () -> Unit,
     subtitle: String? = null,
 ) {
@@ -104,7 +103,7 @@ private fun LazyListScope.peopleGroup(
     groupId: String,
     titleRes: Int,
     people: List<AfinityPerson>,
-    onPersonClick: ((UUID) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
 ) {
     if (people.isEmpty()) return
 
@@ -128,7 +127,7 @@ private fun LazyListScope.peopleGroup(
 }
 
 @Composable
-private fun PersonRow(person: AfinityPerson, onPersonClick: ((UUID) -> Unit)?) {
+private fun PersonRow(person: AfinityPerson, onPersonClick: ((AfinityPerson) -> Unit)?) {
     val clickHandler = onPersonClick
 
     Row(
@@ -136,7 +135,7 @@ private fun PersonRow(person: AfinityPerson, onPersonClick: ((UUID) -> Unit)?) {
             Modifier.fillMaxWidth()
                 .then(
                     if (clickHandler != null)
-                        Modifier.clickable(role = Role.Button) { clickHandler(person.id) }
+                        Modifier.clickable(role = Role.Button) { clickHandler(person) }
                     else Modifier,
                 )
                 .padding(horizontal = 24.dp, vertical = 8.dp),

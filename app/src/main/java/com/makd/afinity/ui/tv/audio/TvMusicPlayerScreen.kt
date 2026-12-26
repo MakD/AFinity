@@ -48,11 +48,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityLyricLine
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MusicPlaybackState
 import com.makd.afinity.data.models.music.RepeatMode
 import com.makd.afinity.data.models.music.isSynced
+import com.makd.afinity.data.models.music.mainArtist
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
 import com.makd.afinity.ui.music.player.MusicLyricsView
@@ -84,7 +86,7 @@ private val LyricsCoverWidth = 230.dp
 internal fun TvMusicPlayerScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAlbum: (String) -> Unit,
-    onNavigateToArtist: (String) -> Unit,
+    onNavigateToArtist: (AfinityArtist) -> Unit,
     viewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
 ) {
@@ -315,7 +317,7 @@ private fun TrackDetails(
     accentColor: Color,
     calmness: () -> Float,
     onNavigateToAlbum: (String) -> Unit,
-    onNavigateToArtist: (String) -> Unit,
+    onNavigateToArtist: (AfinityArtist) -> Unit,
 ) {
     TvAudioDetails(
         title = track?.name ?: stringResource(R.string.music_player_nothing_playing),
@@ -323,7 +325,7 @@ private fun TrackDetails(
         accentLine = track?.album,
         accentColor = accentColor,
         calmness = calmness,
-        onSubtitleClick = track?.artistId?.let { id -> { onNavigateToArtist(id.toString()) } },
+        onSubtitleClick = track?.mainArtist()?.let { artist -> { onNavigateToArtist(artist) } },
         onAccentLineClick = track?.albumId?.let { id -> { onNavigateToAlbum(id.toString()) } },
     ) { modifier ->
         TrackCover(track = track, modifier = modifier)

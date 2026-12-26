@@ -30,9 +30,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.MusicPlaybackState
 import com.makd.afinity.data.models.music.RepeatMode
+import com.makd.afinity.data.models.music.mainArtist
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.isLandscapeWindow
@@ -64,7 +66,7 @@ fun MusicPlayerScreen(
     sheet: PlayerSheetState,
     onNavigateBack: () -> Unit,
     onNavigateToAlbum: (String) -> Unit,
-    onNavigateToArtist: (String) -> Unit,
+    onNavigateToArtist: (AfinityArtist) -> Unit,
     viewModel: MusicPlayerViewModel = hiltViewModel(),
     addToPlaylistViewModel: AddToPlaylistViewModel = hiltViewModel(),
 ) {
@@ -178,7 +180,7 @@ fun MusicPlayerScreen(
                 accentColor = animatedColor,
                 isLandscape = isLandscape,
                 onSubtitleClick =
-                    track?.artistId?.let { id -> { onNavigateToArtist(id.toString()) } },
+                    track?.mainArtist()?.let { artist -> { onNavigateToArtist(artist) } },
                 onAccentLineClick =
                     track
                         ?.albumId

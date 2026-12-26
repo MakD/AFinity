@@ -60,7 +60,6 @@ import com.makd.afinity.ui.item.playSpecialFeature
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.tv.components.LocalTvCardActions
 import com.makd.afinity.ui.utils.quietScrollStopOnTv
-import java.util.UUID
 import org.jellyfin.sdk.model.api.MediaStreamType
 
 private val NoPadding = 0.dp
@@ -81,8 +80,7 @@ internal fun LazyListScope.tvDetailSections(
     widthSizeClass: WindowWidthSizeClass,
     onEpisodeFocusChange: (AfinityEpisode?) -> Unit,
 ) {
-    val openPerson: ((UUID) -> Unit)? =
-        if (isOffline) null else ({ id: UUID -> actions.onPersonClick(id.toString()) })
+    val openPerson = if (isOffline) null else actions.onPersonClick
     val openArtist = if (isOffline) null else actions.onMusicArtistClick
     val openAlbum = if (isOffline) null else actions.onMusicAlbumClick
 

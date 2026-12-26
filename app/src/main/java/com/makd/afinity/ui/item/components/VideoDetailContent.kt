@@ -23,10 +23,12 @@ import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMusicVideo
+import com.makd.afinity.data.models.media.AfinityPerson
+import com.makd.afinity.data.models.music.AfinityArtist
+import com.makd.afinity.data.models.music.artistNamed
 import com.makd.afinity.ui.item.components.shared.PlaybackSelection
 import com.makd.afinity.ui.item.components.shared.baseMediaDetailItems
 import com.makd.afinity.ui.item.components.shared.detailItem
-import java.util.UUID
 import org.jellyfin.sdk.model.api.MediaStreamType
 
 fun LazyListScope.videoDetailItems(
@@ -37,8 +39,8 @@ fun LazyListScope.videoDetailItems(
     onSpecialFeatureClick: (AfinityItem) -> Unit,
     onPlayClick: (AfinityItem, PlaybackSelection) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
-    onPersonClick: ((String) -> Unit)?,
-    onMusicArtistClick: ((String) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
+    onMusicArtistClick: ((AfinityArtist) -> Unit)?,
     onMusicAlbumClick: ((String) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
@@ -55,8 +57,7 @@ fun LazyListScope.videoDetailItems(
         tmdbReviews = emptyList(),
         onSpecialFeatureClick = onSpecialFeatureClick,
         onBoxSetClick = onItemClick,
-        onPersonClick =
-            onPersonClick?.let { click -> { personId: UUID -> click(personId.toString()) } },
+        onPersonClick = onPersonClick,
         widthSizeClass = widthSizeClass,
         horizontalPadding = horizontalPadding,
         detailLayout = detailLayout,
@@ -107,7 +108,7 @@ fun LazyListScope.videoDetailItems(
 @Composable
 internal fun MusicVideoCredits(
     video: AfinityMusicVideo,
-    onArtistClick: ((String) -> Unit)?,
+    onArtistClick: ((AfinityArtist) -> Unit)?,
     onAlbumClick: ((String) -> Unit)?,
 ) {
     val style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
@@ -135,7 +136,9 @@ internal fun MusicVideoCredits(
                                     LinkAnnotation.Clickable(
                                         tag = "artist_$id",
                                         styles = linkStyle,
-                                        linkInteractionListener = { onArtistClick(id.toString()) },
+                                        linkInteractionListener = {
+                                            onArtistClick(artistNamed(id, name))
+                                        },
                                     ),
                                 ) {
                                     append(name)

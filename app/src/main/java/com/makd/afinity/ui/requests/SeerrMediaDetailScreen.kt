@@ -95,6 +95,8 @@ import com.makd.afinity.ui.components.formatRuntime
 import com.makd.afinity.ui.components.formatRuntimeMinutes
 import com.makd.afinity.ui.components.getAutoFlagUrl
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.loadingFade
+import com.makd.afinity.ui.components.loadingPlaceholder
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
@@ -197,14 +199,16 @@ internal fun SeerrMediaDetailHost(
             },
         )
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().loadingFade()) {
         when {
             uiState.isLoading ->
                 if (viewModel.previewTitle != null || viewModel.previewImageUrl != null) {
-                    SeerrLoadingPreview(
-                        title = viewModel.previewTitle,
-                        imageUrl = viewModel.previewImageUrl,
-                    )
+                    Box(modifier = Modifier.fillMaxSize().loadingPlaceholder()) {
+                        SeerrLoadingPreview(
+                            title = viewModel.previewTitle,
+                            imageUrl = viewModel.previewImageUrl,
+                        )
+                    }
                 } else {
                     FullScreenLoading()
                 }

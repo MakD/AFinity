@@ -84,7 +84,6 @@ import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import java.util.UUID
 import kotlin.math.roundToInt
 import org.jellyfin.sdk.model.api.PersonKind
 
@@ -95,7 +94,7 @@ private const val LandscapeCoverHeightFraction = 0.5f
 fun AudiobookDetailScreen(
     onBackClick: () -> Unit,
     onHomeClick: (() -> Unit)?,
-    onPersonClick: (UUID) -> Unit,
+    onPersonClick: (AfinityPerson) -> Unit,
     onPlayClick: (AfinityAudiobook, Double?) -> Unit,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
     viewModel: AudiobookDetailViewModel,
@@ -441,7 +440,7 @@ private fun LazyListScope.audiobookDetailBody(
     showListenedChapters: Boolean,
     onShowListenedChange: (Boolean) -> Unit,
     onChapterClick: (BookChapter) -> Unit,
-    onPersonClick: ((UUID) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
 ) {
     val overview = plainOverview(book.overview)

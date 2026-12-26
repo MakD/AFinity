@@ -48,6 +48,7 @@ import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.PlayPauseIcon
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.components.isCompactHeightWindow
@@ -339,19 +340,11 @@ fun SessionRemoteSheet(
                         }
                     }
                     FilledIconButton(onClick = onTogglePause, modifier = Modifier.size(56.dp)) {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    id =
-                                        if (isPaused) R.drawable.ic_player_play_filled
-                                        else R.drawable.ic_player_pause_filled,
-                                ),
-                            contentDescription =
-                                stringResource(
-                                    if (isPaused) R.string.cd_session_play
-                                    else R.string.cd_session_pause,
-                                ),
-                            modifier = Modifier.size(28.dp),
+                        PlayPauseIcon(
+                            isPlaying = !isPaused,
+                            size = 28.dp,
+                            playDescription = stringResource(R.string.cd_session_play),
+                            pauseDescription = stringResource(R.string.cd_session_pause),
                         )
                     }
                     if (canSeek) {

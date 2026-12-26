@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.item.components
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +36,7 @@ import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.tmdb.TmdbReview
 import com.makd.afinity.data.models.wikidata.WikidataAwards
@@ -42,6 +44,8 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.EpisodeListCard
 import com.makd.afinity.ui.components.EpisodeListCardSkeleton
+import com.makd.afinity.ui.components.LoadingArea
+import com.makd.afinity.ui.components.loadingPlaceholder
 import com.makd.afinity.ui.home.components.MediaRowSkeleton
 import com.makd.afinity.ui.item.components.shared.DetailItemBox
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
@@ -67,7 +71,7 @@ fun LazyListScope.seasonDetailItems(
     onEpisodeClick: (AfinityEpisode) -> Unit,
     onSpecialFeatureClick: (AfinityItem) -> Unit,
     onItemClick: (AfinityItem) -> Unit,
-    onPersonClick: ((String) -> Unit)?,
+    onPersonClick: ((AfinityPerson) -> Unit)?,
     widthSizeClass: WindowWidthSizeClass,
     horizontalPadding: Dp,
     detailLayout: DetailLayout,
@@ -85,8 +89,7 @@ fun LazyListScope.seasonDetailItems(
         isRatingsFromCache = isRatingsFromCache,
         onSpecialFeatureClick = onSpecialFeatureClick,
         onBoxSetClick = onItemClick,
-        onPersonClick =
-            onPersonClick?.let { click -> { personId: UUID -> click(personId.toString()) } },
+        onPersonClick = onPersonClick,
         widthSizeClass = widthSizeClass,
         horizontalPadding = horizontalPadding,
         detailLayout = detailLayout,
@@ -139,6 +142,7 @@ internal fun LazyListScope.episodesItems(
                                 cardWidth,
                                 CardDimensions.ASPECT_RATIO_LANDSCAPE,
                             ),
+                        modifier = Modifier.loadingPlaceholder(LoadingArea.ROW),
                         itemCount = skeletonCount,
                         aspectRatio = CardDimensions.ASPECT_RATIO_LANDSCAPE,
                     )
@@ -164,6 +168,12 @@ internal fun LazyListScope.episodesItems(
                     DetailItemBox(
                         horizontalPadding = horizontalPadding,
                         gap = if (index == 0) CardDimensions.RowTitleGap else 0.dp,
+                        modifier =
+                            Modifier.animateItem(
+                                fadeInSpec = null,
+                                placementSpec = null,
+                                fadeOutSpec = tween(LoadingArea.ROW.fadeMillis),
+                            ),
                     ) {
                         EpisodeListCardSkeleton(
                             thumbnailWidth = widthSizeClass.scaledLandscapeWidth,
@@ -179,6 +189,12 @@ internal fun LazyListScope.episodesItems(
                 DetailItemBox(
                     horizontalPadding = horizontalPadding,
                     gap = if (index == 0) CardDimensions.RowTitleGap else 0.dp,
+                    modifier =
+                        Modifier.animateItem(
+                            fadeInSpec = tween(LoadingArea.ROW.fadeMillis),
+                            placementSpec = null,
+                            fadeOutSpec = null,
+                        ),
                 ) {
                     lazyEpisodeItems[index]?.let { episode ->
                         EpisodeListCard(

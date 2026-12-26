@@ -135,7 +135,8 @@ private const val LOCAL_SOURCE_SUFFIX = "_local"
 private val RESUMABLE_ITEM_TYPES =
     listOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE, BaseItemKind.VIDEO, BaseItemKind.MUSIC_VIDEO)
 
-private val CARD_IMAGE_TYPES = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB)
+private val CARD_IMAGE_TYPES =
+    listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
 
 private const val PLAYED_EPISODES_PAGE_SIZE = 100
 
@@ -2680,7 +2681,7 @@ constructor(
                     fields = fields ?: FieldSets.MEDIA_ITEM_CARDS,
                     enableImages = true,
                     imageTypeLimit = 1,
-                    enableImageTypes = listOf(ImageType.PRIMARY),
+                    enableImageTypes = CARD_IMAGE_TYPES,
                     enableUserData = true,
                     recursive = true,
                     limit = 150,

@@ -114,7 +114,7 @@ internal fun MediaItemsGrid(
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
     ) {
         itemsIndexed(items = items, key = { _, item -> item.id }) { index, item ->
-            TvGridCard(tvFocus, index) {
+            TvGridCard(tvFocus, index, closesGap()) {
                 if (landscape) {
                     ContinueWatchingCard(
                         item = item,

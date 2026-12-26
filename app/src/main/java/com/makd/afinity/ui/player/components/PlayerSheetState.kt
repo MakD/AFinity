@@ -53,7 +53,17 @@ private const val BACKDROP_SPEED = 1.8f
 private const val CONTENT_START = 0.45f
 private const val CONTENT_SPAN = 0.45f
 private const val CONTENT_RISE = 0.15f
+private const val HEADER_START = 0.5f
+private const val HEADER_SPAN = 0.25f
+private const val FOOTER_START = 0.48f
+private const val FOOTER_SPAN = 0.2f
 private const val MINI_CONTENT_END = 0.25f
+private const val MINI_END = 0.5f
+private const val MINI_TEXT_START = 0.38f
+private const val MINI_CONTROLS_END = 0.12f
+private const val MINI_FILL_END = 0.08f
+private const val CARD_SOLID_AT = 0.06f
+private const val CARD_REST_ALPHA = 0.95f
 private const val SETTLE_THRESHOLD = 0.0005f
 private val SettleSpring =
     spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = SETTLE_THRESHOLD)
@@ -78,6 +88,7 @@ class PlayerSheetState(initiallyOpen: Boolean, private val scope: CoroutineScope
     private var fullRoot: LayoutCoordinates? = null
     private var coverCenter by mutableStateOf(Offset.Unspecified)
     private var coverSize by mutableStateOf(Size.Zero)
+    private var coverAreaBottom by mutableFloatStateOf(0f)
 
     internal var entry by mutableStateOf<NavEntry<NavKey>?>(null)
         private set
@@ -100,7 +111,7 @@ class PlayerSheetState(initiallyOpen: Boolean, private val scope: CoroutineScope
         progress == 0f && !isDragging && settling == null
     }
 
-    internal val showsMini by derivedStateOf { progress < MINI_CONTENT_END }
+    internal val showsMini by derivedStateOf { progress < MINI_END }
 
     internal val slotWidth: Float
         get() = slot.width
@@ -108,20 +119,50 @@ class PlayerSheetState(initiallyOpen: Boolean, private val scope: CoroutineScope
     internal val hostWidth: Float
         get() = hostSize.width
 
-    internal val miniAlpha: Float
-        get() = (1f - progress / MINI_CONTENT_END).coerceIn(0f, 1f)
+    internal val hasCover: Boolean
+        get() = !fullCover().isEmpty
+
+    private val miniAlpha: Float
+        get() = 1f - passed(0f, MINI_CONTENT_END)
 
     internal val miniCoverAlpha: Float
-        get() = if (progress > 0f && !fullCover().isEmpty) 0f else 1f
+        get() = if (progress > 0f && hasCover) 0f else miniAlpha
+
+    internal val miniTextAlpha: Float
+        get() = if (hasCover) 1f - passed(MINI_TEXT_START, MINI_END) else miniAlpha
+
+    internal val miniControlsAlpha: Float
+        get() = if (hasCover) 1f - passed(0f, MINI_CONTROLS_END) else miniAlpha
+
+    internal val miniFillAlpha: Float
+        get() = 1f - passed(0f, MINI_FILL_END)
+
+    internal val cardAlpha: Float
+        get() = lerp(CARD_REST_ALPHA, 1f, passed(0f, CARD_SOLID_AT))
 
     internal val backdropAlpha: Float
         get() = (progress * BACKDROP_SPEED).coerceIn(0f, 1f)
 
     internal val contentAlpha: Float
-        get() = ((progress - CONTENT_START) / CONTENT_SPAN).coerceIn(0f, 1f)
+        get() = passed(CONTENT_START, CONTENT_START + CONTENT_SPAN)
+
+    internal val headerAlpha: Float
+        get() = if (hasCover) passed(HEADER_START, HEADER_START + HEADER_SPAN) else contentAlpha
+
+    internal val headerRise: Float
+        get() = if (hasCover) 0f else contentRise
+
+    internal val footerAlpha: Float
+        get() = if (hasCover) passed(FOOTER_START, FOOTER_START + FOOTER_SPAN) else contentAlpha
+
+    internal fun footerRise(miniCoverBottom: Float): Float =
+        if (hasCover) (miniCoverBottom - coverAreaBottom) * (1f - progress) else contentRise
 
     internal val contentRise: Float
         get() = hostSize.height * CONTENT_RISE * (1f - progress)
+
+    private fun passed(start: Float, end: Float): Float =
+        ((progress - start) / (end - start)).coerceIn(0f, 1f)
 
     private val hasSlot: Boolean
         get() = slot.width > 0f
@@ -228,7 +269,9 @@ class PlayerSheetState(initiallyOpen: Boolean, private val scope: CoroutineScope
 
     internal fun onCoverAreaPlaced(coordinates: LayoutCoordinates) {
         val root = fullRoot?.takeIf { it.isAttached } ?: return
-        coverCenter = root.localBoundingBoxOf(coordinates, clipBounds = false).center
+        val area = root.localBoundingBoxOf(coordinates, clipBounds = false)
+        coverCenter = area.center
+        coverAreaBottom = area.bottom
     }
 
     internal fun onCoverSized(size: Size) {
@@ -255,6 +298,42 @@ internal fun Modifier.behindPlayerSheet(sheet: PlayerSheetState): Modifier = dra
 internal fun Modifier.sheetContent(sheet: PlayerSheetState): Modifier = graphicsLayer {
     alpha = sheet.contentAlpha
     translationY = sheet.contentRise
+}
+
+internal fun Modifier.sheetHeader(sheet: PlayerSheetState): Modifier = graphicsLayer {
+    alpha = sheet.headerAlpha
+    translationY = sheet.headerRise
+}
+
+internal fun Modifier.sheetFooter(sheet: PlayerSheetState): Modifier = graphicsLayer {
+    alpha = sheet.footerAlpha
+    translationY = sheet.footerRise(miniCover(sheet).bottom)
+}
+
+internal fun Modifier.miniPlayerFill(sheet: PlayerSheetState): Modifier = graphicsLayer {
+    alpha = sheet.miniFillAlpha
+}
+
+internal fun Modifier.miniPlayerCover(sheet: PlayerSheetState): Modifier = graphicsLayer {
+    alpha = sheet.miniCoverAlpha
+}
+
+internal fun Modifier.miniPlayerText(sheet: PlayerSheetState): Modifier = graphicsLayer {
+    alpha = sheet.miniTextAlpha
+    if (sheet.hasCover) {
+        val mini = miniCover(sheet)
+        val cover = lerp(mini, sheet.fullCover(), sheet.progress)
+        translationX = cover.right - mini.right
+        translationY = cover.center.y - mini.center.y
+    }
+}
+
+internal fun Modifier.miniPlayerControls(sheet: PlayerSheetState): Modifier = graphicsLayer {
+    alpha = sheet.miniControlsAlpha
+    if (sheet.hasCover) {
+        val mini = miniCover(sheet)
+        translationY = (sheet.fullCover().center.y - mini.center.y) * sheet.progress
+    }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package com.makd.afinity.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -7,15 +8,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.serialization.NavKeySerializer
 import androidx.savedstate.compose.serialization.serializers.MutableStateSerializer
+import com.makd.afinity.ui.components.LoadingArea
+import com.makd.afinity.ui.components.loadingFade
 
 val MAIN_TOP_LEVEL_ROUTES: List<NavKey> =
     listOf(
@@ -78,6 +83,18 @@ class NavigationState(
     }
 }
 
+private val PageLoadingFadeDecorator =
+    NavEntryDecorator<NavKey>(
+        decorate = { entry ->
+            Box(
+                modifier = Modifier.loadingFade(LoadingArea.PAGE),
+                propagateMinConstraints = true,
+            ) {
+                entry.Content()
+            }
+        },
+    )
+
 @Composable
 private fun NavBackStack<NavKey>.rememberDecoratedEntries(
     entryProvider: (NavKey) -> NavEntry<NavKey>,
@@ -86,6 +103,7 @@ private fun NavBackStack<NavKey>.rememberDecoratedEntries(
         listOf(
             rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
             rememberViewModelStoreNavEntryDecorator<NavKey>(),
+            PageLoadingFadeDecorator,
         )
     return rememberDecoratedNavEntries(
         backStack = this,
