@@ -4754,4 +4754,12 @@
     <string name="person_kind_lyricist">Автор текста песни</string>
     <string name="person_kind_conductor">Дирижер</string>
     <string name="filter_format_radio">Радио</string>
+    <string name="tv_other_music_title">Музыка из других приложений</string>
+    <string name="tv_other_music_summary">Показывать на панели вверху, какие приложения играют музыку, с возможностью управления ими</string>
+    <string name="tv_other_music_allow_message">Выберите AFinity в настройках доступа к уведомлениям, и дайте разрешение. AFinity использует эту функцию только для определения того, что сейчас воспроизводится. Она не читает ваши уведомления.</string>
+    <string name="tv_other_music_with_computer">Не удается включить? Android может заблокировать эту функцию для приложений, установленных из файла. Выполните эту команду на компьютере, подключенном к телевизору через ADB:</string>
+    <string name="random_item_none_here">Здесь нет ничего нового</string>
+    <string name="surprise_from_fmt">Из библиотеки «%1$s»</string>
+    <string name="surprise_type_anything">Что угодно</string>
+    <string name="surprise_type_show">Сериал</string>
 </resources>
