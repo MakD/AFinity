@@ -164,6 +164,10 @@
     <string name="home_button_stopped_title">AFinity is no longer your home screen</string>
     <string name="home_button_stopped_message">AFinity didn\'t open twice in a row, so the Home button went back to your TV\'s own home. You can turn it on again in the settings.</string>
     <string name="tv_now_playing_stop">Stop</string>
+    <string name="tv_other_music_title">Music from other apps</string>
+    <string name="tv_other_music_summary">Show what other apps are playing in the top bar, and control it from there</string>
+    <string name="tv_other_music_allow_message">Under Notification access, choose AFinity and turn it on. AFinity only uses it to see what is playing. It doesn\'t read your notifications.</string>
+    <string name="tv_other_music_with_computer">Can\'t turn it on there? Android can block this for apps that were installed from a file. Run this line on a computer that is connected to the TV with ADB:</string>
     <string name="tv_podcast_show_description">Show description</string>
     <string name="tv_podcast_mark_finished">Mark as finished</string>
     <string name="tv_podcast_mark_unfinished">Mark as not finished</string>

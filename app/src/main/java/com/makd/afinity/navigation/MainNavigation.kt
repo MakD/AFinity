@@ -212,6 +212,7 @@ import com.makd.afinity.ui.tv.audio.LocalTvNowPlaying
 import com.makd.afinity.ui.tv.audio.TvAudiobookPlayerScreen
 import com.makd.afinity.ui.tv.audio.TvMusicPlayerScreen
 import com.makd.afinity.ui.tv.audio.TvNowPlaying
+import com.makd.afinity.ui.tv.audio.rememberTvNowPlaying
 import com.makd.afinity.ui.tv.components.LocalTvCardActions
 import com.makd.afinity.ui.tv.components.rememberTvCardActions
 import com.makd.afinity.ui.tv.home.TvHomeScreen
@@ -587,9 +588,16 @@ fun MainNavigation(
         val screens: @Composable () -> Unit = {
             val tvNowPlaying =
                 if (isTelevision) {
-                    activeMiniPlayerState?.let {
-                        TvNowPlaying(it, miniPlayerActions, miniPlayerProgress)
-                    }
+                    rememberTvNowPlaying(
+                        fromAfinity =
+                            activeMiniPlayerState?.let {
+                                TvNowPlaying.FromAfinity(
+                                    state = it,
+                                    actions = miniPlayerActions,
+                                    progress = miniPlayerProgress,
+                                )
+                            },
+                    )
                 } else {
                     null
                 }
