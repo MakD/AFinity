@@ -570,7 +570,7 @@
     <string name="action_ok">ОК</string>
     <string name="action_close">Закрыть</string>
     <string name="error_logout_failed_fmt">Ошибка выхода: %1$s</string>
-    <string name="watchlist_title">Список запланированного</string>
+    <string name="watchlist_title">В планах</string>
     <string name="watchlist_empty_title">Нет запланированного к просмотру</string>
     <string name="watchlists_empty_message">Добавленное в список запланированного появится тут</string>
     <string name="section_movies">Фильмы</string>
@@ -675,7 +675,7 @@
     <string name="section_discover_request">Предложения и запросы</string>
     <string name="section_audiobooks_podcasts">Аудиокниги и подкасты</string>
     <string name="extra_type_theme_song">Заглавная тема</string>
-    <string name="extra_type_theme_video">Заставка</string>
+    <string name="extra_type_theme_video">Тематическое видео</string>
     <string name="cd_playback_speed">Скорость проигрывания</string>
     <string name="cd_speeding_up">Ускорение</string>
     <string name="home_genre_top_movies_fmt">Лучшие фильмы в жанре: %1$s</string>
@@ -1180,7 +1180,7 @@
     <string name="feature_trailer">Трейлер</string>
     <string name="feature_special">Спецматериалы</string>
     <string name="feature_theme_song">Заглавная тема</string>
-    <string name="feature_theme_video">Заставка</string>
+    <string name="feature_theme_video">Тематическое видео</string>
     <string name="video_type_bluray">Blu-ray</string>
     <string name="video_type_dvd">DVD</string>
     <string name="video_type_hd">HD</string>
@@ -3137,7 +3137,7 @@
     <string name="livetv_as_many_as_possible">Как можно больше</string>
     <string name="livetv_rec_badge">ЗАПИСЬ</string>
     <string name="livetv_scheduled">Запланировано</string>
-    <string name="livetv_series">Серии</string>
+    <string name="livetv_series">Сериал</string>
     <string name="livetv_recorded">Записанные</string>
     <string name="livetv_no_recordings">Записей пока нет</string>
     <string name="livetv_no_recordings_message">Завершенные записи появятся здесь.</string>
@@ -4748,4 +4748,10 @@
     <string name="lockdown_ended_options_title">Если AFinity не установится или не обновится</string>
     <string name="action_got_it">Понятно</string>
     <string name="action_learn_more">Узнать больше</string>
+    <string name="home_screensaver_group">Заставка</string>
+    <string name="home_screensaver_title">Кнопка «Назад» запускает заставку</string>
+    <string name="home_screensaver_summary">Нажмите кнопку «Назад», находясь в начале главного экрана, чтобы запустить заставку вашего телевизора</string>
+    <string name="pref_favorites_layout_title">Дизайн разделов «Избранное» и «В планах»</string>
+    <string name="favorites_layout_rows">В виде рядов</string>
+    <string name="favorites_layout_chips">В виде вкладок</string>
 </resources>
