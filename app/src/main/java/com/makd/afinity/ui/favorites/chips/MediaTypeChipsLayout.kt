@@ -35,24 +35,32 @@ import com.makd.afinity.ui.components.AfinitySelectableChip
 import com.makd.afinity.ui.components.FAB_CONTENT_BOTTOM_PADDING
 import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenEmpty
+import com.makd.afinity.ui.components.FullScreenError
+import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
+import com.makd.afinity.ui.library.LibraryFilterBottomSheet
+import com.makd.afinity.ui.library.LibraryFilterCapabilities
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.forgetRowOnTvFocus
 
 @Composable
 internal fun MediaTypeChipsLayout(
-    types: List<MediaTypeChip>,
-    selected: MediaTypeChip,
-    options: MediaTypeOptions,
-    genres: List<String>,
+    view: MediaTypeChipsView<*>,
+    capabilities: LibraryFilterCapabilities?,
     isEmpty: Boolean,
     playerClearance: Dp,
-    onSelect: (MediaTypeChip) -> Unit,
-    onOptionsChange: (MediaTypeOptions) -> Unit,
+    chips: MediaTypeChipsState,
+    chipFacts: MediaTypeFactsState,
     modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val types = view.types
+    val selected = view.selected
+    val options = view.options
+    val facts = view.facts
+    val onSelect = chips::select
+    val onOptionsChange = { changed: MediaTypeOptions -> chips.setOptions(selected, changed) }
     var showSortDialog by remember { mutableStateOf(false) }
     var showFilterDialog by remember { mutableStateOf(false) }
     val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
@@ -60,6 +68,13 @@ internal fun MediaTypeChipsLayout(
         "${selected.name} ${options.sort.name} ${options.descending} ${options.filters.hashCode()}"
     val showsChips = types.size > 1
     val hasToolbar = selected.sorts.isNotEmpty()
+    val neededFacts = remember(selected, options.filters) { options.filters.factTasks(selected) }
+    val missingFacts = neededFacts - facts.facts.loaded
+    val waitsForFacts = missingFacts.isNotEmpty()
+
+    LaunchedEffect(selected, view.ids, options.filters) {
+        chipFacts.loadFor(selected, view.ids, options.filters)
+    }
 
     LaunchedEffect(gridKey) {
         toolbarScroll.state.offset = 0f
@@ -71,7 +86,17 @@ internal fun MediaTypeChipsLayout(
             MediaTypeChipRow(types = types, selected = selected, onSelect = onSelect)
         }
         Box(modifier = Modifier.fillMaxWidth().weight(1f).nestedScroll(toolbarScroll)) {
-            if (isEmpty) {
+            if (missingFacts.any { it in facts.failed }) {
+                FullScreenError(
+                    message = stringResource(R.string.error_content_unavailable_server),
+                    actionText = stringResource(R.string.action_retry),
+                    onActionClick = {
+                        chipFacts.loadFor(selected, view.ids, options.filters)
+                    },
+                )
+            } else if (waitsForFacts) {
+                FullScreenLoading()
+            } else if (isEmpty) {
                 FullScreenEmpty(
                     title = stringResource(R.string.library_empty_title),
                     message = stringResource(R.string.filter_empty_filtered),
@@ -99,8 +124,11 @@ internal fun MediaTypeChipsLayout(
                         Modifier.align(Alignment.BottomCenter)
                             .padding(bottom = 16.dp + playerClearance),
                     onFilterClick =
-                        if (selected.hasFilters) {
-                            { showFilterDialog = true }
+                        if (capabilities != null) {
+                            {
+                                chipFacts.loadForSheet(selected, view.ids, options.filters)
+                                showFilterDialog = true
+                            }
                         } else {
                             null
                         },
@@ -127,10 +155,12 @@ internal fun MediaTypeChipsLayout(
         )
     }
 
-    if (showFilterDialog) {
-        MediaTypeFilterDialog(
+    if (showFilterDialog && capabilities != null) {
+        LibraryFilterBottomSheet(
             filters = options.filters,
-            genres = if (selected.hasGenres) genres else emptyList(),
+            options = view.available,
+            capabilities = capabilities,
+            isLoadingOptions = facts.isLoading,
             onApply = { onOptionsChange(options.copy(filters = it)) },
             onDismiss = { showFilterDialog = false },
         )

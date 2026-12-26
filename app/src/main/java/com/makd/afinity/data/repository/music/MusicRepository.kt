@@ -199,15 +199,15 @@ interface MusicRepository {
         parentId: UUID? = null,
     ): Result<List<AfinityAlbum>>
 
-    suspend fun getFavoriteArtists(limit: Int = 10, parentId: UUID? = null): List<AfinityArtist>
+    suspend fun getFavoriteArtists(limit: Int? = null, parentId: UUID? = null): List<AfinityArtist>
 
     suspend fun getRecentlyPlayedAlbums(limit: Int = 15): List<AfinityAlbum>
 
     suspend fun getMostPlayedTracks(limit: Int = 200, parentId: UUID? = null): List<AfinityTrack>
 
-    suspend fun getFavoriteTracks(limit: Int = 50): List<AfinityTrack>
+    suspend fun getFavoriteTracks(limit: Int? = null): List<AfinityTrack>
 
-    suspend fun getFavoriteAlbums(limit: Int = 15): List<AfinityAlbum>
+    suspend fun getFavoriteAlbums(limit: Int? = null): List<AfinityAlbum>
 
     suspend fun getRandomAlbums(limit: Int = 15): List<AfinityAlbum>
 

@@ -18,6 +18,7 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityPersonDetail
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.data.models.media.ItemFilterCriteria
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityPlaylist
@@ -31,15 +32,23 @@ import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.store.ItemStore
 import com.makd.afinity.ui.components.EpisodeSelection
 import com.makd.afinity.ui.favorites.chips.MediaTypeChipsState
+import com.makd.afinity.ui.favorites.chips.MediaTypeChipsView
+import com.makd.afinity.ui.favorites.chips.MediaTypeFactsState
 import com.makd.afinity.ui.item.delegates.ItemUserDataDelegate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -70,6 +79,13 @@ constructor(
             scope = viewModelScope,
             preferencesRepository = preferencesRepository,
             key = MediaTypeChipsState.FAVORITES_KEY,
+        )
+
+    val chipFacts =
+        MediaTypeFactsState(
+            scope = viewModelScope,
+            mediaRepository = mediaRepository,
+            membership = ItemFilterCriteria(isFavorite = true),
         )
 
     val isDownloadAllowedByServer: StateFlow<Boolean> = downloadPermissions.isAllowedByServer
@@ -122,6 +138,13 @@ constructor(
                 )
             }
         }
+
+    internal val chipsView: StateFlow<MediaTypeChipsView<FavoritesUiState>?> =
+        combine(uiState, chips.saved, chipFacts.entries, ::Triple)
+            .conflate()
+            .map { (state, saved, entries) -> saved?.let { state.chipsView(it, entries) } }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val episodeSelection =
         EpisodeSelection(

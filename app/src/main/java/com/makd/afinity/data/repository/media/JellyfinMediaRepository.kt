@@ -48,6 +48,7 @@ import com.makd.afinity.data.models.media.LibraryFilterOptions
 import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.data.models.media.LibraryIndexEntry
 import com.makd.afinity.data.models.media.LibraryLanguageOption
+import com.makd.afinity.data.models.media.PersonRoleFilter
 import com.makd.afinity.data.models.media.PlaylistEntry
 import com.makd.afinity.data.models.media.ThemeSong
 import com.makd.afinity.data.models.media.ThemeSongLookup
@@ -76,6 +77,8 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -1084,6 +1087,42 @@ constructor(
             studios = studioNames,
         )
     }
+
+    private class ShowLanguages(val sessionKey: String, val options: LibraryFilterOptions) {
+        val loadedAt = TimeSource.Monotonic.markNow()
+    }
+
+    private val showLanguagesMutex = Mutex()
+    private var showLanguages: ShowLanguages? = null
+
+    override suspend fun getShowLanguagesResult(): Result<LibraryFilterOptions> =
+        showLanguagesMutex.withLock {
+            val sessionKey = currentSessionKey()
+            showLanguages
+                ?.takeIf { it.sessionKey == sessionKey && it.loadedAt.elapsedNow() < 1.hours }
+                ?.let {
+                    return@withLock Result.success(it.options)
+                }
+            apiInvoker
+                .apiResult { apiClient, userId ->
+                    val filters =
+                        FilterApi(apiClient)
+                            .getQueryFilters(
+                                userId = userId,
+                                includeItemTypes = listOf(BaseItemKind.SERIES),
+                            )
+                            .content
+                    LibraryFilterOptions(
+                        audioLanguages = filters.audioLanguages.toLanguageOptions(),
+                        subtitleLanguages = filters.subtitleLanguages.toLanguageOptions(),
+                    )
+                }
+                .onSuccess {
+                    if (sessionKey != null && sessionKey == currentSessionKey()) {
+                        showLanguages = ShowLanguages(sessionKey, it)
+                    }
+                }
+        }
 
     private fun List<NameValuePair>?.toLanguageOptions(): List<LibraryLanguageOption> =
         orEmpty()
@@ -2443,6 +2482,21 @@ constructor(
                 .content
                 .items
                 .map { baseItem -> baseItem.toAfinityPersonDetail(getBaseUrl()) }
+        }
+
+    override suspend fun getFavoritePeopleIdsResult(role: PersonRoleFilter): Result<Set<UUID>> =
+        apiInvoker.apiResult { apiClient, userId ->
+            PersonApi(apiClient)
+                .getPersons(
+                    userId = userId,
+                    isFavorite = true,
+                    personTypes = listOf(role.serialName),
+                    enableImages = false,
+                    enableUserData = false,
+                )
+                .content
+                .items
+                .mapTo(HashSet()) { it.id }
         }
 
     override suspend fun getNextUp(

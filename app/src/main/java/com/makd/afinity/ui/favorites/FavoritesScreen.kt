@@ -120,7 +120,6 @@ fun FavoritesScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val layout by viewModel.chips.layout.collectAsStateWithLifecycle()
-    val savedChips by viewModel.chips.saved.collectAsStateWithLifecycle()
     val currentTrackId by playerViewModel.currentTrackId.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeWatchlistStatus by
@@ -202,20 +201,16 @@ fun FavoritesScreen(
                             onActionClick = onBrowseMediaClick,
                         )
                     } else if (layout == FavoritesLayout.CHIPS) {
-                        savedChips?.let { saved ->
-                            FavoritesChips(
-                                uiState = uiState,
-                                saved = saved,
-                                widthSizeClass = widthSizeClass,
-                                viewModel = viewModel,
-                                playerViewModel = playerViewModel,
-                                onItemClick = onItemClick,
-                                onPersonClick = onPersonClick,
-                                onMusicAlbumClick = onMusicAlbumClick,
-                                onMusicArtistClick = onMusicArtistClick,
-                                onMusicPlaylistClick = onMusicPlaylistClick,
-                            )
-                        }
+                        FavoritesChips(
+                            widthSizeClass = widthSizeClass,
+                            viewModel = viewModel,
+                            playerViewModel = playerViewModel,
+                            onItemClick = onItemClick,
+                            onPersonClick = onPersonClick,
+                            onMusicAlbumClick = onMusicAlbumClick,
+                            onMusicArtistClick = onMusicArtistClick,
+                            onMusicPlaylistClick = onMusicPlaylistClick,
+                        )
                     } else if (layout == FavoritesLayout.ROWS) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),

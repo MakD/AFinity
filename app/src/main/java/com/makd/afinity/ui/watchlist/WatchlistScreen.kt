@@ -70,7 +70,6 @@ fun WatchlistScreen(
     val seerrItems by viewModel.seerrItems.collectAsStateWithLifecycle()
     val isSeerrLoading by viewModel.isSeerrLoading.collectAsStateWithLifecycle()
     val layout by viewModel.chips.layout.collectAsStateWithLifecycle()
-    val savedChips by viewModel.chips.saved.collectAsStateWithLifecycle()
     val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
     val selectedEpisodeWatchlistStatus by
         viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
@@ -149,19 +148,15 @@ fun WatchlistScreen(
             }
 
             layout == FavoritesLayout.CHIPS ->
-                savedChips?.let { saved ->
-                    WatchlistChips(
-                        uiState = uiState,
-                        seerrItems = seerrItems,
-                        isSeerrLoading = isSeerrLoading,
-                        saved = saved,
-                        widthSizeClass = widthSizeClass,
-                        viewModel = viewModel,
-                        onItemClick = onItemClick,
-                        onNavigateToSeerrMedia = onNavigateToSeerrMedia,
-                        modifier = Modifier.padding(innerPadding),
-                    )
-                }
+                WatchlistChips(
+                    seerrItems = seerrItems,
+                    isSeerrLoading = isSeerrLoading,
+                    widthSizeClass = widthSizeClass,
+                    viewModel = viewModel,
+                    onItemClick = onItemClick,
+                    onNavigateToSeerrMedia = onNavigateToSeerrMedia,
+                    modifier = Modifier.padding(innerPadding),
+                )
 
             layout == FavoritesLayout.ROWS -> {
                 LazyColumn(

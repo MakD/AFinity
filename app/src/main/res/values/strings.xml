@@ -870,6 +870,7 @@
     <string name="filter_format_photos">Photos</string>
     <string name="filter_format_albums">Albums</string>
     <string name="filter_format_videos">Videos</string>
+    <string name="filter_format_radio">Radio</string>
     <string name="photo_viewer_load_failed">Couldn\'t load these photos</string>
     <string name="photo_position_fmt">%1$d of %2$d</string>
     <string name="photo_action_info">Details</string>
@@ -4757,6 +4758,13 @@
     <string name="book_mark_read">Mark as read</string>
     <string name="book_mark_unread">Mark as unread</string>
     <string name="person_kind_author">Author</string>
+    <string name="person_kind_conductor">Conductor</string>
+    <string name="person_kind_lyricist">Lyricist</string>
+    <string name="person_kind_arranger">Arranger</string>
+    <string name="person_kind_engineer">Engineer</string>
+    <string name="person_kind_mixer">Mixer</string>
+    <string name="person_kind_remixer">Remixer</string>
+    <string name="person_kind_album_artist">Album artist</string>
     <string name="person_kind_narrator">Narrator</string>
     <string name="person_kind_writer">Writer</string>
     <string name="person_kind_illustrator">Illustrator</string>

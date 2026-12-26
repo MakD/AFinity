@@ -25,12 +25,43 @@ enum class SeriesStatusFilter(val serialName: String) {
     UNRELEASED("Unreleased"),
 }
 
+enum class PersonRoleFilter(val serialName: String) {
+    ACTOR("Actor"),
+    GUEST_STAR("GuestStar"),
+    DIRECTOR("Director"),
+    WRITER("Writer"),
+    PRODUCER("Producer"),
+    CREATOR("Creator"),
+    COMPOSER("Composer"),
+    CONDUCTOR("Conductor"),
+    LYRICIST("Lyricist"),
+    ARRANGER("Arranger"),
+    ENGINEER("Engineer"),
+    MIXER("Mixer"),
+    REMIXER("Remixer"),
+    ARTIST("Artist"),
+    ALBUM_ARTIST("AlbumArtist"),
+    AUTHOR("Author"),
+    NARRATOR("Narrator"),
+    ILLUSTRATOR("Illustrator"),
+    PENCILLER("Penciller"),
+    INKER("Inker"),
+    COLORIST("Colorist"),
+    LETTERER("Letterer"),
+    COVER_ARTIST("CoverArtist"),
+    EDITOR("Editor"),
+    TRANSLATOR("Translator"),
+}
+
 enum class LibraryFormatFilter {
     BOOKS,
     AUDIOBOOKS,
     PHOTOS,
     PHOTO_ALBUMS,
     VIDEOS,
+    TV,
+    RADIO,
+    MUSIC,
 }
 
 fun galleryItemTypes(formats: Set<LibraryFormatFilter>): List<String> =
@@ -77,6 +108,7 @@ data class LibraryFilters(
     val subtitleLanguages: Set<String> = emptySet(),
     val studios: Set<String> = emptySet(),
     val formats: Set<LibraryFormatFilter> = emptySet(),
+    val roles: Set<PersonRoleFilter> = emptySet(),
 ) {
     val activeCount: Int
         get() =
@@ -91,7 +123,8 @@ data class LibraryFilters(
                 audioLanguages.size +
                 subtitleLanguages.size +
                 studios.size +
-                formats.size
+                formats.size +
+                roles.size
 
     val isEmpty: Boolean
         get() = activeCount == 0
@@ -107,6 +140,11 @@ data class LibraryFilterOptions(
     val audioLanguages: List<LibraryLanguageOption> = emptyList(),
     val subtitleLanguages: List<LibraryLanguageOption> = emptyList(),
     val studios: List<String> = emptyList(),
+    val features: Set<LibraryFeature> = LibraryFeature.entries.toSet(),
+    val videoTypes: Set<VideoTypeFilter> = VideoTypeFilter.entries.toSet(),
+    val seriesStatuses: Set<SeriesStatusFilter> = SeriesStatusFilter.entries.toSet(),
+    val formats: Set<LibraryFormatFilter> = LibraryFormatFilter.entries.toSet(),
+    val roles: Set<PersonRoleFilter> = PersonRoleFilter.entries.toSet(),
 ) {
     val isEmpty: Boolean
         get() =
