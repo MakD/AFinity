@@ -4696,7 +4696,7 @@
     <string name="sort_option_series">Сериалы</string>
     <string name="random_item_surprise">Удиви меня</string>
     <string name="lockdown_title">Блокировка Android</string>
-    <string name="lockdown_notice_title">Android станет заблокированной платформой через</string>
+    <string name="lockdown_notice_title">Android скоро станет заблокированной платформой</string>
     <string name="lockdown_notice_reason">Google планирует блокировать приложения на сертифицированных Android-устройствах, если разработчик не предоставит корпорации подтвержение своей личности. Это касается приложений извне Play Маркета, вроде AFinity.</string>
     <string name="lockdown_notice_effect">Для установки и обновления AFinity могут потребоваться дополнительные шаги.</string>
     <string name="lockdown_notice_date_source">Это дата обратного отсчета от Keep Android Open. Google сообщили только про 2027 год.</string>
@@ -4753,4 +4753,12 @@
     <string name="pref_favorites_layout_title">Дизайн разделов «Избранное» и «В планах»</string>
     <string name="favorites_layout_rows">В виде рядов</string>
     <string name="favorites_layout_chips">В виде вкладок</string>
+    <string name="person_kind_album_artist">Исполнитель альбома</string>
+    <string name="person_kind_remixer">Ремиксер</string>
+    <string name="person_kind_mixer">Микшер</string>
+    <string name="person_kind_engineer">Звукорежиссер</string>
+    <string name="person_kind_arranger">Аранжировщик</string>
+    <string name="person_kind_lyricist">Автор текста песни</string>
+    <string name="person_kind_conductor">Дирижер</string>
+    <string name="filter_format_radio">Радио</string>
 </resources>
