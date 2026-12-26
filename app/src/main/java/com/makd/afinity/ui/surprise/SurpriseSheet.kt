@@ -37,13 +37,11 @@ import com.makd.afinity.navigation.LocalSideSheetEnabled
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.MediaItemGridCardPlaceholder
 import com.makd.afinity.ui.components.ModalSideSheet
-import com.makd.afinity.ui.components.isCompactHeightWindow
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
 
 private val SheetPadding = 24.dp
-private val SidePanelCoverWidth = 100.dp
 private val WideSheetWidth = 600.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,19 +53,13 @@ internal fun SurpriseSheet(
     onPickClick: (SurprisePick) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val isSidePanel =
-        LocalSideSheetEnabled.current && isLandscapeWindow() && isCompactHeightWindow()
+    val isSidePanel = LocalSideSheetEnabled.current && isLandscapeWindow()
     val isWide = !isSidePanel && windowWidthDp() >= WideSheetWidth
     val body =
         @Composable { modifier: Modifier ->
             SurpriseSheetBody(
                 uiState = uiState,
-                coverWidth =
-                    when {
-                        isSidePanel -> SidePanelCoverWidth
-                        isWide -> MaxCoverWidth
-                        else -> Dp.Unspecified
-                    },
+                coverWidth = if (isWide) MaxCoverWidth else Dp.Unspecified,
                 gap = if (isWide) 32.dp else CardDimensions.RowGap,
                 isWideButton = !isWide,
                 onTypeClick = onTypeClick,

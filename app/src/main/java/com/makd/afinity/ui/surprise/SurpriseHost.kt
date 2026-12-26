@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.data.models.media.AfinityItem
-import com.makd.afinity.ui.tv.surprise.TvSurpriseWindow
+import com.makd.afinity.ui.tv.surprise.TvSurpriseSheet
 import com.makd.afinity.ui.utils.LocalIsTelevision
 
 @Immutable class SurpriseOpener(val isAvailable: Boolean, val open: (SurpriseScope) -> Unit)
@@ -31,7 +31,7 @@ fun surpriseSheet(
 
     if (uiState.scope != null) {
         if (LocalIsTelevision.current) {
-            TvSurpriseWindow(
+            TvSurpriseSheet(
                 uiState = uiState,
                 onTypeClick = viewModel::select,
                 onShuffleClick = viewModel::shuffle,
