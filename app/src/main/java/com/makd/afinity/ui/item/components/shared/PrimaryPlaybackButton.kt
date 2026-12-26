@@ -41,6 +41,8 @@ fun PrimaryPlaybackButton(
     val runtimeTicks = playableItem?.runtimeTicks ?: 0L
     val positionTicks = versionPositions[mediaSourceId] ?: playableItem?.playbackPositionTicks ?: 0L
 
+    val canResume = positionTicks in 1..<runtimeTicks
+
     val (textRes, iconRes) =
         when {
             isWaiting -> R.string.status_loading to null
@@ -48,33 +50,36 @@ fun PrimaryPlaybackButton(
                 R.string.play_error_missing_source to R.drawable.ic_alert_triangle
             positionTicks > 0 && positionTicks >= runtimeTicks ->
                 R.string.action_rewatch to R.drawable.ic_replay
-            positionTicks > 0 && runtimeTicks > 0 ->
-                R.string.action_resume to R.drawable.ic_player_play_filled
+            canResume -> R.string.action_resume to R.drawable.ic_player_play_filled
             else -> R.string.action_play to R.drawable.ic_player_play_filled
         }
 
-    DetailPrimaryButton(
+    val play = { startPositionMs: Long, explicitStart: Boolean ->
+        when {
+            playableItem == null -> Unit
+            sources.isEmpty() -> Timber.w("Item ${playableItem.name} has no media sources")
+            else ->
+                onPlayRequested(
+                    playableItem,
+                    PlaybackSelection(
+                        mediaSourceId = mediaSourceId,
+                        audioStreamIndex = null,
+                        subtitleStreamIndex = null,
+                        videoStreamIndex = null,
+                        startPositionMs = startPositionMs,
+                        explicitStart = explicitStart,
+                    ),
+                )
+        }
+    }
+
+    PlayRestartButtons(
         text = stringResource(textRes),
         icon = iconRes?.let { painterResource(id = it) },
         enabled = playableItem != null || LocalIsTelevision.current,
         isLoading = isWaiting,
         compactHeight = compactHeight,
-        onClick = {
-            when {
-                playableItem == null -> Unit
-                sources.isEmpty() -> Timber.w("Item ${playableItem.name} has no media sources")
-                else ->
-                    onPlayRequested(
-                        playableItem,
-                        PlaybackSelection(
-                            mediaSourceId = mediaSourceId,
-                            audioStreamIndex = null,
-                            subtitleStreamIndex = null,
-                            videoStreamIndex = null,
-                            startPositionMs = if (positionTicks > 0) positionTicks / 10000 else 0L,
-                        ),
-                    )
-            }
-        },
+        onPlay = { play(if (positionTicks > 0) positionTicks / 10000 else 0L, false) },
+        onRestart = if (canResume && playableItem != null) ({ play(0L, true) }) else null,
     )
 }

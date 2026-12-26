@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Dp
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinitySourceType
+import com.makd.afinity.ui.tv.components.TvActionSpacing
 
 data class PlaybackSelection(
     val mediaSourceId: String,
@@ -32,34 +34,32 @@ fun PlaybackSelectionButton(
     onPlayClick: (PlaybackSelection) -> Unit,
     modifier: Modifier = Modifier,
     compactHeight: Dp? = null,
+    tvSpacing: Dp = TvActionSpacing,
 ) {
-    DetailPrimaryButton(
+    val play = { startPositionMs: Long, explicitStart: Boolean ->
+        val selectedSource =
+            item.sources.firstOrNull { it.type == AfinitySourceType.LOCAL }
+                ?: item.sources.firstOrNull()
+
+        onPlayClick(
+            PlaybackSelection(
+                mediaSourceId = selectedSource?.id ?: "",
+                audioStreamIndex = null,
+                subtitleStreamIndex = null,
+                videoStreamIndex = null,
+                startPositionMs = startPositionMs,
+                explicitStart = explicitStart,
+            ),
+        )
+    }
+
+    PlayRestartButtons(
         text = buttonText,
         icon = buttonIcon,
         modifier = modifier,
         compactHeight = compactHeight,
-        onClick = {
-            val startPositionMs =
-                if (item.playbackPositionTicks > 0) {
-                    item.playbackPositionTicks / 10000
-                } else {
-                    0L
-                }
-
-            val selectedSource =
-                item.sources.firstOrNull {
-                    it.type == com.makd.afinity.data.models.media.AfinitySourceType.LOCAL
-                } ?: item.sources.firstOrNull()
-
-            onPlayClick(
-                PlaybackSelection(
-                    mediaSourceId = selectedSource?.id ?: "",
-                    audioStreamIndex = null,
-                    subtitleStreamIndex = null,
-                    videoStreamIndex = null,
-                    startPositionMs = startPositionMs,
-                ),
-            )
-        },
+        tvSpacing = tvSpacing,
+        onPlay = { play(item.playbackPositionTicks.coerceAtLeast(0L) / 10000, false) },
+        onRestart = if (item.playbackPositionTicks > 0) ({ play(0L, true) }) else null,
     )
 }
