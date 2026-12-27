@@ -34,7 +34,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,6 +78,7 @@ import com.makd.afinity.ui.livetv.components.EpgTimeHeader
 import com.makd.afinity.ui.livetv.components.LiveTvFilterDialog
 import com.makd.afinity.ui.livetv.components.programDayLabel
 import com.makd.afinity.ui.livetv.components.rememberCurrentTime
+import com.makd.afinity.ui.livetv.components.rememberProgramTimeFormatter
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.theme.CardDimensions
@@ -89,9 +89,6 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
-
-private const val RENDER_SLOT_MINUTES = 30L
-private const val RENDER_MARGIN_SLOTS = 2
 
 @Composable
 fun LiveTvGuideScreen(
@@ -248,24 +245,7 @@ private fun LiveTvGuideContent(
     }
 
     val now = rememberCurrentTime()
-    val renderSlots by
-        remember(horizontalScrollState, hourWidthPx) {
-            computedStateOf {
-                val slotPx = hourWidthPx * RENDER_SLOT_MINUTES / 60f
-                val left = horizontalScrollState.value
-                val right = left + horizontalScrollState.viewportSize
-                (left / slotPx).toInt()..(right / slotPx).toInt()
-            }
-        }
-    val renderStart =
-        uiState.epgStartTime.plusMinutes(
-            (renderSlots.first - RENDER_MARGIN_SLOTS) * RENDER_SLOT_MINUTES,
-        )
-    val renderEnd =
-        uiState.epgStartTime.plusMinutes(
-            (renderSlots.last + 1 + RENDER_MARGIN_SLOTS) * RENDER_SLOT_MINUTES,
-        )
-
+    val timeFormatter = rememberProgramTimeFormatter()
     val listState = rememberLazyListState()
     val currentOnVisibleChannelsChanged by rememberUpdatedState(onVisibleChannelsChanged)
     LaunchedEffect(listState) {
@@ -395,8 +375,8 @@ private fun LiveTvGuideContent(
                                 hourWidth = hourWidth,
                                 cellHeight = rowHeight,
                                 now = now,
-                                renderStart = renderStart,
-                                renderEnd = renderEnd,
+                                scrollState = horizontalScrollState,
+                                timeFormatter = timeFormatter,
                                 indicators = viewOptions.indicators,
                                 colorCoded = viewOptions.colorCodedBackgrounds,
                                 categories = viewOptions.guideCategories,

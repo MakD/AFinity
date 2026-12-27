@@ -3,7 +3,6 @@
 package com.makd.afinity.ui.livetv
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -12,10 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,8 +41,10 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LibraryShortcutCard
 import com.makd.afinity.ui.components.LibraryShortcutsRow
+import com.makd.afinity.ui.components.loadingFadeItems
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.livetv.components.ProgramCategoryRow
+import com.makd.afinity.ui.livetv.components.ProgramCategoryRowSkeleton
 import com.makd.afinity.ui.livetv.models.LiveTvCategory
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.theme.CardDimensions
@@ -137,12 +136,10 @@ private fun LiveTvHomeContent(
     val playerClearance = playerClearance()
     val cardWidth = CardDimensions.landscapeCardWidth
 
-    val categoriesWithPrograms =
-        LiveTvCategory.entries.mapNotNull { category ->
-            uiState.categorizedPrograms[category]
-                ?.takeIf { it.isNotEmpty() }
-                ?.let { programs -> category to programs }
-        }
+    val shownRows =
+        LiveTvCategory.entries
+            .map { category -> category to uiState.rows.row(category.programCategory) }
+            .filter { (_, row) -> row.isPending || row.programs.isNotEmpty() }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -187,17 +184,27 @@ private fun LiveTvHomeContent(
         }
 
         when {
-            uiState.isCategoriesLoading && categoriesWithPrograms.isEmpty() ->
-                item(key = "loading") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
+            shownRows.isNotEmpty() ->
+                loadingFadeItems(items = shownRows, key = { it.first.name }) { (category, row) ->
+                    Column {
+                        if (row.isPending) {
+                            ProgramCategoryRowSkeleton(
+                                category = category,
+                                widthSizeClass = widthSizeClass,
+                            )
+                        } else {
+                            ProgramCategoryRow(
+                                category = category,
+                                programs = row.programs,
+                                onProgramClick = onProgramClick,
+                                widthSizeClass = widthSizeClass,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(CardDimensions.RowSectionGap))
                     }
                 }
 
-            uiState.programsFailed && categoriesWithPrograms.isEmpty() ->
+            uiState.rows.loadFailed ->
                 item(key = "error") {
                     LiveTvSectionError(
                         message = stringResource(R.string.livetv_programs_load_failed),
@@ -205,19 +212,7 @@ private fun LiveTvHomeContent(
                     )
                 }
 
-            categoriesWithPrograms.isEmpty() -> item(key = "empty") { LiveTvHomeEmpty() }
-
-            else ->
-                items(items = categoriesWithPrograms, key = { it.first.name }) {
-                    (category, programs) ->
-                    ProgramCategoryRow(
-                        category = category,
-                        programs = programs,
-                        onProgramClick = onProgramClick,
-                        widthSizeClass = widthSizeClass,
-                    )
-                    Spacer(modifier = Modifier.height(CardDimensions.RowSectionGap))
-                }
+            else -> item(key = "empty") { LiveTvHomeEmpty() }
         }
     }
 }

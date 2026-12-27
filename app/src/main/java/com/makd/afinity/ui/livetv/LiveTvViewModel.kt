@@ -4,44 +4,55 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
-import com.makd.afinity.ui.livetv.models.LiveTvCategory
+import com.makd.afinity.data.repository.livetv.LiveTvRowsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
 @HiltViewModel
-class LiveTvViewModel @Inject constructor(private val liveTvRepository: LiveTvRepository) :
-    ViewModel() {
+class LiveTvViewModel
+@Inject
+constructor(
+    private val liveTvRepository: LiveTvRepository,
+    private val liveTvRowsRepository: LiveTvRowsRepository,
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(LiveTvUiState())
-    val uiState: StateFlow<LiveTvUiState> = _uiState.asStateFlow()
+    private val accessState = MutableStateFlow(LiveTvUiState())
 
     private val refresh =
         VisibleRefresh(viewModelScope, REFRESH_INTERVAL) {
-            if (_uiState.value.hasLiveTvAccess) loadCategorizedPrograms()
+            if (accessState.value.hasLiveTvAccess) liveTvRowsRepository.refresh(MIN_ROWS_AGE)
         }
 
     init {
+        liveTvRowsRepository.forgetFailure()
         checkLiveTvAccess()
     }
+
+    val uiState: StateFlow<LiveTvUiState> =
+        combine(accessState, liveTvRowsRepository.rows) { access, rows -> access.copy(rows = rows) }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = accessState.value.copy(rows = liveTvRowsRepository.currentRows()),
+            )
 
     fun setScreenVisible(visible: Boolean) = refresh.setVisible(visible)
 
     fun retry() {
-        if (_uiState.value.accessCheckFailed) {
-            _uiState.update { it.copy(isLoading = true, accessCheckFailed = false) }
+        if (accessState.value.accessCheckFailed) {
+            accessState.update { it.copy(isLoading = true, accessCheckFailed = false) }
             checkLiveTvAccess()
         } else {
-            _uiState.update { it.copy(isCategoriesLoading = true, programsFailed = false) }
+            liveTvRowsRepository.forgetFailure()
             refresh.invalidate()
         }
     }
@@ -51,59 +62,20 @@ class LiveTvViewModel @Inject constructor(private val liveTvRepository: LiveTvRe
             liveTvRepository
                 .hasLiveTvAccessResult()
                 .onSuccess { hasAccess ->
-                    _uiState.update { it.copy(hasLiveTvAccess = hasAccess, isLoading = false) }
+                    accessState.update { it.copy(hasLiveTvAccess = hasAccess, isLoading = false) }
                     if (hasAccess) refresh.invalidate()
                 }
                 .onFailure { e ->
                     if (e !is NoActiveSessionException) {
                         Timber.e(e, "Failed to check Live TV access")
                     }
-                    _uiState.update { it.copy(isLoading = false, accessCheckFailed = true) }
+                    accessState.update { it.copy(isLoading = false, accessCheckFailed = true) }
                 }
-        }
-    }
-
-    private suspend fun loadCategorizedPrograms() {
-        val results = coroutineScope {
-            LiveTvCategory.entries
-                .map { category ->
-                    async {
-                        val programCategory = category.programCategory
-                        category to
-                            if (programCategory == null) {
-                                liveTvRepository.getOnNowResult(ROW_LIMIT)
-                            } else {
-                                liveTvRepository.getUpcomingResult(programCategory, ROW_LIMIT)
-                            }
-                    }
-                }
-                .awaitAll()
-        }
-
-        results.forEach { (category, result) ->
-            result.exceptionOrNull()?.let { e ->
-                if (e !is NoActiveSessionException) {
-                    Timber.e(e, "Failed to load Live TV row $category")
-                }
-            }
-        }
-
-        val loaded = results.mapNotNull { (category, result) ->
-            result.getOrNull()?.let { category to it }
-        }
-        val allFailed = loaded.isEmpty()
-
-        _uiState.update {
-            it.copy(
-                categorizedPrograms = if (allFailed) it.categorizedPrograms else loaded.toMap(),
-                isCategoriesLoading = false,
-                programsFailed = allFailed,
-            )
         }
     }
 
     private companion object {
         val REFRESH_INTERVAL = 60.seconds
-        const val ROW_LIMIT = 12
+        val MIN_ROWS_AGE = 10.seconds
     }
 }

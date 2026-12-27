@@ -212,6 +212,12 @@ object FieldSets {
             ItemFields.CHANNEL_IMAGE,
         )
 
+    val LIVE_TV_PROGRAM_ROW =
+        listOf(
+            ItemFields.CHANNEL_INFO,
+            ItemFields.CHANNEL_IMAGE,
+        )
+
     val LIVE_TV_PROGRAM_SCHEDULE = listOf(ItemFields.OVERVIEW)
 
     val LIVE_TV_GUIDE = emptyList<ItemFields>()

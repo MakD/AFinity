@@ -236,7 +236,7 @@ constructor(
                 isNews = isNews,
                 isKids = isKids,
                 isSports = isSports,
-                limit = limit,
+                limit = null,
                 sortOrder = sortOrder,
                 favoritesFirst = favoritesFirst,
             )
@@ -278,13 +278,17 @@ constructor(
                     addCurrentProgram = withCurrentProgram,
                 )
 
+        val isWholeList = limit == null || response.content.items.size < limit
+
         response.content.items
             .mapNotNull { channelDto ->
                 val currentProgram = channelDto.currentProgram?.toAfinityProgram(baseUrl)
                 channelDto.toAfinityChannel(baseUrl, currentProgram)
             }
             .also { channels ->
-                if (!withCurrentProgram && cacheKey != null) channelListCache[cacheKey] = channels
+                if (!withCurrentProgram && isWholeList && cacheKey != null) {
+                    channelListCache[cacheKey] = channels
+                }
             }
     }
 
@@ -705,9 +709,9 @@ constructor(
                     isAiring = true,
                     enableImages = true,
                     imageTypeLimit = 1,
-                    enableImageTypes =
-                        listOf(ImageType.PRIMARY, ImageType.THUMB, ImageType.BACKDROP),
-                    fields = FieldSets.LIVE_TV_PROGRAM_CARD,
+                    enableImageTypes = listOf(ImageType.PRIMARY, ImageType.THUMB),
+                    fields = FieldSets.LIVE_TV_PROGRAM_ROW,
+                    enableUserData = false,
                     enableTotalRecordCount = false,
                 )
                 .content
@@ -755,8 +759,9 @@ constructor(
                 sortOrder = listOf(SortOrder.ASCENDING),
                 enableImages = true,
                 imageTypeLimit = 1,
-                enableImageTypes = listOf(ImageType.PRIMARY, ImageType.THUMB, ImageType.BACKDROP),
-                fields = FieldSets.LIVE_TV_PROGRAM_CARD,
+                enableImageTypes = listOf(ImageType.PRIMARY, ImageType.THUMB),
+                fields = FieldSets.LIVE_TV_PROGRAM_ROW,
+                enableUserData = false,
                 enableTotalRecordCount = false,
             )
             .content
