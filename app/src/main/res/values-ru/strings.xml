@@ -2995,12 +2995,6 @@
     <string name="session_method_direct_stream">Прямая трансляция</string>
     <string name="session_method_remux">Ремуксирование</string>
     <string name="session_method_transcode">Перекодирование</string>
-    <string name="session_video_direct_fmt">Видео: %1$s, скопировано</string>
-    <string name="session_video_transcoded_fmt">Видео: %1$s, перекодировано</string>
-    <string name="session_audio_direct_fmt">Аудио: %1$s, скопировано</string>
-    <string name="session_audio_transcoded_fmt">Аудио: %1$s, перекодировано</string>
-    <string name="session_bitrate_fmt">%1$s Мбит/с</string>
-    <string name="session_hardware_fmt">Аппаратная поддержка: %1$s</string>
     <string name="attention_disk_full_fmt">Почти заполнено: %1$s свободно</string>
     <string name="tasks_running_fmt">Запущено: %1$s</string>
     <string name="activity_new_entries">Новая активность на сервере</string>

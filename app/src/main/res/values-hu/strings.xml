@@ -1802,7 +1802,6 @@
     <string name="config_streaming_summary">Az internetes streamelés bitráta-korlátja</string>
     <string name="config_remote_bitrate_limit_summary">Opcionális, streamenkénti bitráta-korlátozás minden hálózaton kívüli eszköz számára. Ez hasznos lehet annak megakadályozására, hogy az eszközök az internetkapcsolatod által kezelhetőnél magasabb bitrátát kérjenek. Ez a szerver CPU-terhelésének növekedését eredményezheti, mivel a videókat menet közben alacsonyabb bitrátára kell átkódolni.</string>
     <string name="config_audio_vbr_summary">A változó bitráta jobb minőség-átlagos bitráta arányt biztosít, de ritka esetekben pufferelési és kompatibilitási problémákat okozhat.</string>
-    <string name="session_bitrate_fmt">%1$s Mbps</string>
     <string name="player_quality_mbps_fmt">%1$s Mbps</string>
     <string name="media_info_label_bitrate">Bitráta</string>
     <string name="parental_unrated_books">Könyvek</string>

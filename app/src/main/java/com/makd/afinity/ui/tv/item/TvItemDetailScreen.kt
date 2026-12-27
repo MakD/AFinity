@@ -68,6 +68,7 @@ import com.makd.afinity.ui.item.playTrailer
 import com.makd.afinity.ui.item.refreshIncludesChildren
 import com.makd.afinity.ui.item.rememberMediaSourceOptions
 import com.makd.afinity.ui.item.rememberMissingCollectionParts
+import com.makd.afinity.ui.item.rememberMissingSeasons
 import com.makd.afinity.ui.item.rememberRelatedRows
 import com.makd.afinity.ui.item.shufflePlay
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
@@ -79,6 +80,7 @@ import com.makd.afinity.ui.tv.components.TvFavoriteButton
 import com.makd.afinity.ui.tv.components.TvMoreButton
 import com.makd.afinity.ui.tv.components.TvWatchedButton
 import com.makd.afinity.ui.tv.components.TvWatchlistButton
+import com.makd.afinity.ui.tv.requests.TvRequestDialog
 import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
 import com.makd.afinity.ui.utils.forgetRowOnTvFocus
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
@@ -152,6 +154,10 @@ fun TvItemDetailScreen(
             }
         }
     }
+
+    if (uiState.seerrShow != null) {
+        TvRequestDialog(viewModel = hiltViewModel())
+    }
 }
 
 private val ItemDetailUiState.expectsPlayButton: Boolean
@@ -178,6 +184,7 @@ private fun TvItemDetailContent(
     val mediaSourceOptions = rememberMediaSourceOptions(item)
     val relatedRows = rememberRelatedRows(uiState)
     val missingCollectionParts = rememberMissingCollectionParts(uiState)
+    val missingSeasons = rememberMissingSeasons(uiState, actions.onNavigateToSeerrMedia)
     val episodes = uiState.episodesPagingData?.collectAsLazyPagingItems()
     val focusedEpisode = remember(item.id) { mutableStateOf<AfinityEpisode?>(null) }
 
@@ -261,6 +268,7 @@ private fun TvItemDetailContent(
                 episodes = episodes,
                 relatedRows = relatedRows,
                 missingCollectionParts = missingCollectionParts,
+                missingSeasons = missingSeasons,
                 isOffline = isOffline,
                 actions = actions,
                 onPlayClick = onPlayClick,

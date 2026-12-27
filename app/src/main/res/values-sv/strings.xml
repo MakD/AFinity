@@ -2823,12 +2823,6 @@
     <string name="session_method_direct_stream">Direktströmning</string>
     <string name="session_method_remux">Remuxning</string>
     <string name="session_method_transcode">Omkodning</string>
-    <string name="session_video_direct_fmt">Video: %1$s, kopierad</string>
-    <string name="session_video_transcoded_fmt">Video: %1$s, omkodad</string>
-    <string name="session_audio_direct_fmt">Ljud: %1$s, kopierat</string>
-    <string name="session_audio_transcoded_fmt">Ljud: %1$s, omkodat</string>
-    <string name="session_bitrate_fmt">%1$s Mbit/s</string>
-    <string name="session_hardware_fmt">Maskinvara: %1$s</string>
     <string name="attention_disk_full_fmt">Nästan fullt: %1$s ledigt</string>
     <string name="tasks_running_fmt">Körs: %1$s</string>
     <string name="activity_new_entries">Ny aktivitet på servern</string>

@@ -2217,12 +2217,6 @@
     <string name="session_method_direct_stream">Diffusion directe</string>
     <string name="session_method_remux">Remux</string>
     <string name="session_method_transcode">Transcodage</string>
-    <string name="session_video_direct_fmt">Vidéo : %1$s, copié</string>
-    <string name="session_video_transcoded_fmt">Vidéo : %1$s, transcodé</string>
-    <string name="session_audio_direct_fmt">Audio : %1$s, copié</string>
-    <string name="session_audio_transcoded_fmt">Audio : %1$s, transcodé</string>
-    <string name="session_bitrate_fmt">%1$s Mbit/s</string>
-    <string name="session_hardware_fmt">Matériel : %1$s</string>
     <string name="attention_disk_full_fmt">Presque plein : %1$s libres</string>
     <string name="tasks_running_fmt">En cours d\'exécution : %1$s</string>
     <string name="activity_new_entries">Nouvelle activité sur le serveur</string>

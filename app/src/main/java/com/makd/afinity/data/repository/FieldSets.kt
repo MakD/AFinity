@@ -24,7 +24,7 @@ object FieldSets {
 
     val CONTINUE_WATCHING = emptyList<ItemFields>()
 
-    val SEASON_CARDS = emptyList<ItemFields>()
+    val SEASON_CARDS = listOf(ItemFields.RECURSIVE_ITEM_COUNT)
 
     val NEXT_UP = emptyList<ItemFields>()
 

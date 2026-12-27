@@ -2525,12 +2525,6 @@
     <string name="session_method_direct_stream">Streaming langsung</string>
     <string name="session_method_remux">Remux</string>
     <string name="session_method_transcode">Transcoding</string>
-    <string name="session_video_direct_fmt">Video: %1$s, disalin</string>
-    <string name="session_video_transcoded_fmt">Video: %1$s, ditranscode</string>
-    <string name="session_audio_direct_fmt">Audio: %1$s, disalin</string>
-    <string name="session_audio_transcoded_fmt">Audio: %1$s, ditranscode</string>
-    <string name="session_bitrate_fmt">%1$s Mbps</string>
-    <string name="session_hardware_fmt">Perangkat keras: %1$s</string>
     <string name="attention_disk_full_fmt">Hampir penuh: %1$s tersisa</string>
     <string name="tasks_running_fmt">Berjalan: %1$s</string>
     <string name="activity_new_entries">Aktivitas baru di server</string>

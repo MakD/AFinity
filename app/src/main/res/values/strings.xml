@@ -3092,12 +3092,8 @@
     <string name="session_method_direct_stream">Direct stream</string>
     <string name="session_method_remux">Remux</string>
     <string name="session_method_transcode">Transcoding</string>
-    <string name="session_video_direct_fmt">Video: %1$s, copied</string>
-    <string name="session_video_transcoded_fmt">Video: %1$s, transcoded</string>
-    <string name="session_audio_direct_fmt">Audio: %1$s, copied</string>
-    <string name="session_audio_transcoded_fmt">Audio: %1$s, transcoded</string>
-    <string name="session_bitrate_fmt">%1$s Mbps</string>
-    <string name="session_hardware_fmt">Hardware: %1$s</string>
+    <string name="session_stream_copied_fmt">%1$s, copied</string>
+    <string name="session_stream_converted_fmt">%1$s → %2$s</string>
     <string name="attention_disk_full_fmt">Almost full: %1$s free</string>
     <string name="tasks_running_fmt">Running: %1$s</string>
     <string name="activity_new_entries">New activity on the server</string>
@@ -3730,6 +3726,7 @@
     <string name="season_all_remaining_seasons">All Remaining Seasons</string>
     <string name="season_n_fmt">Season %1$d</string>
     <string name="season_specials">Specials</string>
+    <string name="season_starts_fmt">Starts %1$s</string>
 
     <!--Home Screen-->
     <string name="home_downloaded_audiobooks">Downloaded Audiobooks</string>

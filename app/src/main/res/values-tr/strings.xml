@@ -3044,12 +3044,6 @@
     <string name="session_method_direct_stream">Doğrudan akış</string>
     <string name="session_method_remux">Remux</string>
     <string name="session_method_transcode">Kod dönüştürme</string>
-    <string name="session_video_direct_fmt">Video: %1$s, kopyalanıyor</string>
-    <string name="session_video_transcoded_fmt">Video: %1$s, dönüştürülüyor</string>
-    <string name="session_audio_direct_fmt">Ses: %1$s, kopyalanıyor</string>
-    <string name="session_audio_transcoded_fmt">Ses: %1$s, dönüştürülüyor</string>
-    <string name="session_bitrate_fmt">%1$s Mbps</string>
-    <string name="session_hardware_fmt">Donanım: %1$s</string>
     <string name="attention_disk_full_fmt">Neredeyse dolu: %1$s boş</string>
     <string name="tasks_running_fmt">Çalışıyor: %1$s</string>
     <string name="activity_new_entries">Sunucuda yeni etkinlik</string>

@@ -198,7 +198,7 @@ private fun resolutionLine(video: AfinityMediaStream): String? {
     return listOfNotNull("${width}×${height}", aspect).joinToString(" · ")
 }
 
-private fun rangeLine(format: MediaInfoFormat, video: AfinityMediaStream): String? =
+internal fun rangeLine(format: MediaInfoFormat, video: AfinityMediaStream): String? =
     when {
         video.isDolbyVision() ->
             video.videoDoViTitle?.takeIf { it.isNotBlank() }
@@ -306,7 +306,7 @@ private fun colorEntry(format: MediaInfoFormat, video: AfinityMediaStream): Medi
     )
 }
 
-private fun languageName(stream: AfinityMediaStream): String? =
+internal fun languageName(stream: AfinityMediaStream): String? =
     stream.localizedLanguage?.takeIf { it.isNotBlank() }
         ?: stream.language
             .takeIf { it.isNotBlank() && !it.equals("und", ignoreCase = true) }

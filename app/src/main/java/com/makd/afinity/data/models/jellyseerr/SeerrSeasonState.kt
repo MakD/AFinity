@@ -14,6 +14,7 @@ data class SeerrSeasonEntry(
     val name: String?,
     val episodeCount: Int?,
     val posterPath: String?,
+    val airDate: String?,
     val status: SeerrSeasonStatus,
     val download: LaneDownload?,
 )
@@ -59,8 +60,32 @@ fun seerrSeasonEntries(
             name = season?.name,
             episodeCount = season?.episodeCount,
             posterPath = season?.posterPath,
+            airDate = season?.airDate,
             status = status,
             download = downloads.preferredLaneDownload(listOf(number), nowMillis),
         )
     }
 }
+
+fun seerrMissingSeasons(
+    details: MediaDetails,
+    ownedSeasons: Set<Int>,
+    canRequest: Boolean,
+): List<SeerrSeasonEntry> =
+    seerrSeasonEntries(
+            details = details,
+            downloads = null,
+            includeSpecials = false,
+            nowMillis = System.currentTimeMillis(),
+        )
+        .filter { season ->
+            season.seasonNumber !in ownedSeasons &&
+                when (season.status) {
+                    SeerrSeasonStatus.PENDING,
+                    SeerrSeasonStatus.PROCESSING -> true
+                    SeerrSeasonStatus.REQUESTABLE -> canRequest
+                    SeerrSeasonStatus.AVAILABLE,
+                    SeerrSeasonStatus.PARTIAL,
+                    SeerrSeasonStatus.BLOCKED -> false
+                }
+        }

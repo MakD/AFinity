@@ -299,6 +299,19 @@ constructor(
         _uiState.update { it.copy(selectedRootFolder = path) }
     }
 
+    fun showSeasonRequest(show: MediaDetails, season: Int) {
+        showRequestDialog(
+            tmdbId = show.id,
+            mediaType = MediaType.TV,
+            title = show.title ?: show.name ?: "",
+            posterUrl = show.getPosterUrl(),
+            existingStatus = show.mediaInfo?.laneStatus(is4k = false),
+            existingStatus4k = show.mediaInfo?.laneStatus(is4k = true),
+            knownDetails = show,
+            preselectSeasons = listOf(season),
+        )
+    }
+
     fun showRequestDialog(
         tmdbId: Int,
         mediaType: MediaType,

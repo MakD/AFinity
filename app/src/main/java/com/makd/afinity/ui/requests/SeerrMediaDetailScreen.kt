@@ -184,18 +184,7 @@ internal fun SeerrMediaDetailHost(
                 sheetOpen = true
             },
             onSeasonRequest = { season ->
-                details?.let { d ->
-                    requestDialogViewModel.showRequestDialog(
-                        tmdbId = viewModel.tmdbId,
-                        mediaType = viewModel.mediaType,
-                        title = d.title ?: d.name ?: "",
-                        posterUrl = d.getPosterUrl(),
-                        existingStatus = d.mediaInfo?.laneStatus(is4k = false),
-                        existingStatus4k = d.mediaInfo?.laneStatus(is4k = true),
-                        knownDetails = d,
-                        preselectSeasons = listOf(season),
-                    )
-                }
+                details?.let { requestDialogViewModel.showSeasonRequest(it, season) }
             },
         )
 
@@ -648,7 +637,7 @@ private fun SeerrCastSection(
 }
 
 @Composable
-private fun SeerrRequestDialogHost(requestDialogViewModel: SeerrRequestDialogViewModel) {
+internal fun SeerrRequestDialogHost(requestDialogViewModel: SeerrRequestDialogViewModel) {
     val uiState by requestDialogViewModel.uiState.collectAsStateWithLifecycle()
     val currentUser by requestDialogViewModel.currentUser.collectAsStateWithLifecycle()
     val publicSettings by requestDialogViewModel.publicSettings.collectAsStateWithLifecycle()

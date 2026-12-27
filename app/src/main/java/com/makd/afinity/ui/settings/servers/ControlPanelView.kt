@@ -73,6 +73,7 @@ import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.settings.servers.components.SessionRemoteSheet
+import com.makd.afinity.ui.settings.servers.components.SessionUserAvatar
 import com.makd.afinity.ui.settings.servers.components.playMethodLabelRes
 import com.makd.afinity.util.formatFileSize
 import kotlin.time.Duration.Companion.seconds
@@ -974,17 +975,6 @@ private fun PlayingSessionCard(
                 ?.let { webDeviceLogoUrl(it, clientName, deviceName) }
         }
 
-    val userAvatarUrl =
-        remember(imageBase, session.userId, session.userPrimaryImageTag) {
-            val uid = session.userId
-            val tag = session.userPrimaryImageTag
-            if (imageBase.isNotEmpty() && tag != null) {
-                "$imageBase/Users/$uid/Images/Primary?tag=$tag&maxWidth=48"
-            } else {
-                null
-            }
-        }
-
     val basePositionTicks = session.playState?.positionTicks ?: 0L
     val isPaused = session.playState?.isPaused ?: true
     val displayPaused = pendingPause ?: isPaused
@@ -1146,27 +1136,12 @@ private fun PlayingSessionCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (userAvatarUrl != null) {
-                            AsyncImage(
-                                imageUrl = userAvatarUrl,
-                                contentDescription = null,
-                                modifier = Modifier.size(22.dp).clip(CircleShape),
-                                contentScale = ContentScale.Crop,
-                            )
-                        } else {
-                            Box(
-                                modifier =
-                                    Modifier.size(22.dp)
-                                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = userName.first().uppercaseChar().toString(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                )
-                            }
-                        }
+                        SessionUserAvatar(
+                            session = session,
+                            imageBase = imageBase,
+                            size = 22.dp,
+                            textStyle = MaterialTheme.typography.labelSmall,
+                        )
                         Text(
                             text = userName,
                             style =
