@@ -318,6 +318,7 @@ constructor(
     private var statsPollingJob: Job? = null
     private var speedBeforeLongPress: Float? = null
     private var chapterSkipGestureEnabled: Boolean = false
+    private var holdSpeedGestureEnabled: Boolean = true
     private var currentMediaSegments: List<AfinitySegment> = emptyList()
     private var segmentCheckingJob: Job? = null
     private var segmentMonitorWarm = false
@@ -543,6 +544,7 @@ constructor(
     private fun initializeChapterSkipGesture() {
         viewModelScope.launch {
             chapterSkipGestureEnabled = preferencesRepository.getChapterSkipGesture()
+            holdSpeedGestureEnabled = preferencesRepository.getHoldSpeedGestureEnabled()
         }
     }
 
@@ -4531,7 +4533,7 @@ constructor(
                 }
             }
         }
-        onLongPressStart()
+        if (holdSpeedGestureEnabled) onLongPressStart()
     }
 
     fun onLongPressStart() {

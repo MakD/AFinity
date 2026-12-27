@@ -182,6 +182,7 @@ constructor(
         val GESTURE_SEEK_ENABLED = booleanPreferencesKey("gesture_seek_enabled")
         val GESTURE_BRIGHTNESS_ENABLED = booleanPreferencesKey("gesture_brightness_enabled")
         val GESTURE_VOLUME_ENABLED = booleanPreferencesKey("gesture_volume_enabled")
+        val GESTURE_HOLD_SPEED_ENABLED = booleanPreferencesKey("gesture_hold_speed_enabled")
 
         val ASS_RENDER_MODE = stringPreferencesKey("ass_render_mode")
         val SURROUND_PASSTHROUGH = stringPreferencesKey("surround_passthrough")
@@ -1403,6 +1404,20 @@ constructor(
     override fun getVolumeGestureEnabledFlow(): Flow<Boolean> {
         return dataStore.data.map { preferences ->
             preferences[Keys.GESTURE_VOLUME_ENABLED] ?: true
+        }
+    }
+
+    override suspend fun setHoldSpeedGestureEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.GESTURE_HOLD_SPEED_ENABLED] = enabled }
+    }
+
+    override suspend fun getHoldSpeedGestureEnabled(): Boolean {
+        return dataStore.data.first()[Keys.GESTURE_HOLD_SPEED_ENABLED] ?: true
+    }
+
+    override fun getHoldSpeedGestureEnabledFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.GESTURE_HOLD_SPEED_ENABLED] ?: true
         }
     }
 

@@ -764,6 +764,14 @@ private fun GestureItems(uiState: SettingsUiState, viewModel: SettingsViewModel)
     )
     SettingsDivider()
     SettingsSwitchItem(
+        icon = painterResource(id = R.drawable.ic_multiplier_2x),
+        title = stringResource(R.string.pref_hold_speed_gesture_title),
+        subtitle = stringResource(R.string.pref_hold_speed_gesture_summary),
+        checked = uiState.holdSpeedGestureEnabled,
+        onCheckedChange = viewModel::toggleHoldSpeedGesture,
+    )
+    SettingsDivider()
+    SettingsSwitchItem(
         icon = painterResource(id = R.drawable.ic_fast_forward),
         title = stringResource(R.string.pref_chapter_skip_gesture_title),
         subtitle =

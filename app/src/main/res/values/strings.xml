@@ -1922,6 +1922,8 @@
     <string name="pref_brightness_gesture_summary">Swipe up or down on the left side to change brightness</string>
     <string name="pref_volume_gesture_title">Volume gesture</string>
     <string name="pref_volume_gesture_summary">Swipe up or down on the right side to change volume</string>
+    <string name="pref_hold_speed_gesture_title">Hold for 2× speed</string>
+    <string name="pref_hold_speed_gesture_summary">Press and hold the video to play at double speed until you let go</string>
     <string name="pref_chapter_skip_gesture_title">Chapter skip gesture</string>
     <string name="pref_chapter_skip_gesture_summary">Long-press the left or right edge to skip chapters (middle keeps 2× speed)</string>
     <string name="pref_swap_gesture_indicators_title">Swap gesture indicators</string>

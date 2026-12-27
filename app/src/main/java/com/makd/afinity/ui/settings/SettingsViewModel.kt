@@ -755,6 +755,12 @@ constructor(
         }
 
         viewModelScope.launch {
+            preferencesRepository.getHoldSpeedGestureEnabledFlow().collect {
+                _uiState.value = _uiState.value.copy(holdSpeedGestureEnabled = it)
+            }
+        }
+
+        viewModelScope.launch {
             preferencesRepository.getDefaultVideoZoomModeFlow().collect { mode ->
                 _uiState.value = _uiState.value.copy(defaultVideoZoomMode = mode)
             }
@@ -1255,6 +1261,19 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to toggle volume gesture")
+            }
+        }
+    }
+
+    fun toggleHoldSpeedGesture(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.setHoldSpeedGestureEnabled(enabled)
+                Timber.d("Hold speed gesture set to: $enabled")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to toggle hold speed gesture")
             }
         }
     }
@@ -2296,6 +2315,7 @@ data class SettingsUiState(
     val seekGestureEnabled: Boolean = true,
     val brightnessGestureEnabled: Boolean = true,
     val volumeGestureEnabled: Boolean = true,
+    val holdSpeedGestureEnabled: Boolean = true,
     val defaultVideoZoomMode: VideoZoomMode = VideoZoomMode.FIT,
     val mpvHwDec: MpvHwDec = MpvHwDec.default,
     val mpvVideoOutput: MpvVideoOutput = MpvVideoOutput.default,
