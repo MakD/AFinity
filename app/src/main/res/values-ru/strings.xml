@@ -4756,7 +4756,7 @@
     <string name="filter_format_radio">Радио</string>
     <string name="tv_other_music_title">Музыка из других приложений</string>
     <string name="tv_other_music_summary">Показывать на панели вверху, какие приложения играют музыку, с возможностью управления ими</string>
-    <string name="tv_other_music_allow_message">Выберите AFinity в настройках доступа к уведомлениям, и дайте разрешение. AFinity использует эту функцию только для определения того, что сейчас воспроизводится. Она не читает ваши уведомления.</string>
+    <string name="tv_other_music_allow_message">Выберите AFinity Home Button в настройках доступа к уведомлениям, и дайте разрешение. Приложение использует эту функцию только для определения того, что сейчас воспроизводится. Оно не читает ваши уведомления.</string>
     <string name="tv_other_music_with_computer">Не удается включить? Android может заблокировать эту функцию для приложений, установленных из файла. Выполните эту команду на компьютере, подключенном к телевизору через ADB:</string>
     <string name="random_item_none_here">Здесь нет ничего нового</string>
     <string name="surprise_from_fmt">Из библиотеки «%1$s»</string>
@@ -4765,4 +4765,16 @@
     <string name="session_stream_converted_fmt">%1$s → %2$s</string>
     <string name="season_starts_fmt">Начнется %1$s</string>
     <string name="session_stream_copied_fmt">%1$s, скопировано</string>
+    <string name="tv_other_music_needs_helper">Требуется новейшая версия приложения AFinity Home Button</string>
+    <string name="search_recent">Недавнее</string>
+    <string name="search_type_everything">Везде</string>
+    <string name="search_type_audiobooks_summary">Из Audiobookshelf</string>
+    <string name="search_type_request_summary">Найти новинки через Seerr</string>
+    <string name="pref_hold_speed_gesture_title">Скорость 2× при долгом нажатии</string>
+    <string name="pref_hold_speed_gesture_summary">Нажмите на экран и удерживайте для воспроизведения с двойной скоростью</string>
+    <string name="admin_show_series_images">Показать изображения сериала</string>
+    <string name="admin_images_show_series">Показать изображения для сериала</string>
+    <string name="admin_images_empty_series_message">У провайдеров могут быть еще материалы по сериалу в целом.</string>
+    <string name="admin_images_empty_series_language_message">У провайдеров могут быть еще материалы по сериалу в целом или на других языках.</string>
+    <string name="admin_image_saved_to_season">Сохранится только для этого сезона.</string>
 </resources>
