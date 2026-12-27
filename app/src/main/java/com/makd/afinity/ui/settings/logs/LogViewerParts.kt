@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityCheckboxRow
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.util.logging.LogLevel
 
@@ -136,20 +137,18 @@ private fun TagRow(
     errorTint: Color,
     onToggle: () -> Unit,
 ) {
-    Row(
+    AfinityCheckboxRow(
+        checked = checked,
+        onCheckedChange = { onToggle() },
         modifier =
-            Modifier.fillMaxWidth()
-                .heightIn(min = 52.dp)
+            Modifier.heightIn(min = 52.dp)
                 .background(
                     if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                     else Color.Transparent,
-                )
-                .clickable(onClick = onToggle)
-                .padding(start = 16.dp, end = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ),
+        contentPadding = PaddingValues(start = 16.dp, end = 24.dp),
+        spacing = 10.dp,
     ) {
-        Checkbox(checked = checked, onCheckedChange = { onToggle() })
         Text(
             text = tag.tag.uppercase(),
             style = LogTextStyles.label,

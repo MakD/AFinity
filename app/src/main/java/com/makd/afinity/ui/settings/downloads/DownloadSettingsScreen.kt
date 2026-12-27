@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -84,11 +83,12 @@ import com.makd.afinity.data.repository.CacheUsage
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityCheckboxRow
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySlider
-import com.makd.afinity.ui.components.AfinitySwitch
+import com.makd.afinity.ui.components.AfinitySwitchRow
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AfinityTopBarButton
@@ -1441,12 +1441,12 @@ fun ImageCacheSettingsCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            AfinitySwitchRow(
+                checked = isCacheEnabled,
+                onCheckedChange = onCacheEnabledChange,
+                spacing = 16.dp,
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.pref_image_caching_title),
                         style =
@@ -1460,7 +1460,6 @@ fun ImageCacheSettingsCard(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                AfinitySwitch(checked = isCacheEnabled, onCheckedChange = onCacheEnabledChange)
             }
 
             Text(
@@ -1680,20 +1679,13 @@ internal fun CacheSectionPicker(
                     pluralStringResource(R.plurals.cache_entries_fmt, entries, entries)
                 }
 
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .clickable(enabled = enabled) { onToggle(section) }
-                        .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            AfinityCheckboxRow(
+                checked = section in selected,
+                onCheckedChange = { onToggle(section) },
+                enabled = enabled,
+                isCompact = true,
+                contentPadding = PaddingValues(vertical = 4.dp),
             ) {
-                Checkbox(
-                    checked = section in selected,
-                    onCheckedChange = { onToggle(section) },
-                    enabled = enabled,
-                    modifier = Modifier.size(24.dp),
-                )
                 Text(
                     text = stringResource(section.labelRes()),
                     style = MaterialTheme.typography.bodySmall,

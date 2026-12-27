@@ -47,6 +47,7 @@ import com.makd.afinity.player.common.EqualizerState
 import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinitySwitch
+import com.makd.afinity.ui.components.AfinitySwitchRow
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import kotlin.math.roundToInt
 
@@ -144,12 +145,12 @@ fun EqualizerBottomSheet(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                AfinitySwitchRow(
+                    checked = skipSilenceEnabled,
+                    onCheckedChange = onSkipSilenceToggle,
+                    spacing = 16.dp,
                 ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.abs_skip_silence),
                             style = MaterialTheme.typography.labelMedium,
@@ -164,10 +165,6 @@ fun EqualizerBottomSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    AfinitySwitch(
-                        checked = skipSilenceEnabled,
-                        onCheckedChange = onSkipSilenceToggle,
-                    )
                 }
             }
 

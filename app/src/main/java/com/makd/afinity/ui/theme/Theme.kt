@@ -3,6 +3,7 @@ package com.makd.afinity.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -118,7 +119,13 @@ fun AfinityMaterialTheme(
     typography: Typography = MaterialTheme.typography,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(colorScheme = colorScheme, typography = typography) {
+    val motionScheme =
+        if (LocalIsTelevision.current) MotionScheme.standard() else MotionScheme.expressive()
+    MaterialTheme(
+        colorScheme = colorScheme,
+        motionScheme = motionScheme,
+        typography = typography,
+    ) {
         TvFocusTheme(content = content)
     }
 }

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -64,7 +63,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,7 +78,7 @@ import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySheetTitle
-import com.makd.afinity.ui.components.AfinitySwitch
+import com.makd.afinity.ui.components.AfinitySwitchRow
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -1189,17 +1187,11 @@ private fun AddAddressBar(
 @Composable
 private fun SeerrWatchlistSyncRow(settingsViewModel: SettingsViewModel) {
     val enabled by settingsViewModel.seerrWatchlistSync.collectAsStateWithLifecycle()
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .toggleable(
-                    value = enabled,
-                    role = Role.Switch,
-                    onValueChange = settingsViewModel::setSeerrWatchlistSync,
-                )
-                .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    AfinitySwitchRow(
+        checked = enabled,
+        onCheckedChange = settingsViewModel::setSeerrWatchlistSync,
+        contentPadding = PaddingValues(vertical = 12.dp),
+        spacing = 16.dp,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1214,7 +1206,6 @@ private fun SeerrWatchlistSyncRow(settingsViewModel: SettingsViewModel) {
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        AfinitySwitch(checked = enabled, onCheckedChange = null)
     }
 }
 

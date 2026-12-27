@@ -71,7 +71,7 @@ import com.makd.afinity.ui.admin.components.ProviderIdFieldGrid
 import com.makd.afinity.ui.components.AFinitySnackbar
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
-import com.makd.afinity.ui.components.AfinitySwitch
+import com.makd.afinity.ui.components.AfinitySwitchRow
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -79,7 +79,6 @@ import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.utils.rememberHideKeyboard
-import com.makd.afinity.ui.utils.skipFocusOnTv
 
 private val SearchButtonSize = 56.dp
 private val FieldGap = 8.dp
@@ -668,15 +667,15 @@ private fun MatchSheet(
                 }
             }
 
-            Row(
+            AfinitySwitchRow(
+                checked = replaceAllImages,
+                onCheckedChange = { onToggleReplaceImages() },
                 modifier =
-                    Modifier.fillMaxWidth()
-                        .clip(AdminCardShape)
+                    Modifier.clip(AdminCardShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable(enabled = !applying, onClick = onToggleReplaceImages)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .heightIn(min = 72.dp),
+                enabled = !applying,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -690,12 +689,6 @@ private fun MatchSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                AfinitySwitch(
-                    checked = replaceAllImages,
-                    onCheckedChange = { onToggleReplaceImages() },
-                    modifier = Modifier.skipFocusOnTv(),
-                    enabled = !applying,
-                )
             }
 
             Text(

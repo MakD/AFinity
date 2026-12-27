@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +31,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -42,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,7 +58,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -101,12 +97,12 @@ import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.components.AfinityToggleChipFlow
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
-import com.makd.afinity.ui.components.EndAlignedDropdownMenu
 import com.makd.afinity.ui.components.ListPickerDialog
 import com.makd.afinity.ui.components.RadioOptionRow
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.filter.SearchableChipMultiSelect
@@ -542,12 +538,12 @@ private fun ColumnScope.CustomSectionEditor(
                 )
             }
             SettingsDivider()
-            DropdownSelectorItem(
+            SettingsPickerItem(
                 title = stringResource(R.string.custom_sections_field_source_type),
-                selectedLabel = stringResource(draft.sourceType.labelRes),
-                entries = CustomSectionSourceType.entries.map { stringResource(it.labelRes) to it },
-                isSelected = { it == draft.sourceType },
-                onSelect = { draft = draft.withSourceType(it) },
+                selectedOption = draft.sourceType,
+                options = CustomSectionSourceType.entries,
+                labelProvider = { stringResource(it.labelRes) },
+                onValueChange = { draft = draft.withSourceType(it) },
             )
             SettingsDivider()
             SourceValuesPicker(
@@ -580,15 +576,15 @@ private fun ColumnScope.CustomSectionEditor(
         SettingsGroup(title = stringResource(R.string.custom_sections_group_display)) {
             val lockedStyle = draft.lockedCardStyle
             if (lockedStyle == null) {
-                DropdownSelectorItem(
+                SettingsPickerItem(
                     title = stringResource(R.string.custom_sections_field_card_style),
-                    selectedLabel = stringResource(draft.cardStyle.labelRes),
-                    entries =
-                        CustomSectionCardStyle.entries
-                            .filterNot { it == CustomSectionCardStyle.SQUARE }
-                            .map { stringResource(it.labelRes) to it },
-                    isSelected = { it == draft.cardStyle },
-                    onSelect = { draft = draft.copy(cardStyle = it) },
+                    selectedOption = draft.cardStyle,
+                    options =
+                        CustomSectionCardStyle.entries.filterNot {
+                            it == CustomSectionCardStyle.SQUARE
+                        },
+                    labelProvider = { stringResource(it.labelRes) },
+                    onValueChange = { draft = draft.copy(cardStyle = it) },
                 )
             } else {
                 SettingsItem(
@@ -601,20 +597,18 @@ private fun ColumnScope.CustomSectionEditor(
                 )
             }
             SettingsDivider()
-            DropdownSelectorItem(
+            SettingsPickerItem(
                 title = stringResource(R.string.custom_sections_field_sort),
-                selectedLabel =
-                    if (draft.randomOrder) stringResource(R.string.custom_sections_sort_random)
-                    else stringResource(draft.sortBy.labelRes),
-                entries =
-                    listOf(stringResource(R.string.custom_sections_sort_random) to null) +
-                        SortBy.entries
-                            .filterNot { it == SortBy.RANDOM || it == SortBy.SERIES_NUMBER }
-                            .map { stringResource(it.labelRes) to it },
-                isSelected = {
-                    if (it == null) draft.randomOrder else !draft.randomOrder && it == draft.sortBy
+                selectedOption = draft.sortBy.takeUnless { draft.randomOrder },
+                options =
+                    listOf<SortBy?>(null) +
+                        SortBy.entries.filterNot {
+                            it == SortBy.RANDOM || it == SortBy.SERIES_NUMBER
+                        },
+                labelProvider = {
+                    stringResource(it?.labelRes ?: R.string.custom_sections_sort_random)
                 },
-                onSelect = { value ->
+                onValueChange = { value ->
                     draft =
                         if (value == null) draft.copy(randomOrder = true)
                         else draft.copy(randomOrder = false, sortBy = value)
@@ -804,28 +798,18 @@ private fun HeroCarouselRowItem(
     onSettingsClick: () -> Unit,
     settingsContentDescription: String = stringResource(R.string.hero_content_settings_cd),
 ) {
-    SettingsItem(
+    SettingsSwitchItem(
         title = title,
         subtitle = subtitle,
-        onClick = { onCheckedChange(!checked) },
-        role = Role.Switch,
-        trailing = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                IconButton(onClick = onSettingsClick) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_edit),
-                        contentDescription = settingsContentDescription,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                VerticalDivider(
-                    modifier = Modifier.height(24.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        action = {
+            IconButton(onClick = onSettingsClick) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_edit),
+                    contentDescription = settingsContentDescription,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                AfinitySwitch(checked = checked, onCheckedChange = onCheckedChange)
             }
         },
     )
@@ -894,12 +878,12 @@ private fun ColumnScope.HeroContentEditor(
 
         if (sourceType != null) {
             SettingsGroup(title = stringResource(R.string.custom_sections_group_content)) {
-                DropdownSelectorItem(
+                SettingsPickerItem(
                     title = stringResource(R.string.custom_sections_field_source_type),
-                    selectedLabel = stringResource(sourceType.labelRes),
-                    entries = draft.mode.sourceTypes.map { stringResource(it.labelRes) to it },
-                    isSelected = { it == sourceType },
-                    onSelect = { draft = draft.withSourceType(it) },
+                    selectedOption = sourceType,
+                    options = draft.mode.sourceTypes,
+                    labelProvider = { stringResource(it.labelRes) },
+                    onValueChange = { draft = draft.withSourceType(it) },
                 )
                 SettingsDivider()
                 SourceValuesPicker(
@@ -952,12 +936,12 @@ private fun ColumnScope.HeroContentEditor(
                     ),
             )
             SettingsDivider()
-            DropdownSelectorItem(
+            SettingsPickerItem(
                 title = stringResource(R.string.hero_indicator_title),
-                selectedLabel = stringResource(draft.indicator.labelRes),
-                entries = HeroIndicator.entries.map { stringResource(it.labelRes) to it },
-                isSelected = { it == draft.indicator },
-                onSelect = { draft = draft.copy(indicator = it) },
+                selectedOption = draft.indicator,
+                options = HeroIndicator.entries,
+                labelProvider = { stringResource(it.labelRes) },
+                onValueChange = { draft = draft.copy(indicator = it) },
             )
         }
 
@@ -970,14 +954,12 @@ private fun ColumnScope.HeroContentEditor(
                 )
                 SettingsDivider()
             }
-            DropdownSelectorItem(
+            SettingsPickerItem(
                 title = stringResource(R.string.hero_max_rating),
-                selectedLabel = draft.maxOfficialRating ?: noRatingLimit,
-                entries =
-                    listOf<Pair<String, String?>>(noRatingLimit to null) +
-                        parentalRatings.map { it to it },
-                isSelected = { it == draft.maxOfficialRating },
-                onSelect = { draft = draft.copy(maxOfficialRating = it) },
+                selectedOption = draft.maxOfficialRating,
+                options = listOf<String?>(null) + parentalRatings,
+                labelProvider = { it ?: noRatingLimit },
+                onValueChange = { draft = draft.copy(maxOfficialRating = it) },
             )
             if (draft.mode.usesLibraryFilters) {
                 SettingsDivider()
@@ -1241,12 +1223,12 @@ internal fun DiscoveryGroup(
             caption = stringResource(R.string.custom_sections_discovery_caption),
         )
         SettingsGroup {
-            DropdownSelectorItem(
+            SettingsPickerItem(
                 title = stringResource(R.string.custom_sections_field_density),
-                selectedLabel = stringResource(discovery.density.labelRes),
-                entries = DiscoveryDensity.displayOrder.map { stringResource(it.labelRes) to it },
-                isSelected = { it == discovery.density },
-                onSelect = { viewModel.setDensity(it) },
+                selectedOption = discovery.density,
+                options = DiscoveryDensity.displayOrder,
+                labelProvider = { stringResource(it.labelRes) },
+                onValueChange = { viewModel.setDensity(it) },
             )
             if (!discovery.isDiscoveryOff) {
                 SettingsDivider()
@@ -1637,57 +1619,6 @@ private fun CountInputDialog(
             TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.action_cancel)) }
         },
     )
-}
-
-@Composable
-private fun <T> DropdownSelectorItem(
-    title: String,
-    selectedLabel: String,
-    entries: List<Pair<String, T>>,
-    isSelected: (T) -> Boolean,
-    onSelect: (T) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        SettingsItem(
-            title = title,
-            subtitle = selectedLabel,
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            entries.forEach { (entryLabel, value) ->
-                DropdownMenuItem(
-                    text = { Text(text = entryLabel) },
-                    onClick = {
-                        onSelect(value)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (isSelected(value)) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
 }
 
 @Composable

@@ -282,7 +282,7 @@ internal fun SelectableAddressRow(
         ) {
             RadioButton(
                 selected = isPrimary,
-                onClick = onSelect,
+                onClick = null,
                 colors =
                     RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.size(32.dp).padding(end = 8.dp),

@@ -86,7 +86,7 @@ import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
-import com.makd.afinity.ui.components.AfinitySwitch
+import com.makd.afinity.ui.components.AfinitySwitchRow
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -1422,15 +1422,14 @@ private fun SwitchRowSimple(
     checked: Boolean,
     onToggle: () -> Unit,
 ) {
-    Row(
+    AfinitySwitchRow(
+        checked = checked,
+        onCheckedChange = { onToggle() },
         modifier =
-            Modifier.fillMaxWidth()
-                .clip(AdminCardShape)
+            Modifier.clip(AdminCardShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .clickable { onToggle() }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .heightIn(min = 76.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1446,6 +1445,5 @@ private fun SwitchRowSimple(
                 )
             }
         }
-        AfinitySwitch(checked = checked, onCheckedChange = { onToggle() })
     }
 }

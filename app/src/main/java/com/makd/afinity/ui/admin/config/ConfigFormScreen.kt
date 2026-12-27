@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,16 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,9 +56,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminDiscardDialog
 import com.makd.afinity.ui.admin.components.AdminLoadContent
+import com.makd.afinity.ui.admin.components.AdminNote
+import com.makd.afinity.ui.admin.components.AdminSaveButton
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.ReportUnsavedChanges
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
+import com.makd.afinity.ui.components.AfinityCheckboxRow
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityToggleChip
@@ -159,7 +159,7 @@ private fun ConfigFormContent(
         snackbarHostState = snackbarHostState,
         floatingActionButton = {
             if (state.isDirty) {
-                ConfigSaveButton(saving = state.isSaving, enabled = state.canSave, onSave = onSave)
+                AdminSaveButton(saving = state.isSaving, enabled = state.canSave, onSave = onSave)
             }
         },
     ) { contentPadding ->
@@ -178,7 +178,7 @@ private fun ConfigFormContent(
                         .padding(top = 16.dp, bottom = adminContentBottomPadding(state.isDirty)),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                spec?.note?.let { note -> FormNote(text = stringResource(note)) }
+                spec?.note?.let { note -> AdminNote(text = stringResource(note)) }
                 ConfigFormSections(
                     state = state,
                     enabled = editable,
@@ -244,33 +244,6 @@ fun ConfigFormSections(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-internal fun FormNote(text: String) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_info),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -903,11 +876,7 @@ private fun ImageOptionsDialog(
         onDismissRequest = onDismiss,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.library_image_settings),
-                    style =
-                        MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                )
+                AfinityDialogTitle(text = stringResource(R.string.library_image_settings))
                 Text(
                     text = typeLabel,
                     style = MaterialTheme.typography.bodyMedium,
@@ -928,23 +897,14 @@ private fun ImageOptionsDialog(
                     )
                     toggled.forEach { option ->
                         val isChecked = option.type in checked
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .toggleable(
-                                        value = isChecked,
-                                        role = Role.Checkbox,
-                                        onValueChange = { on ->
-                                            checked =
-                                                if (on) checked + option.type
-                                                else checked - option.type
-                                        },
-                                    )
-                                    .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        AfinityCheckboxRow(
+                            checked = isChecked,
+                            onCheckedChange = { on ->
+                                checked = if (on) checked + option.type else checked - option.type
+                            },
+                            isCompact = true,
+                            contentPadding = PaddingValues(vertical = 4.dp),
                         ) {
-                            Checkbox(checked = isChecked, onCheckedChange = null)
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = labels[option.type] ?: option.type,
                                 style = MaterialTheme.typography.bodyLarge,
@@ -1001,42 +961,4 @@ private fun ImageOptionsDialog(
         shape = RoundedCornerShape(28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
-}
-
-@Composable
-internal fun ConfigSaveButton(saving: Boolean, enabled: Boolean, onSave: () -> Unit) {
-    val contentColor =
-        if (enabled || saving) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    ExtendedFloatingActionButton(
-        onClick = { if (enabled) onSave() },
-        containerColor =
-            if (enabled || saving) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = contentColor,
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (saving) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = contentColor,
-                )
-            } else {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_check),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Text(
-                if (saving) stringResource(R.string.admin_saving)
-                else stringResource(R.string.admin_save_changes),
-            )
-        }
-    }
 }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,7 +38,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.repository.watchpath.WatchPathFranchise
-import com.makd.afinity.ui.components.AfinitySwitch
+import com.makd.afinity.ui.components.AfinitySwitchRow
 
 @Composable
 fun ColumnScope.WatchPathFranchiseEditor(viewModel: WatchPathsViewModel = hiltViewModel()) {
@@ -177,17 +175,10 @@ private fun FranchiseRow(franchise: WatchPathFranchise, onShownChange: (Boolean)
             watchPathAccentColor(pack.theme?.accent, background)
         } ?: MaterialTheme.colorScheme.primary
     val emblem = watchPathEmblemRes(pack.theme?.emblem)
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .toggleable(
-                    value = !franchise.hidden,
-                    role = Role.Switch,
-                    onValueChange = onShownChange,
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    AfinitySwitchRow(
+        checked = !franchise.hidden,
+        onCheckedChange = onShownChange,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Box(
             modifier =
@@ -234,7 +225,6 @@ private fun FranchiseRow(franchise: WatchPathFranchise, onShownChange: (Boolean)
                 modifier = Modifier.fillMaxWidth().height(4.dp),
             )
         }
-        AfinitySwitch(checked = !franchise.hidden, onCheckedChange = null)
     }
 }
 
