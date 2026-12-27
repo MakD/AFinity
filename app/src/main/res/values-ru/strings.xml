@@ -4762,4 +4762,7 @@
     <string name="surprise_from_fmt">Из библиотеки «%1$s»</string>
     <string name="surprise_type_anything">Что угодно</string>
     <string name="surprise_type_show">Сериал</string>
+    <string name="session_stream_converted_fmt">%1$s → %2$s</string>
+    <string name="season_starts_fmt">Начнется %1$s</string>
+    <string name="session_stream_copied_fmt">%1$s, скопировано</string>
 </resources>
