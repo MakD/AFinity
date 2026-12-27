@@ -49,9 +49,17 @@ internal class TvGuideState(
         moveToChannel(if (known >= 0) known else 0, channels)
     }
 
-    fun moveVertical(delta: Int, channels: List<AfinityChannel>): Boolean {
+    fun moveVertical(
+        delta: Int,
+        channels: List<AfinityChannel>,
+        isHolding: Boolean = false,
+    ): Boolean {
         if (channelIndex + delta < 0) return false
-        moveToChannel((channelIndex + delta).coerceAtMost(channels.lastIndex), channels)
+        moveToChannel(
+            index = (channelIndex + delta).coerceAtMost(channels.lastIndex),
+            channels = channels,
+            margin = if (isHolding) HELD_ROW_MARGIN else ROW_MARGIN,
+        )
         return true
     }
 
@@ -114,14 +122,20 @@ internal class TvGuideState(
         return channelIndex == 0 && slot(data)?.contains(nowMinute) == true
     }
 
-    private fun moveToChannel(index: Int, channels: List<AfinityChannel>) {
+    private fun moveToChannel(
+        index: Int,
+        channels: List<AfinityChannel>,
+        margin: Int = ROW_MARGIN,
+    ) {
         channelIndex = index
         channelId = channels.getOrNull(index)?.id?.toString()
         val lastFirstRow = (channels.size - visibleRows).coerceAtLeast(0)
+        val shownMargin = margin.coerceAtMost((visibleRows - 1) / 2)
         firstRow =
             when {
-                index <= firstRow -> index - 1
-                index >= firstRow + visibleRows - 1 -> index - visibleRows + 2
+                index - shownMargin < firstRow -> index - shownMargin
+                index + shownMargin >= firstRow + visibleRows ->
+                    index + shownMargin - visibleRows + 1
                 else -> firstRow
             }.coerceIn(0, lastFirstRow)
     }
@@ -154,6 +168,8 @@ internal class TvGuideState(
 
     companion object {
         private const val DEFAULT_VISIBLE_ROWS = 6
+        private const val ROW_MARGIN = 1
+        private const val HELD_ROW_MARGIN = 2
 
         val Saver: Saver<TvGuideState, Any> =
             listSaver(

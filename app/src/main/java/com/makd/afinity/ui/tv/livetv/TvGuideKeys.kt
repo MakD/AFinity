@@ -61,8 +61,8 @@ internal class TvGuideKeys(private val state: TvGuideState) {
     private fun move(key: Key, guide: GuideData): Boolean {
         val now = LocalDateTime.now()
         when (key) {
-            Key.DirectionUp -> return state.moveVertical(-1, guide.channels) || isHolding
-            Key.DirectionDown -> state.moveVertical(1, guide.channels)
+            Key.DirectionUp -> return state.moveVertical(-1, guide.channels, isHolding) || isHolding
+            Key.DirectionDown -> state.moveVertical(1, guide.channels, isHolding)
             Key.DirectionLeft -> state.moveLeft(guide, now)?.let(onLeaveWindow)
             Key.DirectionRight -> state.moveRight(guide, now)?.let(onLeaveWindow)
             Key.ChannelUp,
