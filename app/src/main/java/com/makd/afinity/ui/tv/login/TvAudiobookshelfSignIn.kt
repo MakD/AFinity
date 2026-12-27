@@ -55,9 +55,9 @@ import com.makd.afinity.ui.components.AfinityPasswordField
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.DiscoveredServicesSection
 import com.makd.afinity.ui.components.FieldWithActions
+import com.makd.afinity.ui.components.InsecureConnectionBanner
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.components.afinityDialogProperties
-import com.makd.afinity.ui.login.InsecureConnectionBanner
 import com.makd.afinity.ui.login.LoginErrorBanner
 import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.tv.components.TvButtonStyle

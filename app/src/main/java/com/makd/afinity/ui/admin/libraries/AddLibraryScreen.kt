@@ -5,19 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -29,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,6 +33,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ServerFolder
 import com.makd.afinity.ui.admin.components.AdminDiscardDialog
 import com.makd.afinity.ui.admin.components.AdminRemoveButton
+import com.makd.afinity.ui.admin.components.AdminSaveButton
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.ReportUnsavedChanges
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
@@ -165,7 +159,13 @@ private fun AddLibraryContent(
         modifier = modifier,
         snackbarHostState = snackbarHostState,
         floatingActionButton = {
-            CreateButton(creating = state.isCreating, enabled = canCreate, onCreate = onCreate)
+            AdminSaveButton(
+                saving = state.isCreating,
+                enabled = canCreate,
+                onSave = onCreate,
+                label = stringResource(R.string.library_add_create),
+                savingLabel = stringResource(R.string.library_add_creating),
+            )
         },
     ) { contentPadding ->
         Column(
@@ -275,45 +275,6 @@ private fun TypeRow(
                     },
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun CreateButton(creating: Boolean, enabled: Boolean, onCreate: () -> Unit) {
-    val isActive = enabled || creating
-    val contentColor =
-        if (isActive) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    ExtendedFloatingActionButton(
-        onClick = { if (enabled && !creating) onCreate() },
-        containerColor =
-            if (isActive) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = contentColor,
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (creating) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = contentColor,
-                )
-            } else {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_check),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Text(
-                if (creating) stringResource(R.string.library_add_creating)
-                else stringResource(R.string.library_add_create),
-            )
         }
     }
 }

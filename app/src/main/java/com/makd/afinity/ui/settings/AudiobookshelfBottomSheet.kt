@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -56,11 +54,11 @@ import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityPasswordField
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.DiscoveredServicesSection
+import com.makd.afinity.ui.components.InsecureConnectionBanner
 import com.makd.afinity.ui.components.LoadingButton
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.tv.login.TvAudiobookshelfSignIn
 import com.makd.afinity.ui.utils.LocalIsTelevision
-import com.makd.afinity.util.isInsecurePublicUrl
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,7 +113,7 @@ internal fun AudiobookshelfLoginContent(
             onSelect = { viewModel.updateServerUrl(it.url) },
         )
 
-        InsecureConnectionBannerAbs(serverUrl = uiState.serverUrl)
+        InsecureConnectionBanner(serverUrl = uiState.serverUrl)
 
         AfinityTextField(
             value = uiState.serverUrl,
@@ -259,40 +257,5 @@ fun AudiobookshelfBottomSheet(
         modifier = modifier,
     ) {
         AudiobookshelfLoginContent(onDismiss = onDismiss, viewModel = viewModel)
-    }
-}
-
-@Composable
-private fun InsecureConnectionBannerAbs(serverUrl: String) {
-    val showWarning = remember(serverUrl) { isInsecurePublicUrl(serverUrl) }
-
-    AnimatedVisibility(
-        visible = showWarning,
-        enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
-        exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.errorContainer,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth(),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_info),
-                    contentDescription = stringResource(R.string.cd_security_warning),
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.warning_http_insecure),
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
     }
 }

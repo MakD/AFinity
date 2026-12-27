@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.rewind.RewindLockup
+import com.makd.afinity.ui.rewind.ShareStat
+import com.makd.afinity.ui.rewind.ShareStatCell
 import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
 
@@ -305,34 +307,6 @@ private fun RewindShareImage(rewind: AbsRewind, covers: Map<String, ImageBitmap>
                 }
             }
         }
-    }
-}
-
-private data class ShareStat(val label: String, val value: String, val color: Color)
-
-@Composable
-private fun ShareStatCell(stat: ShareStat, modifier: Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = stat.label,
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
-            color = stat.color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = stat.value,
-            style = MaterialTheme.typography.titleMedium,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 2.dp),
-        )
     }
 }
 

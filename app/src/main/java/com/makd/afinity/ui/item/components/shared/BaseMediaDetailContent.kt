@@ -56,6 +56,7 @@ import com.makd.afinity.data.models.wikidata.WikidataAwards
 import com.makd.afinity.navigation.LocalShowAwards
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.CardRow
+import com.makd.afinity.ui.components.ratings.RatingScorecard
 import com.makd.afinity.ui.components.ratings.communityRatingOf
 import com.makd.afinity.ui.components.ratings.criticRatingOf
 import com.makd.afinity.ui.components.ratings.displayPriority
@@ -312,7 +313,7 @@ fun RatingsAndReviews(
                         items(orderedRatings) { rating ->
                             val display = rating.toDisplay() ?: return@items
 
-                            Scorecard(
+                            RatingScorecard(
                                 sourceName = display.sourceName,
                                 iconRes = display.iconRes,
                                 score = display.score,
@@ -446,68 +447,6 @@ private fun BadgeCard(
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier.semantics { contentDescription = label },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Scorecard(sourceName: String, iconRes: Int?, score: String, subtext: String) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
-        modifier =
-            Modifier.width(CardDimensions.ratingTileWidth).height(CardDimensions.ratingTileHeight),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (iconRes != null) {
-                    Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = sourceName,
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-                Text(
-                    text = sourceName,
-                    style =
-                        MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = score,
-                    style =
-                        MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-                Text(
-                    text = subtext,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

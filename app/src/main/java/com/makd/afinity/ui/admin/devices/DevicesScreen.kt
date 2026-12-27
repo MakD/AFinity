@@ -16,8 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,12 +47,11 @@ import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminPill
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.users.AdminUserAvatar
-import com.makd.afinity.ui.components.AfinityDialogTitle
-import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.AfinityConfirmDialog
+import com.makd.afinity.ui.components.AfinityNameDialog
 import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.components.SETTINGS_EXPANDED_START_PADDING
 import com.makd.afinity.ui.components.SettingsItem
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.settings.servers.utils.formatRelativeTime
 
 private val DEVICE_TILE_SIZE = 40.dp
@@ -112,8 +109,12 @@ private fun DevicesContent(
     groups
         .firstOrNull { it.key == renameTarget }
         ?.let { group ->
-            RenameDeviceDialog(
-                currentName = group.name,
+            AfinityNameDialog(
+                title = stringResource(R.string.device_rename_title),
+                label = stringResource(R.string.device_name_label),
+                confirmLabel = stringResource(R.string.action_save),
+                initialName = group.name,
+                allowBlank = true,
                 onConfirm = { name ->
                     onRename(group.key, name)
                     renameTarget = null
@@ -125,7 +126,7 @@ private fun DevicesContent(
     groups
         .firstOrNull { group -> group.entries.any { it.id == signOutTarget } }
         ?.let { group ->
-            ConfirmDialog(
+            AfinityConfirmDialog(
                 title = stringResource(R.string.device_sign_out_title),
                 message = stringResource(R.string.device_sign_out_message, group.name),
                 confirmLabel = stringResource(R.string.device_sign_out),
@@ -140,7 +141,7 @@ private fun DevicesContent(
     groups
         .firstOrNull { it.key == signOutGroupTarget }
         ?.let { group ->
-            ConfirmDialog(
+            AfinityConfirmDialog(
                 title = stringResource(R.string.device_sign_out_title),
                 message = stringResource(R.string.device_sign_out_message, group.name),
                 confirmLabel =
@@ -154,7 +155,7 @@ private fun DevicesContent(
         }
 
     if (confirmSignOutIdle) {
-        ConfirmDialog(
+        AfinityConfirmDialog(
             title = stringResource(R.string.device_sign_out_idle_title),
             message = stringResource(R.string.device_sign_out_idle_message),
             confirmLabel = stringResource(R.string.device_sign_out),
@@ -442,68 +443,4 @@ private fun DeviceEntries(
             }
         }
     }
-}
-
-@Composable
-private fun RenameDeviceDialog(
-    currentName: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var name by rememberSaveable { mutableStateOf(currentName) }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.device_rename_title)) },
-        text = {
-            AfinityTextField(
-                value = name,
-                onValueChange = { name = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(R.string.device_name_label),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name) }) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
-
-@Composable
-private fun ConfirmDialog(
-    title: String,
-    message: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = title) },
-        text = { Text(text = message, style = MaterialTheme.typography.bodyLarge) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Text(confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
 }

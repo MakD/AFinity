@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminDiscardDialog
 import com.makd.afinity.ui.admin.components.AdminLoadContent
+import com.makd.afinity.ui.admin.components.AdminSaveButton
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.ReportUnsavedChanges
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
@@ -31,7 +32,6 @@ import com.makd.afinity.ui.admin.config.ChoiceField
 import com.makd.afinity.ui.admin.config.ConfigField
 import com.makd.afinity.ui.admin.config.ConfigFormSections
 import com.makd.afinity.ui.admin.config.ConfigFormUiState
-import com.makd.afinity.ui.admin.config.ConfigSaveButton
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
@@ -112,7 +112,7 @@ private fun ServerLogsContent(
         snackbarHostState = snackbarHostState,
         floatingActionButton = {
             if (formState.isDirty) {
-                ConfigSaveButton(
+                AdminSaveButton(
                     saving = formState.isSaving,
                     enabled = formState.canSave,
                     onSave = onSave,

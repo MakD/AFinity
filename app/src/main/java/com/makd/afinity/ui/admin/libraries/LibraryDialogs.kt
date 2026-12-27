@@ -17,10 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.refresh.RefreshMetadataDialog
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.afinityDialogProperties
 import java.util.UUID
@@ -46,7 +46,7 @@ internal fun RenameLibraryDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { LibraryDialogTitle(text = stringResource(R.string.library_rename_title)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.library_rename_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -84,7 +84,7 @@ internal fun RemoveLibraryDialog(name: String, onConfirm: () -> Unit, onDismiss:
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { LibraryDialogTitle(text = stringResource(R.string.library_remove_title)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.library_remove_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -135,13 +135,5 @@ internal fun ScanLibraryDialog(
         includesChildren = true,
         showTrickplay = type == null || type in TRICKPLAY_LIBRARY_TYPES,
         onQueued = onQueued,
-    )
-}
-
-@Composable
-private fun LibraryDialogTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
     )
 }

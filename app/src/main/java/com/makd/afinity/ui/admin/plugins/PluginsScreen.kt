@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminScaffold
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.settings.logs.SearchField
@@ -124,7 +125,7 @@ private fun PluginsContent(
         }
 
     if (showRestartConfirm) {
-        PluginConfirmDialog(
+        AfinityConfirmDialog(
             title = stringResource(R.string.dialog_restart_server_title),
             message = stringResource(R.string.dialog_restart_server_message, state.serverName),
             confirmLabel = stringResource(R.string.action_restart),
