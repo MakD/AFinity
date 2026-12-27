@@ -339,7 +339,11 @@ private fun TvItemActions(
                         identifyItemType(item)?.let { itemType ->
                             actions.onIdentifyClick(item.id.toString(), itemType)
                         }
-                    AdminAction.EditImages -> actions.onEditImagesClick(item.id.toString())
+                    AdminAction.EditImages ->
+                        actions.onEditImagesClick(
+                            item.id.toString(),
+                            (item as? AfinitySeason)?.seriesId?.toString(),
+                        )
                     AdminAction.Refresh -> showRefreshDialog = true
                     AdminAction.Delete -> showDeleteDialog = true
                 }

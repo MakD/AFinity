@@ -4160,9 +4160,14 @@
     <string name="admin_images_empty_message">No images of this type are available from your providers.</string>
     <string name="admin_images_empty_language_message">Providers may have more in other languages.</string>
     <string name="admin_images_show_all_languages">Show All Languages</string>
+    <string name="admin_show_series_images">Show series images</string>
+    <string name="admin_images_show_series">Show Series Images</string>
+    <string name="admin_images_empty_series_message">Providers may have more for the series.</string>
+    <string name="admin_images_empty_series_language_message">Providers may have more for the series, or in other languages.</string>
     <string name="admin_image_use">Use This Image</string>
     <string name="admin_image_add">Add Image</string>
     <string name="admin_image_replaces_current">Replaces the current image.</string>
+    <string name="admin_image_saved_to_season">Saved to this season only.</string>
     <string name="admin_image_fact_provider">Provider</string>
     <string name="admin_image_fact_resolution">Resolution</string>
     <string name="admin_image_fact_rating">Rating</string>

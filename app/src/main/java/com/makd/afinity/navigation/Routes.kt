@@ -110,7 +110,7 @@ data class SeerrMediaDetailKey(
 
 @Serializable data class IdentifyItemKey(val itemId: String, val itemType: String) : NavKey
 
-@Serializable data class EditImagesKey(val itemId: String) : NavKey
+@Serializable data class EditImagesKey(val itemId: String, val seriesId: String? = null) : NavKey
 
 @Serializable data class EditLyricsKey(val itemId: String) : NavKey
 

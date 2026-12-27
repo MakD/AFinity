@@ -19,7 +19,7 @@ class ItemDetailActions(
     val onMusicArtistClick: (AfinityArtist) -> Unit,
     val onMusicAlbumClick: (String) -> Unit,
     val onEditMetadataClick: (String) -> Unit,
-    val onEditImagesClick: (String) -> Unit,
+    val onEditImagesClick: (itemId: String, seriesId: String?) -> Unit,
     val onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     val onItemDeleted: () -> Unit,
     val onShowSnackbar: (String) -> Unit,

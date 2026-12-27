@@ -1010,8 +1010,8 @@ fun MainNavigation(
                                             onEditMetadataClick = { itemId ->
                                                 navigator.navigate(EditMetadataKey(itemId))
                                             },
-                                            onEditImagesClick = { itemId ->
-                                                navigator.navigate(EditImagesKey(itemId))
+                                            onEditImagesClick = { itemId, seriesId ->
+                                                navigator.navigate(EditImagesKey(itemId, seriesId))
                                             },
                                             onIdentifyClick = { itemId, itemType ->
                                                 navigator.navigate(

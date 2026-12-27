@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -76,6 +77,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ItemImage
 import com.makd.afinity.ui.admin.components.AdminCardShape
 import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AfinityCircleCheckbox
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
@@ -234,6 +236,7 @@ fun EditImagesScreen(
             shape = shape,
             replacesCurrent = !uiState.allowsMultiple && uiState.currentImages.isNotEmpty(),
             addsToList = uiState.allowsMultiple,
+            fromSeries = uiState.showSeriesImages,
             enabled = !uiState.busy,
             onConfirm = {
                 previewImage = null
@@ -303,9 +306,8 @@ fun EditImagesScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         ProviderFilters(
                             uiState = uiState,
-                            onToggleLanguages = {
-                                viewModel.setIncludeAllLanguages(!uiState.includeAllLanguages)
-                            },
+                            onIncludeAllLanguages = viewModel::setIncludeAllLanguages,
+                            onShowSeriesImages = viewModel::setShowSeriesImages,
                             onSelectProvider = viewModel::selectProvider,
                             onSelectSort = viewModel::selectSort,
                         )
@@ -336,28 +338,11 @@ fun EditImagesScreen(
 
                         uiState.candidates.isEmpty() ->
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                if (uiState.includeAllLanguages) {
-                                    SectionMessage(
-                                        icon = painterResource(R.drawable.ic_photo_search),
-                                        title = stringResource(R.string.admin_images_empty_title),
-                                        message =
-                                            stringResource(R.string.admin_images_empty_message),
-                                    )
-                                } else {
-                                    SectionMessage(
-                                        icon = painterResource(R.drawable.ic_photo_search),
-                                        title = stringResource(R.string.admin_images_empty_title),
-                                        message =
-                                            stringResource(
-                                                R.string.admin_images_empty_language_message,
-                                            ),
-                                        actionText =
-                                            stringResource(
-                                                R.string.admin_images_show_all_languages,
-                                            ),
-                                        onAction = { viewModel.setIncludeAllLanguages(true) },
-                                    )
-                                }
+                                NoCandidates(
+                                    uiState = uiState,
+                                    onShowSeriesImages = { viewModel.setShowSeriesImages(true) },
+                                    onShowAllLanguages = { viewModel.setIncludeAllLanguages(true) },
+                                )
                             }
 
                         else ->
@@ -760,7 +745,8 @@ private fun CurrentImageStrip(
 @Composable
 private fun ProviderFilters(
     uiState: EditImagesUiState,
-    onToggleLanguages: () -> Unit,
+    onIncludeAllLanguages: (Boolean) -> Unit,
+    onShowSeriesImages: (Boolean) -> Unit,
     onSelectProvider: (String?) -> Unit,
     onSelectSort: (ImageSort) -> Unit,
 ) {
@@ -789,46 +775,48 @@ private fun ProviderFilters(
                 )
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            FilterChip(
-                selected = uiState.includeAllLanguages,
-                onClick = onToggleLanguages,
-                label = { Text(stringResource(R.string.admin_include_all_languages)) },
-                leadingIcon =
-                    if (uiState.includeAllLanguages) {
-                        {
-                            Icon(
-                                painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    } else null,
-                shape = CircleShape,
-                border = null,
-                colors = imageChipColors(),
-            )
-            if (uiState.providers.size > 1) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AfinityCircleCheckbox(
+                    label = stringResource(R.string.admin_include_all_languages),
+                    checked = uiState.includeAllLanguages,
+                    onCheckedChange = onIncludeAllLanguages,
+                )
+                if (uiState.canShowSeriesImages) {
+                    AfinityCircleCheckbox(
+                        label = stringResource(R.string.admin_show_series_images),
+                        checked = uiState.showSeriesImages,
+                        onCheckedChange = onShowSeriesImages,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (uiState.providers.size > 1) {
+                    DropdownChip(
+                        label = uiState.provider ?: allProviders,
+                        selected = uiState.provider != null,
+                        entries =
+                            listOf<Pair<String, String?>>(allProviders to null) +
+                                uiState.providers.map { it to it },
+                        isSelected = { it == uiState.provider },
+                        onSelect = onSelectProvider,
+                    )
+                }
                 DropdownChip(
-                    label = uiState.provider ?: allProviders,
-                    selected = uiState.provider != null,
-                    entries =
-                        listOf<Pair<String, String?>>(allProviders to null) +
-                            uiState.providers.map { it to it },
-                    isSelected = { it == uiState.provider },
-                    onSelect = onSelectProvider,
+                    label = sortEntries.first { it.second == uiState.sort }.first,
+                    selected = uiState.sort != ImageSort.RECOMMENDED,
+                    entries = sortEntries,
+                    isSelected = { it == uiState.sort },
+                    onSelect = onSelectSort,
                 )
             }
-            DropdownChip(
-                label = sortEntries.first { it.second == uiState.sort }.first,
-                selected = uiState.sort != ImageSort.RECOMMENDED,
-                entries = sortEntries,
-                isSelected = { it == uiState.sort },
-                onSelect = onSelectSort,
-            )
         }
     }
 }
@@ -1019,12 +1007,54 @@ private fun Artwork(url: String?, fit: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun NoCandidates(
+    uiState: EditImagesUiState,
+    onShowSeriesImages: () -> Unit,
+    onShowAllLanguages: () -> Unit,
+) {
+    val offersSeries = uiState.canShowSeriesImages && !uiState.showSeriesImages
+    val offersLanguages = !uiState.includeAllLanguages
+    val seriesAction = stringResource(R.string.admin_images_show_series) to onShowSeriesImages
+    val languageAction =
+        stringResource(R.string.admin_images_show_all_languages) to onShowAllLanguages
+    val action =
+        when {
+            offersSeries -> seriesAction
+            offersLanguages -> languageAction
+            else -> null
+        }
+    val secondAction = languageAction.takeIf { offersSeries && offersLanguages }
+
+    SectionMessage(
+        icon = painterResource(R.drawable.ic_photo_search),
+        title = stringResource(R.string.admin_images_empty_title),
+        message =
+            stringResource(
+                when {
+                    offersSeries && offersLanguages ->
+                        R.string.admin_images_empty_series_language_message
+
+                    offersSeries -> R.string.admin_images_empty_series_message
+                    offersLanguages -> R.string.admin_images_empty_language_message
+                    else -> R.string.admin_images_empty_message
+                },
+            ),
+        actionText = action?.first,
+        onAction = action?.second,
+        secondActionText = secondAction?.first,
+        onSecondAction = secondAction?.second,
+    )
+}
+
+@Composable
 private fun SectionMessage(
     icon: Painter,
     title: String,
     message: String,
     actionText: String? = null,
     onAction: (() -> Unit)? = null,
+    secondActionText: String? = null,
+    onSecondAction: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1046,6 +1076,9 @@ private fun SectionMessage(
                 Text(text = actionText, style = MaterialTheme.typography.labelLarge)
             }
         }
+        if (secondActionText != null && onSecondAction != null) {
+            TextButton(onClick = onSecondAction) { Text(text = secondActionText) }
+        }
     }
 }
 
@@ -1056,6 +1089,7 @@ private fun ImagePreviewSheet(
     shape: ImageShape,
     replacesCurrent: Boolean,
     addsToList: Boolean,
+    fromSeries: Boolean,
     enabled: Boolean,
     onConfirm: () -> Unit,
     onRemove: () -> Unit,
@@ -1170,9 +1204,15 @@ private fun ImagePreviewSheet(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (replacesCurrent) {
+                    val notes = buildList {
+                        if (replacesCurrent) {
+                            add(stringResource(R.string.admin_image_replaces_current))
+                        }
+                        if (fromSeries) add(stringResource(R.string.admin_image_saved_to_season))
+                    }
+                    if (notes.isNotEmpty()) {
                         Text(
-                            text = stringResource(R.string.admin_image_replaces_current),
+                            text = notes.joinToString(" "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

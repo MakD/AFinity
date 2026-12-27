@@ -452,7 +452,8 @@ internal fun ItemDetailHost(
                     when (action) {
                         AdminAction.EditMetadata ->
                             actions.onEditMetadataClick(episode.id.toString())
-                        AdminAction.EditImages -> actions.onEditImagesClick(episode.id.toString())
+                        AdminAction.EditImages ->
+                            actions.onEditImagesClick(episode.id.toString(), null)
                         AdminAction.Refresh -> showEpisodeRefreshDialog = true
                         AdminAction.Identify -> Unit
                         AdminAction.Delete -> showEpisodeDeleteDialog = true
@@ -624,7 +625,7 @@ private fun ItemDetailContent(
     onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
+    onEditImagesClick: (itemId: String, seriesId: String?) -> Unit,
     onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -777,7 +778,7 @@ private fun LandscapeItemDetailContent(
     onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
+    onEditImagesClick: (itemId: String, seriesId: String?) -> Unit,
     onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -963,7 +964,11 @@ private fun LandscapeItemDetailContent(
                                         identifyItemType(item)?.let { itemType ->
                                             onIdentifyClick(item.id.toString(), itemType)
                                         }
-                                    AdminAction.EditImages -> onEditImagesClick(item.id.toString())
+                                    AdminAction.EditImages ->
+                                        onEditImagesClick(
+                                            item.id.toString(),
+                                            (item as? AfinitySeason)?.seriesId?.toString(),
+                                        )
                                     AdminAction.Refresh -> showRefreshDialog = true
                                     AdminAction.Delete -> showDeleteDialog = true
                                 }
@@ -1121,7 +1126,7 @@ private fun PortraitItemDetailContent(
     onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
+    onEditImagesClick: (itemId: String, seriesId: String?) -> Unit,
     onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -1283,7 +1288,11 @@ private fun PortraitItemDetailContent(
                                 identifyItemType(item)?.let { itemType ->
                                     onIdentifyClick(item.id.toString(), itemType)
                                 }
-                            AdminAction.EditImages -> onEditImagesClick(item.id.toString())
+                            AdminAction.EditImages ->
+                                onEditImagesClick(
+                                    item.id.toString(),
+                                    (item as? AfinitySeason)?.seriesId?.toString(),
+                                )
                             AdminAction.Refresh -> showRefreshDialog = true
                             AdminAction.Delete -> showDeleteDialog = true
                         }

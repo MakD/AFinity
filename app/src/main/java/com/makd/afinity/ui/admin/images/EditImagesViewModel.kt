@@ -55,6 +55,8 @@ data class EditImagesUiState(
     val remoteLoading: Boolean = true,
     val remoteFailed: Boolean = false,
     val includeAllLanguages: Boolean = false,
+    val canShowSeriesImages: Boolean = false,
+    val showSeriesImages: Boolean = false,
     val provider: String? = null,
     val sort: ImageSort = ImageSort.RECOMMENDED,
     val busy: Boolean = false,
@@ -77,12 +79,14 @@ constructor(
 
     val itemId: String = navKey.itemId
 
-    private val _uiState = MutableStateFlow(EditImagesUiState())
+    private val _uiState =
+        MutableStateFlow(EditImagesUiState(canShowSeriesImages = navKey.seriesId != null))
     val uiState: StateFlow<EditImagesUiState> = _uiState.asStateFlow()
 
     private var serverImages: List<ItemImage> = emptyList()
     private var remoteImages: List<ItemImage> = emptyList()
     private var supportedTypes: List<String> = emptyList()
+    private var itemRemoteTypes: Set<String> = emptySet()
     private var serverJob: Job? = null
     private var remoteJob: Job? = null
 
@@ -117,12 +121,16 @@ constructor(
         remoteJob?.cancel()
         remoteJob = viewModelScope.launch {
             val includeAllLanguages = _uiState.value.includeAllLanguages
+            val sourceId = navKey.seriesId?.takeIf { _uiState.value.showSeriesImages } ?: itemId
             remoteImages = emptyList()
             updateState { it.copy(remoteLoading = true, remoteFailed = false) }
             adminRepository
-                .getRemoteImagesResult(itemId, includeAllLanguages)
+                .getRemoteImagesResult(sourceId, includeAllLanguages)
                 .onSuccess { images ->
                     remoteImages = images
+                    if (sourceId == itemId) {
+                        itemRemoteTypes = images.mapTo(mutableSetOf()) { it.imageType }
+                    }
                     updateState { it.copy(remoteLoading = false) }
                 }
                 .onFailure { updateState { it.copy(remoteLoading = false, remoteFailed = true) } }
@@ -144,6 +152,12 @@ constructor(
     fun setIncludeAllLanguages(include: Boolean) {
         if (_uiState.value.includeAllLanguages == include) return
         updateState { it.copy(includeAllLanguages = include) }
+        loadRemoteImages()
+    }
+
+    fun setShowSeriesImages(show: Boolean) {
+        if (_uiState.value.showSeriesImages == show) return
+        updateState { it.copy(showSeriesImages = show) }
         loadRemoteImages()
     }
 
@@ -243,7 +257,7 @@ constructor(
             add(selectedType)
             addAll(supportedTypes)
             serverImages.mapTo(this) { it.imageType }
-            remoteImages.mapTo(this) { it.imageType }
+            addAll(itemRemoteTypes)
         }
         val types =
             IMAGE_TYPE_ORDER.filter { it in knownTypes } +
