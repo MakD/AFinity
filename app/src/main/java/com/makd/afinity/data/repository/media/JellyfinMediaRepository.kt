@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.SessionManager
+import com.makd.afinity.data.models.GenreCount
 import com.makd.afinity.data.models.GenreType
 import com.makd.afinity.data.models.common.CollectionType
 import com.makd.afinity.data.models.common.SortBy
@@ -2857,21 +2858,20 @@ constructor(
             }
         }
 
-    override suspend fun getGenres(
-        parentId: UUID?,
-        limit: Int?,
-        includeItemTypes: List<String>,
-    ): List<String> =
-        getGenresResult(parentId, limit, includeItemTypes).getOrElse { e ->
-            if (e !is NoActiveSessionException) Timber.e(e, "Failed to get genres")
-            emptyList()
-        }
-
     override suspend fun getGenresResult(
         parentId: UUID?,
         limit: Int?,
         includeItemTypes: List<String>,
-    ): Result<List<String>> = apiInvoker.apiResult { apiClient, userId ->
+    ): Result<List<String>> =
+        getGenreCountsResult(parentId, limit, includeItemTypes).map { genres ->
+            genres.map { it.name }
+        }
+
+    override suspend fun getGenreCountsResult(
+        parentId: UUID?,
+        limit: Int?,
+        includeItemTypes: List<String>,
+    ): Result<List<GenreCount>> = apiInvoker.apiResult { apiClient, userId ->
         val requestedTypes = includeItemTypes.mapNotNull {
             try {
                 BaseItemKind.valueOf(it.uppercase())
@@ -2897,7 +2897,16 @@ constructor(
             )
             .content
             .items
-            .mapNotNull { genreDto -> genreDto.name?.takeIf { it.isNotBlank() } }
+            .mapNotNull { genreDto ->
+                genreDto.name
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { GenreCount(name = it, titles = genreDto.titleCount()) }
+            }
+    }
+
+    private fun BaseItemDto.titleCount(): Int {
+        val moviesAndShows = (movieCount ?: 0) + (seriesCount ?: 0)
+        return if (moviesAndShows > 0) moviesAndShows else childCount ?: 0
     }
 
     override suspend fun getStudios(

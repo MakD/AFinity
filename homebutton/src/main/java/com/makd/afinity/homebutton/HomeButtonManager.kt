@@ -35,9 +35,17 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
     private var openedJob: Job? = null
     private var crashJob: Job? = null
     private var lastUpdateDone = 0L
+    val otherAppSessions = OtherAppSessions(context)
 
     private val _state =
-        MutableStateFlow(HelperState(isKept = store.isKept, stoppedItself = store.stoppedItself))
+        MutableStateFlow(
+            HelperState(
+                isKept = store.isKept,
+                stoppedItself = store.stoppedItself,
+                isMusicOn = otherAppSessions.isOn,
+                isMusicAllowed = otherAppSessions.isAllowed,
+            ),
+        )
     val state: StateFlow<HelperState> = _state.asStateFlow()
 
     private val _afinityIsHome = MutableStateFlow(false)
@@ -79,7 +87,27 @@ class HomeButtonManager(private val context: Context, private val store: HomeBut
 
     override fun state(): HelperState {
         checkHome()
+        checkMusic()
         return state.value
+    }
+
+    override fun useMusic(isOn: Boolean) {
+        otherAppSessions.setOn(isOn)
+        checkMusic()
+    }
+
+    fun onMusicAccessChanged(isConnected: Boolean) {
+        if (isConnected) otherAppSessions.start() else otherAppSessions.stop()
+        checkMusic()
+    }
+
+    private fun checkMusic() {
+        _state.update {
+            it.copy(
+                isMusicOn = otherAppSessions.isOn,
+                isMusicAllowed = otherAppSessions.isAllowed,
+            )
+        }
     }
 
     override fun tryOut(caller: String?) {

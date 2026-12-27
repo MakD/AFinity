@@ -316,7 +316,6 @@
     <string name="cd_clear">Temizle</string>
     <string name="filter_request">İstek</string>
     <string name="filter_audiobooks">Sesli kitaplar</string>
-    <string name="explore_genres">Türleri Keşfet</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d sonuç bulundu</item>
         <item quantity="other">%1$d sonuç bulundu</item>

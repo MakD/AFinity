@@ -690,7 +690,6 @@
     <string name="section_download_audiobooks">Hangoskönyvek</string>
     <string name="section_download_podcasts">Podcastok</string>
     <string name="stat_podcasts">Podcastok</string>
-    <string name="explore_genres">Műfajok felfedezése</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d találat</item>
         <item quantity="other">%1$d találat</item>

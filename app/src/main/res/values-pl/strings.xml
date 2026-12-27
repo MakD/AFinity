@@ -318,7 +318,6 @@
     <string name="cd_clear">Wyczyść</string>
     <string name="filter_request">Prośba</string>
     <string name="filter_audiobooks">Audiobooki</string>
-    <string name="explore_genres">Odkryj gatunki</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">Znaleziono %1$d wyników</item>
         <item quantity="other">Znaleziono %1$d wyników</item>

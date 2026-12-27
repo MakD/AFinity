@@ -27,12 +27,6 @@ constructor(
     private val repository: OtherAppMusicRepository,
 ) : ViewModel() {
 
-    val isOn: StateFlow<Boolean> = repository.isOn
-
-    val isAllowed: StateFlow<Boolean> = repository.isAllowed
-
-    val allowCommand: String = repository.allowCommand
-
     private val onlyWhileShown = SharingStarted.WhileSubscribed(replayExpirationMillis = 0L)
 
     private val playback: StateFlow<OtherAppPlayback?> =
@@ -52,10 +46,6 @@ constructor(
                     emit(position.progress())
                 }
             }
-
-    fun setOn(isOn: Boolean) = repository.setOn(isOn)
-
-    fun checkAccess() = repository.checkAccess()
 
     fun open() {
         val current = playback.value ?: return

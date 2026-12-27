@@ -340,7 +340,6 @@
     <string name="cd_clear">Pulisci</string>
     <string name="filter_request">Richiesta</string>
     <string name="filter_audiobooks">Audiolibri</string>
-    <string name="explore_genres">Esplora i generi</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d risultati trovati</item>
         <item quantity="other">%1$d risultati trovati</item>

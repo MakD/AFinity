@@ -57,6 +57,7 @@ class DetailMenuAction(
     val iconTint: Color? = null,
     val trailingText: String? = null,
     val supportingText: String? = null,
+    val selected: Boolean = false,
 )
 
 @Composable
@@ -299,6 +300,7 @@ fun AfinityActionMenu(
                 enabled = action.enabled,
                 trailingText = action.trailingText,
                 supportingText = action.supportingText,
+                selected = action.selected,
                 onClick = {
                     onDismissRequest()
                     action.onClick()

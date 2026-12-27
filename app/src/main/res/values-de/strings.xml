@@ -240,7 +240,6 @@
     <string name="search_placeholder">Suchen</string>
     <string name="cd_clear">Leeren</string>
     <string name="filter_request">Anfrage</string>
-    <string name="explore_genres">Genres entdecken</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d Ergebnisse gefunden</item>
         <item quantity="other">%1$d Ergebnisse gefunden</item>

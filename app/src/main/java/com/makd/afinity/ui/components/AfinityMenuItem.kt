@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.makd.afinity.R
 
 private val MenuIconSize = 20.dp
 
@@ -28,8 +29,15 @@ fun AfinityMenuItem(
     enabled: Boolean = true,
     trailingText: String? = null,
     supportingText: String? = null,
+    selected: Boolean = false,
 ) {
     val errorColor = MaterialTheme.colorScheme.error
+    val defaultIconTint =
+        when {
+            destructive -> errorColor
+            selected -> MaterialTheme.colorScheme.primary
+            else -> LocalContentColor.current
+        }
     DropdownMenuItem(
         text = {
             val label: @Composable () -> Unit = {
@@ -56,7 +64,7 @@ fun AfinityMenuItem(
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    tint = iconTint ?: if (destructive) errorColor else LocalContentColor.current,
+                    tint = iconTint ?: defaultIconTint,
                     modifier = Modifier.size(MenuIconSize),
                 )
             } else {
@@ -64,14 +72,27 @@ fun AfinityMenuItem(
             }
         },
         trailingIcon =
-            trailingText?.let {
-                {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            when {
+                trailingText != null -> {
+                    {
+                        Text(
+                            text = trailingText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                selected -> {
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                else -> null
             },
     )
 }

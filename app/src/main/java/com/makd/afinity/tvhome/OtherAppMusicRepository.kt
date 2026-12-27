@@ -1,9 +1,7 @@
 package com.makd.afinity.tvhome
 
 import android.app.ActivityOptions
-import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -11,14 +9,12 @@ import android.media.AudioAttributes
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSession
-import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings
 import androidx.core.graphics.drawable.toBitmap
 import com.makd.afinity.homebutton.HomeButtonManager
 import com.makd.afinity.util.tryToStart
@@ -31,9 +27,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
@@ -44,7 +37,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import timber.log.Timber
 
@@ -54,55 +47,21 @@ class OtherAppMusicRepository
 @Inject
 constructor(
     @param:ApplicationContext private val context: Context,
-    homeButtonManager: HomeButtonManager,
+    private val homeButtonManager: HomeButtonManager,
 ) {
-    private val accessComponent = ComponentName(context, NowPlayingAccessService::class.java)
-    private val sessionManager = context.getSystemService(MediaSessionManager::class.java)
-    private val notificationManager = context.getSystemService(NotificationManager::class.java)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val apps = ConcurrentHashMap<String, AppLook>()
 
-    private val _isOn = MutableStateFlow(isListedInTvSettings())
-    val isOn: StateFlow<Boolean> = _isOn.asStateFlow()
-
-    private val _isAllowed = MutableStateFlow(false)
-    val isAllowed: StateFlow<Boolean> = _isAllowed.asStateFlow()
-
-    val allowCommand: String =
-        "adb shell cmd notification allow_listener ${accessComponent.flattenToString()}"
-
     val playback: Flow<OtherAppPlayback?> =
-        combine(homeButtonManager.state, isOn, isAllowed) { homeButton, isOn, isAllowed ->
-                homeButton.isHomeScreen && isOn && isAllowed
-            }
-            .onStart { checkAccess() }
+        homeButtonManager.state
+            .map { it.hearsMusic }
             .distinctUntilChanged()
             .flatMapLatest { isWatching -> if (isWatching) heardPlayback() else flowOf(null) }
             .flowOn(Dispatchers.Default)
 
-    fun setOn(isOn: Boolean) {
-        context.packageManager.setComponentEnabledSetting(
-            accessComponent,
-            if (isOn) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            PackageManager.DONT_KILL_APP,
-        )
-        _isOn.value = isOn
-        checkAccess()
-    }
-
-    fun checkAccess() {
-        _isAllowed.value =
-            notificationManager?.isNotificationListenerAccessGranted(accessComponent) == true
-    }
-
     fun open(playback: OtherAppPlayback): Boolean =
         playback.controller.sessionActivity?.tryToOpen() == true ||
             openApp(playback.controller.packageName)
-
-    private fun isListedInTvSettings(): Boolean =
-        context.packageManager.getComponentEnabledSetting(accessComponent) ==
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 
     private fun openApp(packageName: String): Boolean {
         val packageManager = context.packageManager
@@ -178,30 +137,14 @@ constructor(
         return candidates.firstOrNull { it.music.isPlaying } ?: candidates.firstOrNull()
     }
 
-    private fun otherSessions(): Flow<List<MediaController>> = callbackFlow {
-        val manager = sessionManager
-        val listener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
-            trySend(controllers.orEmpty())
-        }
-        try {
-            manager?.addOnActiveSessionsChangedListener(
-                listener,
-                accessComponent,
-                mainHandler,
-            )
-            trySend(manager?.getActiveSessions(accessComponent).orEmpty())
-        } catch (e: SecurityException) {
-            Timber.w(e, "This TV doesn't let AFinity see what is playing")
-            checkAccess()
-            trySend(emptyList())
-        }
-        awaitClose { manager?.removeOnActiveSessionsChangedListener(listener) }
-    }
-        .conflate()
-        .distinctUntilChangedBy { controllers -> controllers.map { it.sessionToken }.toSet() }
-        .flatMapLatest { controllers ->
-            flowOf(controllers.filter { it.packageName != context.packageName })
-        }
+    private fun otherSessions(): Flow<List<MediaController>> =
+        homeButtonManager.musicSessions
+            .distinctUntilChangedBy { it.toSet() }
+            .map { tokens ->
+                tokens
+                    .map { MediaController(context, it) }
+                    .filter { it.packageName != context.packageName }
+            }
 
     private fun MediaController.snapshots(): Flow<SessionSnapshot> = callbackFlow {
         var latest =
@@ -322,7 +265,6 @@ constructor(
     }
 
     companion object {
-        const val ACCESS_SETTINGS_ACTION = Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
         private const val KEEPS_PLAYING_MILLIS = 3_000L
         private const val ICON_SIZE = 128
         private val COVER_KEYS =

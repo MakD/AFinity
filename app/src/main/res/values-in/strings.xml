@@ -298,7 +298,6 @@
     <string name="cd_clear">Hapus</string>
     <string name="filter_request">Minta</string>
     <string name="filter_audiobooks">Buku Audio</string>
-    <string name="explore_genres">Jelajahi Genre</string>
     <plurals name="search_results_count_fmt">
         <item quantity="other">%1$d hasil ditemukan</item>
     </plurals>

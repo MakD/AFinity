@@ -44,12 +44,24 @@ class HomeButtonProtocolTest {
         override fun useCoverColor(color: Int) {
             calls += "useCoverColor:$color"
         }
+
+        override fun useMusic(isOn: Boolean) {
+            calls += "useMusic:$isOn"
+            state = state.copy(isMusicOn = isOn)
+        }
     }
 
     @Test
     fun stateSurvivesTheTrip() {
         val state =
-            HelperState(isAllowed = true, isKept = false, trialEndsAt = 123L, stoppedItself = true)
+            HelperState(
+                isAllowed = true,
+                isKept = false,
+                trialEndsAt = 123L,
+                stoppedItself = true,
+                isMusicOn = false,
+                isMusicAllowed = true,
+            )
 
         val values = state.toValues()
 
@@ -152,6 +164,46 @@ class HomeButtonProtocolTest {
         }
 
         assertEquals(listOf("useCoverColor:-16777216"), controls.calls)
+    }
+
+    @Test
+    fun aHelperWithoutMusicSaysNothingAboutIt() {
+        val values = HelperState(isAllowed = true).toValues()
+
+        assertFalse(HelperState.KEY_MUSIC_ON in values)
+        assertNull(HelperState.fromValues(values::get).isMusicOn)
+    }
+
+    @Test
+    fun musicIsOnlySwitchedByTrueOrFalse() {
+        val controls = FakeControls()
+        val calls = HomeButtonCalls(controls)
+
+        listOf("true", "false", "yes", null).forEach { value ->
+            calls.handle(
+                HomeButtonProtocol.METHOD_USE_MUSIC,
+                "com.makd.afinity",
+                isSameSigner = true,
+                value = value,
+            )
+        }
+
+        assertEquals(listOf("useMusic:true", "useMusic:false"), controls.calls)
+    }
+
+    @Test
+    fun musicSessionsAreOnlyForAfinity() {
+        val calls = HomeButtonCalls(FakeControls())
+        val method = HomeButtonProtocol.METHOD_MUSIC_SESSIONS
+
+        assertEquals(
+            HomeButtonReply.MusicSessions,
+            calls.handle(method, "com.makd.afinity", isSameSigner = true),
+        )
+        assertEquals(
+            HomeButtonReply.Refused,
+            calls.handle(method, "com.example.other", isSameSigner = false),
+        )
     }
 
     @Test

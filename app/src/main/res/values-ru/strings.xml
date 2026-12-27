@@ -329,7 +329,6 @@
     <string name="filter_request">Запрос</string>
     <string name="playback_channel_name">Вопроизведение аудиокниг в AFinity</string>
     <string name="filter_audiobooks">Аудиокниги</string>
-    <string name="explore_genres">Исследуйте жанры</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">Найден %1$d результат</item>
         <item quantity="few">Найдено %1$d результата</item>

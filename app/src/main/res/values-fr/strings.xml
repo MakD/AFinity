@@ -258,7 +258,6 @@
     <string name="cd_clear">Effacer</string>
     <string name="filter_request">Demande</string>
     <string name="filter_audiobooks">Livres audio</string>
-    <string name="explore_genres">Explorer les genres</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d résultat trouvé</item>
         <item quantity="many">%1$d résultats trouvés</item>

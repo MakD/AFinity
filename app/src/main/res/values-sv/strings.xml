@@ -315,7 +315,6 @@
     <string name="cd_clear">Rensa</string>
     <string name="filter_request">Önska</string>
     <string name="filter_audiobooks">Ljudböcker</string>
-    <string name="explore_genres">Utforska genrer</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d resultat hittades</item>
         <item quantity="other">%1$d resultat hittades</item>

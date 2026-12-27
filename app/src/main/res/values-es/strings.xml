@@ -305,7 +305,6 @@
     <string name="cd_clear">Vaciar</string>
     <string name="filter_request">Pedido</string>
     <string name="filter_audiobooks">Audio‐libros</string>
-    <string name="explore_genres">Explorar géneros</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d resultados encontrados</item>
         <item quantity="other">%1$d resultados encontrados</item>

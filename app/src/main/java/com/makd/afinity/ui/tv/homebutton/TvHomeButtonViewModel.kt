@@ -45,6 +45,10 @@ constructor(
 
     val setHomeCommand: String by lazy { manager.setHomeCommand() }
 
+    val allowMusicCommand: String by lazy { manager.allowMusicCommand() }
+
+    fun useMusic(isOn: Boolean) = manager.useMusic(isOn)
+
     fun prepareReplacement() = manager.prepareReplacement()
 
     fun endReplacement() = manager.endReplacement()

@@ -40,7 +40,6 @@ import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.settings.appearance.AppearanceSettingsLayout
-import com.makd.afinity.ui.tv.audio.TvOtherAppMusicViewModel
 import com.makd.afinity.ui.tv.weather.TvWeatherCityScreen
 import com.makd.afinity.ui.tv.weather.TvWeatherSettingsGroup
 import com.makd.afinity.ui.utils.requestFocusWhenReady
@@ -83,19 +82,15 @@ private fun HomeButtonPage(
     modifier: Modifier,
     showBackButton: Boolean,
     viewModel: TvHomeButtonViewModel = hiltViewModel(),
-    otherMusicViewModel: TvOtherAppMusicViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isTurnedOnInTvSettings by viewModel.isTurnedOnInTvSettings.collectAsStateWithLifecycle()
     val backStartsScreensaver by viewModel.backStartsScreensaver.collectAsStateWithLifecycle()
-    val isOtherMusicOn by otherMusicViewModel.isOn.collectAsStateWithLifecycle()
-    val isOtherMusicAllowed by otherMusicViewModel.isAllowed.collectAsStateWithLifecycle()
     val switchFocus = remember { FocusRequester() }
     var wasAllowed by remember { mutableStateOf(state.isAllowed) }
 
-    LifecycleResumeEffect(viewModel, otherMusicViewModel) {
+    LifecycleResumeEffect(viewModel) {
         viewModel.checkTvSettings()
-        otherMusicViewModel.checkAccess()
         onPauseOrDispose {}
     }
 
@@ -151,11 +146,25 @@ private fun HomeButtonPage(
                 }
             }
             item(key = "other_music") {
-                OtherAppMusicGroup(isOn = isOtherMusicOn, onChange = otherMusicViewModel::setOn)
+                OtherAppMusicGroup(state = state, onChange = viewModel::useMusic)
             }
-            if (isOtherMusicOn && !isOtherMusicAllowed) {
+            if (state.helper == HomeButtonHelper.OTHER_SIGNATURE) {
+                if (state.replacement.isRealHome) {
+                    item(key = "other_music_key") {
+                        OtherKeyGroup(onCheckAgain = viewModel::checkTvSettings)
+                    }
+                }
+            } else if (!state.knowsMusic) {
+                item(key = "other_music_install") {
+                    InstallGroup(
+                        fileName = viewModel.helperFileName,
+                        command = viewModel.installCommand,
+                        onCheckAgain = viewModel::checkTvSettings,
+                    )
+                }
+            } else if (state.isMusicOn == true && !state.isMusicAllowed) {
                 item(key = "other_music_allow") {
-                    OtherAppMusicAllowGroup(command = otherMusicViewModel.allowCommand)
+                    OtherAppMusicAllowGroup(command = viewModel.allowMusicCommand)
                 }
             }
             item(key = "weather") { TvWeatherSettingsGroup(onChooseCity = onChooseWeatherCity) }

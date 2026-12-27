@@ -303,7 +303,6 @@
     <string name="cd_clear">Wissen</string>
     <string name="filter_request">Aanvraag</string>
     <string name="filter_audiobooks">Luisterboeken</string>
-    <string name="explore_genres">Genres verkennen</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d resultaten gevonden</item>
         <item quantity="other">%1$d resultaten gevonden</item>
