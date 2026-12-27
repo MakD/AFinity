@@ -798,17 +798,15 @@ private fun ProviderFilters(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (uiState.providers.size > 1) {
-                    DropdownChip(
-                        label = uiState.provider ?: allProviders,
-                        selected = uiState.provider != null,
-                        entries =
-                            listOf<Pair<String, String?>>(allProviders to null) +
-                                uiState.providers.map { it to it },
-                        isSelected = { it == uiState.provider },
-                        onSelect = onSelectProvider,
-                    )
-                }
+                DropdownChip(
+                    label = uiState.provider ?: allProviders,
+                    selected = uiState.provider != null,
+                    entries =
+                        listOf<Pair<String, String?>>(allProviders to null) +
+                            uiState.providers.map { it to it },
+                    isSelected = { it == uiState.provider },
+                    onSelect = onSelectProvider,
+                )
                 DropdownChip(
                     label = sortEntries.first { it.second == uiState.sort }.first,
                     selected = uiState.sort != ImageSort.RECOMMENDED,

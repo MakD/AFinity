@@ -266,8 +266,11 @@ constructor(
             serverImages.filter { it.imageType == selectedType }.sortedBy { it.imageIndex ?: 0 }
         val allowsMultiple = selectedType in MULTI_IMAGE_TYPES
         val ofType = remoteImages.filter { it.imageType == selectedType }
-        val providers = ofType.mapNotNull { it.providerName }.distinct()
-        val provider = state.provider?.takeIf { it in providers }
+        val hasRemoteImages = !state.remoteLoading && !state.remoteFailed
+        val providers =
+            if (hasRemoteImages) ofType.mapNotNull { it.providerName }.distinct()
+            else state.providers
+        val provider = state.provider?.takeIf { !hasRemoteImages || it in providers }
         val filtered =
             if (provider == null) ofType else ofType.filter { it.providerName == provider }
         val candidates =
