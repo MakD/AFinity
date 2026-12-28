@@ -350,7 +350,7 @@
     <string name="pref_combine_library_title">Совмещать разделы библиотек</string>
     <string name="pref_combine_library_summary">Объединять фильмы и сериалы в единый список</string>
     <string name="pref_sort_date_added_title">Сортировать по дате добавления</string>
-    <string name="pref_sort_date_added_summary">Сначала показывать новый контент на начальном экране</string>
+    <string name="pref_sort_date_added_summary">Сначала показывать новый контент на главном экране</string>
     <string name="settings_group_content_layout">Компоновка контента</string>
     <string name="pref_episode_layout_title">Расположение эпизодов</string>
     <string name="theme_system">Как в системе</string>
@@ -814,7 +814,7 @@
         <item quantity="many">+ %1$d запасных маршрутов</item>
         <item quantity="other">+ %1$d запасных маршрутов</item>
     </plurals>
-    <string name="pref_show_ratings_title">Показать оценки</string>
+    <string name="pref_show_ratings_title">Показывать оценки</string>
     <string name="pref_show_ratings_summary">Показывать оценки на карточках и на странице с подробностями</string>
     <string name="cd_admin_manage">Управление</string>
     <string name="admin_action_edit_metadata">Править метаданные</string>
@@ -1703,7 +1703,7 @@
     <string name="wikidata_connect_action">Включить</string>
     <string name="wikidata_disconnect_title">Отключиться от Викиданных?</string>
     <string name="wikidata_disconnect_action">Отключиться</string>
-    <string name="pref_show_awards_title">Показать награды</string>
+    <string name="pref_show_awards_title">Показывать награды</string>
     <string name="pref_show_awards_summary">Награды и история побед на экране с подробностями</string>
     <string name="awards_headline_won_fmt">Получил %1$s</string>
     <string name="awards_headline_nominated_fmt">Номинирован на %1$s</string>
@@ -3847,7 +3847,7 @@
     <string name="unblur_thumbnail">Показать</string>
     <string name="cd_reveal_thumbnail">Показать эскиз</string>
     <string name="cd_blur_thumbnail">Скрыть эскиз</string>
-    <string name="pref_original_images_title">Оригинальное качество изображения</string>
+    <string name="pref_original_images_title">Исходное качество изображений</string>
     <string name="pref_original_images_summary">Загружать изображения в полном размере вместо измененного. Используется больше трафика.</string>
     <string name="cd_omdb">OMDb</string>
     <string name="cd_lastfm">Last.fm</string>
