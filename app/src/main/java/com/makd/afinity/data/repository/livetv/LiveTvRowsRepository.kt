@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -61,6 +62,7 @@ constructor(
     private val categories: List<ProgramCategory?> = listOf(null) + ProgramCategory.entries
     private val refreshLock = Mutex()
     private val current = MutableStateFlow<SavedRows?>(null)
+    private val isGuideOpening = MutableStateFlow(false)
 
     val rows: Flow<LiveTvRows> =
         combine(sessionManager.currentSession, current) { _, _ -> currentRows() }
@@ -80,6 +82,10 @@ constructor(
         scope.launch { refreshLock.withLock { load(minAge) } }.join()
     }
 
+    fun setGuideOpening(opening: Boolean) {
+        isGuideOpening.value = opening
+    }
+
     fun forgetFailure() {
         current.update { saved ->
             if (saved == null || !saved.allFailed()) saved
@@ -88,6 +94,7 @@ constructor(
     }
 
     private suspend fun load(minAge: Duration) {
+        isGuideOpening.first { !it }
         val owner = currentOwner() ?: return
         val age = System.currentTimeMillis() - (savedRows()?.refreshedAt ?: 0L)
         if (age.milliseconds < minAge) return

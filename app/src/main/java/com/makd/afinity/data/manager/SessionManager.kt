@@ -39,6 +39,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.Jellyfin
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.InvalidStatusException
+import org.jellyfin.sdk.api.client.exception.TimeoutException
 import org.jellyfin.sdk.api.operations.LibraryApi
 import org.jellyfin.sdk.api.operations.UserApi
 import org.jellyfin.sdk.api.sockets.DefaultSocketApi
@@ -165,6 +166,10 @@ constructor(
 
                 val sawUnauthorized = AtomicBoolean(false)
                 val probedUser = AtomicReference<UserDto?>(null)
+                val acceptSlowServer: (String) -> Boolean = { address ->
+                    Timber.w("$address is the right server but slow to check the sign-in")
+                    !sawUnauthorized.get()
+                }
                 val validator: suspend (String) -> Boolean = { address ->
                     try {
                         val tempClient =
@@ -176,11 +181,17 @@ constructor(
                                 .also { it.update(accessToken = accessToken) }
                         val response =
                             withTimeoutOrNull(3.seconds) { UserApi(tempClient).getCurrentUser() }
-                        response?.content?.let { probedUser.compareAndSet(null, it) }
-                        response?.content != null
+                        if (response == null) {
+                            acceptSlowServer(address)
+                        } else {
+                            probedUser.compareAndSet(null, response.content)
+                            true
+                        }
                     } catch (e: InvalidStatusException) {
                         if (e.status == 401) sawUnauthorized.set(true)
                         false
+                    } catch (_: TimeoutException) {
+                        acceptSlowServer(address)
                     } catch (_: Exception) {
                         false
                     }

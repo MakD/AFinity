@@ -13,6 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.tv.components.LocalTvCardQueue
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.shimmerEffect
 
@@ -36,54 +38,56 @@ fun MediaRowSkeleton(
     aspectRatio: Float = CardDimensions.ASPECT_RATIO_PORTRAIT,
     showText: Boolean = true,
 ) {
-    CardRow(modifier = modifier.height(height)) {
-        items(itemCount) {
-            Column(modifier = Modifier.width(cardWidth)) {
-                Card(
-                    modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
-                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                ) {
-                    Box(modifier = Modifier.fillMaxSize().shimmerEffect())
-                }
-
-                if (showText) {
-                    Spacer(modifier = Modifier.height(CardDimensions.CardTextSpacing))
-
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(CardDimensions.titleLine),
-                        contentAlignment = Alignment.CenterStart,
+    CompositionLocalProvider(LocalTvCardQueue provides null) {
+        CardRow(modifier = modifier.height(height)) {
+            items(itemCount) {
+                Column(modifier = Modifier.width(cardWidth)) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     ) {
-                        Box(
-                            modifier =
-                                Modifier.fillMaxWidth(0.8f)
-                                    .height(14.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .shimmerEffect(),
-                        )
+                        Box(modifier = Modifier.fillMaxSize().shimmerEffect())
                     }
 
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(CardDimensions.metadataLine),
-                        contentAlignment = Alignment.TopStart,
-                    ) {
+                    if (showText) {
+                        Spacer(modifier = Modifier.height(CardDimensions.CardTextSpacing))
+
                         Box(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .height(
-                                        CardDimensions.textHeight(
-                                            MaterialTheme.typography.bodySmall,
-                                        ),
-                                    ),
+                            modifier = Modifier.fillMaxWidth().height(CardDimensions.titleLine),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Box(
                                 modifier =
-                                    Modifier.fillMaxWidth(0.45f)
-                                        .height(12.dp)
+                                    Modifier.fillMaxWidth(0.8f)
+                                        .height(14.dp)
                                         .clip(RoundedCornerShape(4.dp))
                                         .shimmerEffect(),
                             )
+                        }
+
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(CardDimensions.metadataLine),
+                            contentAlignment = Alignment.TopStart,
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .height(
+                                            CardDimensions.textHeight(
+                                                MaterialTheme.typography.bodySmall,
+                                            ),
+                                        ),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier.fillMaxWidth(0.45f)
+                                            .height(12.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .shimmerEffect(),
+                                )
+                            }
                         }
                     }
                 }
