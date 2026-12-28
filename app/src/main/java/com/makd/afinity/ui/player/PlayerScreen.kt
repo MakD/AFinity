@@ -316,8 +316,8 @@ fun PlayerScreen(
                         if (!isActive) {
                             dragStartBrightness = -1f
                         } else {
-                            if (dragStartBrightness == -1f) {
-                                dragStartBrightness = uiState.brightnessLevel
+                            if (dragStartBrightness < 0f) {
+                                dragStartBrightness = viewModel.currentBrightness()
                             }
                             val targetBrightness = (dragStartBrightness + percent).coerceIn(0f, 1f)
                             viewModel.onScreenBrightnessGesture(targetBrightness, isAbsolute = true)
