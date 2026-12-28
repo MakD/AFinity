@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,7 +67,6 @@ import com.makd.afinity.ui.preview.WidthPreviews
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.shimmerEffect
 import com.makd.afinity.ui.utils.softwareBlurFraction
-import java.util.Locale
 
 enum class AudiobookCardFrame {
     SQUARE,
@@ -83,9 +81,9 @@ fun MediaItemGridCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     audiobookFrame: AudiobookCardFrame = AudiobookCardFrame.SQUARE,
-    artworkWidth: Dp = GridCardArtworkFallbackWidth,
+    artworkWidth: Dp? = null,
 ) {
-    val ratingScale = rememberRatingMetadataScale()
+    val imageWidth = artworkWidth ?: GridCardArtworkFallbackWidth
     val letterboxed = item is AfinityAudiobook && audiobookFrame == AudiobookCardFrame.LETTERBOX
     val aspectRatio =
         when {
@@ -120,18 +118,21 @@ fun MediaItemGridCard(
                 if (letterboxed) {
                     LetterboxedCover(
                         item = item,
-                        artworkWidth = artworkWidth,
+                        artworkWidth = imageWidth,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    AudiobookBadge(modifier = Modifier.align(Alignment.TopStart))
+                    AudiobookBadge(
+                        modifier = Modifier.align(Alignment.TopStart),
+                        cardWidth = artworkWidth,
+                    )
                 } else {
                     var imageFailed by remember(imageUrl) { mutableStateOf(false) }
                     AsyncImage(
                         imageUrl = imageUrl,
                         contentDescription = item.name,
                         blurHash = blurHash,
-                        targetWidth = artworkWidth,
-                        targetHeight = artworkWidth / aspectRatio,
+                        targetWidth = imageWidth,
+                        targetHeight = imageWidth / aspectRatio,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                         onSuccess = { imageFailed = false },
@@ -163,7 +164,10 @@ fun MediaItemGridCard(
 
                 when {
                     item.played -> {
-                        PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
+                        PlayedBadge(
+                            modifier = Modifier.align(Alignment.TopEnd),
+                            cardWidth = artworkWidth,
+                        )
                     }
 
                     item is AfinityShow && showEpisodeCounts -> {
@@ -189,6 +193,7 @@ fun MediaItemGridCard(
                                             text.toIntOrNull() ?: 0,
                                         ),
                                 modifier = Modifier.align(Alignment.TopEnd),
+                                cardWidth = artworkWidth,
                             )
                         }
                     }
@@ -197,6 +202,7 @@ fun MediaItemGridCard(
                         MediaCountBadge(
                             text = "${item.mediaSourceCount}",
                             modifier = Modifier.align(Alignment.TopEnd),
+                            cardWidth = artworkWidth,
                         )
                     }
 
@@ -207,6 +213,7 @@ fun MediaItemGridCard(
                                 MediaCountBadge(
                                     text = "$count",
                                     modifier = Modifier.align(Alignment.TopEnd),
+                                    cardWidth = artworkWidth,
                                 )
                             }
                         }
@@ -218,6 +225,7 @@ fun MediaItemGridCard(
                             MediaCountBadge(
                                 text = "$unplayedCount",
                                 modifier = Modifier.align(Alignment.TopEnd),
+                                cardWidth = artworkWidth,
                             )
                         }
                     }
@@ -229,6 +237,7 @@ fun MediaItemGridCard(
                                 MediaCountBadge(
                                     text = "$count",
                                     modifier = Modifier.align(Alignment.TopEnd),
+                                    cardWidth = artworkWidth,
                                 )
                             }
                         }
@@ -265,95 +274,25 @@ fun MediaItemGridCard(
         }
 
         val showRatings = LocalShowRatings.current
-        val metadataItems = mutableListOf<@Composable () -> Unit>()
-
         when (item) {
-            is AfinityMovie -> item.productionYear
-            is AfinityShow -> item.productionYear
-            else -> null
-        }?.let { year ->
-            metadataItems.add {
-                Text(
-                    text = year.toString(),
-                    style =
-                        MaterialTheme.typography.bodySmall.copy(
-                            fontSize =
-                                MaterialTheme.typography.bodySmall.fontSize * ratingScale.textScale,
-                        ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            is AfinityMovie ->
+                CardMetadataLine(
+                    year = item.productionYear,
+                    communityRating = item.communityRating.takeIf { showRatings },
+                    criticRating = item.criticRating.takeIf { showRatings },
+                    spacing = 6.dp,
+                    showSeparators = false,
                 )
-            }
+            is AfinityShow ->
+                CardMetadataLine(
+                    year = item.productionYear,
+                    communityRating = item.communityRating.takeIf { showRatings },
+                    criticRating = null,
+                    spacing = 6.dp,
+                    showSeparators = false,
+                )
+            else -> Unit
         }
-
-        if (showRatings) {
-            when (item) {
-                is AfinityMovie -> item.communityRating
-                is AfinityShow -> item.communityRating
-                else -> null
-            }?.let { rating ->
-                metadataItems.add {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_community_rating),
-                            contentDescription = stringResource(R.string.cd_imdb),
-                            tint = Color.Unspecified,
-                            modifier = Modifier.size(ratingScale.rtIconSize),
-                        )
-                        Text(
-                            text = String.format(Locale.US, "%.1f", rating),
-                            style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                    fontSize =
-                                        MaterialTheme.typography.bodySmall.fontSize *
-                                            ratingScale.textScale,
-                                ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            if (item is AfinityMovie) {
-                item.criticRating?.let { rtRating ->
-                    metadataItems.add {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        id =
-                                            if (rtRating > 60) {
-                                                R.drawable.ic_rotten_tomato_fresh
-                                            } else {
-                                                R.drawable.ic_rotten_tomato_rotten
-                                            },
-                                    ),
-                                contentDescription = stringResource(R.string.cd_rotten_tomatoes),
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(ratingScale.rtIconSize),
-                            )
-                            Text(
-                                text = "${rtRating.toInt()}%",
-                                style =
-                                    MaterialTheme.typography.bodySmall.copy(
-                                        fontSize =
-                                            MaterialTheme.typography.bodySmall.fontSize *
-                                                ratingScale.textScale,
-                                    ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        MetadataOverflowRow(items = metadataItems, spacing = 6.dp, showSeparators = false)
     }
 }
 

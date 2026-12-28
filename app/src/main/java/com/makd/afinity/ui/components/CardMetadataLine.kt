@@ -48,6 +48,7 @@ internal fun CardMetadataLine(
     modifier: Modifier = Modifier,
     spacing: Dp = 4.dp,
     startsWithSeparator: Boolean = false,
+    showSeparators: Boolean = true,
     officialRating: String? = null,
 ) {
     val parts = buildList {
@@ -82,7 +83,15 @@ internal fun CardMetadataLine(
     val symbolStyle = MaterialTheme.typography.bodySmall
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val line =
-        remember(parts, measurer, symbolStyle, scale, spacing, startsWithSeparator) {
+        remember(
+            parts,
+            measurer,
+            symbolStyle,
+            scale,
+            spacing,
+            startsWithSeparator,
+            showSeparators,
+        ) {
             MetadataLine(
                 parts = parts,
                 measurer = measurer,
@@ -91,6 +100,7 @@ internal fun CardMetadataLine(
                 iconSize = scale.rtIconSize,
                 spacing = spacing,
                 startsWithSeparator = startsWithSeparator,
+                showSeparators = showSeparators,
             )
         }
     val color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -121,6 +131,7 @@ private class MetadataLine(
     private val iconSize: Dp,
     private val spacing: Dp,
     private val startsWithSeparator: Boolean,
+    private val showSeparators: Boolean,
 ) {
     val description: String
         get() = parts.joinToString(", ") { listOfNotNull(it.iconLabel, it.text).joinToString(" ") }
@@ -146,10 +157,8 @@ private class MetadataLine(
             val ends = IntArray(parts.size)
             var end = 0
             for (index in parts.indices) {
-                if (hasSeparator(index)) {
-                    if (index > 0) end += gap
-                    end += separator.size.width + gap
-                }
+                if (index > 0) end += gap
+                if (hasSeparator(index)) end += separator.size.width + gap
                 end += partWidth(index)
                 ends[index] = end
             }
@@ -176,8 +185,8 @@ private class MetadataLine(
         val height = size.height.roundToInt()
         var x = 0
         for (index in 0 until visibleCount) {
+            if (index > 0) x += gap
             if (hasSeparator(index)) {
-                if (index > 0) x += gap
                 drawLabel(separator, x, (height - separator.size.height) / 2, color)
                 x += separator.size.width + gap
             }
@@ -198,7 +207,7 @@ private class MetadataLine(
         }
     }
 
-    private fun hasSeparator(index: Int) = index > 0 || startsWithSeparator
+    private fun hasSeparator(index: Int) = showSeparators && (index > 0 || startsWithSeparator)
 
     private fun Density.partWidth(index: Int): Int {
         val icon = if (parts[index].icon == null) 0 else iconSize.roundToPx() + IconGap.roundToPx()

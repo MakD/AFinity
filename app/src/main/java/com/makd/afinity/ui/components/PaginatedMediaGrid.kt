@@ -12,13 +12,17 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -27,6 +31,16 @@ import androidx.paging.compose.itemKey
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.ui.theme.CardDimensions
+
+private const val ROWS_AHEAD = 2
+
+private class RowsAheadWindow(private val state: LazyGridState) : LazyLayoutCacheWindow {
+    override fun Density.calculateAheadWindow(viewport: Int): Int =
+        Snapshot.withoutReadObservation {
+            val rowHeight = state.layoutInfo.visibleItemsInfo.maxOfOrNull { it.size.height } ?: 0
+            rowHeight * ROWS_AHEAD
+        }
+}
 
 @Composable
 fun PaginatedMediaGrid(
@@ -47,6 +61,7 @@ fun PaginatedMediaGrid(
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         verticalArrangement = Arrangement.spacedBy(CardDimensions.GridRowGap),
         modifier = modifier.tvGridFocus(tvFocus),
+        cacheWindow = remember(state) { RowsAheadWindow(state) },
     ) {
         items(
             count = items.itemCount,

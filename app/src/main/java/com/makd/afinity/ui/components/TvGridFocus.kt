@@ -23,6 +23,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.makd.afinity.ui.utils.LocalTvRowFocus
 import com.makd.afinity.ui.utils.TvRowFocusMemory
 import java.util.UUID
@@ -37,6 +44,7 @@ internal constructor(
     private val gridId: String,
     private val screenFocus: TvRowFocusMemory,
     internal val lastIndex: MutableIntState,
+    internal val nextRow: TvGridNextRow?,
 ) {
     internal val cardRequesters = mutableMapOf<Int, FocusRequester>()
     internal val gridRequester = FocusRequester()
@@ -71,20 +79,24 @@ internal constructor(
 }
 
 @Composable
-fun rememberTvGridFocus(state: LazyGridState, backScrollsToTop: Boolean = true): TvGridFocus? =
-    rememberTvGridFocus(
+fun rememberTvGridFocus(state: LazyGridState, backScrollsToTop: Boolean = true): TvGridFocus? {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return rememberTvGridFocus(
         state = state,
+        nextRow = remember(state, isRtl) { TvGridNextRow(state, isRtl) },
         isScrolled = {
             backScrollsToTop &&
                 (state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0)
         },
         scrollToTop = { state.scrollToItem(0) },
     )
+}
 
 @Composable
 fun rememberTvGridFocus(state: LazyStaggeredGridState): TvGridFocus? =
     rememberTvGridFocus(
         state = state,
+        nextRow = null,
         isScrolled = {
             state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0
         },
@@ -94,6 +106,7 @@ fun rememberTvGridFocus(state: LazyStaggeredGridState): TvGridFocus? =
 @Composable
 private fun rememberTvGridFocus(
     state: Any,
+    nextRow: TvGridNextRow?,
     isScrolled: () -> Boolean,
     scrollToTop: suspend () -> Unit,
 ): TvGridFocus? {
@@ -101,7 +114,9 @@ private fun rememberTvGridFocus(
     val gridId = rememberSaveable { UUID.randomUUID().toString() }
     val lastIndex = rememberSaveable { mutableIntStateOf(0) }
     val focus =
-        remember(screenFocus, gridId, lastIndex) { TvGridFocus(gridId, screenFocus, lastIndex) }
+        remember(screenFocus, gridId, lastIndex, nextRow) {
+            TvGridFocus(gridId, screenFocus, lastIndex, nextRow)
+        }
     val scope = rememberCoroutineScope()
     val scrolled by remember(state) { computedStateOf { isScrolled() } }
 
@@ -121,10 +136,31 @@ private fun rememberTvGridFocus(
 
 fun Modifier.tvGridFocus(focus: TvGridFocus?): Modifier {
     if (focus == null) return this
-    return onFocusChanged { if (it.hasFocus) focus.onFocused() }
+    return bringInNextRow(focus.nextRow)
+        .onFocusChanged { if (it.hasFocus) focus.onFocused() }
         .focusRequester(focus.gridRequester)
         .focusProperties { onEnter = { focus.enter(this) } }
         .focusGroup()
+}
+
+private fun Modifier.bringInNextRow(nextRow: TvGridNextRow?): Modifier {
+    if (nextRow == null) return this
+    return onPlaced { nextRow.gridCoordinates = it }
+        .onKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown) nextRow.bringIn(event.key)
+            false
+        }
+}
+
+@Composable
+private fun Modifier.trackPlace(nextRow: TvGridNextRow?): Modifier {
+    if (nextRow == null) return this
+    val card = remember { TvGridCardPlace() }
+    DisposableEffect(nextRow, card) {
+        nextRow.add(card)
+        onDispose { nextRow.remove(card) }
+    }
+    return onPlaced { card.coordinates = it }.onFocusChanged { card.hasFocus = it.hasFocus }
 }
 
 @Composable
@@ -139,7 +175,7 @@ fun TvGridCard(
             index = index,
             lastIndex = focus.lastIndex,
             cardRequesters = focus.cardRequesters,
-            modifier = modifier,
+            modifier = modifier.trackPlace(focus.nextRow),
             content = content,
         )
     } else if (modifier === Modifier) {
