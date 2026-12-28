@@ -692,6 +692,8 @@ constructor(
         }
     }
 
+    fun currentVolume(): Int = volumeManager.getCurrentVolume()
+
     fun currentBrightness(): Float =
         _uiState.value.brightnessLevel.takeIf { it >= 0f } ?: getSystemBrightness()
 

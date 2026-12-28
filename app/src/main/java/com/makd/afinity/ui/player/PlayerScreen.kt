@@ -301,7 +301,7 @@ fun PlayerScreen(
                             dragStartVolume = -1
                         } else {
                             if (dragStartVolume == -1) {
-                                dragStartVolume = uiState.volumeLevel
+                                dragStartVolume = viewModel.currentVolume()
                             }
 
                             val addedVolume = (percent * 50).toInt()
