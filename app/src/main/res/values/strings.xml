@@ -2106,6 +2106,7 @@
     <string name="licenses_tv_fork_credit">Android TV ideas from jellyfin-client, an AFinity fork by Jake Klinker (GPL-3.0)</string>
     <string name="licenses_weather_credit">Weather data by Open-Meteo.com (CC BY 4.0), city names by GeoNames (CC BY 4.0)</string>
     <string name="licenses_weather_icons_credit">Weather icons from Meteocons by Bas Milius (MIT)</string>
+    <string name="licenses_subtitle_fonts_credit">Subtitle fonts from Go Noto Universal by satbyy, based on Google\'s Noto fonts, with the Korean font prepared by Plezy (SIL Open Font License 1.1)</string>
     <string name="licenses_watch_path_emblems_credit">Franchise emblems from game-icons.net by Lorc and Delapouite (CC BY 3.0)</string>
     <string name="about_copyright" translatable="false">AFinity · Copyright © 2026 MakD</string>
     <string name="about_license_notice" translatable="false">This program comes with ABSOLUTELY NO WARRANTY. It is free software, and you are welcome to redistribute it under the terms of the GNU General Public License, version 3.</string>

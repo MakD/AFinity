@@ -21,7 +21,6 @@ import timber.log.Timber
 private const val EXO_CACHE_DIR = "exo_media_cache"
 private const val HTTP_CACHE_DIR = "http_cache"
 private const val MPV_CACHE_DIR = "mpv"
-private const val FONTCONFIG_CACHE_DIR = "fontconfig"
 private const val CRASHES_DIR = "crashes"
 private const val AVATARS_DIR = "user_avatars"
 
@@ -135,9 +134,7 @@ constructor(
                     CacheStore.IMAGES to imageBytes,
                     CacheStore.VIDEO to directorySize(cacheDir(EXO_CACHE_DIR)),
                     CacheStore.NETWORK to directorySize(cacheDir(HTTP_CACHE_DIR)),
-                    CacheStore.PLAYER to
-                        directorySize(cacheDir(MPV_CACHE_DIR)) +
-                            directorySize(cacheDir(FONTCONFIG_CACHE_DIR)),
+                    CacheStore.PLAYER to directorySize(cacheDir(MPV_CACHE_DIR)),
                 )
 
             val counters =
@@ -192,10 +189,7 @@ constructor(
             }
 
             if (CacheSection.PLAYER in sections) {
-                runCatching {
-                    cacheDir(MPV_CACHE_DIR).deleteRecursively()
-                    cacheDir(FONTCONFIG_CACHE_DIR).deleteRecursively()
-                }
+                runCatching { cacheDir(MPV_CACHE_DIR).deleteRecursively() }
                     .onFailure { Timber.e(it, "Failed to clear player cache") }
             }
 

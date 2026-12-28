@@ -276,10 +276,13 @@ class MPVPlayer(
 
         setupDirectories(context, configDir, cacheDir)
         val userConf = readConfigLines(configDir, "mpv.conf")
+        val fontsDir = SubtitleFonts.prepare(context)
         val placeholderSurface = MpvPlaceholderSurface.create()
         val session =
             try {
-                MpvSession.create(context, callbacks) { configure(configDir, cacheDir, userConf) }
+                MpvSession.create(context, callbacks) {
+                    configure(configDir, cacheDir, fontsDir, userConf)
+                }
             } catch (e: Throwable) {
                 placeholderSurface.close()
                 throw e
@@ -297,7 +300,12 @@ class MPVPlayer(
         syncSurfaces()
     }
 
-    private fun MpvPlayerConfig.configure(configDir: File, cacheDir: File, userConf: List<String>) {
+    private fun MpvPlayerConfig.configure(
+        configDir: File,
+        cacheDir: File,
+        fontsDir: File?,
+        userConf: List<String>,
+    ) {
         setLogLevel(if (BuildConfig.DEBUG) "v" else "warn")
 
         val effectiveHwDec = if (hwDec == "mediacodec") "mediacodec,mediacodec-copy" else hwDec
@@ -337,6 +345,12 @@ class MPVPlayer(
         setOption("sub-scale-with-window", "no")
         setOption("sub-auto", "exact")
         setOption("sub-visibility", "yes")
+        for (prefix in arrayOf("sub", "osd")) {
+            setOption("$prefix-font-provider", "none")
+            setOption("$prefix-font", SubtitleFonts.FAMILY)
+            fontsDir?.let { setOption("$prefix-fonts-dir", it.path) }
+        }
+        setOption("sub-fallback-font", SubtitleFonts.FAMILY)
 
         setOption("keep-open", "always")
         setOption("save-position-on-quit", "no")
@@ -504,59 +518,6 @@ class MPVPlayer(
             } catch (e: Exception) {
                 Timber.w("Could not copy mpv.conf: ${e.message}")
             }
-        }
-
-        writeFontsConf(context, configDir)
-    }
-
-    private fun writeFontsConf(context: Context, configDir: File) {
-        val configFile = File(configDir, "fonts.conf")
-
-        val fontcacheDir = File(context.cacheDir, "fontconfig")
-        if (!fontcacheDir.exists()) fontcacheDir.mkdirs()
-
-        val config =
-            """
-            <fontconfig>
-                <dir>/system/fonts/</dir>
-                <dir>/product/fonts/</dir>
-
-                <cachedir>${fontcacheDir.path}</cachedir>
-
-                <alias>
-                    <family>serif</family>
-                    <prefer><family>Noto Serif</family></prefer>
-                </alias>
-
-                <alias>
-                    <family>sans-serif</family>
-                    <prefer>
-                        <family>Roboto</family>
-                        <family>Noto Sans</family>
-                        <family>Noto Sans Devanagari UI</family>
-                        <family>Noto Sans Myanmar UI</family>
-                        <family>Noto Sans Khmer UI</family>
-                        <family>Noto Naskh Arabic UI</family>
-                        <family>Noto Sans Kannada UI</family>
-                        <family>Noto Sans Lao UI</family>
-                        <family>Noto Sans Telugu UI</family>
-                    </prefer>
-                </alias>
-
-                <alias>
-                    <family>monospace</family>
-                    <prefer><family>Droid Sans Mono</family></prefer>
-                </alias>
-
-            </fontconfig>
-        """
-                .trimIndent()
-
-        try {
-            if (configFile.exists() && configFile.readText() == config) return
-            configFile.writeText(config)
-        } catch (e: IOException) {
-            Timber.w("Failed to write fonts.conf: $e")
         }
     }
 
@@ -1276,6 +1237,7 @@ class MPVPlayer(
 
         internalMediaItems.getOrNull(initialIndex)?.let { mediaItem ->
             resetInternalState()
+            if (startMs > 0L) currentPositionMs = startMs
             mediaItem.localConfiguration?.subtitleConfigurations?.forEach { subtitle ->
                 initialCommands.add(
                     arrayOf(

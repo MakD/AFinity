@@ -31,7 +31,7 @@ ksp = "2.3.12"
 leakcanary = "2.14"
 ktfmt = "0.29.0"
 libarchive = "1.1.7"
-mpvAndroid = "2026.12.17"
+mpvAndroid = "8ed1b1b5dc70"
 lifecycleRuntimeCompose = "2.11.1"
 lifecycleRuntimeKtx = "2.11.1"
 lottieCompose = "6.7.1"
@@ -130,7 +130,7 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 libarchive = { module = "me.zhanghai.android.libarchive:library", version.ref = "libarchive" }
 lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottieCompose" }
 media3-ffmpeg-decoder = { group = "org.jellyfin.media3", name = "media3-ffmpeg-decoder", version.ref = "media3-ffmpeg-decoder" }
-mpv-android = { module = "io.github.makd:mpv-android", version.ref = "mpvAndroid" }
+mpv-android = { module = "dev.edde746:mpv-android", version.ref = "mpvAndroid" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 okhttp-logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp-logging" }
 play-services-cast-framework = { group = "com.google.android.gms", name = "play-services-cast-framework", version.ref = "playServicesCastFramework" }

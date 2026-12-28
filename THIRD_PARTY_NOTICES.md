@@ -53,6 +53,21 @@ and DTS formats the audio route and HDMI sink can carry, and the `audio-spdif`
 list built from them) are adapted from Plezy's `AudioOutputPolicy`
 (commit `6d23e177`).
 
+The Korean subtitle font `go-noto-kurrent-hangul.ttf` is Plezy's subset of Go
+Noto Kurrent (see Go Noto Universal below).
+
+---
+
+## Go Noto Universal
+
+SIL Open Font License 1.1
+
+https://github.com/satbyy/go-noto-universal
+
+The mpv subtitle fonts in `app/src/main/assets/subtitle_fonts/` come from the
+v7.0 release, which merges Google's Noto fonts
+(https://github.com/notofonts). The licence text is in `OFL.txt` beside them.
+
 ---
 
 ## mpv-build
@@ -61,11 +76,7 @@ GNU General Public License v3.0
 
 https://github.com/edde746/mpv-build
 
-AFinity's MPV player uses the prebuilt `mpv-android` AAR from
-https://github.com/MakD/mpv-build, a fork of mpv-build that adds fontconfig
-(https://www.freedesktop.org/wiki/Software/fontconfig/, MIT-style licence) and
-expat (https://libexpat.github.io/, MIT licence) for libass font fallback
-(libmpv with the `mediacodec` direct video output, FFmpeg, libass and their
-dependencies), published by the fork to Maven Central as
-`io.github.makd:mpv-android`. The AAR carries each component's licence text; its
-sources jar names the fork commit it was built from.
+AFinity's MPV player uses the prebuilt `mpv-android` AAR (libmpv with the
+`mediacodec` direct video output, FFmpeg, libass and their dependencies),
+published by mpv-build to https://maven.edde746.dev/ as
+`dev.edde746:mpv-android`. The AAR carries each component's licence text.

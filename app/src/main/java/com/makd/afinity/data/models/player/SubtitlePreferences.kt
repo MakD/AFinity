@@ -40,7 +40,7 @@ data class SubtitlePreferences(
     }
 
     fun toMpvFontSize(): Int {
-        return (55 * textSize).toInt()
+        return (63 * textSize).toInt()
     }
 
     fun toExoPlayerFractionalSize(): Float {

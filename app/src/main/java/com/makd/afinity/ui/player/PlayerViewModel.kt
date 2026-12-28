@@ -4103,6 +4103,7 @@ constructor(
             else (segmentMonitorColdUntilMs - now).coerceAtLeast(SEGMENT_POLL_INTERVAL_MS)
         segmentCheckingJob = viewModelScope.launch {
             delay(waitMs.milliseconds)
+            if (!segmentMonitorWarm && !player.isPlaying) return@launch
             segmentMonitorWarm = true
             do {
                 updateCurrentSegment()

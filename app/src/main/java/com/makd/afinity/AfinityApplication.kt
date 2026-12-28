@@ -42,6 +42,7 @@ import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.di.ImageClient
 import com.makd.afinity.homebutton.HomeButtonManager
 import com.makd.afinity.homebutton.HomePressReporter
+import com.makd.afinity.player.mpv.SubtitleFonts
 import com.makd.afinity.ui.components.IMAGE_CROSSFADE_MILLIS
 import com.makd.afinity.util.CancelledLoadInterceptor
 import com.makd.afinity.util.logging.CrashFileExporter
@@ -55,6 +56,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -193,6 +195,13 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
                 .onFailure { Timber.w(it, "Cache pruning failed") }
         }
 
+        applicationScope.launch(Dispatchers.IO) {
+            SubtitleFonts.removeSystemFontList(this@AfinityApplication)
+            if (preferencesRepository.useExoPlayer.first()) return@launch
+            delay(SUBTITLE_FONTS_DELAY_MS)
+            SubtitleFonts.prepare(this@AfinityApplication)
+        }
+
         observeForegroundReconnect()
         observeForegroundPlayHistory()
     }
@@ -292,6 +301,7 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
     private companion object {
         const val PRUNE_INTERVAL_MS = 24L * 60 * 60 * 1000
         const val PRUNE_START_DELAY_MS = 30_000L
+        const val SUBTITLE_FONTS_DELAY_MS = 5_000L
         const val FOREGROUND_VERIFY_MIN_AWAY_MS = 30_000L
     }
 }

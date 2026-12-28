@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -79,7 +78,6 @@ private val aboutLinks =
         ),
     )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LicensesScreen(
     onBackClick: () -> Unit,
@@ -342,6 +340,19 @@ fun LicensesScreen(
                                 modifier =
                                     Modifier.clickable(enabled = showLinks) {
                                         uriHandler.openUri("https://github.com/basmilius/meteocons")
+                                    },
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.licenses_subtitle_fonts_credit),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                color = creditColor,
+                                modifier =
+                                    Modifier.clickable(enabled = showLinks) {
+                                        uriHandler.openUri(
+                                            "https://github.com/satbyy/go-noto-universal",
+                                        )
                                     },
                             )
                             Spacer(modifier = Modifier.height(8.dp))

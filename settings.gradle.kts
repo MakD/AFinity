@@ -21,6 +21,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        exclusiveContent {
+            forRepository { maven("https://maven.edde746.dev/") }
+            filter { includeGroup("dev.edde746") }
+        }
     }
 }
 
