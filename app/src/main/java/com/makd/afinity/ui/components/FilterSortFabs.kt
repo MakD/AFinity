@@ -52,6 +52,7 @@ fun FilterSortToolbar(
     scrollBehavior: FloatingToolbarScrollBehavior? = null,
     visible: Boolean = true,
     sortLabel: String? = null,
+    onSurpriseClick: (() -> Unit)? = null,
 ) {
     val tvTopBar = LocalTvTopBarActions.current
     if (tvTopBar != null) {
@@ -73,6 +74,15 @@ fun FilterSortToolbar(
                     selected = false,
                     count = null,
                     onClick = onSortClick,
+                )
+            }
+            if (onSurpriseClick != null) {
+                TvTopBarAction(
+                    label = stringResource(R.string.random_item_surprise),
+                    iconRes = R.drawable.ic_dice5,
+                    selected = false,
+                    count = null,
+                    onClick = onSurpriseClick,
                 )
             }
         }
@@ -102,6 +112,15 @@ fun FilterSortToolbar(
                 selected = false,
                 count = null,
                 onClick = onSortClick,
+            )
+        }
+        if (onSurpriseClick != null) {
+            FilterSortToolbarAction(
+                label = stringResource(R.string.random_item_surprise),
+                iconRes = R.drawable.ic_dice5,
+                selected = false,
+                count = null,
+                onClick = onSurpriseClick,
             )
         }
     }

@@ -119,7 +119,14 @@ internal fun prettySubtitleCodec(codec: String): String =
 internal fun channelLabel(layout: String?, channels: Int?): String? {
     val lower = layout?.lowercase()
     return when {
-        lower == null -> channels?.let { if (it == 2) "2.0" else if (it == 1) "1.0" else null }
+        lower == null ->
+            when (channels) {
+                1 -> "1.0"
+                2 -> "2.0"
+                6 -> "5.1"
+                8 -> "7.1"
+                else -> null
+            }
         lower.contains("7.1") -> "7.1"
         lower.contains("5.1") -> "5.1"
         lower.contains("2.1") -> "2.1"

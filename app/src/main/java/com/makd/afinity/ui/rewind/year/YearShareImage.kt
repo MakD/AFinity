@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -54,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.rewind.RewindLockup
 import com.makd.afinity.ui.rewind.RewindTileColors
+import com.makd.afinity.ui.rewind.ShareStat
+import com.makd.afinity.ui.rewind.ShareStatCell
 
 private const val SHARE_WIDTH_PX = 1080
 private const val SHARE_HEIGHT_PX = 1920
@@ -112,8 +113,6 @@ private data class SharePart(
     val color: Color,
     val estimate: Boolean,
 )
-
-private data class ShareStat(val label: String, val value: String, val color: Color)
 
 @Composable
 private fun YearShareImage(year: YourYear, covers: Map<String, ImageBitmap>) {
@@ -356,32 +355,6 @@ private fun YearShareImage(year: YourYear, covers: Map<String, ImageBitmap>) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ShareStatCell(stat: ShareStat, modifier: Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = stat.label,
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
-            color = stat.color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = stat.value,
-            style = MaterialTheme.typography.titleMedium,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 2.dp),
-        )
     }
 }
 

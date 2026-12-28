@@ -3,6 +3,7 @@ package com.makd.afinity.homebutton.shared
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
@@ -34,4 +35,11 @@ fun PackageManager.getActivityInfoCompat(component: ComponentName, flags: Int = 
         getActivityInfo(component, PackageManager.ComponentInfoFlags.of(flags.toLong()))
     } else {
         @Suppress("DEPRECATION") getActivityInfo(component, flags)
+    }
+
+fun PackageManager.getApplicationInfoCompat(packageName: String, flags: Int = 0): ApplicationInfo =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(flags.toLong()))
+    } else {
+        getApplicationInfo(packageName, flags)
     }

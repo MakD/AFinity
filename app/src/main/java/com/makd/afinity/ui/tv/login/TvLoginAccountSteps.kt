@@ -60,7 +60,7 @@ import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityPasswordField
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.FieldWithActions
-import com.makd.afinity.ui.login.InsecureConnectionBanner
+import com.makd.afinity.ui.components.InsecureConnectionBanner
 import com.makd.afinity.ui.login.LoginErrorBanner
 import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.tv.components.TvButtonStyle

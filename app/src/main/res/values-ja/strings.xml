@@ -293,7 +293,6 @@
     <string name="cd_clear">クリア</string>
     <string name="filter_request">リクエスト</string>
     <string name="filter_audiobooks">オーディオブック</string>
-    <string name="explore_genres">ジャンルを調べる</string>
     <plurals name="search_results_count_fmt">
         <item quantity="other">%1$d 結果が見つかりました</item>
     </plurals>

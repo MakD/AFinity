@@ -61,7 +61,7 @@ constructor(
     private val programIdStr = navKey.programId
     private val programId: UUID? =
         try {
-            programIdStr?.let { UUID.fromString(it) }
+            UUID.fromString(programIdStr)
         } catch (e: IllegalArgumentException) {
             Timber.e(e, "Invalid program id: $programIdStr")
             null

@@ -41,6 +41,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import com.makd.afinity.ui.tv.components.LocalTvCardQueue
+import com.makd.afinity.ui.tv.components.rememberTvCardQueue
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.LocalTvRowFocus
 import com.makd.afinity.ui.utils.LocalTvTopBarFocus
@@ -100,6 +102,7 @@ fun AfinityScreen(
 
     val tvTopBarActions = if (isTelevision) remember { TvTopBarActions() } else null
     val tvFocus = if (isTelevision) rememberTvScreenFocus() else null
+    val tvCardQueue = if (isTelevision) rememberTvCardQueue() else null
     if (tvFocus != null) {
         tvFocus.intendsTopBarFocus = intendsTopBarFocusOnTv
         TvInitialFocusEffect(
@@ -135,6 +138,7 @@ fun AfinityScreen(
             ) {
                 CompositionLocalProvider(
                     LocalTvRowFocus provides tvFocus?.rows,
+                    LocalTvCardQueue provides tvCardQueue,
                     LocalTvTopBarActions provides tvTopBarActions,
                 ) {
                     content(innerPadding)

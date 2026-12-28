@@ -131,6 +131,7 @@ import com.makd.afinity.ui.item.components.shared.rememberItemBackdropChain
 import com.makd.afinity.ui.item.components.videoDetailItems
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
 import com.makd.afinity.ui.player.PlayerLauncher
+import com.makd.afinity.ui.requests.SeerrRequestDialogHost
 import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import com.makd.afinity.util.rememberPreferencesRepository
@@ -155,6 +156,7 @@ fun ItemDetailScreen(
     val detailLayout = rememberDetailLayout()
     val relatedRows = rememberRelatedRows(uiState)
     val missingCollectionParts = rememberMissingCollectionParts(uiState)
+    val missingSeasons = rememberMissingSeasons(uiState, actions.onNavigateToSeerrMedia)
     val lazyListState = rememberLazyListState()
     val topBarOpacity by rememberTopBarOpacity(lazyListState)
     val reveal = rememberDetailReveal(isLoaded = uiState.item != null)
@@ -198,6 +200,7 @@ fun ItemDetailScreen(
                         similarItems = uiState.similarItems,
                         relatedRows = relatedRows,
                         missingCollectionParts = missingCollectionParts,
+                        missingSeasons = missingSeasons,
                         nextEpisode = uiState.nextEpisode,
                         imageBase = viewModel.getImageBase(),
                         specialFeatures = uiState.extras,
@@ -241,6 +244,10 @@ fun ItemDetailScreen(
                 }
             }
         }
+    }
+
+    if (uiState.seerrShow != null) {
+        SeerrRequestDialogHost(requestDialogViewModel = hiltViewModel())
     }
 }
 
@@ -445,7 +452,8 @@ internal fun ItemDetailHost(
                     when (action) {
                         AdminAction.EditMetadata ->
                             actions.onEditMetadataClick(episode.id.toString())
-                        AdminAction.EditImages -> actions.onEditImagesClick(episode.id.toString())
+                        AdminAction.EditImages ->
+                            actions.onEditImagesClick(episode.id.toString(), null)
                         AdminAction.Refresh -> showEpisodeRefreshDialog = true
                         AdminAction.Identify -> Unit
                         AdminAction.Delete -> showEpisodeDeleteDialog = true
@@ -591,6 +599,7 @@ private fun ItemDetailContent(
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
     missingCollectionParts: ExternalTitles?,
+    missingSeasons: MissingSeasons?,
     nextEpisode: AfinityEpisode?,
     imageBase: String,
     specialFeatures: List<AfinityItem>,
@@ -616,7 +625,7 @@ private fun ItemDetailContent(
     onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
+    onEditImagesClick: (itemId: String, seriesId: String?) -> Unit,
     onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -643,6 +652,7 @@ private fun ItemDetailContent(
                 similarItems = similarItems,
                 relatedRows = relatedRows,
                 missingCollectionParts = missingCollectionParts,
+                missingSeasons = missingSeasons,
                 nextEpisode = nextEpisode,
                 imageBase = imageBase,
                 specialFeatures = specialFeatures,
@@ -690,6 +700,7 @@ private fun ItemDetailContent(
                 similarItems = similarItems,
                 relatedRows = relatedRows,
                 missingCollectionParts = missingCollectionParts,
+                missingSeasons = missingSeasons,
                 nextEpisode = nextEpisode,
                 imageBase = imageBase,
                 specialFeatures = specialFeatures,
@@ -741,6 +752,7 @@ private fun LandscapeItemDetailContent(
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
     missingCollectionParts: ExternalTitles?,
+    missingSeasons: MissingSeasons?,
     nextEpisode: AfinityEpisode?,
     imageBase: String,
     specialFeatures: List<AfinityItem>,
@@ -766,7 +778,7 @@ private fun LandscapeItemDetailContent(
     onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
+    onEditImagesClick: (itemId: String, seriesId: String?) -> Unit,
     onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -952,7 +964,11 @@ private fun LandscapeItemDetailContent(
                                         identifyItemType(item)?.let { itemType ->
                                             onIdentifyClick(item.id.toString(), itemType)
                                         }
-                                    AdminAction.EditImages -> onEditImagesClick(item.id.toString())
+                                    AdminAction.EditImages ->
+                                        onEditImagesClick(
+                                            item.id.toString(),
+                                            (item as? AfinitySeason)?.seriesId?.toString(),
+                                        )
                                     AdminAction.Refresh -> showRefreshDialog = true
                                     AdminAction.Delete -> showDeleteDialog = true
                                 }
@@ -1037,6 +1053,7 @@ private fun LandscapeItemDetailContent(
                 similarItems = similarItems,
                 relatedRows = relatedRows,
                 missingCollectionParts = missingCollectionParts,
+                missingSeasons = missingSeasons,
                 nextEpisode = nextEpisode,
                 imageBase = imageBase,
                 specialFeatures = specialFeatures,
@@ -1083,6 +1100,7 @@ private fun PortraitItemDetailContent(
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
     missingCollectionParts: ExternalTitles?,
+    missingSeasons: MissingSeasons?,
     nextEpisode: AfinityEpisode?,
     imageBase: String,
     specialFeatures: List<AfinityItem>,
@@ -1108,7 +1126,7 @@ private fun PortraitItemDetailContent(
     onMusicArtistClick: (AfinityArtist) -> Unit,
     onMusicAlbumClick: (String) -> Unit,
     onEditMetadataClick: (String) -> Unit,
-    onEditImagesClick: (String) -> Unit,
+    onEditImagesClick: (itemId: String, seriesId: String?) -> Unit,
     onIdentifyClick: (itemId: String, itemType: String) -> Unit,
     onItemDeleted: () -> Unit,
     onShowSnackbar: (String) -> Unit,
@@ -1270,7 +1288,11 @@ private fun PortraitItemDetailContent(
                                 identifyItemType(item)?.let { itemType ->
                                     onIdentifyClick(item.id.toString(), itemType)
                                 }
-                            AdminAction.EditImages -> onEditImagesClick(item.id.toString())
+                            AdminAction.EditImages ->
+                                onEditImagesClick(
+                                    item.id.toString(),
+                                    (item as? AfinitySeason)?.seriesId?.toString(),
+                                )
                             AdminAction.Refresh -> showRefreshDialog = true
                             AdminAction.Delete -> showDeleteDialog = true
                         }
@@ -1356,6 +1378,7 @@ private fun PortraitItemDetailContent(
                 similarItems = similarItems,
                 relatedRows = relatedRows,
                 missingCollectionParts = missingCollectionParts,
+                missingSeasons = missingSeasons,
                 nextEpisode = nextEpisode,
                 imageBase = imageBase,
                 specialFeatures = specialFeatures,
@@ -1446,6 +1469,7 @@ internal fun LazyListScope.typeSpecificItems(
     similarItems: List<AfinityItem>,
     relatedRows: List<RelatedRow>,
     missingCollectionParts: ExternalTitles?,
+    missingSeasons: MissingSeasons?,
     nextEpisode: AfinityEpisode?,
     imageBase: String,
     specialFeatures: List<AfinityItem>,
@@ -1483,6 +1507,7 @@ internal fun LazyListScope.typeSpecificItems(
                 item = item,
                 watchProviders = watchProviders,
                 seasons = seasons,
+                missingSeasons = missingSeasons,
                 nextEpisode = nextEpisode,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,

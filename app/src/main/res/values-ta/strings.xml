@@ -318,7 +318,6 @@
     <string name="cd_clear">தெளிவு</string>
     <string name="filter_request">கோரிக்கை</string>
     <string name="filter_audiobooks">ஆடியோ புத்தகங்கள்</string>
-    <string name="explore_genres">வகைகளை ஆராயுங்கள்</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d முடிவுகள் கிடைத்தன</item>
         <item quantity="other">%1$d முடிவுகள் கிடைத்தன</item>

@@ -15,14 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,9 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -51,6 +47,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.settings.logs.ConsoleExpandedLine
 import com.makd.afinity.ui.settings.logs.ConsoleLine
 import com.makd.afinity.ui.settings.logs.LogLevelColors
+import com.makd.afinity.ui.settings.logs.LogRowAction
 import com.makd.afinity.ui.settings.logs.LogTextStyles
 import com.makd.afinity.ui.settings.logs.compactMessage
 import com.makd.afinity.util.logging.LabelPart
@@ -339,57 +336,32 @@ private fun RowActions(
     modifier: Modifier = Modifier,
 ) {
     FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        RowAction(
+        LogRowAction(
             icon = R.drawable.ic_clipboard,
             label = stringResource(R.string.logs_copy),
             color = MaterialTheme.colorScheme.primary,
             onClick = onCopy,
         )
-        RowAction(
+        LogRowAction(
             icon = R.drawable.ic_logs,
             label = stringResource(R.string.logs_copy_with_context),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = onCopyWithContext,
         )
-        RowAction(
+        LogRowAction(
             icon = R.drawable.ic_filter,
             label = stringResource(R.string.logs_only_this_tag),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = onFilterTag,
         )
         if (repeatCount > 1) {
-            RowAction(
+            LogRowAction(
                 icon = R.drawable.ic_menu,
                 label = stringResource(R.string.server_log_show_all_fmt, repeatCount),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = onShowAll,
             )
         }
-    }
-}
-
-@Composable
-private fun RowAction(icon: Int, label: String, color: Color, onClick: () -> Unit) {
-    Row(
-        modifier =
-            Modifier.clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = onClick)
-                .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            painter = painterResource(id = icon),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(15.dp),
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = color,
-        )
     }
 }
 

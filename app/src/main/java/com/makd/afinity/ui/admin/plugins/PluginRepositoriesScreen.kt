@@ -10,8 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -34,6 +32,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminRemoveButton
 import com.makd.afinity.ui.admin.components.AdminScaffold
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.AfinityTextField
@@ -96,8 +95,14 @@ private fun PluginRepositoriesContent(
     val removeTarget = removeIndex?.let { index -> state.repositories?.getOrNull(index) }
     val removeTargetIndex = removeIndex
     if (removeTarget != null && removeTargetIndex != null) {
-        RemoveRepositoryDialog(
-            name = removeTarget.name.orEmpty().ifBlank { removeTarget.url.orEmpty() },
+        AfinityConfirmDialog(
+            title = stringResource(R.string.plugin_repository_remove_title),
+            message =
+                stringResource(
+                    R.string.plugin_repository_remove_message,
+                    removeTarget.name.orEmpty().ifBlank { removeTarget.url.orEmpty() },
+                ),
+            confirmLabel = stringResource(R.string.action_remove),
             onConfirm = {
                 onRemove(removeTargetIndex, removeTarget)
                 removeIndex = null
@@ -209,40 +214,6 @@ private fun AddRepositoryDialog(
                 enabled = name.isNotBlank() && urlValid,
             ) {
                 Text(stringResource(R.string.action_add))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
-
-@Composable
-private fun RemoveRepositoryDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = {
-            AfinityDialogTitle(text = stringResource(R.string.plugin_repository_remove_title))
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.plugin_repository_remove_message, name),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Text(stringResource(R.string.action_remove))
             }
         },
         dismissButton = {

@@ -301,7 +301,6 @@
     <string name="cd_clear">পরিষ্কার</string>
     <string name="filter_request">অনুরোধ</string>
     <string name="filter_audiobooks">অডিওবুক</string>
-    <string name="explore_genres">জেনারগুলি অন্বেষণ করুন</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d ফলাফল পাওয়া গেছে</item>
         <item quantity="other">%1$d ফলাফল পাওয়া গেছে</item>

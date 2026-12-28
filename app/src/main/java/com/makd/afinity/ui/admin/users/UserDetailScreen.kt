@@ -21,8 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,8 +51,10 @@ import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminPill
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.components.AfinityActionMenu
+import com.makd.afinity.ui.components.AfinityConfirmDialog
+import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityNameDialog
 import com.makd.afinity.ui.components.AfinityPasswordField
-import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.SettingsDivider
@@ -146,8 +146,11 @@ private fun UserDetailContent(
     if (user != null) {
         when (dialog) {
             UserDialog.RENAME ->
-                RenameUserDialog(
-                    currentName = user.name,
+                AfinityNameDialog(
+                    title = stringResource(R.string.user_rename_title),
+                    label = stringResource(R.string.user_name_label),
+                    confirmLabel = stringResource(R.string.action_save),
+                    initialName = user.name,
                     onConfirm = { name ->
                         onRename(name)
                         dialog = null
@@ -164,7 +167,7 @@ private fun UserDetailContent(
                     onDismiss = { dialog = null },
                 )
             UserDialog.DISABLE ->
-                ConfirmDialog(
+                AfinityConfirmDialog(
                     title = stringResource(R.string.user_disable_title),
                     message = stringResource(R.string.user_disable_message, user.name),
                     confirmLabel = stringResource(R.string.user_disable),
@@ -175,7 +178,7 @@ private fun UserDetailContent(
                     onDismiss = { dialog = null },
                 )
             UserDialog.DELETE ->
-                ConfirmDialog(
+                AfinityConfirmDialog(
                     title = stringResource(R.string.user_delete_title),
                     message = stringResource(R.string.user_delete_message, user.name),
                     confirmLabel = stringResource(R.string.action_delete),
@@ -612,39 +615,6 @@ private fun UserAccountGroup(
 }
 
 @Composable
-private fun RenameUserDialog(
-    currentName: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var name by rememberSaveable { mutableStateOf(currentName) }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { DialogTitle(text = stringResource(R.string.user_rename_title)) },
-        text = {
-            AfinityTextField(
-                value = name,
-                onValueChange = { name = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(R.string.user_name_label),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
-
-@Composable
 private fun SetPasswordDialog(
     needsCurrentPassword: Boolean,
     onConfirm: (newPassword: String, currentPassword: String?) -> Unit,
@@ -662,7 +632,7 @@ private fun SetPasswordDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { DialogTitle(text = stringResource(R.string.user_set_password)) },
+        title = { AfinityDialogTitle(text = stringResource(R.string.user_set_password)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -721,46 +691,5 @@ private fun PasswordField(
         label = label,
         isError = errorText != null,
         supportingText = errorText,
-    )
-}
-
-@Composable
-private fun DialogTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-    )
-}
-
-@Composable
-private fun ConfirmDialog(
-    title: String,
-    message: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { DialogTitle(text = title) },
-        text = { Text(text = message, style = MaterialTheme.typography.bodyLarge) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Text(confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
 }

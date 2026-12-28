@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.ContentObserver
+import android.media.session.MediaSession
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -17,7 +18,10 @@ import com.makd.afinity.homebutton.shared.findTvHomeApp
 import com.makd.afinity.homebutton.shared.getPackageInfoCompat
 import com.makd.afinity.homebutton.shared.helperService
 import com.makd.afinity.homebutton.shared.helperUri
+import com.makd.afinity.homebutton.shared.musicService
+import com.makd.afinity.homebutton.shared.musicSessionsUri
 import com.makd.afinity.homebutton.shared.toHelperState
+import com.makd.afinity.homebutton.shared.toMusicSessions
 import com.makd.afinity.util.tryToStart
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
@@ -26,12 +30,18 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,6 +61,8 @@ data class HomeButtonState(
     val trialEndsAt: Long? = null,
     val stoppedItself: Boolean = false,
     val replacement: HomeReplacement = HomeReplacement(),
+    val isMusicOn: Boolean? = null,
+    val isMusicAllowed: Boolean = false,
 ) {
     val isInstalled: Boolean
         get() = helper != HomeButtonHelper.NOT_INSTALLED
@@ -66,6 +78,12 @@ data class HomeButtonState(
 
     val isHomeScreen: Boolean
         get() = isOn || replacement.isRealHome
+
+    val knowsMusic: Boolean
+        get() = isMusicOn != null
+
+    val hearsMusic: Boolean
+        get() = isHomeScreen && isMusicOn == true && isMusicAllowed
 }
 
 @Singleton
@@ -109,19 +127,63 @@ constructor(
 
     fun onStopNoticeSeen() = send(HomeButtonProtocol.METHOD_STOP_NOTICE_SEEN)
 
-    private fun send(method: String) {
+    fun useMusic(isOn: Boolean) = send(HomeButtonProtocol.METHOD_USE_MUSIC, isOn.toString())
+
+    val musicSessions: Flow<List<MediaSession.Token>> = callbackFlow {
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    trySend(Unit)
+                }
+            }
+        try {
+            context.contentResolver.registerContentObserver(
+                musicSessionsUri,
+                false,
+                observer,
+            )
+        } catch (e: SecurityException) {
+            Timber.w(e, "Can't watch AFinity Home Button for music")
+        }
+        trySend(Unit)
+        awaitClose { context.contentResolver.unregisterContentObserver(observer) }
+    }
+        .conflate()
+        .map { readMusicSessions() }
+        .flowOn(Dispatchers.IO)
+
+    private fun readMusicSessions(): List<MediaSession.Token> =
+        try {
+            context.contentResolver
+                .call(
+                    HomeButtonProtocol.AUTHORITY,
+                    HomeButtonProtocol.METHOD_MUSIC_SESSIONS,
+                    null,
+                    null,
+                )
+                ?.toMusicSessions()
+                .orEmpty()
+        } catch (e: SecurityException) {
+            Timber.w(e, "AFinity Home Button is signed with another key")
+            emptyList()
+        } catch (e: IllegalArgumentException) {
+            Timber.w(e, "AFinity Home Button didn't answer about music")
+            emptyList()
+        }
+
+    private fun send(method: String, value: String? = null) {
         scope.launch {
-            val answer = withContext(Dispatchers.IO) { callHelper(method) }
+            val answer = withContext(Dispatchers.IO) { callHelper(method, value) }
             _state.update { answer.applyTo(it) }
         }
     }
 
-    private fun callHelper(method: String): HelperAnswer {
+    private fun callHelper(method: String, value: String? = null): HelperAnswer {
         if (!isHelperInstalled()) return HelperAnswer.NotInstalled
         watchHelper()
         return try {
             context.contentResolver
-                .call(HomeButtonProtocol.AUTHORITY, method, null, null)
+                .call(HomeButtonProtocol.AUTHORITY, method, value, null)
                 ?.toHelperState()
                 ?.let(HelperAnswer::Ready) ?: HelperAnswer.Unreachable
         } catch (e: SecurityException) {
@@ -210,6 +272,9 @@ constructor(
 
     fun installCommand(): String = "adb install --user 0 ${helperFileName()}"
 
+    fun allowMusicCommand(): String =
+        "adb shell cmd notification allow_listener ${musicService.flattenToString()}"
+
     fun allowCommands(): List<String> =
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             emptyList()
@@ -248,6 +313,8 @@ constructor(
                     isKept = false,
                     trialEndsAt = null,
                     stoppedItself = false,
+                    isMusicOn = null,
+                    isMusicAllowed = false,
                 )
         }
 
@@ -269,6 +336,8 @@ constructor(
                     isKept = helper.isKept,
                     trialEndsAt = helper.trialEndsAt,
                     stoppedItself = helper.stoppedItself,
+                    isMusicOn = helper.isMusicOn,
+                    isMusicAllowed = helper.isMusicAllowed,
                 )
         }
     }

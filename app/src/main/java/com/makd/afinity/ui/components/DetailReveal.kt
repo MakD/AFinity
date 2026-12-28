@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.components
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -22,8 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private const val REVEAL_MILLIS = 260
-private const val SPINNER_FADE_MILLIS = 200
-private const val SPINNER_DELAY_MILLIS = 700
+private const val DETAIL_SPINNER_DELAY_MILLIS = 700L
 private val DetailHeaderSpacing = 16.dp
 
 val LocalDetailReveal = compositionLocalOf<State<Float>?> { null }
@@ -74,18 +71,8 @@ fun DetailHeader(
 
 @Composable
 fun DetailContentLoading() {
-    val spinnerAlpha = remember { Animatable(0f) }
-    LaunchedEffect(spinnerAlpha) {
-        spinnerAlpha.animateTo(
-            targetValue = 1f,
-            animationSpec =
-                tween(
-                    durationMillis = SPINNER_FADE_MILLIS,
-                    delayMillis = SPINNER_DELAY_MILLIS,
-                ),
-        )
-    }
     ScreenSpinner(
-        modifier = Modifier.padding(vertical = 48.dp).graphicsLayer { alpha = spinnerAlpha.value },
+        modifier = Modifier.padding(vertical = 48.dp),
+        delayMillis = DETAIL_SPINNER_DELAY_MILLIS,
     )
 }

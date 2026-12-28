@@ -1,37 +1,25 @@
 package com.makd.afinity.ui.item.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.curated.CuratedList
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.extensions.showPrimaryImageUrl
+import com.makd.afinity.data.models.jellyseerr.SeerrSeasonEntry
 import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -44,21 +32,30 @@ import com.makd.afinity.data.models.tmdb.TmdbRegionProviders
 import com.makd.afinity.data.models.tmdb.TmdbReview
 import com.makd.afinity.data.models.wikidata.WikidataAwards
 import com.makd.afinity.navigation.LocalShowEpisodeCounts
-import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.MediaCountBadge
 import com.makd.afinity.ui.components.PlayedBadge
 import com.makd.afinity.ui.curated.CuratedListCardState
+import com.makd.afinity.ui.item.MissingSeasons
+import com.makd.afinity.ui.item.SeasonRowEntry
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.NextUpSection
+import com.makd.afinity.ui.item.components.shared.SeasonPosterCard
 import com.makd.afinity.ui.item.components.shared.baseMediaDetailItems
 import com.makd.afinity.ui.item.components.shared.detailItem
+import com.makd.afinity.ui.item.seasonRowEntries
+import com.makd.afinity.ui.requests.SeerrSeasonPill
+import com.makd.afinity.ui.requests.posterUrl
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 fun LazyListScope.seriesDetailItems(
     item: AfinityShow,
     seasons: List<AfinitySeason>,
+    missingSeasons: MissingSeasons?,
     nextEpisode: AfinityEpisode?,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
@@ -118,6 +115,7 @@ fun LazyListScope.seriesDetailItems(
             detailItem("seasons", horizontalPadding) {
                 SeasonsSection(
                     seasons = seasons,
+                    missingSeasons = missingSeasons,
                     onSeasonClick = onSeasonClick,
                     widthSizeClass = widthSizeClass,
                 )
@@ -129,9 +127,15 @@ fun LazyListScope.seriesDetailItems(
 @Composable
 internal fun SeasonsSection(
     seasons: List<AfinitySeason>,
+    missingSeasons: MissingSeasons?,
     onSeasonClick: (AfinitySeason) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
 ) {
+    val entries =
+        remember(seasons, missingSeasons?.seasons) {
+            seasonRowEntries(seasons, missingSeasons?.seasons.orEmpty())
+        }
+
     Column(verticalArrangement = Arrangement.spacedBy(CardDimensions.RowTitleGap)) {
         DetailSectionTitle(text = stringResource(R.string.seasons_title))
 
@@ -144,12 +148,22 @@ internal fun SeasonsSection(
             )
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
-            items(seasons, key = { it.id.toString() }) { season ->
-                SeasonCard(
-                    season = season,
-                    onClick = { onSeasonClick(season) },
-                    cardWidth = cardWidth,
-                )
+            items(entries, key = { it.key }) { entry ->
+                when (entry) {
+                    is SeasonRowEntry.Library ->
+                        SeasonCard(
+                            season = entry.season,
+                            onClick = { onSeasonClick(entry.season) },
+                            cardWidth = cardWidth,
+                        )
+                    is SeasonRowEntry.Seerr ->
+                        MissingSeasonCard(
+                            season = entry.season,
+                            showPosterUrl = missingSeasons?.showPosterUrl,
+                            onClick = { missingSeasons?.onClick?.invoke(entry.season) },
+                            cardWidth = cardWidth,
+                        )
+                }
             }
         }
     }
@@ -157,68 +171,76 @@ internal fun SeasonsSection(
 
 @Composable
 internal fun SeasonCard(season: AfinitySeason, onClick: () -> Unit, cardWidth: Dp) {
-
-    Column(modifier = Modifier.width(cardWidth)) {
-        Card(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth().aspectRatio(CardDimensions.ASPECT_RATIO_PORTRAIT),
-            colors =
-                CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                AsyncImage(
-                    imageUrl = season.images.primaryImageUrl ?: season.images.showPrimaryImageUrl,
-                    contentDescription = season.name,
-                    blurHash =
-                        season.images.primaryBlurHash ?: season.images.showPrimaryImageBlurHash,
-                    targetWidth = cardWidth,
-                    targetHeight = cardWidth * 3f / 2f,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-
-                val visuallyPlayed = season.played
-
-                if (visuallyPlayed) {
-                    PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
-                } else if (LocalShowEpisodeCounts.current) {
-                    season.unplayedItemCount?.let { unwatchedCount ->
-                        if (unwatchedCount > 0) {
-                            MediaCountBadge(
-                                text =
-                                    if (unwatchedCount > 99)
-                                        stringResource(R.string.home_episode_count_plus)
-                                    else
-                                        stringResource(
-                                            R.string.home_episode_count_fmt,
-                                            unwatchedCount,
-                                        ),
-                                modifier = Modifier.align(Alignment.TopEnd),
-                            )
-                        }
-                    }
+    SeasonPosterCard(
+        name = season.name,
+        imageUrl = season.images.primaryImageUrl ?: season.images.showPrimaryImageUrl,
+        blurHash = season.images.primaryBlurHash ?: season.images.showPrimaryImageBlurHash,
+        subtitle =
+            if (season.missing) {
+                seasonDateText(season.premiereDate?.toLocalDate(), season.productionYear)
+            } else {
+                season.productionYear?.toString()
+            },
+        cardWidth = cardWidth,
+        onClick = onClick,
+        isMissing = season.missing,
+    ) {
+        if (season.missing) return@SeasonPosterCard
+        if (season.played) {
+            PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
+        } else if (LocalShowEpisodeCounts.current) {
+            season.unplayedItemCount?.let { unwatchedCount ->
+                if (unwatchedCount > 0) {
+                    MediaCountBadge(
+                        text =
+                            if (unwatchedCount > 99)
+                                stringResource(R.string.home_episode_count_plus)
+                            else
+                                stringResource(
+                                    R.string.home_episode_count_fmt,
+                                    unwatchedCount,
+                                ),
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    )
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = season.name,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Start,
-        )
-
-        season.productionYear?.let { year ->
-            Text(
-                text = year.toString(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
+
+@Composable
+private fun MissingSeasonCard(
+    season: SeerrSeasonEntry,
+    showPosterUrl: String?,
+    onClick: () -> Unit,
+    cardWidth: Dp,
+) {
+    val airDate =
+        remember(season.airDate) {
+            season.airDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        }
+    SeasonPosterCard(
+        name =
+            season.name?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.seerr_season_fmt, season.seasonNumber),
+        imageUrl = season.posterUrl(showPosterUrl),
+        blurHash = null,
+        subtitle = seasonDateText(airDate, airDate?.year),
+        cardWidth = cardWidth,
+        onClick = onClick,
+        isMissing = true,
+    ) {
+        SeerrSeasonPill(season = season, modifier = Modifier.align(Alignment.TopEnd))
+    }
+}
+
+@Composable
+private fun seasonDateText(date: LocalDate?, year: Int?): String? =
+    if (date != null && date.isAfter(LocalDate.now())) {
+        stringResource(
+            R.string.season_starts_fmt,
+            date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+        )
+    } else {
+        year?.toString()
+    }

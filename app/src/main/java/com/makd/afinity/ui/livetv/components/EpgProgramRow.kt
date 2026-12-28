@@ -14,9 +14,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -25,8 +29,11 @@ import com.makd.afinity.data.models.livetv.GuideIndicator
 import com.makd.afinity.data.models.livetv.ProgramCategory
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 val NowLineWidth = 2.dp
+
+private class EpgSlot(val program: AfinityProgram, val start: Dp, val width: Dp)
 
 @Composable
 fun EpgProgramRow(
@@ -36,8 +43,8 @@ fun EpgProgramRow(
     hourWidth: Dp,
     cellHeight: Dp,
     now: LocalDateTime,
-    renderStart: LocalDateTime,
-    renderEnd: LocalDateTime,
+    scrollState: ScrollState,
+    timeFormatter: DateTimeFormatter,
     indicators: Set<GuideIndicator>,
     colorCoded: Boolean,
     categories: Set<ProgramCategory>,
@@ -46,8 +53,22 @@ fun EpgProgramRow(
 ) {
     val totalWidth = hourWidth * hours
     val epgEndTime = epgStartTime.plusHours(hours.toLong())
-    val windowStart = if (renderStart.isAfter(epgStartTime)) renderStart else epgStartTime
-    val windowEnd = if (renderEnd.isBefore(epgEndTime)) renderEnd else epgEndTime
+    val density = LocalDensity.current
+    val slots =
+        remember(programs, epgStartTime, epgEndTime, hourWidth) {
+            programs.mapNotNull { it.toEpgSlot(epgStartTime, epgEndTime, hourWidth) }
+        }
+    val visibleSlots by
+        remember(slots, scrollState, hourWidth, density) {
+            computedStateOf {
+                with(density) {
+                    val from = scrollState.value.toDp() - hourWidth
+                    val to = (scrollState.value + scrollState.viewportSize).toDp() + hourWidth
+                    val first = slots.indexOfFirst { it.start + it.width > from }
+                    if (first < 0) IntRange.EMPTY else first..slots.indexOfLast { it.start < to }
+                }
+            }
+        }
 
     Box(
         modifier =
@@ -56,32 +77,43 @@ fun EpgProgramRow(
                 .height(cellHeight)
                 .background(MaterialTheme.colorScheme.surface),
     ) {
-        val visiblePrograms =
-            remember(programs, windowStart, windowEnd) {
-                programs.filter { program ->
-                    val programStart = program.startDate ?: return@filter false
-                    val programEnd = program.endDate ?: return@filter false
-                    programStart.isBefore(windowEnd) && !programEnd.isBefore(windowStart)
-                }
+        for (index in visibleSlots) {
+            val slot = slots[index]
+            val program = slot.program
+            key(program.id) {
+                EpgProgramCell(
+                    program = program,
+                    start = slot.start,
+                    width = slot.width,
+                    cellHeight = cellHeight,
+                    scrollState = scrollState,
+                    isAiring = program.isCurrentlyAiring(now),
+                    timeFormatter = timeFormatter,
+                    indicators = indicators,
+                    colorCoded = colorCoded,
+                    showContent = program.matchesCategories(categories),
+                    onClick = { onProgramClick(program) },
+                )
             }
-
-        visiblePrograms.forEach { program ->
-            EpgProgramCell(
-                program = program,
-                epgStartTime = epgStartTime,
-                epgEndTime = epgEndTime,
-                hourWidth = hourWidth,
-                cellHeight = cellHeight,
-                now = now,
-                indicators = indicators,
-                colorCoded = colorCoded,
-                showContent = program.matchesCategories(categories),
-                onClick = { onProgramClick(program) },
-            )
         }
 
         nowLineOffset(epgStartTime, epgEndTime, now, hourWidth)?.let { offset -> NowLine(offset) }
     }
+}
+
+private fun AfinityProgram.toEpgSlot(
+    epgStart: LocalDateTime,
+    epgEnd: LocalDateTime,
+    hourWidth: Dp,
+): EpgSlot? {
+    val start = maxOf(startDate ?: return null, epgStart)
+    val end = minOf(endDate ?: return null, epgEnd)
+    if (!start.isBefore(end)) return null
+    return EpgSlot(
+        program = this,
+        start = hourWidth * (Duration.between(epgStart, start).toMinutes() / 60f),
+        width = hourWidth * (Duration.between(start, end).toMinutes() / 60f),
+    )
 }
 
 @Composable

@@ -34,6 +34,7 @@ import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.item.ItemDetailActions
 import com.makd.afinity.ui.item.ItemDetailUiState
 import com.makd.afinity.ui.item.ItemDetailViewModel
+import com.makd.afinity.ui.item.MissingSeasons
 import com.makd.afinity.ui.item.RelatedRow
 import com.makd.afinity.ui.item.components.ChaptersSection
 import com.makd.afinity.ui.item.components.MusicVideoCredits
@@ -72,6 +73,7 @@ internal fun LazyListScope.tvDetailSections(
     episodes: LazyPagingItems<AfinityEpisode>?,
     relatedRows: List<RelatedRow>,
     missingCollectionParts: ExternalTitles?,
+    missingSeasons: MissingSeasons?,
     isOffline: Boolean,
     actions: ItemDetailActions,
     onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
@@ -104,6 +106,7 @@ internal fun LazyListScope.tvDetailSections(
                 detailItem("seasons", NoPadding) {
                     SeasonsSection(
                         seasons = uiState.seasons,
+                        missingSeasons = missingSeasons,
                         onSeasonClick = actions.onSeasonClick,
                         widthSizeClass = widthSizeClass,
                     )

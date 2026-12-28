@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -201,7 +202,7 @@ constructor(
         for (lookup in lookups) {
             val refreshed = refresh(lookup, freshForMs) ?: continue
             if (refreshed.index.isEmpty()) continue
-            if (refreshed.version != shown?.version || refreshed.source != shown?.source) {
+            if (refreshed.version != shown?.version || refreshed.source != shown.source) {
                 emit(refreshed.toPopularity())
             }
             return@flow
@@ -226,19 +227,24 @@ constructor(
             musicBrainzIds(missing.map { it.artistId }).filterValues { it != VARIOUS_ARTISTS_ID }
 
         var failures = 0
-        for (candidate in missing.filter { it.artistId in idsByArtist }.take(PREFETCH_LIMIT)) {
-            val musicBrainzId = idsByArtist[candidate.artistId] ?: continue
+        for ((artistId, _, releaseYear) in
+            missing.filter { it.artistId in idsByArtist }.take(PREFETCH_LIMIT)) {
+            val musicBrainzId = idsByArtist[artistId] ?: continue
             val sinceLastCall = System.currentTimeMillis() - lastListenBrainzCallAt
-            delay((PREFETCH_SPACING_MS - sinceLastCall).coerceIn(0L, PREFETCH_SPACING_MS))
+            delay(
+                (PREFETCH_SPACING_MS - sinceLastCall)
+                    .coerceIn(0L, PREFETCH_SPACING_MS)
+                    .milliseconds,
+            )
             if (!mayContinue()) return
             val lookup =
                 Lookup(
                     source = PopularitySource.LISTENBRAINZ,
-                    cacheKey = "$LISTENBRAINZ_KEY_PREFIX${candidate.artistId}",
+                    cacheKey = "$LISTENBRAINZ_KEY_PREFIX$artistId",
                     query = musicBrainzId,
                     credential = token,
                 )
-            val result = refresh(lookup, freshnessFor(listOf(candidate.releaseYear)))
+            val result = refresh(lookup, freshnessFor(listOf(releaseYear)))
             if (token in refusedCredentials) return
             failures = if (result?.confirmed == true) 0 else failures + 1
             if (failures >= PREFETCH_MAX_FAILURES) return

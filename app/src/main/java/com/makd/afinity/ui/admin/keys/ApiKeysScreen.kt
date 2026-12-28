@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,11 +42,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
+import com.makd.afinity.ui.admin.components.AdminNote
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.SecureWindowEffect
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityDialogTitle
-import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.AfinityNameDialog
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.afinityDialogProperties
@@ -133,7 +133,10 @@ private fun ApiKeysContent(
     }
 
     if (showCreate) {
-        CreateKeyDialog(
+        AfinityNameDialog(
+            title = stringResource(R.string.api_key_new_title),
+            label = stringResource(R.string.api_key_app_name_label),
+            confirmLabel = stringResource(R.string.action_create),
             onConfirm = { appName ->
                 onCreate(appName)
                 showCreate = false
@@ -145,8 +148,10 @@ private fun ApiKeysContent(
     state.keys
         ?.firstOrNull { it.rowId == revokeTarget }
         ?.let { key ->
-            RevokeKeyDialog(
-                appName = key.appName,
+            AfinityConfirmDialog(
+                title = stringResource(R.string.api_key_revoke_title),
+                message = stringResource(R.string.api_key_revoke_message, key.appName),
+                confirmLabel = stringResource(R.string.api_key_revoke),
                 onConfirm = {
                     onRevoke(key.rowId)
                     revokeTarget = null
@@ -194,7 +199,9 @@ private fun ApiKeysContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                item(key = "note") { KeysNote() }
+                item(key = "note") {
+                    AdminNote(text = stringResource(R.string.api_keys_note))
+                }
                 item(key = "keys") {
                     SettingsGroup {
                         if (keys.isEmpty()) {
@@ -219,33 +226,6 @@ private fun ApiKeysContent(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun KeysNote() {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_info),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = stringResource(R.string.api_keys_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -374,67 +354,6 @@ private fun KeyCreatedDialog(key: AdminApiKeyRow, onCopy: () -> Unit, onDismiss:
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_done)) }
         },
         properties = afinityDialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
-
-@Composable
-private fun CreateKeyDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-    var appName by rememberSaveable { mutableStateOf("") }
-
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.api_key_new_title)) },
-        text = {
-            AfinityTextField(
-                value = appName,
-                onValueChange = { appName = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(R.string.api_key_app_name_label),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(appName) }, enabled = appName.isNotBlank()) {
-                Text(stringResource(R.string.action_create))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
-
-@Composable
-private fun RevokeKeyDialog(appName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.api_key_revoke_title)) },
-        text = {
-            Text(
-                text = stringResource(R.string.api_key_revoke_message, appName),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Text(stringResource(R.string.api_key_revoke))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
         shape = RoundedCornerShape(28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )

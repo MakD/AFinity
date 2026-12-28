@@ -297,7 +297,6 @@
     <string name="cd_clear">Claro</string>
     <string name="filter_request">Solicitar</string>
     <string name="filter_audiobooks">Audiolivros</string>
-    <string name="explore_genres">Explorar géneros</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d resultados encontrados</item>
         <item quantity="other">%1$d resultados encontrados</item>

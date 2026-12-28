@@ -14,17 +14,18 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -46,7 +47,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -82,6 +85,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -108,6 +112,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -2135,7 +2140,17 @@ private fun TrackPanel(
         } else {
             null
         }
-    PlayerPanel(onDismiss = onDismiss, maxWidth = 560.dp, maxHeight = 440.dp) {
+    val selectedAudio = audioOptions.indexOfFirst { it.position == currentAudioIndex }
+    val selectedSubtitle = subtitleOptions.indexOfFirst { it.index == currentSubtitleIndex }
+    val selectedFocus = remember { FocusRequester() }
+    val searchFocus = remember { FocusRequester() }
+    val headingHeight = if (onSearchOnline != null) TrackSearchHeight else Dp.Unspecified
+    PlayerPanel(
+        onDismiss = onDismiss,
+        maxWidth = 560.dp,
+        maxHeight = 440.dp,
+        startFocus = selectedFocus.takeIf { selectedSubtitle >= 0 },
+    ) {
         Column(modifier = Modifier.padding(24.dp)) {
             PlayerPanelHeader(
                 title = stringResource(R.string.player_tracks_label),
@@ -2148,9 +2163,11 @@ private fun TrackPanel(
             ) {
                 TrackColumn(
                     title = stringResource(R.string.player_audio_title),
+                    selectedPosition = selectedAudio,
+                    headingHeight = headingHeight,
                     modifier = Modifier.weight(1f),
                 ) {
-                    audioOptions.forEach { option ->
+                    items(audioOptions) { option ->
                         TrackRow(
                             label = option.displayName,
                             selected = currentAudioIndex == option.position,
@@ -2164,9 +2181,20 @@ private fun TrackPanel(
                 }
                 TrackColumn(
                     title = stringResource(R.string.player_subtitle_title),
+                    selectedPosition = selectedSubtitle,
+                    headingHeight = headingHeight,
+                    action =
+                        onSearchOnline?.let { search ->
+                            {
+                                TrackSearchButton(
+                                    onClick = search,
+                                    modifier = Modifier.focusRequester(searchFocus),
+                                )
+                            }
+                        },
                     modifier = Modifier.weight(1f),
                 ) {
-                    subtitleOptions.forEach { option ->
+                    itemsIndexed(subtitleOptions) { position, option ->
                         val burnedIn =
                             uiState.burnedInSubtitleIndex != null &&
                                 uiState.burnedInSubtitleIndex == option.index
@@ -2183,18 +2211,17 @@ private fun TrackPanel(
                                 } else {
                                     option.secondaryName
                                 },
-                        )
-                    }
-                    if (onSearchOnline != null) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                        TrackActionRow(
-                            iconRes = R.drawable.ic_search,
-                            label = stringResource(R.string.subtitle_search_entry),
-                            secondaryLabel = stringResource(R.string.subtitle_search_entry_summary),
-                            onClick = onSearchOnline,
+                            modifier =
+                                Modifier.then(
+                                        if (position == selectedSubtitle) {
+                                            Modifier.focusRequester(selectedFocus)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .focusProperties {
+                                        if (onSearchOnline != null) end = searchFocus
+                                    },
                         )
                     }
                 }
@@ -2393,18 +2420,35 @@ private fun QualityOptionRow(
 @Composable
 private fun TrackColumn(
     title: String,
+    selectedPosition: Int,
+    headingHeight: Dp,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    action: (@Composable () -> Unit)? = null,
+    content: LazyListScope.() -> Unit,
 ) {
-    Column(modifier = modifier) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+    val listState =
+        rememberLazyListState(
+            initialFirstVisibleItemIndex = (selectedPosition - 1).coerceAtLeast(0),
         )
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
+    Column(modifier = modifier) {
+        Row(
+            modifier =
+                if (headingHeight.isSpecified) Modifier.height(headingHeight)
+                else Modifier.padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            )
+            action?.invoke()
+        }
+        LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(2.dp),
             content = content,
         )
@@ -2416,11 +2460,13 @@ private fun TrackRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     secondaryLabel: String? = null,
 ) {
     Row(
         modifier =
-            Modifier.fillMaxWidth()
+            modifier
+                .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(
                     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
@@ -2464,46 +2510,47 @@ private fun TrackRow(
     }
 }
 
+private val TrackSearchHeight = 40.dp
+
 @Composable
-private fun TrackActionRow(
-    iconRes: Int,
-    label: String,
-    secondaryLabel: String?,
-    onClick: () -> Unit,
-) {
-    Row(
+private fun TrackSearchButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    Box(
         modifier =
-            Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            modifier
+                .height(TrackSearchHeight)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClickLabel = stringResource(R.string.subtitle_search_entry_summary),
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Row(
+            modifier =
+                Modifier.heightIn(min = 26.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .indication(interactionSource, LocalIndication.current)
+                    .padding(start = 8.dp, end = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_search),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(14.dp),
             )
-            if (!secondaryLabel.isNullOrBlank()) {
-                Text(
-                    text = secondaryLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = stringResource(R.string.subtitle_search_entry),
+                style = MaterialTheme.typography.labelMedium,
+                color = contentColor,
+                maxLines = 1,
+            )
         }
     }
 }

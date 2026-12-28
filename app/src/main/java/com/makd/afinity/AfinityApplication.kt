@@ -33,6 +33,8 @@ import com.makd.afinity.data.repository.CacheMaintenance
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.calendar.CalendarWarmUp
 import com.makd.afinity.data.repository.download.DownloadShowKeyBackfill
+import com.makd.afinity.data.repository.livetv.LiveTvWarmUp
+import com.makd.afinity.data.repository.search.SearchWarmUp
 import com.makd.afinity.data.repository.server.ServerRepository
 import com.makd.afinity.data.sync.PendingJellyfinSync
 import com.makd.afinity.data.updater.UpdateScheduler
@@ -40,6 +42,7 @@ import com.makd.afinity.data.updater.models.UpdateCheckFrequency
 import com.makd.afinity.di.ImageClient
 import com.makd.afinity.homebutton.HomeButtonManager
 import com.makd.afinity.homebutton.HomePressReporter
+import com.makd.afinity.player.mpv.SubtitleFonts
 import com.makd.afinity.ui.components.IMAGE_CROSSFADE_MILLIS
 import com.makd.afinity.util.CancelledLoadInterceptor
 import com.makd.afinity.util.logging.CrashFileExporter
@@ -53,6 +56,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -95,6 +99,10 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
     @Inject lateinit var shownSeriesRefresher: dagger.Lazy<ShownSeriesRefresher>
 
     @Inject lateinit var calendarWarmUp: dagger.Lazy<CalendarWarmUp>
+
+    @Inject lateinit var searchWarmUp: dagger.Lazy<SearchWarmUp>
+
+    @Inject lateinit var liveTvWarmUp: dagger.Lazy<LiveTvWarmUp>
 
     @Inject lateinit var downloadShowKeyBackfill: dagger.Lazy<DownloadShowKeyBackfill>
 
@@ -154,6 +162,10 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
                 .onFailure { Timber.w(it, "Failed to start shown series refresher") }
             runCatching { calendarWarmUp.get().start() }
                 .onFailure { Timber.w(it, "Failed to start the calendar warm-up") }
+            runCatching { searchWarmUp.get().start() }
+                .onFailure { Timber.w(it, "Failed to start the search warm-up") }
+            runCatching { liveTvWarmUp.get().start() }
+                .onFailure { Timber.w(it, "Failed to start the Live TV warm-up") }
             if (deviceFeatures.downloads) {
                 runCatching { downloadShowKeyBackfill.get().start() }
                     .onFailure { Timber.w(it, "Failed to start download show key backfill") }
@@ -181,6 +193,13 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
             runCatching { cacheMaintenance.get().pruneExpiredData() }
                 .onSuccess { prefs.edit { putLong("last_prune", now) } }
                 .onFailure { Timber.w(it, "Cache pruning failed") }
+        }
+
+        applicationScope.launch(Dispatchers.IO) {
+            SubtitleFonts.removeSystemFontList(this@AfinityApplication)
+            if (preferencesRepository.useExoPlayer.first()) return@launch
+            delay(SUBTITLE_FONTS_DELAY_MS)
+            SubtitleFonts.prepare(this@AfinityApplication)
         }
 
         observeForegroundReconnect()
@@ -282,6 +301,7 @@ class AfinityApplication : Application(), Configuration.Provider, SingletonImage
     private companion object {
         const val PRUNE_INTERVAL_MS = 24L * 60 * 60 * 1000
         const val PRUNE_START_DELAY_MS = 30_000L
+        const val SUBTITLE_FONTS_DELAY_MS = 5_000L
         const val FOREGROUND_VERIFY_MIN_AWAY_MS = 30_000L
     }
 }

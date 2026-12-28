@@ -303,7 +303,6 @@
     <string name="cd_clear">Wissen</string>
     <string name="filter_request">Aanvraag</string>
     <string name="filter_audiobooks">Luisterboeken</string>
-    <string name="explore_genres">Genres verkennen</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d resultaten gevonden</item>
         <item quantity="other">%1$d resultaten gevonden</item>
@@ -636,7 +635,6 @@
     <string name="playback_stats_label_video_output">Video-output</string>
     <string name="playback_stats_value_direct_play_local">Direct afspelen (lokaal bestand)</string>
     <string name="playback_stats_value_live">Live</string>
-    <string name="cd_random_item">Speel iets willekeurigs af</string>
     <string name="random_item_none">Niets nieuws om te bekijken</string>
     <string name="cd_retry_connection">Verbinding opnieuw proberen</string>
     <string name="connection_retry">Opnieuw proberen</string>

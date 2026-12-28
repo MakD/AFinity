@@ -16,10 +16,14 @@ interface HomeButtonControls {
     fun homePressedInAfinity()
 
     fun useCoverColor(color: Int)
+
+    fun useMusic(isOn: Boolean)
 }
 
 sealed interface HomeButtonReply {
     data class State(val state: HelperState) : HomeButtonReply
+
+    data object MusicSessions : HomeButtonReply
 
     data object Done : HomeButtonReply
 
@@ -52,6 +56,9 @@ class HomeButtonCalls(private val controls: HomeButtonControls) {
                 value?.toIntOrNull()?.let(controls::useCoverColor)
                 return HomeButtonReply.Done
             }
+            HomeButtonProtocol.METHOD_USE_MUSIC ->
+                value?.toBooleanStrictOrNull()?.let(controls::useMusic)
+            HomeButtonProtocol.METHOD_MUSIC_SESSIONS -> return HomeButtonReply.MusicSessions
             else -> return HomeButtonReply.UnknownMethod
         }
         return HomeButtonReply.State(controls.state())

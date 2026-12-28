@@ -301,7 +301,6 @@
     <string name="cd_clear">स्पष्ट</string>
     <string name="filter_request">अनुरोध</string>
     <string name="filter_audiobooks">ऑडियो पुस्तकें</string>
-    <string name="explore_genres">शैलियों का अन्वेषण करें</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d परिणाम मिले</item>
         <item quantity="other">%1$d परिणाम मिले</item>

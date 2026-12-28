@@ -36,6 +36,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminPill
 import com.makd.afinity.ui.admin.components.AdminScaffold
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
@@ -100,7 +101,7 @@ private fun PluginDetailContent(
     var showInstallConfirm by rememberSaveable { mutableStateOf(false) }
 
     if (showUninstallConfirm) {
-        PluginConfirmDialog(
+        AfinityConfirmDialog(
             title = stringResource(R.string.plugin_uninstall_title),
             message = stringResource(R.string.plugin_uninstall_message, state.name),
             confirmLabel = stringResource(R.string.plugin_action_uninstall),

@@ -91,6 +91,7 @@ internal object PortablePreferences {
             spec("gesture_seek_enabled", PrefType.BOOLEAN, SettingsSection.PLAYBACK),
             spec("gesture_brightness_enabled", PrefType.BOOLEAN, SettingsSection.PLAYBACK),
             spec("gesture_volume_enabled", PrefType.BOOLEAN, SettingsSection.PLAYBACK),
+            spec("gesture_hold_speed_enabled", PrefType.BOOLEAN, SettingsSection.PLAYBACK),
             spec("preferred_audio_language", PrefType.STRING, SettingsSection.PLAYBACK),
             spec("preferred_subtitle_language", PrefType.STRING, SettingsSection.PLAYBACK),
             spec("cast_hevc_enabled", PrefType.BOOLEAN, SettingsSection.PLAYBACK),

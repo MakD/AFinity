@@ -83,7 +83,7 @@ constructor(
     private val personIdStr = navKey.personId
     private val personId: UUID? =
         try {
-            personIdStr?.let { UUID.fromString(it) }
+            UUID.fromString(personIdStr)
         } catch (e: Exception) {
             Timber.e(e, "Invalid or missing personId: $personIdStr")
             null

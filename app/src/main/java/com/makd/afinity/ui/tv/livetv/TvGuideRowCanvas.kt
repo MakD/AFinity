@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -45,7 +46,7 @@ import java.util.UUID
 import org.jellyfin.sdk.model.api.RecordingStatus
 
 internal const val NO_CURSOR = -1
-private const val TEXT_CACHE_SIZE = 256
+private const val TEXT_CACHE_SIZE = 512
 private const val TIME_CACHE_SIZE = 512
 
 @Stable
@@ -355,14 +356,26 @@ private fun GuideCellStyle.measure(
     text: String,
     textStyle: TextStyle,
     maxWidth: Float = Float.MAX_VALUE,
-) =
+): TextLayoutResult {
+    val full = measureLine(text, textStyle, Constraints())
+    if (full.size.width <= maxWidth) return full
+    return measureLine(
+        text = text,
+        textStyle = textStyle,
+        constraints = Constraints(maxWidth = maxWidth.toInt().coerceAtLeast(0)),
+    )
+}
+
+private fun GuideCellStyle.measureLine(
+    text: String,
+    textStyle: TextStyle,
+    constraints: Constraints,
+): TextLayoutResult =
     measurer.measure(
         text = text,
         style = textStyle,
         overflow = TextOverflow.Ellipsis,
         softWrap = false,
         maxLines = 1,
-        constraints =
-            if (maxWidth == Float.MAX_VALUE) Constraints()
-            else Constraints(maxWidth = maxWidth.toInt().coerceAtLeast(0)),
+        constraints = constraints,
     )

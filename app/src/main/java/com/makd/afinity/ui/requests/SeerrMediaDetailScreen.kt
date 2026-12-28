@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -97,6 +96,7 @@ import com.makd.afinity.ui.components.getAutoFlagUrl
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.loadingPlaceholder
+import com.makd.afinity.ui.components.ratings.RatingScorecard
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
@@ -184,18 +184,7 @@ internal fun SeerrMediaDetailHost(
                 sheetOpen = true
             },
             onSeasonRequest = { season ->
-                details?.let { d ->
-                    requestDialogViewModel.showRequestDialog(
-                        tmdbId = viewModel.tmdbId,
-                        mediaType = viewModel.mediaType,
-                        title = d.title ?: d.name ?: "",
-                        posterUrl = d.getPosterUrl(),
-                        existingStatus = d.mediaInfo?.laneStatus(is4k = false),
-                        existingStatus4k = d.mediaInfo?.laneStatus(is4k = true),
-                        knownDetails = d,
-                        preselectSeasons = listOf(season),
-                    )
-                }
+                details?.let { requestDialogViewModel.showSeasonRequest(it, season) }
             },
         )
 
@@ -648,7 +637,7 @@ private fun SeerrCastSection(
 }
 
 @Composable
-private fun SeerrRequestDialogHost(requestDialogViewModel: SeerrRequestDialogViewModel) {
+internal fun SeerrRequestDialogHost(requestDialogViewModel: SeerrRequestDialogViewModel) {
     val uiState by requestDialogViewModel.uiState.collectAsStateWithLifecycle()
     val currentUser by requestDialogViewModel.currentUser.collectAsStateWithLifecycle()
     val publicSettings by requestDialogViewModel.publicSettings.collectAsStateWithLifecycle()
@@ -1224,65 +1213,12 @@ private fun SeerrRatingsSection(ratings: List<SeerrRating>) {
         )
 
         CardRow(modifier = Modifier.fillMaxWidth()) {
-            items(ratings) { rating -> SeerrScorecard(rating) }
-        }
-    }
-}
-
-@Composable
-private fun SeerrScorecard(rating: SeerrRating) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
-        modifier =
-            Modifier.width(CardDimensions.ratingTileWidth).height(CardDimensions.ratingTileHeight),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    painter = painterResource(id = rating.iconRes),
-                    contentDescription = rating.sourceName,
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = rating.sourceName,
-                    style =
-                        MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = rating.score,
-                    style =
-                        MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-                Text(
-                    text = rating.subtext,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
+            items(ratings) { rating ->
+                RatingScorecard(
+                    sourceName = rating.sourceName,
+                    iconRes = rating.iconRes,
+                    score = rating.score,
+                    subtext = rating.subtext,
                 )
             }
         }

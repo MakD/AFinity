@@ -306,7 +306,6 @@
     <string name="cd_clear">Изчистване</string>
     <string name="filter_request">Заявка</string>
     <string name="filter_audiobooks">Аудиокниги</string>
-    <string name="explore_genres">Разгледайте жанровете</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">Намерени са %1$d резултата</item>
         <item quantity="other">Намерени са %1$d резултата</item>

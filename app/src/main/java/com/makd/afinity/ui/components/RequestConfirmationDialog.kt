@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -1182,11 +1182,7 @@ fun <T> MinimalSelectionTile(
             )
         }
 
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
+        RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             items.forEach { item ->
                 val isSelected = itemText(item) == selectedText
                 DropdownMenuItem(
@@ -1266,11 +1262,7 @@ fun <T> MinimalMultiSelectTile(
             )
         }
 
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
+        RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             items.forEach { item ->
                 val selected = isSelected(item)
                 DropdownMenuItem(
@@ -1308,19 +1300,13 @@ fun MinimalSwitchTile(
     enabled: Boolean = true,
     subtitle: String? = null,
 ) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .toggleable(
-                    value = checked,
-                    enabled = enabled,
-                    role = Role.Checkbox,
-                    onValueChange = onCheckedChange,
-                )
-                .padding(vertical = 8.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+    AfinitySwitchRow(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = Modifier.clip(MaterialTheme.shapes.medium),
+        enabled = enabled,
+        contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
+        spacing = 0.dp,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
             if (icon != null) {
@@ -1352,8 +1338,6 @@ fun MinimalSwitchTile(
                 }
             }
         }
-
-        AfinitySwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

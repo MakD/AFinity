@@ -34,6 +34,7 @@ private fun ChannelListQuery.flag(category: ProgramCategory): Boolean? = categor
 suspend fun LiveTvRepository.getChannelsFor(
     query: ChannelListQuery,
     withCurrentProgram: Boolean = true,
+    limit: Int? = null,
 ): Result<List<AfinityChannel>> =
     getChannelsResult(
         isFavorite = query.favoriteFilter,
@@ -42,6 +43,7 @@ suspend fun LiveTvRepository.getChannelsFor(
         isNews = query.flag(ProgramCategory.NEWS),
         isKids = query.flag(ProgramCategory.KIDS),
         isSports = query.flag(ProgramCategory.SPORTS),
+        limit = limit,
         sortOrder = query.sortOrder,
         favoritesFirst = query.favoritesFirst,
         withCurrentProgram = withCurrentProgram,

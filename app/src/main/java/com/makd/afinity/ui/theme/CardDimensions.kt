@@ -110,6 +110,8 @@ object CardDimensions {
 
     val CardTextSpacing = 8.dp
 
+    const val MISSING_POSTER_ALPHA = 0.45f
+
     private val PosterWidthMin = 140.dp
     private val PosterWidthMax = 180.dp
     private val PosterGrowthStart = 411.dp

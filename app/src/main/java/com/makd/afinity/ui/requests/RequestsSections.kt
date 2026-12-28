@@ -231,7 +231,8 @@ fun NetworksSection(
 }
 
 @Composable
-fun MovieGenresSection(
+fun GenresSection(
+    title: String,
     genres: List<GenreSliderItem>,
     onGenreClick: (GenreSliderItem) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
@@ -245,41 +246,10 @@ fun MovieGenresSection(
     val labelStyle = rememberGenreLabelStyle(genres, cardWidth)
 
     Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
-        HomeSectionHeader(title = stringResource(R.string.section_movie_genres))
+        HomeSectionHeader(title = title)
 
         CardRow(modifier = Modifier.height(fixedRowHeight)) {
-            items(items = genres, key = { genre -> "movie_genre_${genre.id}" }) { genre ->
-                GenreCard(
-                    genre = genre,
-                    onClick = { onGenreClick(genre) },
-                    backdropUrl = genreBackdrops[genre.id],
-                    cardWidth = cardWidth,
-                    labelStyle = labelStyle,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun TvGenresSection(
-    genres: List<GenreSliderItem>,
-    onGenreClick: (GenreSliderItem) -> Unit,
-    widthSizeClass: WindowWidthSizeClass,
-    modifier: Modifier = Modifier,
-    genreBackdrops: Map<Int, String> = emptyMap(),
-) {
-    val cardWidth = widthSizeClass.landscapeWidth
-    val fixedRowHeight =
-        CardDimensions.pictureRowHeight(cardWidth, CardDimensions.ASPECT_RATIO_LANDSCAPE)
-
-    val labelStyle = rememberGenreLabelStyle(genres, cardWidth)
-
-    Column(modifier = modifier.padding(horizontal = CardDimensions.RowGutter)) {
-        HomeSectionHeader(title = stringResource(R.string.section_tv_genres))
-
-        CardRow(modifier = Modifier.height(fixedRowHeight)) {
-            items(items = genres, key = { genre -> "tv_genre_${genre.id}" }) { genre ->
+            items(items = genres, key = { genre -> genre.id }) { genre ->
                 GenreCard(
                     genre = genre,
                     onClick = { onGenreClick(genre) },

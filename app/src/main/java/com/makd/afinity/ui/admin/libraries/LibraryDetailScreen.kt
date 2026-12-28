@@ -6,15 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -36,8 +28,10 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ServerFolder
 import com.makd.afinity.ui.admin.components.AdminDiscardDialog
 import com.makd.afinity.ui.admin.components.AdminLoadContent
+import com.makd.afinity.ui.admin.components.AdminNote
 import com.makd.afinity.ui.admin.components.AdminPill
 import com.makd.afinity.ui.admin.components.AdminRemoveButton
+import com.makd.afinity.ui.admin.components.AdminSaveButton
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.ReportUnsavedChanges
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
@@ -45,17 +39,15 @@ import com.makd.afinity.ui.admin.config.ChoiceField
 import com.makd.afinity.ui.admin.config.ConfigField
 import com.makd.afinity.ui.admin.config.ConfigFormSections
 import com.makd.afinity.ui.admin.config.ConfigFormUiState
-import com.makd.afinity.ui.admin.config.ConfigSaveButton
-import com.makd.afinity.ui.admin.config.FormNote
 import com.makd.afinity.ui.admin.config.ImageOptionValue
 import com.makd.afinity.ui.admin.config.ImageOptionsField
 import com.makd.afinity.ui.admin.config.ProviderEdit
 import com.makd.afinity.ui.admin.config.ProviderListField
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
-import com.makd.afinity.ui.components.afinityDialogProperties
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.CollectionTypeOptions
 
@@ -196,7 +188,7 @@ private fun LibraryDetailContent(
         folderToRemove
             ?.takeIf { it in library.locations }
             ?.let { path ->
-                ConfirmDialog(
+                AfinityConfirmDialog(
                     title = stringResource(R.string.library_folder_remove_title),
                     message = stringResource(R.string.library_folder_remove_message, path),
                     confirmLabel = stringResource(R.string.action_remove),
@@ -216,7 +208,7 @@ private fun LibraryDetailContent(
         snackbarHostState = snackbarHostState,
         floatingActionButton = {
             if (formState.isDirty) {
-                ConfigSaveButton(
+                AdminSaveButton(
                     saving = formState.isSaving,
                     enabled = formState.canSave,
                     onSave = onSave,
@@ -257,7 +249,7 @@ private fun LibraryDetailContent(
                     )
 
                     if (optionsReady) {
-                        FormNote(text = stringResource(R.string.library_options_new_content_note))
+                        AdminNote(text = stringResource(R.string.library_options_new_content_note))
                         ConfigFormSections(
                             state = formState,
                             enabled = optionsEditable,
@@ -364,45 +356,4 @@ private fun ScanRow(scanState: LibraryScanState, enabled: Boolean, onClick: () -
                 },
         )
     }
-}
-
-@Composable
-private fun DialogTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-    )
-}
-
-@Composable
-private fun ConfirmDialog(
-    title: String,
-    message: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { DialogTitle(text = title) },
-        text = { Text(text = message, style = MaterialTheme.typography.bodyLarge) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Text(confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
 }

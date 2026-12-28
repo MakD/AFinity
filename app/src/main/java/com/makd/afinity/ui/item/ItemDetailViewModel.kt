@@ -40,6 +40,8 @@ import com.makd.afinity.data.models.extensions.toAfinityTrack
 import com.makd.afinity.data.models.extensions.toAfinityVideo
 import com.makd.afinity.data.models.extensions.toAfinityVideoPlaylist
 import com.makd.afinity.data.models.external.ExternalTitles
+import com.makd.afinity.data.models.jellyseerr.MediaDetails
+import com.makd.afinity.data.models.jellyseerr.MediaType as SeerrMediaType
 import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
@@ -71,6 +73,7 @@ import com.makd.afinity.data.repository.AppDataRepository
 import com.makd.afinity.data.repository.DatabaseRepository
 import com.makd.afinity.data.repository.ExternalTitlesRepository
 import com.makd.afinity.data.repository.FieldSets
+import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.AdminRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
@@ -173,6 +176,7 @@ constructor(
     val themeMusicPlayer: ThemeMusicPlayer,
     private val playlistManager: PlaylistManager,
     private val curatedListRepository: CuratedListRepository,
+    private val jellyseerrRepository: JellyseerrRepository,
     @param:Assisted private val navKey: ItemDetailKey,
     @Assisted openedItem: AfinityItem?,
 ) : ViewModel() {
@@ -365,6 +369,7 @@ constructor(
 
         loadItem()
         observeDownloadStatus()
+        observeSeerrShow()
 
         viewModelScope.launch {
             networkMonitor.isNetworkAvailable
@@ -1317,6 +1322,39 @@ constructor(
                     )
             }
         }
+    }
+
+    private fun observeSeerrShow() {
+        viewModelScope.launch {
+            combine(
+                    _uiState.map { state ->
+                        (state.item as? AfinityShow)?.providerIds?.get("Tmdb")?.toIntOrNull()
+                    },
+                    jellyseerrRepository.isAuthenticated,
+                    offlineModeManager.isOffline,
+                ) { tmdbId, isSignedIn, isOffline ->
+                    tmdbId.takeIf { isSignedIn && !isOffline }
+                }
+                .distinctUntilChanged()
+                .collectLatest { tmdbId ->
+                    _uiState.update { it.copy(seerrShow = null) }
+                    if (tmdbId == null) return@collectLatest
+                    loadSeerrShow(tmdbId)
+                    jellyseerrRepository.requestEvents
+                        .filter { event ->
+                            event.request.media.tmdbId == tmdbId &&
+                                event.request.getMediaType() == SeerrMediaType.TV
+                        }
+                        .collect { loadSeerrShow(tmdbId) }
+                }
+        }
+    }
+
+    private suspend fun loadSeerrShow(tmdbId: Int) {
+        jellyseerrRepository
+            .getTvDetails(tmdbId)
+            .onSuccess { show -> _uiState.update { it.copy(seerrShow = show) } }
+            .onFailure { Timber.w(it, "Failed to load Seerr seasons for $tmdbId") }
     }
 
     private suspend fun loadCollectionParts(boxSet: AfinityBoxSet) {
@@ -2462,6 +2500,7 @@ data class ItemDetailUiState(
     val similarItems: List<AfinityItem> = emptyList(),
     val relatedRows: List<RelatedRow> = emptyList(),
     val collectionParts: ExternalTitles? = null,
+    val seerrShow: MediaDetails? = null,
     val specialFeatures: List<AfinityItem> = emptyList(),
     val localTrailers: List<AfinityVideo> = emptyList(),
     val versionPositions: Map<String, Long> = emptyMap(),

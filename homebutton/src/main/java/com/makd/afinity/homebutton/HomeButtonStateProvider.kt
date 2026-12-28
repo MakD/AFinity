@@ -11,6 +11,7 @@ import android.os.Process
 import com.makd.afinity.homebutton.shared.HomeButtonCalls
 import com.makd.afinity.homebutton.shared.HomeButtonReply
 import com.makd.afinity.homebutton.shared.toBundle
+import com.makd.afinity.homebutton.shared.toMusicBundle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
@@ -24,17 +25,16 @@ class HomeButtonStateProvider : ContentProvider() {
             context.packageManager.checkSignatures(Binder.getCallingUid(), Process.myUid()) ==
                 PackageManager.SIGNATURE_MATCH
         val caller = callingPackage
-        val reply =
-            runBlocking(Dispatchers.Main) {
-                HomeButtonCalls(context.homeButtonApp.manager)
-                    .handle(method, caller, isSameSigner, arg)
+        return runBlocking(Dispatchers.Main) {
+            val manager = context.homeButtonApp.manager
+            when (val reply = HomeButtonCalls(manager).handle(method, caller, isSameSigner, arg)) {
+                is HomeButtonReply.State -> reply.state.toBundle()
+                HomeButtonReply.MusicSessions -> manager.otherAppSessions.tokens.toMusicBundle()
+                HomeButtonReply.Done -> Bundle.EMPTY
+                HomeButtonReply.Refused ->
+                    throw SecurityException("$caller isn't signed with the same key")
+                HomeButtonReply.UnknownMethod -> null
             }
-        return when (reply) {
-            is HomeButtonReply.State -> reply.state.toBundle()
-            HomeButtonReply.Done -> Bundle.EMPTY
-            HomeButtonReply.Refused ->
-                throw SecurityException("$caller isn't signed with the same key")
-            HomeButtonReply.UnknownMethod -> null
         }
     }
 

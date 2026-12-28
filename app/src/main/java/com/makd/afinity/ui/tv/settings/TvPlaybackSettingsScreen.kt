@@ -12,6 +12,7 @@ import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerItem
 import com.makd.afinity.ui.settings.SettingsUiState
 import com.makd.afinity.ui.settings.SettingsViewModel
 import com.makd.afinity.ui.settings.player.BedtimeTimerItems
@@ -25,7 +26,6 @@ import com.makd.afinity.ui.settings.player.PlaybackBehaviorItems
 import com.makd.afinity.ui.settings.player.PlaybackSection
 import com.makd.afinity.ui.settings.player.PlaybackSettingsLayout
 import com.makd.afinity.ui.settings.player.SubtitleAppearanceGroup
-import com.makd.afinity.ui.settings.player.SubtitleDropdownItem
 import com.makd.afinity.ui.settings.player.TracksGroup
 import com.makd.afinity.ui.settings.player.VideoQualitySelectorItem
 import com.makd.afinity.ui.settings.player.VideoTranscodingItems
@@ -93,7 +93,7 @@ fun TvPlaybackSettingsScreen(
 @Composable
 private fun TvSurroundSoundGroup(uiState: SettingsUiState, viewModel: SettingsViewModel) {
     SettingsGroup(title = stringResource(R.string.tv_settings_group_audio)) {
-        SubtitleDropdownItem(
+        SettingsPickerItem(
             title = stringResource(R.string.pref_surround_passthrough_title),
             selectedOption = uiState.surroundPassthrough,
             options = SurroundPassthrough.entries.toList(),

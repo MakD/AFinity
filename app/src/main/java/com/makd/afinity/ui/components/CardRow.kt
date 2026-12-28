@@ -25,6 +25,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.tv.components.TvCardRowQueue
+import com.makd.afinity.ui.tv.components.TvQueuedCardContent
+import com.makd.afinity.ui.tv.components.rememberTvCardRowQueue
 import com.makd.afinity.ui.utils.LocalTvRowFocus
 import com.makd.afinity.ui.utils.TvRowFocusMemory
 import com.makd.afinity.ui.utils.horizontalBleed
@@ -91,6 +94,7 @@ private fun TvCardRow(
     val lastIndex = rememberSaveable { mutableIntStateOf(0) }
     val rowRequester = remember { FocusRequester() }
     val cardRequesters = remember { mutableMapOf<Int, FocusRequester>() }
+    val rowQueue = rememberTvCardRowQueue(listState = state, lastIndex = lastIndex)
 
     DisposableEffect(rowFocus, rowId) {
         rowFocus.register(rowId, rowRequester)
@@ -100,7 +104,10 @@ private fun TvCardRow(
     LazyRow(
         modifier =
             modifier
-                .onFocusChanged { if (it.hasFocus) rowFocus.onRowFocused(rowId) }
+                .onFocusChanged {
+                    rowQueue?.onFocusChanged(it.hasFocus)
+                    if (it.hasFocus) rowFocus.onRowFocused(rowId)
+                }
                 .focusRequester(rowRequester)
                 .focusProperties {
                     onEnter = {
@@ -114,7 +121,9 @@ private fun TvCardRow(
         state = state,
         contentPadding = PaddingValues(horizontal = CardDimensions.RowGutter),
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
-        content = { TvCardRowScope(this, lastIndex, cardRequesters, closesGaps).content() },
+        content = {
+            TvCardRowScope(this, lastIndex, cardRequesters, closesGaps, rowQueue).content()
+        },
     )
 }
 
@@ -125,6 +134,7 @@ private class TvCardRowScope(
     private val lastIndex: MutableIntState,
     private val cardRequesters: MutableMap<Int, FocusRequester>,
     private val closesGaps: Boolean,
+    private val rowQueue: TvCardRowQueue?,
 ) : LazyListScope by delegate {
     private var nextIndex = 0
 
@@ -137,8 +147,11 @@ private class TvCardRowScope(
         val rowIndex = lastIndex
         val requesters = cardRequesters
         val isMoving = closesGaps
+        val queue = rowQueue
         delegate.item(key, contentType) {
-            TvCard(index, rowIndex, requesters, closesGapIf(isMoving)) { content() }
+            TvCard(index, rowIndex, requesters, closesGapIf(isMoving)) {
+                QueuedOnTv(queue, index) { content() }
+            }
         }
     }
 
@@ -153,12 +166,18 @@ private class TvCardRowScope(
         val rowIndex = lastIndex
         val requesters = cardRequesters
         val isMoving = closesGaps
+        val queue = rowQueue
         delegate.items(count, key, contentType) { index ->
             TvCard(firstIndex + index, rowIndex, requesters, closesGapIf(isMoving)) {
-                itemContent(index)
+                QueuedOnTv(queue, firstIndex + index) { itemContent(index) }
             }
         }
     }
+}
+
+@Composable
+private fun QueuedOnTv(rowQueue: TvCardRowQueue?, index: Int, content: @Composable () -> Unit) {
+    if (rowQueue == null) content() else TvQueuedCardContent(rowQueue, index, content)
 }
 
 private fun LazyItemScope.closesGapIf(isMoving: Boolean): Modifier =

@@ -234,6 +234,11 @@ interface AudiobookshelfRepository {
         collapseSeries: Boolean = false,
     ): Result<FilteredItemsResult>
 
+    suspend fun getRandomUnfinishedItems(
+        libraryIds: List<String>,
+        limit: Int,
+    ): Result<List<LibraryItem>>
+
     suspend fun getAudibleRating(
         itemId: String,
         asin: String?,
@@ -263,4 +268,6 @@ sealed class AbsItemFilter(val group: String, val value: String) {
     class ByNarrator(name: String) : AbsItemFilter("narrators", name)
 
     class ByGenre(genre: String) : AbsItemFilter("genres", genre)
+
+    data object NotFinished : AbsItemFilter("progress", "not-finished")
 }

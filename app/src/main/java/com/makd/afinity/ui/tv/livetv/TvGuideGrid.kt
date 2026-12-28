@@ -1,7 +1,5 @@
 package com.makd.afinity.ui.tv.livetv
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -68,7 +66,6 @@ import com.makd.afinity.ui.livetv.components.programDayLabel
 import com.makd.afinity.ui.livetv.components.rememberProgramTimeFormatter
 import com.makd.afinity.ui.utils.tvFocusColors
 import java.time.LocalDateTime
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val ChannelColumnWidth = 168.dp
@@ -77,7 +74,6 @@ private val RowGap = 4.dp
 private val HeaderHeight = 28.dp
 private val LogoWidth = 44.dp
 private val LogoHeight = 30.dp
-private const val SCROLL_MILLIS = 160
 
 @Composable
 internal fun TvGuideGrid(
@@ -91,13 +87,13 @@ internal fun TvGuideGrid(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val scrollMinute = remember { Animatable(data.minuteOf(state.leftTime).toFloat()) }
+    val timeGlide = remember { TvGuideTimeGlide(data.minuteOf(state.leftTime).toFloat()) }
     var hasFocus by remember { mutableStateOf(false) }
 
     LaunchedEffect(data.start) {
-        scrollMinute.snapTo(data.minuteOf(state.leftTime).toFloat())
-        snapshotFlow { data.minuteOf(state.leftTime).toFloat() }
-            .collectLatest { scrollMinute.animateTo(it, tween(SCROLL_MILLIS)) }
+        val target = { data.minuteOf(state.leftTime).toFloat() }
+        timeGlide.snapTo(target())
+        snapshotFlow(target).collect { timeGlide.follow(target) }
     }
     FollowCursorRow(state = state, keys = keys, listState = listState)
     ReportVisibleChannels(listState = listState, onChanged = onVisibleChannelsChanged)
@@ -123,7 +119,7 @@ internal fun TvGuideGrid(
                     data = data,
                     now = now,
                     pxPerMinute = pxPerMinute,
-                    scrollMinute = { scrollMinute.value },
+                    scrollMinute = { timeGlide.minute },
                 )
                 LazyColumn(
                     state = listState,
@@ -144,7 +140,7 @@ internal fun TvGuideGrid(
                             viewOptions = viewOptions,
                             nowMinute = data.minuteOf(now),
                             pxPerMinute = pxPerMinute,
-                            scrollMinute = { scrollMinute.value },
+                            scrollMinute = { timeGlide.minute },
                             hasFocus = { hasFocus },
                         )
                     }
@@ -156,11 +152,16 @@ internal fun TvGuideGrid(
 
 @Composable
 private fun FollowCursorRow(state: TvGuideState, keys: TvGuideKeys, listState: LazyListState) {
-    LaunchedEffect(listState) {
+    val rowPx = with(LocalDensity.current) { RowHeight.roundToPx() }
+    LaunchedEffect(state, keys, listState, rowPx) {
         snapshotFlow { state.firstRow }
-            .collectLatest { row ->
-                if (keys.isHolding) listState.scrollToItem(row)
-                else listState.animateScrollToItem(row)
+            .collect {
+                listState.glideToRow(
+                    rowPx = rowPx,
+                    visibleRows = { state.visibleRows },
+                    isHolding = { keys.isHolding },
+                    targetRow = { state.firstRow },
+                )
             }
     }
 }

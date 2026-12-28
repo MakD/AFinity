@@ -258,7 +258,6 @@
     <string name="cd_clear">Effacer</string>
     <string name="filter_request">Demande</string>
     <string name="filter_audiobooks">Livres audio</string>
-    <string name="explore_genres">Explorer les genres</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d résultat trouvé</item>
         <item quantity="many">%1$d résultats trouvés</item>
@@ -569,7 +568,6 @@
     <string name="section_available_requests">Demandes disponibles</string>
     <string name="abs_server_url_placeholder">https://abs.example.com</string>
     <string name="cd_queued_tap_cancel">En file d\'attente — appuyez pour annuler</string>
-    <string name="cd_random_item">Lire un contenu au hasard</string>
     <string name="random_item_none">Rien de nouveau à visionner</string>
     <string name="cd_retry_connection">Réessayer la connexion</string>
     <string name="connection_retry">Réessayer</string>
@@ -2218,12 +2216,6 @@
     <string name="session_method_direct_stream">Diffusion directe</string>
     <string name="session_method_remux">Remux</string>
     <string name="session_method_transcode">Transcodage</string>
-    <string name="session_video_direct_fmt">Vidéo : %1$s, copié</string>
-    <string name="session_video_transcoded_fmt">Vidéo : %1$s, transcodé</string>
-    <string name="session_audio_direct_fmt">Audio : %1$s, copié</string>
-    <string name="session_audio_transcoded_fmt">Audio : %1$s, transcodé</string>
-    <string name="session_bitrate_fmt">%1$s Mbit/s</string>
-    <string name="session_hardware_fmt">Matériel : %1$s</string>
     <string name="attention_disk_full_fmt">Presque plein : %1$s libres</string>
     <string name="tasks_running_fmt">En cours d\'exécution : %1$s</string>
     <string name="activity_new_entries">Nouvelle activité sur le serveur</string>

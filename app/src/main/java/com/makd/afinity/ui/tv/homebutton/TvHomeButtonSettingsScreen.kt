@@ -46,7 +46,7 @@ import com.makd.afinity.ui.utils.requestFocusWhenReady
 import com.makd.afinity.ui.utils.scrollStopOnTv
 import com.makd.afinity.util.tryToStart
 
-private const val LONG_SUBTITLE_LINES = 4
+internal const val LONG_SUBTITLE_LINES = 4
 private const val HOME_BUTTON_PAGE = "home_button"
 private const val WEATHER_CITY_PAGE = "weather_city"
 
@@ -143,6 +143,28 @@ private fun HomeButtonPage(
                         isOn = isOn,
                         onChange = viewModel::setBackStartsScreensaver,
                     )
+                }
+            }
+            item(key = "other_music") {
+                OtherAppMusicGroup(state = state, onChange = viewModel::useMusic)
+            }
+            if (state.helper == HomeButtonHelper.OTHER_SIGNATURE) {
+                if (state.replacement.isRealHome) {
+                    item(key = "other_music_key") {
+                        OtherKeyGroup(onCheckAgain = viewModel::checkTvSettings)
+                    }
+                }
+            } else if (!state.knowsMusic) {
+                item(key = "other_music_install") {
+                    InstallGroup(
+                        fileName = viewModel.helperFileName,
+                        command = viewModel.installCommand,
+                        onCheckAgain = viewModel::checkTvSettings,
+                    )
+                }
+            } else if (state.isMusicOn == true && !state.isMusicAllowed) {
+                item(key = "other_music_allow") {
+                    OtherAppMusicAllowGroup(command = viewModel.allowMusicCommand)
                 }
             }
             item(key = "weather") { TvWeatherSettingsGroup(onChooseCity = onChooseWeatherCity) }

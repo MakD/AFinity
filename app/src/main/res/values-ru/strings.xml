@@ -329,7 +329,6 @@
     <string name="filter_request">Запрос</string>
     <string name="playback_channel_name">Вопроизведение аудиокниг в AFinity</string>
     <string name="filter_audiobooks">Аудиокниги</string>
-    <string name="explore_genres">Исследуйте жанры</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">Найден %1$d результат</item>
         <item quantity="few">Найдено %1$d результата</item>
@@ -351,7 +350,7 @@
     <string name="pref_combine_library_title">Совмещать разделы библиотек</string>
     <string name="pref_combine_library_summary">Объединять фильмы и сериалы в единый список</string>
     <string name="pref_sort_date_added_title">Сортировать по дате добавления</string>
-    <string name="pref_sort_date_added_summary">Сначала показывать новый контент на начальном экране</string>
+    <string name="pref_sort_date_added_summary">Сначала показывать новый контент на главном экране</string>
     <string name="settings_group_content_layout">Компоновка контента</string>
     <string name="pref_episode_layout_title">Расположение эпизодов</string>
     <string name="theme_system">Как в системе</string>
@@ -815,7 +814,7 @@
         <item quantity="many">+ %1$d запасных маршрутов</item>
         <item quantity="other">+ %1$d запасных маршрутов</item>
     </plurals>
-    <string name="pref_show_ratings_title">Показать оценки</string>
+    <string name="pref_show_ratings_title">Показывать оценки</string>
     <string name="pref_show_ratings_summary">Показывать оценки на карточках и на странице с подробностями</string>
     <string name="cd_admin_manage">Управление</string>
     <string name="admin_action_edit_metadata">Править метаданные</string>
@@ -1199,7 +1198,6 @@
     <string name="music_sort_field_runtime">Длительность</string>
     <string name="music_sort_field_random">В случайном порядке</string>
     <string name="music_sort_field_album">Альбом</string>
-    <string name="cd_random_item">Подобрать что-нибудь для просмотра</string>
     <string name="abs_recently_added_series">Недавно добавленные серии</string>
     <string name="library_load_failed">Не удалось загрузить библиотеку. Проверьте соединение и попробуйте еще раз.</string>
     <string name="home_load_failed">Не удалось связаться с вашим сервером. Проверьте соединение и попробуйте еще раз.</string>
@@ -1705,7 +1703,7 @@
     <string name="wikidata_connect_action">Включить</string>
     <string name="wikidata_disconnect_title">Отключиться от Викиданных?</string>
     <string name="wikidata_disconnect_action">Отключиться</string>
-    <string name="pref_show_awards_title">Показать награды</string>
+    <string name="pref_show_awards_title">Показывать награды</string>
     <string name="pref_show_awards_summary">Награды и история побед на экране с подробностями</string>
     <string name="awards_headline_won_fmt">Получил %1$s</string>
     <string name="awards_headline_nominated_fmt">Номинирован на %1$s</string>
@@ -2996,12 +2994,6 @@
     <string name="session_method_direct_stream">Прямая трансляция</string>
     <string name="session_method_remux">Ремуксирование</string>
     <string name="session_method_transcode">Перекодирование</string>
-    <string name="session_video_direct_fmt">Видео: %1$s, скопировано</string>
-    <string name="session_video_transcoded_fmt">Видео: %1$s, перекодировано</string>
-    <string name="session_audio_direct_fmt">Аудио: %1$s, скопировано</string>
-    <string name="session_audio_transcoded_fmt">Аудио: %1$s, перекодировано</string>
-    <string name="session_bitrate_fmt">%1$s Мбит/с</string>
-    <string name="session_hardware_fmt">Аппаратная поддержка: %1$s</string>
     <string name="attention_disk_full_fmt">Почти заполнено: %1$s свободно</string>
     <string name="tasks_running_fmt">Запущено: %1$s</string>
     <string name="activity_new_entries">Новая активность на сервере</string>
@@ -3855,7 +3847,7 @@
     <string name="unblur_thumbnail">Показать</string>
     <string name="cd_reveal_thumbnail">Показать эскиз</string>
     <string name="cd_blur_thumbnail">Скрыть эскиз</string>
-    <string name="pref_original_images_title">Оригинальное качество изображения</string>
+    <string name="pref_original_images_title">Исходное качество изображений</string>
     <string name="pref_original_images_summary">Загружать изображения в полном размере вместо измененного. Используется больше трафика.</string>
     <string name="cd_omdb">OMDb</string>
     <string name="cd_lastfm">Last.fm</string>
@@ -4697,7 +4689,7 @@
     <string name="sort_option_series">Сериалы</string>
     <string name="random_item_surprise">Удиви меня</string>
     <string name="lockdown_title">Блокировка Android</string>
-    <string name="lockdown_notice_title">Android станет заблокированной платформой через</string>
+    <string name="lockdown_notice_title">Android скоро станет заблокированной платформой</string>
     <string name="lockdown_notice_reason">Google планирует блокировать приложения на сертифицированных Android-устройствах, если разработчик не предоставит корпорации подтвержение своей личности. Это касается приложений извне Play Маркета, вроде AFinity.</string>
     <string name="lockdown_notice_effect">Для установки и обновления AFinity могут потребоваться дополнительные шаги.</string>
     <string name="lockdown_notice_date_source">Это дата обратного отсчета от Keep Android Open. Google сообщили только про 2027 год.</string>
@@ -4754,4 +4746,35 @@
     <string name="pref_favorites_layout_title">Дизайн разделов «Избранное» и «В планах»</string>
     <string name="favorites_layout_rows">В виде рядов</string>
     <string name="favorites_layout_chips">В виде вкладок</string>
+    <string name="person_kind_album_artist">Исполнитель альбома</string>
+    <string name="person_kind_remixer">Ремиксер</string>
+    <string name="person_kind_mixer">Микшер</string>
+    <string name="person_kind_engineer">Звукорежиссер</string>
+    <string name="person_kind_arranger">Аранжировщик</string>
+    <string name="person_kind_lyricist">Автор текста песни</string>
+    <string name="person_kind_conductor">Дирижер</string>
+    <string name="filter_format_radio">Радио</string>
+    <string name="tv_other_music_title">Музыка из других приложений</string>
+    <string name="tv_other_music_summary">Показывать на панели вверху, какие приложения играют музыку, с возможностью управления ими</string>
+    <string name="tv_other_music_allow_message">Выберите AFinity Home Button в настройках доступа к уведомлениям, и дайте разрешение. Приложение использует эту функцию только для определения того, что сейчас воспроизводится. Оно не читает ваши уведомления.</string>
+    <string name="tv_other_music_with_computer">Не удается включить? Android может заблокировать эту функцию для приложений, установленных из файла. Выполните эту команду на компьютере, подключенном к телевизору через ADB:</string>
+    <string name="random_item_none_here">Здесь нет ничего нового</string>
+    <string name="surprise_from_fmt">Из библиотеки «%1$s»</string>
+    <string name="surprise_type_anything">Что угодно</string>
+    <string name="surprise_type_show">Сериал</string>
+    <string name="session_stream_converted_fmt">%1$s → %2$s</string>
+    <string name="season_starts_fmt">Начнется %1$s</string>
+    <string name="session_stream_copied_fmt">%1$s, скопировано</string>
+    <string name="tv_other_music_needs_helper">Требуется новейшая версия приложения AFinity Home Button</string>
+    <string name="search_recent">Недавнее</string>
+    <string name="search_type_everything">Везде</string>
+    <string name="search_type_audiobooks_summary">Из Audiobookshelf</string>
+    <string name="search_type_request_summary">Найти новинки через Seerr</string>
+    <string name="pref_hold_speed_gesture_title">Скорость 2× при долгом нажатии</string>
+    <string name="pref_hold_speed_gesture_summary">Нажмите на экран и удерживайте для воспроизведения с двойной скоростью</string>
+    <string name="admin_show_series_images">Показать изображения сериала</string>
+    <string name="admin_images_show_series">Показать изображения для сериала</string>
+    <string name="admin_images_empty_series_message">У провайдеров могут быть еще материалы по сериалу в целом.</string>
+    <string name="admin_images_empty_series_language_message">У провайдеров могут быть еще материалы по сериалу в целом или на других языках.</string>
+    <string name="admin_image_saved_to_season">Сохранится только для этого сезона.</string>
 </resources>

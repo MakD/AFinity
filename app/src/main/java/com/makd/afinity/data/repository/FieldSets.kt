@@ -24,13 +24,15 @@ object FieldSets {
 
     val CONTINUE_WATCHING = emptyList<ItemFields>()
 
-    val SEASON_CARDS = emptyList<ItemFields>()
+    val SEASON_CARDS = listOf(ItemFields.RECURSIVE_ITEM_COUNT)
 
     val NEXT_UP = emptyList<ItemFields>()
 
     val LIBRARY_GRID = listOf(ItemFields.RECURSIVE_ITEM_COUNT)
 
     val PLAYLIST_GRID = listOf(ItemFields.CHILD_COUNT)
+
+    val SURPRISE_PICKS = listOf(ItemFields.PARENT_ID, ItemFields.PEOPLE)
 
     val BOOK_GRID =
         listOf(
@@ -206,6 +208,12 @@ object FieldSets {
         listOf(
             ItemFields.OVERVIEW,
             ItemFields.GENRES,
+            ItemFields.CHANNEL_INFO,
+            ItemFields.CHANNEL_IMAGE,
+        )
+
+    val LIVE_TV_PROGRAM_ROW =
+        listOf(
             ItemFields.CHANNEL_INFO,
             ItemFields.CHANNEL_IMAGE,
         )

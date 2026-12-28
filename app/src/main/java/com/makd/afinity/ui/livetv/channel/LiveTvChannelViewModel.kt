@@ -55,7 +55,7 @@ constructor(
     private val channelIdStr = navKey.channelId
     private val channelId: UUID? =
         try {
-            channelIdStr?.let { UUID.fromString(it) }
+            UUID.fromString(channelIdStr)
         } catch (e: IllegalArgumentException) {
             Timber.e(e, "Invalid channel id: $channelIdStr")
             null

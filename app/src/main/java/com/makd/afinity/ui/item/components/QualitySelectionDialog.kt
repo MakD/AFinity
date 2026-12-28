@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.item.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +41,7 @@ import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.storage.StorageVolumeInfo
 import com.makd.afinity.player.profile.AndroidDeviceProfileFactory
-import com.makd.afinity.ui.components.EndAlignedDropdownMenu
+import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.player.components.musicQualityLabel
 import com.makd.afinity.ui.player.components.settingsQualityLabel
@@ -466,11 +465,7 @@ private fun <T> PickerDropdown(
             }
         }
 
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
+        RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(optionLabel(option)) },

@@ -178,7 +178,7 @@ fun BaseItemDto.toAfinitySeason(baseUrl: String): AfinitySeason {
         providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
         externalUrls = toAfinityExternalUrls(),
         liked = userData?.likes == true,
-        missing = locationType == LocationType.VIRTUAL,
+        missing = locationType == LocationType.VIRTUAL && recursiveItemCount == 0,
     )
 }
 

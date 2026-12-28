@@ -240,7 +240,6 @@
     <string name="search_placeholder">Suchen</string>
     <string name="cd_clear">Leeren</string>
     <string name="filter_request">Anfrage</string>
-    <string name="explore_genres">Genres entdecken</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d Ergebnisse gefunden</item>
         <item quantity="other">%1$d Ergebnisse gefunden</item>
@@ -830,7 +829,6 @@
     <string name="dialog_quickconnect_authorized">Gerät erfolgreich autorisiert</string>
     <string name="action_authorize">Autorisieren</string>
     <string name="section_ratings">Bewertungen</string>
-    <string name="cd_random_item">Spiele etwas zufälliges ab</string>
     <string name="random_item_none">Nichts neues zu schauen</string>
     <string name="cd_vpn_connection">VPN Verbindung</string>
     <string name="cd_retry_connection">Verbindung erneut versuchen</string>

@@ -13,6 +13,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.utils.tvFocusIndication
@@ -23,6 +24,7 @@ fun RadioOptionRow(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    labelColor: Color = Color.Unspecified,
 ) {
     Row(
         modifier =
@@ -44,6 +46,6 @@ fun RadioOptionRow(
             modifier = Modifier.minimumInteractiveComponentSize(),
         )
         Spacer(modifier = Modifier.width(12.dp))
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = labelColor)
     }
 }

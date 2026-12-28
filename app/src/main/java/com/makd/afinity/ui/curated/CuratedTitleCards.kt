@@ -95,7 +95,7 @@ internal fun MissingTitleCard(
                             targetWidth = artworkWidth,
                             targetHeight = artworkWidth / CardDimensions.ASPECT_RATIO_PORTRAIT,
                             colorFilter = GreyFilter,
-                            alpha = MISSING_POSTER_ALPHA,
+                            alpha = CardDimensions.MISSING_POSTER_ALPHA,
                             onSuccess = { imageFailed = false },
                             onError = { imageFailed = true },
                             modifier = Modifier.fillMaxSize(),
@@ -173,7 +173,6 @@ internal fun RankNumber(rank: Int, color: Color, size: Dp, modifier: Modifier = 
 }
 
 private const val POSTER_RANK_FRACTION = 0.34f
-private const val MISSING_POSTER_ALPHA = 0.45f
 
 private val CardShape = RoundedCornerShape(12.dp)
 private val GreyFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })

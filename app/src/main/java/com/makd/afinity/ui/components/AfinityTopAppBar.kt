@@ -158,7 +158,6 @@ fun AfinityTopAppBar(
     backgroundOpacity: () -> Float = { 0f },
     actions: @Composable (RowScope.() -> Unit) = {},
     viewModel: AfinityTopAppBarViewModel = hiltViewModel(),
-    isFetchingRandom: Boolean = false,
     isTopLevel: Boolean = false,
 ) {
     val connectionType by viewModel.connectionType.collectAsStateWithLifecycle()
@@ -270,9 +269,9 @@ fun AfinityTopAppBar(
             if (isTelevision) {
                 if (randomClick != null) {
                     AfinityTopBarButton(
-                        onClick = { if (!isFetchingRandom) randomClick() },
+                        onClick = randomClick,
                         iconRes = R.drawable.ic_dice5,
-                        contentDescription = stringResource(R.string.cd_random_item),
+                        contentDescription = stringResource(R.string.random_item_surprise),
                     )
                     Spacer(modifier = Modifier.width(TvTopBarGap))
                 }

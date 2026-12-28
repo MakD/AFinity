@@ -119,13 +119,16 @@ import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
-import com.makd.afinity.ui.components.EndAlignedDropdownMenu
 import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
+import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
+import com.makd.afinity.ui.components.SelectedMenuCheck
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerArrow
+import com.makd.afinity.ui.components.SettingsPickerItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.player.components.musicQualityLabel
@@ -461,7 +464,7 @@ internal fun EngineSettings(
 
 @Composable
 internal fun MpvOutputItems(uiState: SettingsUiState, viewModel: SettingsViewModel) {
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title = stringResource(R.string.pref_mpv_hwdec_title),
         selectedOption = uiState.mpvHwDec,
         options = MpvHwDec.entries.toList(),
@@ -470,7 +473,7 @@ internal fun MpvOutputItems(uiState: SettingsUiState, viewModel: SettingsViewMod
         icon = painterResource(id = R.drawable.ic_cpu),
     )
     SettingsDivider()
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title =
             stringResource(
                 R.string.pref_mpv_video_output_title,
@@ -482,7 +485,7 @@ internal fun MpvOutputItems(uiState: SettingsUiState, viewModel: SettingsViewMod
         icon = painterResource(id = R.drawable.ic_video_settings),
     )
     SettingsDivider()
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title =
             stringResource(
                 R.string.pref_mpv_audio_output_title,
@@ -517,7 +520,7 @@ private fun MpvConfigItems(onEditConfig: (String) -> Unit) {
 
 @Composable
 private fun MpvHdrOutputItem(uiState: SettingsUiState, viewModel: SettingsViewModel) {
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title = stringResource(R.string.pref_mpv_hdr_output_title),
         selectedOption = uiState.mpvHdrOutput,
         options = MpvHdrOutput.entries.toList(),
@@ -533,7 +536,7 @@ private fun MpvHdrOutputItem(uiState: SettingsUiState, viewModel: SettingsViewMo
 
 @Composable
 internal fun MpvToneMappingItems(uiState: SettingsUiState, viewModel: SettingsViewModel) {
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title =
             stringResource(
                 R.string.pref_mpv_tone_mapping_title,
@@ -708,7 +711,7 @@ internal fun PlaybackBehaviorItems(
         }
     }
     SettingsDivider()
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title = stringResource(R.string.pref_seek_back_title),
         selectedOption = uiState.seekBackStep,
         options = SeekStep.entries.toList(),
@@ -719,7 +722,7 @@ internal fun PlaybackBehaviorItems(
         icon = painterResource(id = uiState.seekBackStep.backIcon),
     )
     SettingsDivider()
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title = stringResource(R.string.pref_seek_forward_title),
         selectedOption = uiState.seekForwardStep,
         options = SeekStep.entries.toList(),
@@ -758,6 +761,14 @@ private fun GestureItems(uiState: SettingsUiState, viewModel: SettingsViewModel)
         subtitle = stringResource(R.string.pref_volume_gesture_summary),
         checked = uiState.volumeGestureEnabled,
         onCheckedChange = viewModel::toggleVolumeGesture,
+    )
+    SettingsDivider()
+    SettingsSwitchItem(
+        icon = painterResource(id = R.drawable.ic_multiplier_2x),
+        title = stringResource(R.string.pref_hold_speed_gesture_title),
+        subtitle = stringResource(R.string.pref_hold_speed_gesture_summary),
+        checked = uiState.holdSpeedGestureEnabled,
+        onCheckedChange = viewModel::toggleHoldSpeedGesture,
     )
     SettingsDivider()
     SettingsSwitchItem(
@@ -907,7 +918,7 @@ internal fun SubtitleAppearanceGroup(
             exit = fadeOut() + shrinkVertically(),
         ) {
             Column {
-                SubtitleDropdownItem(
+                SettingsPickerItem(
                     title = stringResource(R.string.pref_ass_render_mode_title),
                     selectedOption = uiState.assRenderMode,
                     options = AssRenderMode.entries.toList(),
@@ -961,7 +972,7 @@ internal fun VideoTranscodingItems(uiState: SettingsUiState, viewModel: Settings
             2 to stringResource(R.string.pref_transcode_channels_2),
         )
 
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title = stringResource(R.string.pref_transcode_channels_title),
         selectedOption = uiState.transcodeMaxAudioChannels,
         options = channelOptions.map { it.first },
@@ -1029,7 +1040,7 @@ internal fun MusicQualitySelectorItem(
     val options = MusicQuality.options()
     val labels = options.associate { it.maxBitrate to musicQualityLabel(it) }
 
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title = title,
         selectedOption = selectedBitrate,
         options = options.map { it.maxBitrate },
@@ -1075,7 +1086,7 @@ private fun ChromecastGroup(uiState: SettingsUiState, viewModel: SettingsViewMod
                 1_000_000 to stringResource(R.string.unit_mbps_fmt, 1),
             )
 
-        SubtitleDropdownItem(
+        SettingsPickerItem(
             title = stringResource(R.string.pref_cast_max_bitrate_title),
             selectedOption = uiState.castMaxBitrate,
             options = bitrateOptions.map { it.first },
@@ -1102,10 +1113,7 @@ private fun ClearPlayHistoryDialog(onConfirm: () -> Unit, onDismiss: () -> Unit)
             )
         },
         title = {
-            Text(
-                stringResource(R.string.dialog_clear_play_history_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
+            AfinityDialogTitle(text = stringResource(R.string.dialog_clear_play_history_title))
         },
         text = {
             Text(
@@ -1140,50 +1148,14 @@ private fun SkipModeSelectorItem(
     selectedMode: SkipMode,
     onModeSelected: (SkipMode) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        SettingsItem(
-            icon = icon,
-            title = title,
-            subtitle = getSkipModeDisplayName(selectedMode),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            SkipMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(getSkipModeDisplayName(mode)) },
-                    onClick = {
-                        onModeSelected(mode)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (selectedMode == mode) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
+    SettingsPickerItem(
+        title = title,
+        icon = icon,
+        selectedOption = selectedMode,
+        options = SkipMode.entries,
+        labelProvider = { getSkipModeDisplayName(it) },
+        onValueChange = onModeSelected,
+    )
 }
 
 @Composable
@@ -1387,21 +1359,10 @@ private fun BufferSizeSelectorItem(
                 if (selectedIndex >= 3) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
+            trailing = { SettingsPickerArrow() },
         )
 
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
+        RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEachIndexed { index, option ->
                 val needsMpv = useExoPlayer && option.first > exoMaxSizeMb
                 val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -1439,13 +1400,7 @@ private fun BufferSizeSelectorItem(
                     },
                     leadingIcon =
                         if (index == selectedIndex) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
+                            { SelectedMenuCheck() }
                         } else null,
                 )
             }
@@ -1458,51 +1413,14 @@ internal fun VideoZoomModeSelectorItem(
     selectedMode: VideoZoomMode,
     onModeSelected: (VideoZoomMode) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val modes = listOf(VideoZoomMode.FIT, VideoZoomMode.ZOOM, VideoZoomMode.STRETCH)
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_fullscreen),
-            title = stringResource(R.string.pref_default_zoom_title),
-            subtitle = getVideoZoomModeDisplayName(selectedMode),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            modes.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(getVideoZoomModeDisplayName(mode)) },
-                    onClick = {
-                        onModeSelected(mode)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (selectedMode == mode) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
+    SettingsPickerItem(
+        title = stringResource(R.string.pref_default_zoom_title),
+        icon = painterResource(id = R.drawable.ic_fullscreen),
+        selectedOption = selectedMode,
+        options = listOf(VideoZoomMode.FIT, VideoZoomMode.ZOOM, VideoZoomMode.STRETCH),
+        labelProvider = { getVideoZoomModeDisplayName(it) },
+        onValueChange = onModeSelected,
+    )
 }
 
 @Composable
@@ -1772,7 +1690,7 @@ private fun SubtitleCustomizationContent(
 
     SettingsDivider()
 
-    SubtitleDropdownItem(
+    SettingsPickerItem(
         title = stringResource(R.string.pref_sub_outline_style),
         selectedOption = subtitlePrefs.outlineStyle,
         options =
@@ -1861,7 +1779,7 @@ private fun SubtitleCustomizationContent(
     ) {
         Column {
             SettingsDivider()
-            SubtitleDropdownItem(
+            SettingsPickerItem(
                 title = stringResource(R.string.pref_sub_vertical_pos),
                 selectedOption = subtitlePrefs.verticalPosition,
                 options = SubtitleVerticalPosition.entries,
@@ -1872,7 +1790,7 @@ private fun SubtitleCustomizationContent(
 
             SettingsDivider()
 
-            SubtitleDropdownItem(
+            SettingsPickerItem(
                 title = stringResource(R.string.pref_sub_horizontal_align),
                 selectedOption = subtitlePrefs.horizontalAlignment,
                 options = SubtitleHorizontalAlignment.entries,
@@ -2187,7 +2105,7 @@ private fun BedtimeTimerSettingsItems(
                 onClick = { editingStart = false },
             )
             SettingsDivider()
-            SubtitleDropdownItem(
+            SettingsPickerItem(
                 title = stringResource(R.string.pref_bedtime_length_title),
                 selectedOption = bedtime.lengthMinutes,
                 options = BedtimeTimerSettings.LENGTH_OPTIONS,
@@ -2220,84 +2138,6 @@ private fun BedtimeTimerSettingsItems(
             },
             onDismiss = { editingStart = null },
         )
-    }
-}
-
-@Composable
-internal fun <T> SubtitleDropdownItem(
-    title: String,
-    selectedOption: T,
-    options: List<T>,
-    onValueChange: (T) -> Unit,
-    labelProvider: @Composable (T) -> String,
-    icon: Painter,
-    hint: String? = null,
-    enabled: Boolean = true,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        Column {
-            SettingsItem(
-                icon = icon,
-                title = title,
-                subtitle = labelProvider(selectedOption),
-                onClick = { expanded = true },
-                enabled = enabled,
-                trailing = {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                        contentDescription = null,
-                        tint =
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                alpha = if (enabled) 1f else 0.38f,
-                            ),
-                    )
-                },
-            )
-            if (hint != null) {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.labelSmall,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                            alpha = if (enabled) 0.7f else 0.38f,
-                        ),
-                    modifier =
-                        Modifier.padding(
-                            start = SETTINGS_TEXT_START_PADDING,
-                            end = 16.dp,
-                            bottom = 12.dp,
-                        ),
-                )
-            }
-        }
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(labelProvider(option)) },
-                    onClick = {
-                        onValueChange(option)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (selectedOption == option) {
-                            {
-                                Icon(
-                                    painterResource(id = R.drawable.ic_check),
-                                    null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
     }
 }
 

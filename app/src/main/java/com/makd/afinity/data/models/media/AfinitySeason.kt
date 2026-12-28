@@ -61,6 +61,6 @@ fun BaseItemDto.toAfinitySeason(baseUrl: String): AfinitySeason {
         people = people?.map { it.toAfinityPerson(baseUrl, serverId) } ?: emptyList(),
         providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
         externalUrls = externalUrls?.map { it.toAfinityExternalUrl() },
-        missing = locationType == LocationType.VIRTUAL,
+        missing = locationType == LocationType.VIRTUAL && recursiveItemCount == 0,
     )
 }

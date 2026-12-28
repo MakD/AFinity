@@ -1,0 +1,47 @@
+{
+  "$schema": "./schema.json",
+  "id": "dragon-ball",
+  "name": "Dragon Ball",
+  "shortName": "Dragon Ball",
+  "version": 1,
+  "category": "fantasy",
+  "popularity": 80,
+  "theme": {"accent": "#f5a623", "emblem": "dragon-head"},
+  "nodes": [
+    {"key": "db", "tmdb": 12609, "imdb": "tt0088509", "tvdb": 76666, "type": "tv", "title": "Dragon Ball", "year": 1986, "group": "Dragon Ball",
+      "introduces": [{"name": "Goku", "actor": "Masako Nozawa"}, {"name": "Bulma", "actor": "Hiromi Tsuru"}, {"name": "Master Roshi", "actor": "Kōhei Miyauchi"}, {"name": "Krillin", "actor": "Mayumi Tanaka"}, {"name": "Yamcha", "actor": "Tōru Furuya"}, {"name": "Oolong", "actor": "Naoki Tatsuta"}, {"name": "Chi-Chi", "actor": "Mayumi Shō"}, {"name": "Tien Shinhan", "actor": "Hirotaka Suzuoki"}, {"name": "Piccolo", "actor": "Toshio Furukawa"}]},
+    {"key": "dbz-saiyan-namek", "tmdb": 12971, "imdb": "tt0121220", "tvdb": 81472, "type": "tv", "seasons": [1, 2], "title": "Dragon Ball Z: Saiyan and Namek sagas", "year": 1989, "group": "Z",
+      "introduces": [{"name": "Gohan", "actor": "Masako Nozawa"}, {"name": "Raditz", "actor": "Shigeru Chiba"}, {"name": "Vegeta", "actor": "Ryō Horikawa"}, {"name": "Nappa", "actor": "Shōzō Iizuka"}, {"name": "Frieza", "actor": "Ryūsei Nakao"}]},
+    {"key": "bardock", "tmdb": 39323, "imdb": "tt0142245", "type": "movie", "title": "Bardock: The Father of Goku", "year": 1990, "group": "Z",
+      "introduces": [{"name": "Bardock", "actor": "Masako Nozawa"}]},
+    {"key": "dbz-frieza-cell", "tmdb": 12971, "imdb": "tt0121220", "tvdb": 81472, "type": "tv", "seasons": [3, 4, 5, 6], "title": "Dragon Ball Z: Frieza to Cell Games sagas", "year": 1991, "group": "Z",
+      "introduces": [{"name": "Future Trunks", "actor": "Takeshi Kusao"}, {"name": "Android 17", "actor": "Shigeru Nakahara"}, {"name": "Android 18", "actor": "Miki Itō"}, {"name": "Cell", "actor": "Norio Wakamoto"}]},
+    {"key": "history-of-trunks", "tmdb": 39324, "imdb": "tt0142247", "type": "movie", "title": "The History of Trunks", "year": 1993, "group": "Z"},
+    {"key": "dbz-buu", "tmdb": 12971, "imdb": "tt0121220", "tvdb": 81472, "type": "tv", "seasons": [7, 8, 9], "title": "Dragon Ball Z: Buu sagas", "year": 1993, "group": "Z",
+      "introduces": [{"name": "Goten", "actor": "Masako Nozawa"}, {"name": "Videl", "actor": "Yūko Minaguchi"}, {"name": "Majin Buu", "actor": "Kōzō Shioya"}]},
+    {"key": "gt", "tmdb": 12697, "imdb": "tt0139774", "tvdb": 79275, "type": "tv", "title": "Dragon Ball GT", "year": 1996, "group": "GT"},
+    {"key": "kai", "tmdb": 61709, "imdb": "tt1409055", "tvdb": 88031, "type": "tv", "title": "Dragon Ball Z Kai", "year": 2009, "group": "Z"},
+    {"key": "battle-of-gods", "tmdb": 126963, "imdb": "tt2263944", "type": "movie", "title": "Battle of Gods", "year": 2013, "group": "Gods",
+      "introduces": [{"name": "Beerus", "actor": "Kōichi Yamadera"}, {"name": "Whis", "actor": "Masakazu Morita"}]},
+    {"key": "resurrection-f", "tmdb": 303857, "imdb": "tt3819668", "type": "movie", "title": "Resurrection 'F'", "year": 2015, "group": "Gods"},
+    {"key": "super-e1-27", "tmdb": 62715, "imdb": "tt4644488", "tvdb": 295068, "type": "tv", "seasons": [1], "episodeRange": {"from": 1, "to": 27}, "title": "Dragon Ball Super, episodes 1 to 27 (retells the two films)", "year": 2015, "group": "Super"},
+    {"key": "super-e28", "tmdb": 62715, "imdb": "tt4644488", "tvdb": 295068, "type": "tv", "seasons": [1], "episodeRange": {"from": 28}, "title": "Dragon Ball Super, episode 28 on", "year": 2015, "group": "Super"},
+    {"key": "super-broly", "tmdb": 503314, "imdb": "tt7961060", "type": "movie", "title": "Dragon Ball Super: Broly", "year": 2018, "group": "Super"},
+    {"key": "super-hero", "tmdb": 610150, "imdb": "tt14614892", "type": "movie", "title": "Dragon Ball Super: Super Hero", "year": 2022, "group": "Super",
+      "introduces": [{"name": "Gamma 1", "actor": "Hiroshi Kamiya"}, {"name": "Gamma 2", "actor": "Mamoru Miyano"}]},
+    {"key": "daima", "tmdb": 236994, "imdb": "tt29485149", "tvdb": 440820, "type": "tv", "title": "Dragon Ball Daima", "year": 2024, "group": "Daima"},
+    {"key": "super-beerus", "tmdb": 312359, "imdb": "tt39395275", "type": "tv", "title": "Dragon Ball Super: Beerus", "year": 2026, "group": "Super"}
+  ],
+  "routes": {
+    "release": {
+      "name": "Release order",
+      "description": "Every series, special and canon film as it came out: Dragon Ball, Z, GT, Kai, the Gods films, Super and its films, Daima and Super: Beerus. Z is split by saga so the Bardock and Trunks specials sit where they aired.",
+      "keys": ["db", "dbz-saiyan-namek", "bardock", "dbz-frieza-cell", "history-of-trunks", "dbz-buu", "gt", "kai", "battle-of-gods", "resurrection-f", "super-e1-27", "super-e28", "super-broly", "super-hero", "daima", "super-beerus"]
+    },
+    "chronological": {
+      "name": "Chronological",
+      "description": "The canon story in world order: Dragon Ball, Z with Bardock before the Frieza saga and The History of Trunks after the Cell Games, Daima, Battle of Gods and Resurrection 'F', then Super from episode 28 (episodes 1 to 27 retell the two films), Broly and Super Hero. GT, Kai and Super: Beerus are on release order only.",
+      "keys": ["db", "dbz-saiyan-namek", "bardock", "dbz-frieza-cell", "history-of-trunks", "dbz-buu", "daima", "battle-of-gods", "resurrection-f", "super-e28", "super-broly", "super-hero"]
+    }
+  }
+}

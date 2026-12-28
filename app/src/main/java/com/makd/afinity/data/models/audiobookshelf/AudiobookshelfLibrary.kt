@@ -49,6 +49,13 @@ data class LibraryStats(
     @SerialName("totalDuration") val totalDuration: Double? = null,
     @SerialName("numAudioFiles") val numAudioFiles: Int? = null,
     @SerialName("numAudioTracks") val numAudioTracks: Int? = null,
+    @SerialName("genresWithCount") val genresWithCount: List<LibraryGenreCount>? = null,
+)
+
+@Serializable
+data class LibraryGenreCount(
+    @SerialName("genre") val genre: String? = null,
+    @SerialName("count") val count: Int = 0,
 )
 
 @Serializable data class LibrariesResponse(@SerialName("libraries") val libraries: List<Library>)

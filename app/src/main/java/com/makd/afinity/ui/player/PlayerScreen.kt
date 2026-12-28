@@ -301,7 +301,7 @@ fun PlayerScreen(
                             dragStartVolume = -1
                         } else {
                             if (dragStartVolume == -1) {
-                                dragStartVolume = uiState.volumeLevel
+                                dragStartVolume = viewModel.currentVolume()
                             }
 
                             val addedVolume = (percent * 50).toInt()
@@ -316,8 +316,8 @@ fun PlayerScreen(
                         if (!isActive) {
                             dragStartBrightness = -1f
                         } else {
-                            if (dragStartBrightness == -1f) {
-                                dragStartBrightness = uiState.brightnessLevel
+                            if (dragStartBrightness < 0f) {
+                                dragStartBrightness = viewModel.currentBrightness()
                             }
                             val targetBrightness = (dragStartBrightness + percent).coerceIn(0f, 1f)
                             viewModel.onScreenBrightnessGesture(targetBrightness, isAbsolute = true)

@@ -10,6 +10,7 @@ import com.makd.afinity.data.models.livetv.LiveTvViewOptions
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.livetv.LiveTvRepository
+import com.makd.afinity.data.repository.livetv.LiveTvRowsRepository
 import com.makd.afinity.ui.livetv.ChannelListQuery
 import com.makd.afinity.ui.livetv.ProgramRecorder
 import com.makd.afinity.ui.livetv.VisibleRefresh
@@ -25,7 +26,6 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -62,6 +62,14 @@ data class LiveTvGuideUiState(
 
 const val GUIDE_HOURS = 24
 
+internal fun currentHour(): LocalDateTime = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS)
+
+internal fun currentHalfHour(): LocalDateTime {
+    val now = LocalDateTime.now()
+    val hour = now.truncatedTo(ChronoUnit.HOURS)
+    return if (now.minute >= 30) hour.plusMinutes(30) else hour
+}
+
 @OptIn(FlowPreview::class)
 @HiltViewModel
 class LiveTvGuideViewModel
@@ -69,10 +77,15 @@ class LiveTvGuideViewModel
 constructor(
     private val liveTvRepository: LiveTvRepository,
     private val preferencesRepository: PreferencesRepository,
+    private val liveTvRowsRepository: LiveTvRowsRepository,
+    private val lastGuideStore: LastGuideStore,
     sessionManager: SessionManager,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(LiveTvGuideUiState())
+    private val owner = lastGuideStore.currentOwner()
+    private val lastGuide = lastGuideStore.find(owner, currentHour())
+
+    private val _uiState = MutableStateFlow(lastGuide?.toUiState() ?: LiveTvGuideUiState())
     val uiState: StateFlow<LiveTvGuideUiState> = _uiState.asStateFlow()
 
     val viewOptions: StateFlow<LiveTvViewOptions> =
@@ -102,12 +115,20 @@ constructor(
         }
 
     private var requestedStart: LocalDateTime = _uiState.value.epgStartTime
-    private var pendingScrollTo: LocalDateTime? = currentHalfHour()
+    private var pendingScrollTo: LocalDateTime? = if (lastGuide == null) currentHalfHour() else null
     private var loadJob: Job? = null
-    private var channelsQuery: ChannelListQuery? = null
+    private var channelsQuery: ChannelListQuery? = lastGuide?.query
+    private var isPartialList = lastGuide?.isPartialList == true
+    private var needsChannelCheck = lastGuide != null
+    private var allChannelsJob: Job? = null
+    private var allChannelsQuery: ChannelListQuery? = null
+    private var allChannelsFailed = false
+    private var daysJob: Job? = null
+    private var daysLoaded = false
     private var windowPending = true
     private var timerChangesJob: Job? = null
     private var neededBlocks: IntRange = 0..0
+    private var firstVisibleChannel = 0
     private val blockJobs = mutableMapOf<Int, Job>()
     private val loadedBlocks = mutableSetOf<Int>()
     private val staleBlocks = mutableSetOf<Int>()
@@ -119,9 +140,15 @@ constructor(
             when {
                 running != null -> running.join()
                 windowPending -> startLoad().join()
-                else -> refreshBlocks()
+                else -> {
+                    ensureAllChannels()
+                    refreshBlocks()
+                }
             }
         }
+
+    private val hasFailures: Boolean
+        get() = failedBlocks.isNotEmpty() || allChannelsFailed
 
     init {
         viewModelScope.launch {
@@ -166,10 +193,22 @@ constructor(
                 loadFailed = false,
             )
         }
-        if (windowPending) startLoad() else ensureBlocks(neededBlocks)
+        if (windowPending) {
+            startLoad()
+        } else {
+            ensureAllChannels()
+            ensureBlocks(neededBlocks)
+        }
+    }
+
+    override fun onCleared() {
+        liveTvRowsRepository.setGuideOpening(false)
+        val query = channelsQuery ?: return
+        lastGuideStore.save(owner, query, isPartialList, _uiState.value)
     }
 
     fun onVisibleChannelsChanged(first: Int, last: Int) {
+        firstVisibleChannel = first
         val blocks = blockOf(first - PREFETCH_ROWS)..blockOf(last + PREFETCH_ROWS)
         if (blocks == neededBlocks) return
         neededBlocks = blocks
@@ -215,32 +254,37 @@ constructor(
         blockJobs.clear()
         windowPending = true
         val start = requestedStart
-        return viewModelScope.launch { loadWindow(this, start) }.also { loadJob = it }
+        return viewModelScope.launch { loadWindow(start) }.also { loadJob = it }
     }
 
-    private suspend fun loadWindow(scope: CoroutineScope, start: LocalDateTime) {
+    private suspend fun loadWindow(start: LocalDateTime) {
         try {
             val query =
                 preferencesRepository
                     .getLiveTvViewOptionsFlow()
                     .first()
                     .channelListQuery(includeCategories = true)
-            val daysDeferred = scope.async { _uiState.value.days.ifEmpty { loadDays() } }
+            if (_uiState.value.epgPrograms.isEmpty()) liveTvRowsRepository.setGuideOpening(true)
             val reused =
                 _uiState.value.epgChannels.takeIf { it.isNotEmpty() && channelsQuery == query }
             val cached = if (reused == null) liveTvRepository.cachedChannelsFor(query) else null
-            val channelsResult =
-                (reused ?: cached)?.let { Result.success(it) }
-                    ?: liveTvRepository.getChannelsFor(query, withCurrentProgram = false)
-            val channels = channelsResult.getOrElse { e ->
-                onLoadFailed(e)
-                return
-            }
+            val channels =
+                reused
+                    ?: cached
+                    ?: getFirstChannels(query).getOrElse { e ->
+                        onLoadFailed(e)
+                        return
+                    }
+            val isPartial =
+                if (reused != null) isPartialList
+                else cached == null && liveTvRepository.cachedChannelsFor(query) == null
 
             if (channels.isEmpty()) {
                 Timber.w("EPG: No channels found.")
-                val days = daysDeferred.await()
+                liveTvRowsRepository.setGuideOpening(false)
+                ensureDays()
                 channelsQuery = query
+                isPartialList = isPartial
                 windowPending = false
                 loadedBlocks.clear()
                 staleBlocks.clear()
@@ -250,7 +294,6 @@ constructor(
                         epgChannels = emptyList(),
                         epgPrograms = emptyMap(),
                         epgStartTime = start,
-                        days = days,
                         isEpgLoading = false,
                         isWindowLoading = false,
                         loadFailed = false,
@@ -258,6 +301,27 @@ constructor(
                 }
                 return
             }
+
+            if (_uiState.value.epgChannels.isEmpty()) {
+                showWindow(channels, start, query, isPartial)
+            }
+            val firstRows = firstRowsOf(channels)
+            val hasFirstRows =
+                _uiState.value.let { state ->
+                    state.epgStartTime == start && firstRows.all { it.id in state.epgPrograms }
+                }
+            if (!hasFirstRows) {
+                val from = firstHourOf(start)
+                val programs =
+                    fetchPrograms(firstRows, from, from.plusHours(FIRST_HOURS)).getOrElse { e ->
+                        onLoadFailed(e)
+                        return
+                    }
+                showWindow(channels, start, query, isPartial, programs)
+            }
+            liveTvRowsRepository.setGuideOpening(false)
+            ensureDays()
+            if (isPartial) loadAllChannels(query)
 
             val lastBlock = (channels.size - 1) / BLOCK_SIZE
             val firstWanted = neededBlocks.first.coerceAtMost(lastBlock)
@@ -278,11 +342,11 @@ constructor(
             results.forEach { (block, result) ->
                 result.exceptionOrNull()?.let { e -> logBlockFailure(block, e) }
             }
-            val days = daysDeferred.await()
 
             val scrollTo = pendingScrollTo
             pendingScrollTo = null
             channelsQuery = query
+            isPartialList = isPartial
             windowPending = false
 
             val current = _uiState.value
@@ -302,21 +366,19 @@ constructor(
                 }
 
             _uiState.update {
-                val base = if (sameWindow) it.epgPrograms else emptyMap()
-                val changed = programs.filter { (id, list) -> base[id] != list }
                 it.copy(
                     epgChannels = if (sameWindow) it.epgChannels else channels,
-                    epgPrograms = if (changed.isEmpty()) base else base + changed,
+                    epgPrograms = it.programsFor(start).withUpdates(programs),
                     epgStartTime = start,
-                    days = days,
                     scrollToTime = scrollTo ?: it.scrollToTime,
                     isEpgLoading = false,
                     isWindowLoading = false,
-                    loadFailed = failedBlocks.isNotEmpty(),
+                    loadFailed = hasFailures,
                 )
             }
             ensureBlocks(neededBlocks)
-            if (cached != null) {
+            if (cached != null || (needsChannelCheck && !isPartial)) {
+                needsChannelCheck = false
                 val shown = _uiState.value.epgChannels
                 viewModelScope.launch { revalidateChannels(query, shown) }
             }
@@ -325,6 +387,106 @@ constructor(
         } catch (e: Exception) {
             onLoadFailed(e)
         }
+    }
+
+    private fun showWindow(
+        channels: List<AfinityChannel>,
+        start: LocalDateTime,
+        query: ChannelListQuery,
+        isPartial: Boolean,
+        programs: Map<UUID, List<AfinityProgram>> = emptyMap(),
+    ) {
+        val scrollTo = pendingScrollTo
+        pendingScrollTo = null
+        channelsQuery = query
+        isPartialList = isPartial
+        loadedBlocks.clear()
+        staleBlocks.clear()
+        failedBlocks.clear()
+        _uiState.update {
+            it.copy(
+                epgChannels = channels,
+                epgPrograms = it.programsFor(start).withUpdates(programs),
+                epgStartTime = start,
+                scrollToTime = scrollTo ?: it.scrollToTime,
+                isEpgLoading = false,
+                isWindowLoading = false,
+                loadFailed = false,
+            )
+        }
+    }
+
+    private fun firstRowsOf(channels: List<AfinityChannel>): List<AfinityChannel> {
+        val lastStart = (channels.size - FIRST_ROWS).coerceAtLeast(0)
+        return channels.drop(firstVisibleChannel.coerceIn(0, lastStart)).take(FIRST_ROWS)
+    }
+
+    private fun firstHourOf(start: LocalDateTime): LocalDateTime {
+        val shown = pendingScrollTo ?: _uiState.value.scrollToTime ?: return start
+        val lastStart = start.plusHours(GUIDE_HOURS - FIRST_HOURS)
+        return shown.truncatedTo(ChronoUnit.HOURS).coerceIn(start, lastStart)
+    }
+
+    private fun LiveTvGuideUiState.programsFor(
+        start: LocalDateTime,
+    ): Map<UUID, List<AfinityProgram>> = if (epgStartTime == start) epgPrograms else emptyMap()
+
+    private fun Map<UUID, List<AfinityProgram>>.withUpdates(
+        programs: Map<UUID, List<AfinityProgram>>,
+    ): Map<UUID, List<AfinityProgram>> {
+        val changed = programs.filter { (id, list) -> this[id] != list }
+        return if (changed.isEmpty()) this else this + changed
+    }
+
+    private suspend fun getFirstChannels(query: ChannelListQuery): Result<List<AfinityChannel>> =
+        liveTvRepository
+            .getChannelsFor(query, withCurrentProgram = false, limit = BLOCK_SIZE)
+            .map { first -> liveTvRepository.cachedChannelsFor(query) ?: first }
+
+    private fun ensureAllChannels() {
+        if (isPartialList) channelsQuery?.let { loadAllChannels(it) }
+    }
+
+    private fun loadAllChannels(query: ChannelListQuery) {
+        if (allChannelsJob?.isActive == true && allChannelsQuery == query) return
+        allChannelsJob?.cancel()
+        allChannelsQuery = query
+        allChannelsFailed = false
+        allChannelsJob = viewModelScope.launch {
+            val result = liveTvRepository.getChannelsFor(query, withCurrentProgram = false)
+            while (loadJob?.isActive == true) loadJob?.join()
+            if (channelsQuery != query || !isPartialList) return@launch
+            result
+                .onSuccess { showAllChannels(it) }
+                .onFailure { e ->
+                    if (e !is NoActiveSessionException) Timber.e(e, "Failed to load all channels")
+                    allChannelsFailed = true
+                    _uiState.update { it.copy(loadFailed = true) }
+                }
+        }
+    }
+
+    private fun showAllChannels(all: List<AfinityChannel>) {
+        val state = _uiState.value
+        val byId = all.associateBy { it.id }
+        val shownIds = state.epgChannels.mapTo(mutableSetOf()) { it.id }
+        val channels =
+            state.epgChannels.mapNotNull { byId[it.id] } + all.filter { it.id !in shownIds }
+
+        isPartialList = false
+        blockJobs.values.forEach { it.cancel() }
+        blockJobs.clear()
+        val complete =
+            channels.chunked(BLOCK_SIZE).mapIndexedNotNull { block, inBlock ->
+                block.takeIf { inBlock.all { it.id in state.epgPrograms } }
+            }
+        loadedBlocks.clear()
+        loadedBlocks += complete
+        staleBlocks.retainAll(loadedBlocks)
+        failedBlocks.clear()
+
+        _uiState.update { it.copy(epgChannels = channels, loadFailed = hasFailures) }
+        if (!windowPending) ensureBlocks(neededBlocks)
     }
 
     private suspend fun revalidateChannels(query: ChannelListQuery, shown: List<AfinityChannel>) {
@@ -369,11 +531,9 @@ constructor(
                 staleBlocks -= block
                 failedBlocks -= block
                 _uiState.update {
-                    val changed = programs.filter { (id, list) -> it.epgPrograms[id] != list }
                     it.copy(
-                        epgPrograms =
-                            if (changed.isEmpty()) it.epgPrograms else it.epgPrograms + changed,
-                        loadFailed = failedBlocks.isNotEmpty(),
+                        epgPrograms = it.epgPrograms.withUpdates(programs),
+                        loadFailed = hasFailures,
                     )
                 }
             }
@@ -388,17 +548,21 @@ constructor(
         block: Int,
         channels: List<AfinityChannel>,
         start: LocalDateTime,
+    ): Result<Map<UUID, List<AfinityProgram>>> =
+        fetchPrograms(
+            channels = channels.drop(block * BLOCK_SIZE).take(BLOCK_SIZE),
+            from = start,
+            to = start.plusHours(GUIDE_HOURS.toLong()),
+        )
+
+    private suspend fun fetchPrograms(
+        channels: List<AfinityChannel>,
+        from: LocalDateTime,
+        to: LocalDateTime,
     ): Result<Map<UUID, List<AfinityProgram>>> {
-        val ids =
-            channels
-                .subList(block * BLOCK_SIZE, minOf((block + 1) * BLOCK_SIZE, channels.size))
-                .map { it.id }
+        val ids = channels.map { it.id }
         return liveTvRepository
-            .getGuideProgramsResult(
-                channelIds = ids,
-                windowStart = start,
-                windowEnd = start.plusHours(GUIDE_HOURS.toLong()),
-            )
+            .getGuideProgramsResult(channelIds = ids, windowStart = from, windowEnd = to)
             .map { programs ->
                 val byChannel = programs.groupBy { it.channelId }
                 ids.associateWith { byChannel[it].orEmpty() }
@@ -409,6 +573,15 @@ constructor(
 
     private fun logBlockFailure(block: Int, e: Throwable) {
         if (e !is NoActiveSessionException) Timber.e(e, "Failed to load guide block $block")
+    }
+
+    private fun ensureDays() {
+        if (daysLoaded || daysJob?.isActive == true) return
+        daysJob = viewModelScope.launch {
+            val days = loadDays()
+            daysLoaded = true
+            _uiState.update { it.copy(days = days) }
+        }
     }
 
     private suspend fun loadDays(): List<LocalDate> {
@@ -424,17 +597,11 @@ constructor(
     }
 
     private fun dayStart(day: LocalDate): LocalDateTime =
-        if (day == LocalDate.now()) LocalDateTime.now().truncatedTo(ChronoUnit.HOURS)
-        else day.atStartOfDay()
-
-    private fun currentHalfHour(): LocalDateTime {
-        val now = LocalDateTime.now()
-        val hour = now.truncatedTo(ChronoUnit.HOURS)
-        return if (now.minute >= 30) hour.plusMinutes(30) else hour
-    }
+        if (day == LocalDate.now()) currentHour() else day.atStartOfDay()
 
     private fun onLoadFailed(e: Throwable) {
         if (e !is NoActiveSessionException) Timber.e(e, "Failed to load EPG data")
+        liveTvRowsRepository.setGuideOpening(false)
         _uiState.update {
             it.copy(isEpgLoading = false, isWindowLoading = false, loadFailed = true)
         }
@@ -444,6 +611,8 @@ constructor(
         val REFRESH_INTERVAL = 60.seconds
         const val BLOCK_SIZE = 100
         const val PREFETCH_ROWS = 30
+        const val FIRST_ROWS = 30
+        const val FIRST_HOURS = 6L
         const val DETAILS_CACHE_SIZE = 100
         val TIMER_CHANGE_DEBOUNCE = 1.seconds
     }

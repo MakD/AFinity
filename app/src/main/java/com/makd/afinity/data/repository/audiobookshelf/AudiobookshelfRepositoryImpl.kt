@@ -28,6 +28,7 @@ import com.makd.afinity.data.models.audiobookshelf.ContinueListeningVisibilityRe
 import com.makd.afinity.data.models.audiobookshelf.DeviceInfo
 import com.makd.afinity.data.models.audiobookshelf.Library
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
+import com.makd.afinity.data.models.audiobookshelf.LibraryItemsResponse
 import com.makd.afinity.data.models.audiobookshelf.LibraryStats
 import com.makd.afinity.data.models.audiobookshelf.ListeningSessionsResponse
 import com.makd.afinity.data.models.audiobookshelf.ListeningStats
@@ -66,6 +67,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -2950,16 +2952,6 @@ constructor(
                     if (!canReachServer()) {
                         return@cachedEnrichment Result.failure(Exception("No network connection"))
                     }
-                    val encodedFilter =
-                        filter.group +
-                            "." +
-                            java.net.URLEncoder.encode(
-                                android.util.Base64.encodeToString(
-                                    filter.value.toByteArray(),
-                                    android.util.Base64.NO_WRAP,
-                                ),
-                                "UTF-8",
-                            )
                     val response =
                         apiService
                             .get()
@@ -2967,7 +2959,7 @@ constructor(
                                 id = libraryId,
                                 limit = limit,
                                 page = 0,
-                                filter = encodedFilter,
+                                filter = filter.encoded(),
                                 minified = 1,
                                 collapseseries = if (collapseSeries) 1 else null,
                             )
@@ -2990,6 +2982,68 @@ constructor(
                 }
             }
         }
+
+    override suspend fun getRandomUnfinishedItems(
+        libraryIds: List<String>,
+        limit: Int,
+    ): Result<List<LibraryItem>> =
+        withContext(Dispatchers.IO) {
+            if (!canReachServer()) {
+                return@withContext Result.failure(Exception("No network connection"))
+            }
+            val answers =
+                libraryIds.map { id -> async { randomUnfinishedPage(id, limit) } }.awaitAll()
+            val pages = answers.mapNotNull { it.getOrNull() }
+            val waiting = pages.map { it.results.toMutableList() }
+            val picked = mutableListOf<LibraryItem>()
+            while (picked.size < limit) {
+                val open = waiting.indices.filter { waiting[it].isNotEmpty() }
+                if (open.isEmpty()) break
+                var ticket = Random.nextInt(open.sumOf { pages[it].total.coerceAtLeast(1) })
+                val index = open.first {
+                    ticket -= pages[it].total.coerceAtLeast(1)
+                    ticket < 0
+                }
+                picked += waiting[index].removeAt(0)
+            }
+            val error = answers.firstNotNullOfOrNull { it.exceptionOrNull() }
+            if (picked.isEmpty() && error != null) Result.failure(error) else Result.success(picked)
+        }
+
+    private suspend fun randomUnfinishedPage(
+        libraryId: String,
+        limit: Int,
+    ): Result<LibraryItemsResponse> =
+        try {
+            val response =
+                apiService
+                    .get()
+                    .getLibraryItems(
+                        id = libraryId,
+                        limit = limit,
+                        sort = "random",
+                        filter = AbsItemFilter.NotFinished.encoded(),
+                    )
+            val body = response.body()
+            if (response.isSuccessful && body != null) Result.success(body)
+            else Result.failure(Exception("Failed to get random items: ${response.code()}"))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to get random items from library $libraryId")
+            Result.failure(e)
+        }
+
+    private fun AbsItemFilter.encoded(): String =
+        group +
+            "." +
+            java.net.URLEncoder.encode(
+                android.util.Base64.encodeToString(
+                    value.toByteArray(),
+                    android.util.Base64.NO_WRAP,
+                ),
+                "UTF-8",
+            )
 
     private suspend fun <T : Any> cachedEnrichment(
         key: String,

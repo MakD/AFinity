@@ -164,6 +164,11 @@
     <string name="home_button_stopped_title">AFinity is no longer your home screen</string>
     <string name="home_button_stopped_message">AFinity didn\'t open twice in a row, so the Home button went back to your TV\'s own home. You can turn it on again in the settings.</string>
     <string name="tv_now_playing_stop">Stop</string>
+    <string name="tv_other_music_title">Music from other apps</string>
+    <string name="tv_other_music_summary">Show what other apps are playing in the top bar, and control it from there</string>
+    <string name="tv_other_music_needs_helper">Needs the newest AFinity Home Button app</string>
+    <string name="tv_other_music_allow_message">Under Notification access, choose AFinity Home Button and turn it on. It only uses it to see what is playing. It doesn\'t read your notifications.</string>
+    <string name="tv_other_music_with_computer">Can\'t turn it on there? Android can block this for apps that were installed from a file. Run this line on a computer that is connected to the TV with ADB:</string>
     <string name="tv_podcast_show_description">Show description</string>
     <string name="tv_podcast_mark_finished">Mark as finished</string>
     <string name="tv_podcast_mark_unfinished">Mark as not finished</string>
@@ -181,9 +186,12 @@
 
     <!--TopAppBar-->
     <string name="cd_search_icon">Search</string>
-    <string name="cd_random_item">Play something random</string>
     <string name="random_item_surprise">Surprise me</string>
     <string name="random_item_none">Nothing new to watch</string>
+    <string name="random_item_none_here">Nothing new here</string>
+    <string name="surprise_from_fmt">From %1$s</string>
+    <string name="surprise_type_anything">Anything</string>
+    <string name="surprise_type_show">TV Show</string>
     <string name="calendar_title">Calendar</string>
     <string name="calendar_show_month">Show the whole month</string>
     <string name="calendar_show_weeks">Show two weeks</string>
@@ -1631,7 +1639,10 @@
     <string name="cd_clear">Clear</string>
     <string name="filter_request">Request</string>
     <string name="filter_audiobooks">Audiobooks</string>
-    <string name="explore_genres">Explore Genres</string>
+    <string name="search_recent">Recent</string>
+    <string name="search_type_everything">Everything</string>
+    <string name="search_type_audiobooks_summary">From Audiobookshelf</string>
+    <string name="search_type_request_summary">Find new titles with Seerr</string>
     <plurals name="search_results_count_fmt">
         <item quantity="one">%1$d result found</item>
         <item quantity="other">%1$d results found</item>
@@ -1911,6 +1922,8 @@
     <string name="pref_brightness_gesture_summary">Swipe up or down on the left side to change brightness</string>
     <string name="pref_volume_gesture_title">Volume gesture</string>
     <string name="pref_volume_gesture_summary">Swipe up or down on the right side to change volume</string>
+    <string name="pref_hold_speed_gesture_title">Hold for 2× speed</string>
+    <string name="pref_hold_speed_gesture_summary">Press and hold the video to play at double speed until you let go</string>
     <string name="pref_chapter_skip_gesture_title">Chapter skip gesture</string>
     <string name="pref_chapter_skip_gesture_summary">Long-press the left or right edge to skip chapters (middle keeps 2× speed)</string>
     <string name="pref_swap_gesture_indicators_title">Swap gesture indicators</string>
@@ -2093,6 +2106,7 @@
     <string name="licenses_tv_fork_credit">Android TV ideas from jellyfin-client, an AFinity fork by Jake Klinker (GPL-3.0)</string>
     <string name="licenses_weather_credit">Weather data by Open-Meteo.com (CC BY 4.0), city names by GeoNames (CC BY 4.0)</string>
     <string name="licenses_weather_icons_credit">Weather icons from Meteocons by Bas Milius (MIT)</string>
+    <string name="licenses_subtitle_fonts_credit">Subtitle fonts from Go Noto Universal by satbyy, based on Google\'s Noto fonts, with the Korean font prepared by Plezy (SIL Open Font License 1.1)</string>
     <string name="licenses_watch_path_emblems_credit">Franchise emblems from game-icons.net by Lorc and Delapouite (CC BY 3.0)</string>
     <string name="about_copyright" translatable="false">AFinity · Copyright © 2026 MakD</string>
     <string name="about_license_notice" translatable="false">This program comes with ABSOLUTELY NO WARRANTY. It is free software, and you are welcome to redistribute it under the terms of the GNU General Public License, version 3.</string>
@@ -3085,12 +3099,8 @@
     <string name="session_method_direct_stream">Direct stream</string>
     <string name="session_method_remux">Remux</string>
     <string name="session_method_transcode">Transcoding</string>
-    <string name="session_video_direct_fmt">Video: %1$s, copied</string>
-    <string name="session_video_transcoded_fmt">Video: %1$s, transcoded</string>
-    <string name="session_audio_direct_fmt">Audio: %1$s, copied</string>
-    <string name="session_audio_transcoded_fmt">Audio: %1$s, transcoded</string>
-    <string name="session_bitrate_fmt">%1$s Mbps</string>
-    <string name="session_hardware_fmt">Hardware: %1$s</string>
+    <string name="session_stream_copied_fmt">%1$s, copied</string>
+    <string name="session_stream_converted_fmt">%1$s → %2$s</string>
     <string name="attention_disk_full_fmt">Almost full: %1$s free</string>
     <string name="tasks_running_fmt">Running: %1$s</string>
     <string name="activity_new_entries">New activity on the server</string>
@@ -3723,6 +3733,7 @@
     <string name="season_all_remaining_seasons">All Remaining Seasons</string>
     <string name="season_n_fmt">Season %1$d</string>
     <string name="season_specials">Specials</string>
+    <string name="season_starts_fmt">Starts %1$s</string>
 
     <!--Home Screen-->
     <string name="home_downloaded_audiobooks">Downloaded Audiobooks</string>
@@ -4152,9 +4163,14 @@
     <string name="admin_images_empty_message">No images of this type are available from your providers.</string>
     <string name="admin_images_empty_language_message">Providers may have more in other languages.</string>
     <string name="admin_images_show_all_languages">Show All Languages</string>
+    <string name="admin_show_series_images">Show series images</string>
+    <string name="admin_images_show_series">Show Series Images</string>
+    <string name="admin_images_empty_series_message">Providers may have more for the series.</string>
+    <string name="admin_images_empty_series_language_message">Providers may have more for the series, or in other languages.</string>
     <string name="admin_image_use">Use This Image</string>
     <string name="admin_image_add">Add Image</string>
     <string name="admin_image_replaces_current">Replaces the current image.</string>
+    <string name="admin_image_saved_to_season">Saved to this season only.</string>
     <string name="admin_image_fact_provider">Provider</string>
     <string name="admin_image_fact_resolution">Resolution</string>
     <string name="admin_image_fact_rating">Rating</string>

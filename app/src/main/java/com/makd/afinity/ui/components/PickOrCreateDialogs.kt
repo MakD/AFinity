@@ -272,12 +272,13 @@ fun CreateNamedItemDialog(
                             },
                         ),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                AfinitySwitchRow(
+                    checked = toggled,
+                    onCheckedChange = { toggled = it },
+                    enabled = !isLoading,
+                    spacing = 16.dp,
                 ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(text = toggleLabel, style = MaterialTheme.typography.bodyMedium)
                         Text(
                             text = toggleHint(toggled),
@@ -285,11 +286,6 @@ fun CreateNamedItemDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    AfinitySwitch(
-                        checked = toggled,
-                        onCheckedChange = { toggled = it },
-                        enabled = !isLoading,
-                    )
                 }
             }
         },

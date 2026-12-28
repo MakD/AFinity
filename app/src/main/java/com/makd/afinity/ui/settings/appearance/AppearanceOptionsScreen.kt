@@ -4,9 +4,7 @@ import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,7 +24,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -67,10 +64,10 @@ import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
-import com.makd.afinity.ui.components.EndAlignedDropdownMenu
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.TvListFocusArea
 import com.makd.afinity.ui.components.afinityDialogProperties
@@ -108,9 +105,13 @@ fun AppearanceOptionsScreen(
                     onClick = onCustomSectionsClick,
                 )
                 SettingsDivider()
-                HeroStyleSelectorItem(
-                    selectedStyle = settings.heroStyle,
-                    onStyleSelected = viewModel::setHeroStyle,
+                SettingsPickerItem(
+                    title = stringResource(R.string.pref_hero_style_title),
+                    icon = painterResource(id = R.drawable.ic_carousel_horizontal),
+                    selectedOption = settings.heroStyle,
+                    options = HeroStyle.entries,
+                    labelProvider = { getHeroStyleDisplayName(it) },
+                    onValueChange = viewModel::setHeroStyle,
                 )
                 SettingsDivider()
                 HomeRowItems(settings = settings, viewModel = viewModel)
@@ -281,14 +282,22 @@ internal fun AppearanceSettingsLayout(
 @Composable
 internal fun ThemeGroup(settings: AppearanceSettings, viewModel: SettingsViewModel) {
     SettingsGroup(title = stringResource(R.string.settings_group_theme)) {
-        ThemeSelectorItem(
-            currentThemeMode = settings.themeMode,
-            onThemeModeChange = viewModel::setThemeMode,
+        SettingsPickerItem(
+            title = stringResource(R.string.pref_theme_mode_title),
+            icon = painterResource(id = R.drawable.ic_dark_mode),
+            selectedOption = ThemeMode.fromString(settings.themeMode),
+            options = ThemeMode.entries,
+            labelProvider = { getThemeModeDisplayName(it) },
+            onValueChange = { viewModel.setThemeMode(it.name) },
         )
         SettingsDivider()
-        FontSelectorItem(
-            currentFont = settings.appFont,
-            onFontChange = viewModel::setAppFont,
+        SettingsPickerItem(
+            title = stringResource(R.string.pref_app_font_title),
+            icon = painterResource(id = R.drawable.ic_font),
+            selectedOption = AppFont.fromString(settings.appFont),
+            options = AppFont.entries,
+            labelProvider = { getFontDisplayName(it) },
+            onValueChange = { viewModel.setAppFont(it.name) },
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             SettingsDivider()
@@ -314,9 +323,13 @@ private fun NavigationGroup(settings: AppearanceSettings, viewModel: SettingsVie
             onCheckedChange = viewModel::toggleNavigationDrawer,
         )
         SettingsDivider()
-        DrawerLibrariesModeSelectorItem(
-            selectedMode = settings.drawerLibrariesMode,
-            onModeSelected = viewModel::setDrawerLibrariesMode,
+        SettingsPickerItem(
+            title = stringResource(R.string.pref_libraries_in_drawer_title),
+            icon = painterResource(id = R.drawable.ic_folder),
+            selectedOption = settings.drawerLibrariesMode,
+            options = DrawerLibrariesMode.entries,
+            labelProvider = { getDrawerLibrariesModeDisplayName(it) },
+            onValueChange = viewModel::setDrawerLibrariesMode,
             enabled = settings.navigationDrawerEnabled,
         )
         SettingsDivider()
@@ -391,27 +404,43 @@ internal fun ContentLayoutGroup(
     showsDetailLayouts: Boolean = true,
 ) {
     SettingsGroup(title = stringResource(R.string.settings_group_content_layout)) {
-        CardSizeSelectorItem(
-            selectedSize = settings.cardSize,
-            onSizeSelected = viewModel::setCardSize,
+        SettingsPickerItem(
+            title = stringResource(R.string.pref_card_size_title),
+            icon = painterResource(id = R.drawable.ic_layout_grid),
+            selectedOption = settings.cardSize,
+            options = CardSize.entries,
+            labelProvider = { getCardSizeDisplayName(it) },
+            onValueChange = viewModel::setCardSize,
         )
         SettingsDivider()
         if (showsDetailLayouts) {
-            DetailLayoutSelectorItem(
-                selectedLayout = settings.detailLayout,
-                onLayoutSelected = viewModel::setDetailLayout,
+            SettingsPickerItem(
+                title = stringResource(R.string.pref_detail_layout_title),
+                icon = painterResource(id = R.drawable.ic_article),
+                selectedOption = settings.detailLayout,
+                options = DetailLayout.entries,
+                labelProvider = { getDetailLayoutDisplayName(it) },
+                onValueChange = viewModel::setDetailLayout,
             )
             SettingsDivider()
         }
-        FavoritesLayoutSelectorItem(
-            selectedLayout = settings.favoritesLayout,
-            onLayoutSelected = viewModel::setFavoritesLayout,
+        SettingsPickerItem(
+            title = stringResource(R.string.pref_favorites_layout_title),
+            icon = painterResource(id = R.drawable.ic_layout_list),
+            selectedOption = settings.favoritesLayout,
+            options = FavoritesLayout.entries,
+            labelProvider = { getFavoritesLayoutDisplayName(it) },
+            onValueChange = viewModel::setFavoritesLayout,
         )
         SettingsDivider()
         if (showsDetailLayouts && settings.detailLayout == DetailLayout.CLASSIC) {
-            EpisodeLayoutSelectorItem(
-                selectedLayout = settings.episodeLayout,
-                onLayoutSelected = viewModel::setEpisodeLayout,
+            SettingsPickerItem(
+                title = stringResource(R.string.pref_episode_layout_title),
+                icon = painterResource(id = R.drawable.ic_list_details),
+                selectedOption = settings.episodeLayout,
+                options = listOf(EpisodeLayout.HORIZONTAL, EpisodeLayout.VERTICAL),
+                labelProvider = { getEpisodeLayoutDisplayName(it) },
+                onValueChange = viewModel::setEpisodeLayout,
             )
             SettingsDivider()
         }
@@ -562,55 +591,6 @@ private fun ThemeMusicVolumeItem(volume: Int, onVolumeChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun ThemeSelectorItem(currentThemeMode: String, onThemeModeChange: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val currentTheme = ThemeMode.fromString(currentThemeMode)
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_dark_mode),
-            title = stringResource(R.string.pref_theme_mode_title),
-            subtitle = getThemeModeDisplayName(currentTheme),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            ThemeMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(getThemeModeDisplayName(mode)) },
-                    onClick = {
-                        onThemeModeChange(mode.name)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (mode.name == currentThemeMode) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun NextUpMaxDaysItem(days: Int, enabled: Boolean, onDaysChange: (Int) -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
 
@@ -676,111 +656,12 @@ private fun NextUpMaxDaysDialog(days: Int, onDismiss: () -> Unit, onConfirm: (In
 }
 
 @Composable
-private fun CardSizeSelectorItem(selectedSize: CardSize, onSizeSelected: (CardSize) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_layout_grid),
-            title = stringResource(R.string.pref_card_size_title),
-            subtitle = getCardSizeDisplayName(selectedSize),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            CardSize.entries.forEach { size ->
-                DropdownMenuItem(
-                    text = { Text(getCardSizeDisplayName(size)) },
-                    onClick = {
-                        onSizeSelected(size)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (size == selectedSize) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun getCardSizeDisplayName(size: CardSize): String {
     return when (size) {
         CardSize.EXTRA_SMALL -> stringResource(R.string.card_size_extra_small)
         CardSize.SMALL -> stringResource(R.string.card_size_small)
         CardSize.DEFAULT -> stringResource(R.string.card_size_default)
         CardSize.LARGE -> stringResource(R.string.card_size_large)
-    }
-}
-
-@Composable
-private fun HeroStyleSelectorItem(
-    selectedStyle: HeroStyle,
-    onStyleSelected: (HeroStyle) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_carousel_horizontal),
-            title = stringResource(R.string.pref_hero_style_title),
-            subtitle = getHeroStyleDisplayName(selectedStyle),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            HeroStyle.entries.forEach { style ->
-                DropdownMenuItem(
-                    text = { Text(getHeroStyleDisplayName(style)) },
-                    onClick = {
-                        onStyleSelected(style)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (style == selectedStyle) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
     }
 }
 
@@ -794,168 +675,10 @@ private fun getHeroStyleDisplayName(style: HeroStyle): String {
 }
 
 @Composable
-private fun DetailLayoutSelectorItem(
-    selectedLayout: DetailLayout,
-    onLayoutSelected: (DetailLayout) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_article),
-            title = stringResource(R.string.pref_detail_layout_title),
-            subtitle = getDetailLayoutDisplayName(selectedLayout),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            DetailLayout.entries.forEach { layout ->
-                DropdownMenuItem(
-                    text = { Text(getDetailLayoutDisplayName(layout)) },
-                    onClick = {
-                        onLayoutSelected(layout)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (layout == selectedLayout) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FavoritesLayoutSelectorItem(
-    selectedLayout: FavoritesLayout,
-    onLayoutSelected: (FavoritesLayout) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_layout_list),
-            title = stringResource(R.string.pref_favorites_layout_title),
-            subtitle = getFavoritesLayoutDisplayName(selectedLayout),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            FavoritesLayout.entries.forEach { layout ->
-                DropdownMenuItem(
-                    text = { Text(getFavoritesLayoutDisplayName(layout)) },
-                    onClick = {
-                        onLayoutSelected(layout)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (layout == selectedLayout) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun getFavoritesLayoutDisplayName(layout: FavoritesLayout): String {
     return when (layout) {
         FavoritesLayout.ROWS -> stringResource(R.string.favorites_layout_rows)
         FavoritesLayout.CHIPS -> stringResource(R.string.favorites_layout_chips)
-    }
-}
-
-@Composable
-private fun DrawerLibrariesModeSelectorItem(
-    selectedMode: DrawerLibrariesMode,
-    onModeSelected: (DrawerLibrariesMode) -> Unit,
-    enabled: Boolean,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_folder),
-            title = stringResource(R.string.pref_libraries_in_drawer_title),
-            subtitle = getDrawerLibrariesModeDisplayName(selectedMode),
-            onClick = { expanded = true },
-            enabled = enabled,
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint =
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                            alpha = if (enabled) 1f else 0.38f,
-                        ),
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded && enabled,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            DrawerLibrariesMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(getDrawerLibrariesModeDisplayName(mode)) },
-                    onClick = {
-                        onModeSelected(mode)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (mode == selectedMode) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
     }
 }
 
@@ -977,58 +700,6 @@ private fun getDetailLayoutDisplayName(layout: DetailLayout): String {
 }
 
 @Composable
-private fun EpisodeLayoutSelectorItem(
-    selectedLayout: EpisodeLayout,
-    onLayoutSelected: (EpisodeLayout) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val layouts = listOf(EpisodeLayout.HORIZONTAL, EpisodeLayout.VERTICAL)
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_list_details),
-            title = stringResource(R.string.pref_episode_layout_title),
-            subtitle = getEpisodeLayoutDisplayName(selectedLayout),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            layouts.forEach { layout ->
-                DropdownMenuItem(
-                    text = { Text(getEpisodeLayoutDisplayName(layout)) },
-                    onClick = {
-                        onLayoutSelected(layout)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (layout == selectedLayout) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun getThemeModeDisplayName(mode: ThemeMode): String {
     return when (mode) {
         ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
@@ -1043,55 +714,6 @@ private fun getEpisodeLayoutDisplayName(layout: EpisodeLayout): String {
     return when (layout) {
         EpisodeLayout.HORIZONTAL -> stringResource(R.string.layout_horizontal)
         EpisodeLayout.VERTICAL -> stringResource(R.string.layout_vertical)
-    }
-}
-
-@Composable
-private fun FontSelectorItem(currentFont: String, onFontChange: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val currentAppFont = AppFont.fromString(currentFont)
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_font),
-            title = stringResource(R.string.pref_app_font_title),
-            subtitle = getFontDisplayName(currentAppFont),
-            onClick = { expanded = true },
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-        )
-
-        EndAlignedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            AppFont.entries.forEach { font ->
-                DropdownMenuItem(
-                    text = { Text(getFontDisplayName(font)) },
-                    onClick = {
-                        onFontChange(font.name)
-                        expanded = false
-                    },
-                    leadingIcon =
-                        if (font.name == currentFont) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
-                )
-            }
-        }
     }
 }
 

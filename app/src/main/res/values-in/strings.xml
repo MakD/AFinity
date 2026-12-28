@@ -298,7 +298,6 @@
     <string name="cd_clear">Hapus</string>
     <string name="filter_request">Minta</string>
     <string name="filter_audiobooks">Buku Audio</string>
-    <string name="explore_genres">Jelajahi Genre</string>
     <plurals name="search_results_count_fmt">
         <item quantity="other">%1$d hasil ditemukan</item>
     </plurals>
@@ -1049,7 +1048,6 @@
     <string name="seerr_recommendations_title">Rekomendasi</string>
     <string name="seerr_details_title">Detail</string>
     <string name="request_quota_exceeded_message">Sisa permintaan Anda tidak mencukupi. Kuota Anda akan direset secara otomatis.</string>
-    <string name="cd_random_item">Putar sesuatu secara acak</string>
     <string name="random_item_none">Tidak ada yang baru untuk ditonton</string>
     <string name="cd_scroll_to_top">Gulir ke atas</string>
     <string name="filter_empty_filtered">Tidak ada item yang cocok dengan filter Anda</string>
@@ -2526,12 +2524,6 @@
     <string name="session_method_direct_stream">Streaming langsung</string>
     <string name="session_method_remux">Remux</string>
     <string name="session_method_transcode">Transcoding</string>
-    <string name="session_video_direct_fmt">Video: %1$s, disalin</string>
-    <string name="session_video_transcoded_fmt">Video: %1$s, ditranscode</string>
-    <string name="session_audio_direct_fmt">Audio: %1$s, disalin</string>
-    <string name="session_audio_transcoded_fmt">Audio: %1$s, ditranscode</string>
-    <string name="session_bitrate_fmt">%1$s Mbps</string>
-    <string name="session_hardware_fmt">Perangkat keras: %1$s</string>
     <string name="attention_disk_full_fmt">Hampir penuh: %1$s tersisa</string>
     <string name="tasks_running_fmt">Berjalan: %1$s</string>
     <string name="activity_new_entries">Aktivitas baru di server</string>

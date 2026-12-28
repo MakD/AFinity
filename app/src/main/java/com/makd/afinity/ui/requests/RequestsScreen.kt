@@ -380,7 +380,9 @@ fun RequestsScreen(
                                         }
 
                                         is DiscoverSectionContent.MovieGenres ->
-                                            MovieGenresSection(
+                                            GenresSection(
+                                                title =
+                                                    stringResource(R.string.section_movie_genres),
                                                 genres = section.genres,
                                                 onGenreClick = { genre ->
                                                     onNavigateToFilteredMedia(
@@ -396,7 +398,8 @@ fun RequestsScreen(
                                             )
 
                                         is DiscoverSectionContent.TvGenres ->
-                                            TvGenresSection(
+                                            GenresSection(
+                                                title = stringResource(R.string.section_tv_genres),
                                                 genres = section.genres,
                                                 onGenreClick = { genre ->
                                                     onNavigateToFilteredMedia(

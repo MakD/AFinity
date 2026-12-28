@@ -48,9 +48,11 @@ internal fun CardMetadataLine(
     modifier: Modifier = Modifier,
     spacing: Dp = 4.dp,
     startsWithSeparator: Boolean = false,
+    officialRating: String? = null,
 ) {
     val parts = buildList {
         year?.let { add(MetadataPart(text = it.toString())) }
+        officialRating?.takeIf { it.isNotBlank() }?.let { add(MetadataPart(text = it)) }
         communityRating?.let { rating ->
             add(
                 MetadataPart(

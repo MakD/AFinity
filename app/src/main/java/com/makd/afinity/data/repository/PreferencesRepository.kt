@@ -493,6 +493,12 @@ interface PreferencesRepository {
 
     fun getVolumeGestureEnabledFlow(): Flow<Boolean>
 
+    suspend fun setHoldSpeedGestureEnabled(enabled: Boolean)
+
+    suspend fun getHoldSpeedGestureEnabled(): Boolean
+
+    fun getHoldSpeedGestureEnabledFlow(): Flow<Boolean>
+
     suspend fun setDefaultVideoZoomMode(mode: VideoZoomMode)
 
     suspend fun getDefaultVideoZoomMode(): VideoZoomMode

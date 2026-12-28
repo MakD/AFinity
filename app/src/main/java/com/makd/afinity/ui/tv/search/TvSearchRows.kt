@@ -52,6 +52,7 @@ internal fun TvSearchRows(
     imageBase: String?,
     actions: SearchActions,
     onEpisodeClick: (AfinityEpisode) -> Unit,
+    onTrackPlay: () -> Unit,
     onTrackFavorite: (UUID) -> Unit,
     playerViewModel: MusicPlayerViewModel,
 ) {
@@ -182,6 +183,7 @@ internal fun TvSearchRows(
                             track = track,
                             isPlaying = false,
                             onClick = {
+                                onTrackPlay()
                                 startMusicService(context)
                                 playerViewModel.playQueue(
                                     results.tracks,
@@ -189,6 +191,7 @@ internal fun TvSearchRows(
                                 )
                             },
                             onInstantMix = {
+                                onTrackPlay()
                                 startMusicService(context)
                                 playerViewModel.playInstantMix(track.id)
                             },
