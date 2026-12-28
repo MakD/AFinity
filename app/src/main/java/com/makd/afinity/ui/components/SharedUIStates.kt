@@ -1,5 +1,7 @@
 package com.makd.afinity.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,6 +37,10 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.preview.PreviewHost
 import com.makd.afinity.ui.preview.WindowPreviews
+import kotlinx.coroutines.delay
+
+private const val SPINNER_DELAY_MILLIS = 500L
+private const val SPINNER_FADE_MILLIS = 200
 
 @Composable
 fun DetailStateScreen(
@@ -56,8 +65,19 @@ fun FullScreenLoading(modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ScreenSpinner(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+internal fun ScreenSpinner(
+    modifier: Modifier = Modifier,
+    delayMillis: Long = SPINNER_DELAY_MILLIS,
+) {
+    val spinnerAlpha = remember { Animatable(0f) }
+    LaunchedEffect(spinnerAlpha) {
+        delay(delayMillis)
+        spinnerAlpha.animateTo(1f, animationSpec = tween(SPINNER_FADE_MILLIS))
+    }
+    Box(
+        modifier = modifier.fillMaxSize().graphicsLayer { alpha = spinnerAlpha.value },
+        contentAlignment = Alignment.Center,
+    ) {
         LoadingIndicator()
     }
 }
