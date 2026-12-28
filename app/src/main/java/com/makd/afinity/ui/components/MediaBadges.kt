@@ -130,8 +130,8 @@ fun PlayedBadge(
 }
 
 @Composable
-fun AudiobookBadge(modifier: Modifier = Modifier) {
-    CardBadgeSlot(modifier = modifier) { metrics ->
+fun AudiobookBadge(modifier: Modifier = Modifier, cardWidth: Dp? = null) {
+    CardBadgeSlot(modifier = modifier, cardWidth = cardWidth) { metrics ->
         CardIconBadge(
             painter = painterResource(id = R.drawable.ic_headphones),
             contentDescription = stringResource(R.string.cd_audiobook),
