@@ -105,6 +105,7 @@ fun MediaItemCard(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 val imageUrl = item.images.primaryImageUrl ?: item.images.backdropImageUrl
+                val shouldBlur = shouldBlurEpisode(item, imageUrl)
                 AsyncImage(
                     imageUrl = imageUrl,
                     contentDescription = item.name,
@@ -114,8 +115,9 @@ fun MediaItemCard(
                     contentScale = ContentScale.Crop,
                     modifier =
                         Modifier.fillMaxSize()
-                            .episodeBlur(shouldBlurEpisode(item, imageUrl))
+                            .episodeBlur(shouldBlur)
                             .alpha(if (isUnavailable) 0.4f else 1f),
+                    softwareBlurFraction = episodeSoftwareBlur(shouldBlur, cardWidth),
                 )
 
                 if (isUnavailable) {

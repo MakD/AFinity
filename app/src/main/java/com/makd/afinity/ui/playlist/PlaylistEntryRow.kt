@@ -39,6 +39,7 @@ import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.episodeBlur
+import com.makd.afinity.ui.components.episodeSoftwareBlur
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.utils.LocalIsTelevision
@@ -76,17 +77,16 @@ fun PlaylistVideoRow(
             contentAlignment = Alignment.Center,
         ) {
             val imageUrl = item.images.primaryImageUrl
+            val shouldBlur = shouldBlurEpisode(item, imageUrl)
             AsyncImage(
                 imageUrl = imageUrl,
                 contentDescription = item.name,
                 blurHash = item.images.primaryBlurHash,
                 targetWidth = 48.dp,
                 targetHeight = 48.dp,
-                modifier =
-                    Modifier.size(48.dp)
-                        .aspectRatio(1f)
-                        .episodeBlur(shouldBlurEpisode(item, imageUrl)),
+                modifier = Modifier.size(48.dp).aspectRatio(1f).episodeBlur(shouldBlur),
                 contentScale = ContentScale.Crop,
+                softwareBlurFraction = episodeSoftwareBlur(shouldBlur, 48.dp),
             )
         }
 

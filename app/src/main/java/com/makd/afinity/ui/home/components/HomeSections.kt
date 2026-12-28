@@ -65,6 +65,7 @@ import com.makd.afinity.ui.components.LibraryCard
 import com.makd.afinity.ui.components.MediaItemCard
 import com.makd.afinity.ui.components.MusicVideoCardRow
 import com.makd.afinity.ui.components.episodeBlur
+import com.makd.afinity.ui.components.episodeSoftwareBlur
 import com.makd.afinity.ui.components.formatTimeLeftTicks
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.shouldBlurEpisode
@@ -562,15 +563,16 @@ fun UpcomingEpisodeCard(
                         ?: episode.images.showPrimaryImageUrl
                         ?: episode.images.primaryImageUrl
 
+                val shouldBlur = shouldBlurEpisode(episode, imageUrl)
                 AsyncImage(
                     imageUrl = imageUrl,
                     blurHash = blurHash,
                     contentDescription = episode.name,
-                    modifier =
-                        Modifier.fillMaxSize().episodeBlur(shouldBlurEpisode(episode, imageUrl)),
+                    modifier = Modifier.fillMaxSize().episodeBlur(shouldBlur),
                     contentScale = ContentScale.Crop,
                     targetWidth = cardWidth,
                     targetHeight = cardWidth / CardDimensions.ASPECT_RATIO_LANDSCAPE,
+                    softwareBlurFraction = episodeSoftwareBlur(shouldBlur, cardWidth),
                 )
             }
         }

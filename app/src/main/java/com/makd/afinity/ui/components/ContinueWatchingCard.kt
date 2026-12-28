@@ -125,17 +125,19 @@ fun ContinueWatchingCard(
                     isMissing && item.premiereDate?.isAfter(java.time.LocalDateTime.now()) == true
                 val isMissingAndAired = isMissing && !isUpcoming
 
+                val shouldBlur = shouldBlurEpisode(item, imageUrl)
                 AsyncImage(
                     imageUrl = imageUrl,
                     blurHash = blurHash,
                     contentDescription = item.name,
                     modifier =
                         Modifier.fillMaxSize()
-                            .episodeBlur(shouldBlurEpisode(item, imageUrl))
+                            .episodeBlur(shouldBlur)
                             .alpha(if (isMissingAndAired) 0.5f else 1f),
                     contentScale = ContentScale.Crop,
                     targetWidth = cardWidth,
                     targetHeight = cardWidth / CardDimensions.ASPECT_RATIO_LANDSCAPE,
+                    softwareBlurFraction = episodeSoftwareBlur(shouldBlur, cardWidth),
                 )
 
                 val progressPercentage =

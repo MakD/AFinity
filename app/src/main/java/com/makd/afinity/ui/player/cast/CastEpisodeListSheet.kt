@@ -62,6 +62,7 @@ import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.episodeBlur
+import com.makd.afinity.ui.components.episodeSoftwareBlur
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
@@ -170,6 +171,7 @@ private fun CastEpisodeCard(
                 blurHash = episode.images.primaryBlurHash,
                 targetWidth = 140.dp,
                 targetHeight = 79.dp,
+                softwareBlurFraction = episodeSoftwareBlur(shouldBlur, 140.dp),
             )
 
             Box(

@@ -53,6 +53,7 @@ import com.makd.afinity.data.models.extensions.thumbImageUrl
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.episodeBlur
+import com.makd.afinity.ui.components.episodeSoftwareBlur
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.utils.formatEpisodeDesignator
@@ -144,6 +145,7 @@ fun EpisodeFrame(
             targetHeight = 225.dp,
             modifier = Modifier.fillMaxSize().episodeBlur(shouldBlur),
             contentScale = ContentScale.Crop,
+            softwareBlurFraction = episodeSoftwareBlur(shouldBlur, 400.dp),
         )
 
         if (shouldBlur) {

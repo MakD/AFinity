@@ -40,6 +40,7 @@ import com.makd.afinity.data.models.media.AfinitySegmentType
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.episodeBlur
+import com.makd.afinity.ui.components.episodeSoftwareBlur
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.shouldBlurEpisode
 import com.makd.afinity.ui.components.windowWidthDp
@@ -87,17 +88,16 @@ fun NextUpSkipOverlay(
                     ) {
                         val primaryImageUrl = nextEpisode.images.primaryImageUrl
                         if (primaryImageUrl != null) {
+                            val shouldBlur = shouldBlurEpisode(nextEpisode, primaryImageUrl)
                             AsyncImage(
                                 imageUrl = primaryImageUrl,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier =
-                                    Modifier.fillMaxSize()
-                                        .episodeBlur(
-                                            shouldBlurEpisode(nextEpisode, primaryImageUrl),
-                                        ),
+                                modifier = Modifier.fillMaxSize().episodeBlur(shouldBlur),
                                 targetWidth = thumbnailWidth,
                                 targetHeight = thumbnailWidth * 9f / 16f,
+                                softwareBlurFraction =
+                                    episodeSoftwareBlur(shouldBlur, thumbnailWidth),
                             )
                         } else {
                             Box(

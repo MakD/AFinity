@@ -75,6 +75,7 @@ import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.EmphasizedEasing
 import com.makd.afinity.ui.components.episodeBlur
+import com.makd.afinity.ui.components.episodeSoftwareBlur
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.components.shouldBlurEpisode
@@ -310,6 +311,7 @@ private fun EpisodeSwitcherCard(
                 blurHash = cardBlurHash,
                 targetWidth = 140.dp,
                 targetHeight = 79.dp,
+                softwareBlurFraction = episodeSoftwareBlur(shouldBlur, 140.dp),
             )
 
             Box(

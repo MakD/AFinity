@@ -113,15 +113,16 @@ fun EpisodeListCard(
                         ?: item.images.backdropImageUrl
                         ?: item.images.showThumbImageUrl
                         ?: item.images.showBackdropImageUrl
+                val shouldBlur = shouldBlurEpisode(item, imageUrl)
                 AsyncImage(
                     imageUrl = imageUrl,
                     blurHash = blurHash,
                     contentDescription = item.name,
-                    modifier =
-                        Modifier.fillMaxSize().episodeBlur(shouldBlurEpisode(item, imageUrl)),
+                    modifier = Modifier.fillMaxSize().episodeBlur(shouldBlur),
                     contentScale = ContentScale.Crop,
                     targetWidth = thumbnailWidth,
                     targetHeight = thumbnailWidth / CardDimensions.ASPECT_RATIO_LANDSCAPE,
+                    softwareBlurFraction = episodeSoftwareBlur(shouldBlur, thumbnailWidth),
                 )
 
                 if (item.runtimeTicks > 0) {

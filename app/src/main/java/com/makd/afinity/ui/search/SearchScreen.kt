@@ -113,6 +113,7 @@ import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.MetadataOverflowRow
 import com.makd.afinity.ui.components.afinityTopAppBarHeight
 import com.makd.afinity.ui.components.episodeBlur
+import com.makd.afinity.ui.components.episodeSoftwareBlur
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.components.playerClearance
@@ -675,15 +676,16 @@ private fun SearchResultItem(item: AfinityItem, onClick: () -> Unit) {
             Box(modifier = imageModifier) {
                 Card(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(8.dp)) {
                     val imageUrl = item.images.primaryImageUrl
+                    val shouldBlur = shouldBlurEpisode(item, imageUrl)
                     AsyncImage(
                         imageUrl = imageUrl,
                         contentDescription = item.name,
                         blurHash = item.images.primaryBlurHash,
-                        modifier =
-                            Modifier.fillMaxSize().episodeBlur(shouldBlurEpisode(item, imageUrl)),
+                        modifier = Modifier.fillMaxSize().episodeBlur(shouldBlur),
                         contentScale = ContentScale.Crop,
                         targetWidth = imgTargetW,
                         targetHeight = imgTargetH,
+                        softwareBlurFraction = episodeSoftwareBlur(shouldBlur, imgTargetW),
                     )
                 }
 
