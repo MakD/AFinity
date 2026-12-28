@@ -43,7 +43,7 @@ import timber.log.Timber
 class HomeLayoutSync
 @Inject
 constructor(
-    @param:ApplicationContext context: Context,
+    @ApplicationContext context: Context,
     private val sessionManager: SessionManager,
     private val customSections: CustomHomeSectionsRepository,
     private val layoutPreferences: HomeLayoutPreferencesRepository,

@@ -692,25 +692,17 @@ constructor(
         }
     }
 
+    fun currentBrightness(): Float =
+        _uiState.value.brightnessLevel.takeIf { it >= 0f } ?: getSystemBrightness()
+
     private fun getSystemBrightness(): Float {
         return try {
-            val brightnessMode =
+            val brightness =
                 Settings.System.getInt(
                     context.contentResolver,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS,
                 )
-
-            if (brightnessMode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
-                Timber.d("System brightness is in automatic mode. Returning default brightness.")
-                0.5f
-            } else {
-                val brightness =
-                    Settings.System.getInt(
-                        context.contentResolver,
-                        Settings.System.SCREEN_BRIGHTNESS,
-                    )
-                brightness / 255.0f
-            }
+            (brightness / 255.0f).coerceIn(0f, 1f)
         } catch (e: Settings.SettingNotFoundException) {
             Timber.e(e, "System brightness setting not found. Returning default brightness.")
             0.5f
@@ -4728,14 +4720,14 @@ constructor(
     private var brightnessHideJob: Job? = null
 
     fun onScreenBrightnessGesture(value: Float, isAbsolute: Boolean = false) {
-        var currentLevel = _uiState.value.brightnessLevel
-        if (currentLevel < 0f) currentLevel = getSystemBrightness()
-
         val newBrightness =
             if (isAbsolute) {
                 value.coerceIn(0.0f, 1.0f)
             } else {
-                (currentLevel + value * gestureConfig.brightnessStepSize).coerceIn(0.0f, 1.0f)
+                (currentBrightness() + value * gestureConfig.brightnessStepSize).coerceIn(
+                    0.0f,
+                    1.0f,
+                )
             }
 
         updateUiState { it.copy(showBrightnessIndicator = true, brightnessLevel = newBrightness) }

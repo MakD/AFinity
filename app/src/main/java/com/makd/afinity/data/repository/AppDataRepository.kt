@@ -112,7 +112,7 @@ import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.MediaType
 import timber.log.Timber
 
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @Singleton
 class AppDataRepository
 @Inject
@@ -1984,7 +1984,7 @@ constructor(
         return map { (library, items) -> library to (items ?: currentById[library.id].orEmpty()) }
     }
 
-    private suspend fun applyLatest(fetch: LatestFetch, targets: LatestTargets): LatestRows {
+    private fun applyLatest(fetch: LatestFetch, targets: LatestTargets): LatestRows {
         val useJellyfinDefault = targets.useJellyfinDefault
         val combinedTvLatest = targets.combinedTvLatest
         val fetchedMovies = fetch.movies.restrictTo(targets.movieLibraries)
