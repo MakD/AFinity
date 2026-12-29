@@ -55,6 +55,7 @@ private data class AbsEpisodeAddedPayload(
 
 @Serializable
 private data class AbsUserUpdatedPayload(
+    @SerialName("id") val id: String? = null,
     @SerialName("mediaProgress") val mediaProgress: List<MediaProgress> = emptyList(),
     @SerialName("bookmarks") val bookmarks: List<Bookmark> = emptyList(),
 )
@@ -319,6 +320,10 @@ constructor(
         scope.launch {
             try {
                 val payload = json.decodeFromString<AbsUserUpdatedPayload>(raw)
+                if (payload.id != audiobookshelfRepository.currentConfig.value?.absUserId) {
+                    Timber.d("AbsSocket: user_updated is for another user, skipping")
+                    return@launch
+                }
                 if (payload.mediaProgress.isNotEmpty()) {
                     mergeRemoteProgress(payload.mediaProgress, source = "user_updated")
                 }
