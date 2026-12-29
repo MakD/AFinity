@@ -11,6 +11,7 @@ data class AfinityChapter(
     val imageIndex: Int? = null,
     val imageTag: String? = null,
     val localImagePath: String? = null,
+    val imageItemId: String? = null,
 )
 
 fun BaseItemDto.toAfinityChapters(): List<AfinityChapter> {
@@ -24,12 +25,15 @@ fun BaseItemDto.toAfinityChapters(): List<AfinityChapter> {
     } ?: emptyList()
 }
 
+fun BaseItemDto.toVersionChapters(): List<AfinityChapter> =
+    toAfinityChapters().map { it.copy(imageItemId = id.toString()) }
+
 fun AfinityChapter.getChapterImageUrl(baseUrl: String, itemId: UUID): String? {
     localImagePath?.let {
         return it
     }
     return imageIndex?.let { index ->
-        val url = "$baseUrl/Items/$itemId/Images/Chapter/$index"
+        val url = "$baseUrl/Items/${imageItemId ?: itemId}/Images/Chapter/$index"
         imageTag?.let { "$url?tag=$it" } ?: url
     }
 }

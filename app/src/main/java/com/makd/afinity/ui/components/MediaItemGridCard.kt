@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +47,6 @@ import com.makd.afinity.data.models.extensions.posterImageUrl
 import com.makd.afinity.data.models.extensions.primaryBlurHash
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.media.AfinityAudiobook
-import com.makd.afinity.data.models.media.AfinityBoxSet
 import com.makd.afinity.data.models.media.AfinityFolder
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
@@ -56,7 +54,6 @@ import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
-import com.makd.afinity.navigation.LocalShowEpisodeCounts
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.preview.CardSizePreviewProvider
 import com.makd.afinity.ui.preview.FontScalePreviews
@@ -160,89 +157,11 @@ fun MediaItemGridCard(
                     )
                 }
 
-                val showEpisodeCounts = LocalShowEpisodeCounts.current
-
-                when {
-                    item.played -> {
-                        PlayedBadge(
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            cardWidth = artworkWidth,
-                        )
-                    }
-
-                    item is AfinityShow && showEpisodeCounts -> {
-                        val episodeText =
-                            when {
-                                item.unplayedItemCount != null && item.unplayedItemCount > 0 ->
-                                    "${item.unplayedItemCount}"
-
-                                item.episodeCount != null && item.episodeCount > 0 ->
-                                    "${item.episodeCount}"
-
-                                else -> null
-                            }
-
-                        episodeText?.let { text ->
-                            MediaCountBadge(
-                                text =
-                                    if (text.toIntOrNull() != null && text.toInt() > 99)
-                                        stringResource(R.string.home_episode_count_plus)
-                                    else
-                                        stringResource(
-                                            R.string.home_episode_count_fmt,
-                                            text.toIntOrNull() ?: 0,
-                                        ),
-                                modifier = Modifier.align(Alignment.TopEnd),
-                                cardWidth = artworkWidth,
-                            )
-                        }
-                    }
-
-                    item is AfinityMusicVideo && (item.mediaSourceCount ?: 0) > 1 -> {
-                        MediaCountBadge(
-                            text = "${item.mediaSourceCount}",
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            cardWidth = artworkWidth,
-                        )
-                    }
-
-                    item is AfinityVideoPlaylist -> {
-                        val displayCount = item.itemCount
-                        displayCount?.let { count ->
-                            if (count > 0) {
-                                MediaCountBadge(
-                                    text = "$count",
-                                    modifier = Modifier.align(Alignment.TopEnd),
-                                    cardWidth = artworkWidth,
-                                )
-                            }
-                        }
-                    }
-
-                    item is AfinityFolder -> {
-                        val unplayedCount = item.unplayedItemCount
-                        if (unplayedCount != null && unplayedCount > 0) {
-                            MediaCountBadge(
-                                text = "$unplayedCount",
-                                modifier = Modifier.align(Alignment.TopEnd),
-                                cardWidth = artworkWidth,
-                            )
-                        }
-                    }
-
-                    item is AfinityBoxSet -> {
-                        val displayCount = item.unplayedItemCount ?: item.itemCount
-                        displayCount?.let { count ->
-                            if (count > 0) {
-                                MediaCountBadge(
-                                    text = "$count",
-                                    modifier = Modifier.align(Alignment.TopEnd),
-                                    cardWidth = artworkWidth,
-                                )
-                            }
-                        }
-                    }
-                }
+                ItemCornerBadge(
+                    item = item,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    cardWidth = artworkWidth,
+                )
             }
         }
 

@@ -19,9 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
@@ -64,13 +61,13 @@ import com.makd.afinity.ui.admin.config.ConfigFormIds
 import com.makd.afinity.ui.admin.devices.DeviceLogo
 import com.makd.afinity.ui.admin.devices.webDeviceLogoUrl
 import com.makd.afinity.ui.admin.plugins.labelRes
-import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityConfirmDialog
+import com.makd.afinity.ui.components.AfinityErrorBanner
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsGroupTitle
 import com.makd.afinity.ui.components.SettingsItem
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.settings.servers.components.SessionRemoteSheet
 import com.makd.afinity.ui.settings.servers.components.SessionUserAvatar
@@ -427,98 +424,37 @@ private fun ControlPanelOverview(
     }
 
     if (pendingPowerAction == ServerPowerAction.RESTART) {
-        AlertDialog(
-            properties = afinityDialogProperties(),
-            onDismissRequest = { viewModel.confirmPowerAction(null) },
-            icon = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_restart),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                )
+        AfinityConfirmDialog(
+            title = stringResource(R.string.dialog_restart_server_title),
+            message = stringResource(R.string.dialog_restart_server_message, serverName),
+            confirmLabel = stringResource(R.string.action_restart),
+            onConfirm = {
+                viewModel.restartServer()
+                viewModel.confirmPowerAction(null)
             },
-            title = {
-                AfinityDialogTitle(text = stringResource(R.string.dialog_restart_server_title))
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.dialog_restart_server_message, serverName),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.restartServer()
-                        viewModel.confirmPowerAction(null)
-                    },
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
-                ) {
-                    Text(stringResource(R.string.action_restart))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.confirmPowerAction(null) }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-            shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            onDismiss = { viewModel.confirmPowerAction(null) },
         )
     }
 
     if (pendingPowerAction == ServerPowerAction.SHUTDOWN) {
-        AlertDialog(
-            properties = afinityDialogProperties(),
-            onDismissRequest = { viewModel.confirmPowerAction(null) },
-            icon = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_power),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                )
+        AfinityConfirmDialog(
+            title = stringResource(R.string.dialog_shutdown_server_title),
+            message = stringResource(R.string.dialog_shutdown_server_message, serverName),
+            confirmLabel = stringResource(R.string.action_shutdown),
+            onConfirm = {
+                viewModel.shutdownServer()
+                viewModel.confirmPowerAction(null)
             },
-            title = {
-                AfinityDialogTitle(text = stringResource(R.string.dialog_shutdown_server_title))
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.dialog_shutdown_server_message, serverName),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.shutdownServer()
-                        viewModel.confirmPowerAction(null)
-                    },
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
-                ) {
-                    Text(stringResource(R.string.action_shutdown))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.confirmPowerAction(null) }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-            shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            onDismiss = { viewModel.confirmPowerAction(null) },
         )
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (sessionsFailed || tasksFailed) {
-            LoadFailedCard(onRetry = viewModel::retry)
+            AfinityErrorBanner(
+                message = stringResource(R.string.error_load_content_generic),
+                onAction = viewModel::retry,
+            )
         }
 
         val restartRequired = systemInfo?.hasPendingRestart == true || pluginsPendingRestart
@@ -759,28 +695,6 @@ private fun AttentionCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun LoadFailedCard(onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.error_load_content_generic),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).padding(vertical = 16.dp),
-            )
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
         }
     }
 }

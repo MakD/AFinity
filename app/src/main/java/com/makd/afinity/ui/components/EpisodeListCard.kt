@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,18 +124,10 @@ fun EpisodeListCard(
                     softwareBlurFraction = episodeSoftwareBlur(shouldBlur, thumbnailWidth),
                 )
 
-                if (item.runtimeTicks > 0) {
-                    val progress = item.playbackPositionTicks.toFloat() / item.runtimeTicks
-                    if (progress > 0f) {
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier =
-                                Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = Color.Black.copy(alpha = 0.3f),
-                        )
-                    }
-                }
+                CardProgressBar(
+                    positionTicks = item.playbackPositionTicks,
+                    runtimeTicks = item.runtimeTicks,
+                )
 
                 if (item.played) {
                     PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))

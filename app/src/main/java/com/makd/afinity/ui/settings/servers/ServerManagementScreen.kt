@@ -14,7 +14,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -214,9 +213,7 @@ private fun ServerListPane(
                 )
             }
         },
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState, snackbar = { AFinitySnackbar(it) })
-        },
+        snackbarHost = { AFinitySnackbarHost(snackbarHostState) },
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
     ) { paddingValues ->

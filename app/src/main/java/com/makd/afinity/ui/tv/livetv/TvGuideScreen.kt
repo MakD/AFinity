@@ -14,7 +14,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.data.models.livetv.AfinityChannel
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -289,9 +288,8 @@ private fun BoxScope.TvGuideLoaded(
         )
     }
 
-    SnackbarHost(
+    AFinitySnackbarHost(
         hostState = snackbarHostState,
-        snackbar = { AFinitySnackbar(it) },
         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
     )
 

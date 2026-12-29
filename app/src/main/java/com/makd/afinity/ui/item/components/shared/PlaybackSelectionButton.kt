@@ -24,6 +24,7 @@ data class MediaSourceOption(
     val codec: String,
     val size: Long,
     val isDefault: Boolean = false,
+    val runtimeTicks: Long? = null,
 )
 
 @Composable

@@ -40,8 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -85,8 +83,9 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPhoto
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.EmphasizedEasing
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
@@ -157,9 +156,8 @@ fun PhotoViewerScreen(onBack: () -> Unit, viewModel: PhotoViewerViewModel) {
                 )
         }
 
-        SnackbarHost(
+        AFinitySnackbarHost(
             hostState = snackbarHostState,
-            snackbar = { AFinitySnackbar(it) },
             modifier =
                 Modifier.align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
@@ -319,7 +317,7 @@ private fun PhotoPager(
     }
 
     infoFor?.let { photo ->
-        ModalBottomSheet(onDismissRequest = { infoFor = null }) { PhotoInfo(photo = photo) }
+        AfinityModalBottomSheet(onDismissRequest = { infoFor = null }) { PhotoInfo(photo = photo) }
     }
 }
 

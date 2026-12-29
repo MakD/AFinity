@@ -10,6 +10,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import timber.log.Timber
 
@@ -38,7 +39,7 @@ fun PrimaryPlaybackButton(
             ?: sources.firstOrNull { it.type == AfinitySourceType.LOCAL }?.id
             ?: sources.firstOrNull()?.id
             ?: ""
-    val runtimeTicks = playableItem?.runtimeTicks ?: 0L
+    val runtimeTicks = playableItem?.runtimeTicksFor(mediaSourceId) ?: 0L
     val positionTicks = versionPositions[mediaSourceId] ?: playableItem?.playbackPositionTicks ?: 0L
 
     val canResume = positionTicks in 1..<runtimeTicks

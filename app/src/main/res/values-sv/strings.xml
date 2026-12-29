@@ -4553,4 +4553,5 @@
     <string name="admin_image_saved_to_season">Sparad till den här säsongen.</string>
     <string name="pref_hold_speed_gesture_title">Håll för 2× hastighet</string>
     <string name="pref_hold_speed_gesture_summary">Tryck och håll videon för att spela i dubbel hastighet tills du släpper taget</string>
+    <string name="licenses_subtitle_fonts_credit">Typsnitt för undertexter från Go Noto Universal av satbyy, baserat på Googles Noto-typsnitt, där det koreanska typsnittet har förberetts av Plezy (SIL Open Font License 1.1)</string>
 </resources>

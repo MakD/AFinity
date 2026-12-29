@@ -1,7 +1,6 @@
 package com.makd.afinity.ui.settings.downloads
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -12,16 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,9 +40,9 @@ import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.repository.CacheSection
 import com.makd.afinity.navigation.LocalPlayerOffset
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityBackButton
-import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -58,7 +52,6 @@ import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.SettingsPickerItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.downloads.DownloadsUiState
 import com.makd.afinity.ui.downloads.DownloadsViewModel
 import com.makd.afinity.ui.player.components.musicQualityLabel
@@ -145,51 +138,31 @@ internal fun StorageSettingsLayout(
     var selectedSections by remember { mutableStateOf(CacheSection.entries.toSet()) }
 
     if (showClearCacheDialog) {
-        AlertDialog(
-            properties = afinityDialogProperties(),
-            onDismissRequest = { if (!isClearingCache) showClearCacheDialog = false },
-            title = {
-                AfinityDialogTitle(text = stringResource(R.string.pref_clear_cache_confirm))
-            },
-            text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(text = stringResource(R.string.pref_clear_cache_message))
-                    CacheSectionPicker(
-                        usage = cacheUsage,
-                        selected = selectedSections,
-                        enabled = !isClearingCache,
-                        onToggle = { section ->
-                            selectedSections =
-                                if (section in selectedSections) selectedSections - section
-                                else selectedSections + section
-                        },
-                        context = context,
-                    )
+        AfinityConfirmDialog(
+            title = stringResource(R.string.pref_clear_cache_confirm),
+            message = stringResource(R.string.pref_clear_cache_message),
+            confirmLabel = stringResource(R.string.pref_clear_cache),
+            enabled = selectedSections.isNotEmpty(),
+            working = isClearingCache,
+            onConfirm = {
+                viewModel.clearCachedData(selectedSections) {
+                    showClearCacheDialog = false
+                    scope.launch { snackbarHostState.showSnackbar(cacheClearedMessage) }
                 }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.clearCachedData(selectedSections) {
-                            showClearCacheDialog = false
-                            scope.launch { snackbarHostState.showSnackbar(cacheClearedMessage) }
-                        }
-                    },
-                    enabled = !isClearingCache && selectedSections.isNotEmpty(),
-                ) {
-                    Text(text = stringResource(R.string.pref_clear_cache))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showClearCacheDialog = false },
+            onDismiss = { showClearCacheDialog = false },
+            extra = {
+                CacheSectionPicker(
+                    usage = cacheUsage,
+                    selected = selectedSections,
                     enabled = !isClearingCache,
-                ) {
-                    Text(text = stringResource(R.string.action_cancel))
-                }
+                    onToggle = { section ->
+                        selectedSections =
+                            if (section in selectedSections) selectedSections - section
+                            else selectedSections + section
+                    },
+                    context = context,
+                )
             },
         )
     }
@@ -202,9 +175,7 @@ internal fun StorageSettingsLayout(
                 backgroundOpacity = backgroundOpacity,
             )
         },
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState, snackbar = { AFinitySnackbar(it) })
-        },
+        snackbarHost = { AFinitySnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.surface,
         modifier = modifier.fillMaxSize(),
     ) { innerPadding ->

@@ -158,6 +158,7 @@ constructor(
         item: AfinityItem,
         candidate: SubtitleCandidate,
         mode: SubtitleSearchMode,
+        runtimeTicks: Long,
     ): Result<AddedSubtitle> {
         val scope = currentScope() ?: return Result.failure(IllegalStateException("No session"))
         return try {
@@ -165,7 +166,7 @@ constructor(
                 when (mode) {
                     SubtitleSearchMode.SERVER -> addOnServer(item, candidate, scope)
                     SubtitleSearchMode.UPLOAD -> uploadToServer(item, candidate, scope)
-                    SubtitleSearchMode.DEVICE -> saveOnDevice(item, candidate, scope)
+                    SubtitleSearchMode.DEVICE -> saveOnDevice(item, candidate, scope, runtimeTicks)
                 }
             if (mode != SubtitleSearchMode.DEVICE) {
                 mediaChangeManager.publishContentChanges(listOf(item.id))
@@ -321,6 +322,7 @@ constructor(
         item: AfinityItem,
         candidate: SubtitleCandidate,
         scope: SubtitleScope,
+        runtimeTicks: Long,
     ): AddedSubtitle {
         val content = downloadFromSubtitleDb(candidate)
         val meta =
@@ -337,7 +339,7 @@ constructor(
                 releaseName = candidate.releaseName,
                 hearingImpaired = candidate.hearingImpaired,
                 aiTranscribed = candidate.aiTranscribed,
-                runtimeTicksAtSave = item.runtimeTicks,
+                runtimeTicksAtSave = runtimeTicks,
                 savedAtMs = System.currentTimeMillis(),
             )
         val saved = deviceStore.save(scope, item.id, identity(item), meta, content)

@@ -48,9 +48,9 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.components.AfinityConfirmDialog
+import com.makd.afinity.ui.components.AfinitySearchField
 import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.components.SettingsItem
-import com.makd.afinity.ui.settings.logs.SearchField
 import java.util.UUID
 import org.jellyfin.sdk.model.api.PluginStatus
 
@@ -145,10 +145,11 @@ private fun PluginsContent(
         titleContent =
             if (state.searchActive) {
                 {
-                    SearchField(
+                    AfinitySearchField(
                         query = state.query,
                         onQueryChange = onQueryChange,
                         placeholder = stringResource(R.string.plugin_catalog_search),
+                        autoFocus = true,
                     )
                 }
             } else {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,8 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,12 +62,18 @@ import com.makd.afinity.ui.admin.components.ReportUnsavedChanges
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
 import com.makd.afinity.ui.components.AfinityCheckboxRow
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
+import com.makd.afinity.ui.components.AfinityOptionRow
+import com.makd.afinity.ui.components.AfinityPickerDialog
+import com.makd.afinity.ui.components.AfinitySearchField
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.components.AfinityToggleChipFlow
+import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerArrow
 import com.makd.afinity.ui.components.SettingsSwitchItem
 import com.makd.afinity.ui.components.afinityDialogProperties
 import sh.calvin.reorderable.ReorderableColumn
@@ -403,6 +408,7 @@ private fun ChoiceRow(
         ChoiceSearchDialog(
             title = stringResource(field.label),
             options = field.options,
+            selected = selected,
             onSelect = { value ->
                 expanded = false
                 onSelect(value)
@@ -417,15 +423,16 @@ private fun ChoiceRow(
             subtitle = selectedLabel ?: selected,
             onClick = { expanded = true },
             enabled = enabled,
+            trailing = { SettingsPickerArrow(enabled = enabled) },
         )
-        DropdownMenu(
+        RowDropdownMenu(
             expanded = expanded && !isSearchable,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             field.options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(text = option.display()) },
+                AfinityOptionMenuItem(
+                    text = option.display(),
+                    selected = option.value == selected,
                     onClick = {
                         expanded = false
                         onSelect(option.value)
@@ -440,6 +447,7 @@ private fun ChoiceRow(
 private fun ChoiceSearchDialog(
     title: String,
     options: List<ChoiceOption>,
+    selected: String,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -450,33 +458,24 @@ private fun ChoiceSearchDialog(
         if (needle.isEmpty()) labelled
         else labelled.filter { (_, label) -> label.contains(needle, ignoreCase = true) }
 
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AfinityTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = stringResource(R.string.config_choice_search),
-                    leadingIcon = painterResource(id = R.drawable.ic_search),
+    AfinityPickerDialog(title = title, onDismiss = onDismiss) {
+        AfinitySearchField(
+            query = query,
+            onQueryChange = { query = it },
+            placeholder = stringResource(R.string.config_choice_search),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+            items(count = shown.size) { index ->
+                val (value, label) = shown[index]
+                AfinityOptionRow(
+                    label = label,
+                    selected = value == selected,
+                    onClick = { onSelect(value) },
                 )
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
-                    items(count = shown.size) { index ->
-                        val (value, label) = shown[index]
-                        SettingsItem(title = label, onClick = { onSelect(value) })
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
+        }
+    }
 }
 
 @Composable private fun ChoiceOption.display(): String = label?.let { stringResource(it) } ?: text

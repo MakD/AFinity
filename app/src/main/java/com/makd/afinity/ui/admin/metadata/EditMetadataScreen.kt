@@ -28,12 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -44,7 +41,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,11 +75,12 @@ import com.makd.afinity.data.models.admin.EditableItem
 import com.makd.afinity.data.models.admin.EditablePerson
 import com.makd.afinity.data.models.admin.ExternalIdProvider
 import com.makd.afinity.ui.admin.components.AdminCardShape
+import com.makd.afinity.ui.admin.components.AdminDiscardDialog
 import com.makd.afinity.ui.admin.components.ProviderIdFieldGrid
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
-import com.makd.afinity.ui.components.AFinitySnackbar
-import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
 import com.makd.afinity.ui.components.AfinitySwitchRow
@@ -93,9 +90,9 @@ import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.DateFieldPickerDialog
 import com.makd.afinity.ui.components.FullScreenError
+import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.SegmentedTab
 import com.makd.afinity.ui.components.UserAvatar
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.util.DateSkeleton
@@ -266,38 +263,13 @@ fun EditMetadataScreen(
     }
 
     if (showDiscardDialog) {
-        AlertDialog(
-            properties = afinityDialogProperties(),
-            onDismissRequest = { showDiscardDialog = false },
-            title = {
-                AfinityDialogTitle(text = stringResource(R.string.admin_metadata_discard_title))
+        AdminDiscardDialog(
+            message = stringResource(R.string.admin_metadata_discard_message),
+            onDiscard = {
+                showDiscardDialog = false
+                onNavigateUp()
             },
-            text = {
-                Text(
-                    stringResource(R.string.admin_metadata_discard_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDiscardDialog = false
-                        onNavigateUp()
-                    },
-                    colors =
-                        ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        ),
-                ) {
-                    Text(stringResource(R.string.admin_metadata_discard))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDiscardDialog = false }) {
-                    Text(stringResource(R.string.admin_metadata_keep_editing))
-                }
-            },
+            onDismiss = { showDiscardDialog = false },
         )
     }
 
@@ -351,7 +323,7 @@ fun EditMetadataScreen(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { AFinitySnackbar(it) }) },
+        snackbarHost = { AFinitySnackbarHost(snackbarHostState) },
     ) { padding ->
         val item = uiState.edited
         when {
@@ -1316,28 +1288,19 @@ private fun <T> DropdownField(
                     expanded = true
                 },
         )
-        DropdownMenu(
+        RowDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            maxHeight = 320.dp,
         ) {
             entries.forEach { (entryLabel, value) ->
-                DropdownMenuItem(
-                    text = { Text(text = entryLabel) },
+                AfinityOptionMenuItem(
+                    text = entryLabel,
+                    selected = isSelected(value),
                     onClick = {
                         onSelect(value)
                         expanded = false
                     },
-                    leadingIcon =
-                        if (isSelected(value)) {
-                            {
-                                Icon(
-                                    painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
                 )
             }
         }
@@ -1376,28 +1339,19 @@ private fun SuggestionField(
                     }
                 } else null,
         )
-        DropdownMenu(
+        RowDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            maxHeight = 320.dp,
         ) {
             options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(text = option) },
+                AfinityOptionMenuItem(
+                    text = option,
+                    selected = option == value,
                     onClick = {
                         onValueChange(option)
                         expanded = false
                     },
-                    leadingIcon =
-                        if (option == value) {
-                            {
-                                Icon(
-                                    painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
                 )
             }
         }

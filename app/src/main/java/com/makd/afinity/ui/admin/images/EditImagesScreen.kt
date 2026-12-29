@@ -34,19 +34,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,11 +73,13 @@ import coil3.compose.AsyncImage
 import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ItemImage
 import com.makd.afinity.ui.admin.components.AdminCardShape
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityCircleCheckbox
-import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityConfirmDialog
+import com.makd.afinity.ui.components.AfinityErrorBanner
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -90,7 +89,6 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.MediaCountBadge
 import com.makd.afinity.ui.components.SegmentedTab
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
@@ -195,38 +193,15 @@ fun EditImagesScreen(
     LaunchedEffect(uiState.selectedType) { gridState.scrollToItem(0) }
 
     imageToDelete?.let { image ->
-        AlertDialog(
-            properties = afinityDialogProperties(),
-            onDismissRequest = { imageToDelete = null },
-            title = {
-                AfinityDialogTitle(text = stringResource(R.string.admin_delete_image_title))
+        AfinityConfirmDialog(
+            title = stringResource(R.string.admin_delete_image_title),
+            message = stringResource(R.string.admin_delete_image_message),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = {
+                viewModel.deleteImage(image)
+                imageToDelete = null
             },
-            text = {
-                Text(
-                    stringResource(R.string.admin_delete_image_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteImage(image)
-                        imageToDelete = null
-                    },
-                    colors =
-                        ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        ),
-                ) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { imageToDelete = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            onDismiss = { imageToDelete = null },
         )
     }
 
@@ -264,7 +239,7 @@ fun EditImagesScreen(
                 backgroundOpacity = backgroundOpacity,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { AFinitySnackbar(it) }) },
+        snackbarHost = { AFinitySnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (uiState.types.size > 1) {
@@ -432,7 +407,11 @@ private fun CurrentSection(
                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                 }
 
-            uiState.serverFailed -> LoadFailedCard(onRetry = onRetry)
+            uiState.serverFailed ->
+                AfinityErrorBanner(
+                    message = stringResource(R.string.admin_images_load_failed_title),
+                    onAction = onRetry,
+                )
             showStrip -> {
                 CurrentImageStrip(
                     images = images,
@@ -462,26 +441,6 @@ private fun CurrentSection(
                     onDelete = onDelete,
                 )
         }
-    }
-}
-
-@Composable
-private fun LoadFailedCard(onRetry: () -> Unit) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(AdminCardShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.admin_images_load_failed_title),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
     }
 }
 
@@ -862,22 +821,13 @@ private fun <T> DropdownChip(
             modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             entries.forEach { (entryLabel, value) ->
-                DropdownMenuItem(
-                    text = { Text(text = entryLabel) },
+                AfinityOptionMenuItem(
+                    text = entryLabel,
+                    selected = isSelected(value),
                     onClick = {
                         onSelect(value)
                         expanded = false
                     },
-                    leadingIcon =
-                        if (isSelected(value)) {
-                            {
-                                Icon(
-                                    painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
                 )
             }
         }

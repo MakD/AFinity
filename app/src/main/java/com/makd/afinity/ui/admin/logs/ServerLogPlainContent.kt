@@ -37,7 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.AfinitySearchField
 import com.makd.afinity.ui.settings.logs.JumpToLatestPill
 import kotlinx.coroutines.launch
 
@@ -83,12 +83,11 @@ internal fun ServerLogPlainContent(
     LaunchedEffect(shown) { if (shown.isNotEmpty()) listState.scrollToItem(shown.lastIndex) }
 
     Column(modifier = modifier.fillMaxSize().padding(contentPadding)) {
-        AfinityTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        AfinitySearchField(
+            query = query,
+            onQueryChange = { query = it },
             placeholder = stringResource(R.string.server_log_search),
-            leadingIcon = painterResource(id = R.drawable.ic_search),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
         LevelFilterRow(selected = level, onSelect = { level = it })
         Text(

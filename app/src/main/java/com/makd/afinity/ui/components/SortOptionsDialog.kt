@@ -119,7 +119,7 @@ fun <T> SortOptionsDialog(
 
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             options.forEach { option ->
-                                RadioOptionRow(
+                                AfinityOptionRow(
                                     label = optionLabel(option),
                                     selected = selected == option,
                                     onClick = { selected = option },

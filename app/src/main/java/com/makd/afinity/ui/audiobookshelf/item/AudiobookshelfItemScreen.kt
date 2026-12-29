@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,6 +53,7 @@ import com.makd.afinity.ui.audiobookshelf.item.components.chapterWindowItems
 import com.makd.afinity.ui.audiobookshelf.item.components.episodeListItems
 import com.makd.afinity.ui.audiobookshelf.item.components.hasItemActions
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
+import com.makd.afinity.ui.components.AfinityErrorBanner
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
@@ -568,22 +567,13 @@ fun AudiobookshelfItemScreen(
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
-                Card(
+                AfinityErrorBanner(
+                    message = uiState.error ?: "",
+                    onAction = viewModel::refresh,
                     modifier =
-                        Modifier.fillMaxWidth()
-                            .padding(16.dp)
+                        Modifier.padding(16.dp)
                             .padding(WindowInsets.navigationBars.asPaddingValues()),
-                    colors =
-                        CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                        ),
-                ) {
-                    Text(
-                        text = uiState.error ?: "",
-                        modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                    )
-                }
+                )
             }
         }
     }

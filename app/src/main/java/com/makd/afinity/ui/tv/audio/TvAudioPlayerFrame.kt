@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,7 +46,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.player.components.AudioCoverArt
 import com.makd.afinity.ui.player.components.AudioCoverStyle
 import com.makd.afinity.ui.player.components.audioPlayerAccentTextColor
@@ -162,9 +161,8 @@ internal fun TvAudioPlayerFrame(
                 calmness = { calmness.value },
                 modifier = Modifier.align(Alignment.BottomStart),
             )
-            SnackbarHost(
+            AFinitySnackbarHost(
                 hostState = snackbarHostState,
-                snackbar = { AFinitySnackbar(it) },
                 modifier = Modifier.align(Alignment.TopCenter).padding(24.dp),
             )
             overlays()

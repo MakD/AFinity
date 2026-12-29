@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,6 +62,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,9 +74,10 @@ import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.repository.lastfm.PopularitySource
 import com.makd.afinity.navigation.LocalSettingsTwoPane
 import com.makd.afinity.ui.components.AfinityBackButton
-import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityOptionRow
 import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.AfinitySwitchRow
 import com.makd.afinity.ui.components.AfinityTextField
@@ -87,7 +88,6 @@ import com.makd.afinity.ui.components.FieldWithActions
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.connectionIndicatorColor
 import com.makd.afinity.ui.components.connectionLabel
 import com.makd.afinity.ui.components.rememberAfinitySheetState
@@ -493,28 +493,15 @@ fun ServicesHubScreen(
         }
 
         if (showWikidataDisconnect) {
-            AlertDialog(
-                properties = afinityDialogProperties(),
-                onDismissRequest = { showWikidataDisconnect = false },
-                title = {
-                    AfinityDialogTitle(text = stringResource(R.string.wikidata_disconnect_title))
+            AfinityConfirmDialog(
+                title = stringResource(R.string.wikidata_disconnect_title),
+                message = stringResource(R.string.wikidata_disconnect_message),
+                confirmLabel = stringResource(R.string.wikidata_disconnect_action),
+                onConfirm = {
+                    settingsViewModel.setWikidataEnabled(false)
+                    showWikidataDisconnect = false
                 },
-                text = { Text(stringResource(R.string.wikidata_disconnect_message)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            settingsViewModel.setWikidataEnabled(false)
-                            showWikidataDisconnect = false
-                        },
-                    ) {
-                        Text(stringResource(R.string.wikidata_disconnect_action))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showWikidataDisconnect = false }) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                },
+                onDismiss = { showWikidataDisconnect = false },
             )
         }
         if (showSubtitleDbConnect) {
@@ -542,58 +529,28 @@ fun ServicesHubScreen(
             )
         }
         if (showSubtitleDbRemoveAll) {
-            AlertDialog(
-                properties = afinityDialogProperties(),
-                onDismissRequest = { showSubtitleDbRemoveAll = false },
-                title = {
-                    AfinityDialogTitle(text = stringResource(R.string.subtitledb_remove_all_title))
+            AfinityConfirmDialog(
+                title = stringResource(R.string.subtitledb_remove_all_title),
+                message = stringResource(R.string.subtitledb_remove_all_message),
+                confirmLabel = stringResource(R.string.action_remove),
+                onConfirm = {
+                    settingsViewModel.removeAllDeviceSubtitles()
+                    showSubtitleDbRemoveAll = false
                 },
-                text = { Text(stringResource(R.string.subtitledb_remove_all_message)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            settingsViewModel.removeAllDeviceSubtitles()
-                            showSubtitleDbRemoveAll = false
-                        },
-                        colors =
-                            ButtonDefaults.textButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error,
-                            ),
-                    ) {
-                        Text(stringResource(R.string.action_remove))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showSubtitleDbRemoveAll = false }) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                },
+                onDismiss = { showSubtitleDbRemoveAll = false },
             )
         }
         if (showSubtitleDbDisconnect) {
-            AlertDialog(
-                properties = afinityDialogProperties(),
-                onDismissRequest = { showSubtitleDbDisconnect = false },
-                title = {
-                    AfinityDialogTitle(text = stringResource(R.string.subtitledb_disconnect_title))
+            AfinityConfirmDialog(
+                title = stringResource(R.string.subtitledb_disconnect_title),
+                message = stringResource(R.string.subtitledb_disconnect_message),
+                confirmLabel = stringResource(R.string.action_disconnect),
+                onConfirm = {
+                    settingsViewModel.setSubtitleDbEnabled(false)
+                    showSubtitleDbDisconnect = false
+                    showSubtitleDbManage = false
                 },
-                text = { Text(stringResource(R.string.subtitledb_disconnect_message)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            settingsViewModel.setSubtitleDbEnabled(false)
-                            showSubtitleDbDisconnect = false
-                            showSubtitleDbManage = false
-                        },
-                    ) {
-                        Text(stringResource(R.string.action_disconnect))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showSubtitleDbDisconnect = false }) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                },
+                onDismiss = { showSubtitleDbDisconnect = false },
             )
         }
         if (showWikidataSheet) {
@@ -932,15 +889,17 @@ private fun EditorContent(
             EditorKind.SEERR ->
                 if (server != null) {
                     AddressHint(R.string.services_hub_address_service_seerr)
-                    server.jellyseerrAddresses.forEachIndexed { index, addr ->
-                        AddressRow(
-                            url = addr.address,
-                            isPrimary = false,
-                            onSetPrimary = null,
-                            onDelete = { smViewModel.deleteJellyseerrAddress(addr.id) },
-                            liveTypes = liveTypes,
-                            isLast = index == server.jellyseerrAddresses.lastIndex,
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        server.jellyseerrAddresses.forEachIndexed { index, addr ->
+                            AddressRow(
+                                url = addr.address,
+                                isPrimary = false,
+                                onSetPrimary = null,
+                                onDelete = { smViewModel.deleteJellyseerrAddress(addr.id) },
+                                liveTypes = liveTypes,
+                                isLast = index == server.jellyseerrAddresses.lastIndex,
+                            )
+                        }
                     }
                     AddAddressBar(
                         verifying = false,
@@ -955,15 +914,17 @@ private fun EditorContent(
             EditorKind.ABS ->
                 if (server != null) {
                     AddressHint(R.string.services_hub_address_service_abs)
-                    server.audiobookshelfAddresses.forEachIndexed { index, addr ->
-                        AddressRow(
-                            url = addr.address,
-                            isPrimary = false,
-                            onSetPrimary = null,
-                            onDelete = { smViewModel.deleteAudiobookshelfAddress(addr.id) },
-                            liveTypes = liveTypes,
-                            isLast = index == server.audiobookshelfAddresses.lastIndex,
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        server.audiobookshelfAddresses.forEachIndexed { index, addr ->
+                            AddressRow(
+                                url = addr.address,
+                                isPrimary = false,
+                                onSetPrimary = null,
+                                onDelete = { smViewModel.deleteAudiobookshelfAddress(addr.id) },
+                                liveTypes = liveTypes,
+                                isLast = index == server.audiobookshelfAddresses.lastIndex,
+                            )
+                        }
                     }
                     AddAddressBar(
                         verifying = false,
@@ -977,25 +938,27 @@ private fun EditorContent(
                 if (server != null) {
                     AddressHint(R.string.services_hub_address_service_jellyfin)
                     val primary = server.server.address
-                    AddressRow(
-                        url = primary,
-                        isPrimary = true,
-                        onSetPrimary = null,
-                        onDelete = null,
-                        liveTypes = liveTypes,
-                    )
                     val others = server.addresses.filter { it.address != primary }
-                    others.forEachIndexed { index, addr ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         AddressRow(
-                            url = addr.address,
-                            isPrimary = false,
-                            onSetPrimary = {
-                                smViewModel.setPrimaryAddress(server.server.id, addr.address)
-                            },
-                            onDelete = { smViewModel.deleteAddress(addr.id) },
+                            url = primary,
+                            isPrimary = true,
+                            onSetPrimary = null,
+                            onDelete = null,
                             liveTypes = liveTypes,
-                            isLast = index == others.lastIndex,
                         )
+                        others.forEachIndexed { index, addr ->
+                            AddressRow(
+                                url = addr.address,
+                                isPrimary = false,
+                                onSetPrimary = {
+                                    smViewModel.setPrimaryAddress(server.server.id, addr.address)
+                                },
+                                onDelete = { smViewModel.deleteAddress(addr.id) },
+                                liveTypes = liveTypes,
+                                isLast = index == others.lastIndex,
+                            )
+                        }
                     }
                     AddAddressBar(
                         verifying = remoteVerifying,
@@ -1034,51 +997,22 @@ private fun AddressRow(
     val isTelevision = LocalIsTelevision.current
     val focusManager = LocalFocusManager.current
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            modifier =
-                Modifier.weight(1f).let {
-                    if (onSetPrimary != null) it.clickable(onClick = onSetPrimary) else it
-                },
-        ) {
-            Row(
-                modifier =
-                    Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(modifier = Modifier.size(8.dp).background(typeColor, CircleShape))
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = url.substringAfter("://"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = typeLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = typeColor,
-                    )
+        AfinityOptionRow(
+            label = AnnotatedString(url.substringAfter("://")),
+            selected = isPrimary,
+            onClick = onSetPrimary,
+            trailing = {
+                if (!isPrimary && onDelete != null && !isTelevision) {
+                    RemoveAddressButton(onClick = onDelete, modifier = Modifier.size(32.dp))
                 }
-                if (isPrimary) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.services_hub_address_primary),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
-                } else if (onDelete != null && !isTelevision) {
-                    RemoveAddressButton(onClick = onDelete, modifier = Modifier.size(28.dp))
-                }
-            }
-        }
+            },
+            modifier = Modifier.weight(1f),
+            description = typeLabel,
+            descriptionColor = typeColor,
+            detail = if (isPrimary) stringResource(R.string.services_hub_address_primary) else null,
+            maxLines = 1,
+            leading = { Box(modifier = Modifier.size(8.dp).background(typeColor, CircleShape)) },
+        )
         if (isTelevision && !isPrimary && onDelete != null) {
             RemoveAddressButton(
                 onClick = {
@@ -1097,8 +1031,8 @@ private fun RemoveAddressButton(onClick: () -> Unit, modifier: Modifier = Modifi
         Icon(
             painter = painterResource(R.drawable.ic_close),
             contentDescription = stringResource(R.string.action_remove),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(18.dp),
         )
     }
 }
@@ -1574,27 +1508,12 @@ private fun ServiceTile(
 
 @Composable
 private fun DisconnectDialog(serviceName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = {
-            AfinityDialogTitle(
-                text = stringResource(R.string.services_hub_disconnect_title, serviceName),
-            )
-        },
-        text = { Text(stringResource(R.string.services_hub_disconnect_message)) },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(R.string.action_disconnect))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
+    AfinityConfirmDialog(
+        title = stringResource(R.string.services_hub_disconnect_title, serviceName),
+        message = stringResource(R.string.services_hub_disconnect_message),
+        confirmLabel = stringResource(R.string.action_disconnect),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 

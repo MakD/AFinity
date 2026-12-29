@@ -189,21 +189,11 @@ internal fun SeasonCard(season: AfinitySeason, onClick: () -> Unit, cardWidth: D
         if (season.played) {
             PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
         } else if (LocalShowEpisodeCounts.current) {
-            season.unplayedItemCount?.let { unwatchedCount ->
-                if (unwatchedCount > 0) {
-                    MediaCountBadge(
-                        text =
-                            if (unwatchedCount > 99)
-                                stringResource(R.string.home_episode_count_plus)
-                            else
-                                stringResource(
-                                    R.string.home_episode_count_fmt,
-                                    unwatchedCount,
-                                ),
-                        modifier = Modifier.align(Alignment.TopEnd),
-                    )
-                }
-            }
+            MediaCountBadge(
+                count = season.unplayedItemCount,
+                modifier = Modifier.align(Alignment.TopEnd),
+                episodes = true,
+            )
         }
     }
 }

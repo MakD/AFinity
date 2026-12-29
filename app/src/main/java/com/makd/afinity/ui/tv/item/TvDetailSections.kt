@@ -187,10 +187,11 @@ internal fun LazyListScope.tvDetailSections(
         )
     }
 
-    if (item.chapters.isNotEmpty()) {
+    val chapters = uiState.chaptersFor(item, selectedSourceId)
+    if (chapters.isNotEmpty()) {
         detailItem("chapters", NoPadding) {
             ChaptersSection(
-                chapters = item.chapters,
+                chapters = chapters,
                 itemId = item.id,
                 imageBase = viewModel.getImageBase(),
                 onChapterClick = { startPositionMs ->

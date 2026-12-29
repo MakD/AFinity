@@ -104,7 +104,12 @@ constructor(
     private var searchJob: Job? = null
     private var addJob: Job? = null
 
-    fun open(item: AfinityItem, audioLanguages: List<String>, playingDownload: Boolean) {
+    fun open(
+        item: AfinityItem,
+        audioLanguages: List<String>,
+        playingDownload: Boolean,
+        runtimeTicks: Long,
+    ) {
         this.item = item
         this.audioLanguages = audioLanguages.filter { it.isNotBlank() && it != "und" }
         searchJob?.cancel()
@@ -123,7 +128,7 @@ constructor(
                 mode = mode,
                 optInReason = optInReason,
                 itemTitle = item.name,
-                runtimeTicks = item.runtimeTicks,
+                runtimeTicks = runtimeTicks,
             )
         if (mode == null) {
             _uiState.update { it.copy(stage = SubtitleSearchStage.ERROR) }
@@ -175,10 +180,11 @@ constructor(
         val target = item ?: return
         val mode = _uiState.value.mode ?: return
         if (_uiState.value.downloadingId != null) return
+        val runtimeTicks = _uiState.value.runtimeTicks
         _uiState.update { it.copy(downloadingId = candidate.id, addFailed = false) }
         addJob = viewModelScope.launch {
             repository
-                .add(target, candidate, mode)
+                .add(target, candidate, mode, runtimeTicks)
                 .onSuccess { added ->
                     _uiState.update { it.copy(downloadingId = null) }
                     _added.send(added)

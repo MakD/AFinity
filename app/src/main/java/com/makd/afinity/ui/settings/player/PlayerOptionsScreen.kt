@@ -40,16 +40,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -112,9 +107,14 @@ import com.makd.afinity.player.exoMaxBufferMb
 import com.makd.afinity.ui.admin.components.AdminTimeDialog
 import com.makd.afinity.ui.admin.components.rememberAdminTimeFormatter
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
+import com.makd.afinity.ui.components.AfinityOptionRow
+import com.makd.afinity.ui.components.AfinityPickerDialog
 import com.makd.afinity.ui.components.AfinityScreen
+import com.makd.afinity.ui.components.AfinitySearchField
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -123,7 +123,6 @@ import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
-import com.makd.afinity.ui.components.SelectedMenuCheck
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
@@ -136,7 +135,6 @@ import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.ui.settings.SettingsUiState
 import com.makd.afinity.ui.settings.SettingsViewModel
 import com.makd.afinity.ui.utils.TvListScrolling
-import com.makd.afinity.ui.utils.rememberTvTextEditing
 import com.makd.afinity.ui.utils.takeFocusOnTv
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
@@ -1102,42 +1100,12 @@ private fun ChromecastGroup(uiState: SettingsUiState, viewModel: SettingsViewMod
 
 @Composable
 private fun ClearPlayHistoryDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_delete),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-            )
-        },
-        title = {
-            AfinityDialogTitle(text = stringResource(R.string.dialog_clear_play_history_title))
-        },
-        text = {
-            Text(
-                stringResource(R.string.dialog_clear_play_history_message),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Text(stringResource(R.string.action_clear))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    AfinityConfirmDialog(
+        title = stringResource(R.string.dialog_clear_play_history_title),
+        message = stringResource(R.string.dialog_clear_play_history_message),
+        confirmLabel = stringResource(R.string.action_clear),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 
@@ -1172,14 +1140,7 @@ private fun SubtitleModeSelectorItem(
         title = title,
         subtitle = getSubtitleModeDisplayName(selectedMode),
         onClick = { showDialog = true },
-        trailing = {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
-            )
-        },
+        trailing = { SettingsPickerArrow() },
     )
 
     if (showDialog) {
@@ -1202,67 +1163,21 @@ private fun SubtitleModePickerDialog(
 ) {
     val options = listOf("") + SubtitlePlaybackMode.entries.map { it.serialName }
 
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.pref_subtitle_mode_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                options.forEach { mode ->
-                    val isSelected = mode == selectedMode
-
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .then(
-                                    if (isSelected)
-                                        Modifier.background(
-                                            MaterialTheme.colorScheme.primaryContainer.copy(
-                                                alpha = 0.3f,
-                                            ),
-                                        )
-                                    else Modifier,
-                                )
-                                .clickable { onSelect(mode) }
-                                .padding(horizontal = 12.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        if (isSelected) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_check),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        } else {
-                            Spacer(modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = getSubtitleModeDisplayName(mode),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color =
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = getSubtitleModeDescription(mode),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+    AfinityPickerDialog(
+        title = stringResource(R.string.pref_subtitle_mode_title),
+        onDismiss = onDismiss,
+    ) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            options.forEach { mode ->
+                AfinityOptionRow(
+                    label = getSubtitleModeDisplayName(mode),
+                    selected = mode == selectedMode,
+                    onClick = { onSelect(mode) },
+                    description = getSubtitleModeDescription(mode),
+                )
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -1365,43 +1280,20 @@ private fun BufferSizeSelectorItem(
         RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEachIndexed { index, option ->
                 val needsMpv = useExoPlayer && option.first > exoMaxSizeMb
-                val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                DropdownMenuItem(
-                    enabled = !needsMpv,
-                    text = {
-                        Column {
-                            Text(
-                                text = option.second,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color =
-                                    when {
-                                        needsMpv -> disabledColor
-                                        index == selectedIndex -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.onSurface
-                                    },
-                            )
-                            Text(
-                                text =
-                                    if (needsMpv) stringResource(R.string.buffer_desc_requires_mpv)
-                                    else option.third,
-                                style = MaterialTheme.typography.bodySmall,
-                                color =
-                                    when {
-                                        needsMpv -> disabledColor
-                                        index >= 3 -> MaterialTheme.colorScheme.error
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                            )
-                        }
-                    },
+                AfinityOptionMenuItem(
+                    text = option.second,
+                    selected = index == selectedIndex,
                     onClick = {
                         onSizeSelected(option.first)
                         expanded = false
                     },
-                    leadingIcon =
-                        if (index == selectedIndex) {
-                            { SelectedMenuCheck() }
-                        } else null,
+                    description =
+                        if (needsMpv) stringResource(R.string.buffer_desc_requires_mpv)
+                        else option.third,
+                    descriptionColor =
+                        if (index >= 3) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    enabled = !needsMpv,
                 )
             }
         }
@@ -1927,17 +1819,7 @@ internal fun VideoQualitySelectorItem(
             subtitle = settingsQualityLabel(selected),
             onClick = { showDialog = true },
             enabled = transcodingAllowed,
-            trailing = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint =
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                            alpha = if (transcodingAllowed) 1f else 0.38f,
-                        ),
-                    modifier = Modifier.size(24.dp),
-                )
-            },
+            trailing = { SettingsPickerArrow(enabled = transcodingAllowed) },
         )
         if (!transcodingAllowed) {
             Text(
@@ -1994,26 +1876,15 @@ private fun VideoQualityPickerDialog(
         return
     }
 
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = title) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                VideoQualityOptions(
-                    selectedBitrate = selectedBitrate,
-                    options = options,
-                    onSelect = onSelect,
-                )
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
+    AfinityPickerDialog(title = title, onDismiss = onDismiss) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            VideoQualityOptions(
+                selectedBitrate = selectedBitrate,
+                options = options,
+                onSelect = onSelect,
+            )
+        }
+    }
 }
 
 @Composable
@@ -2023,42 +1894,11 @@ private fun VideoQualityOptions(
     onSelect: (Int) -> Unit,
 ) {
     options.forEach { quality ->
-        val isSelected = quality.maxBitrate == selectedBitrate
-
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .then(
-                        if (isSelected)
-                            Modifier.background(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                            )
-                        else Modifier,
-                    )
-                    .clickable { onSelect(quality.maxBitrate) }
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (isSelected) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
-            } else {
-                Spacer(modifier = Modifier.size(20.dp))
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = settingsQualityLabel(quality),
-                style = MaterialTheme.typography.bodyLarge,
-                color =
-                    if (isSelected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        AfinityOptionRow(
+            label = settingsQualityLabel(quality),
+            selected = quality.maxBitrate == selectedBitrate,
+            onClick = { onSelect(quality.maxBitrate) },
+        )
     }
 }
 
@@ -2162,13 +2002,7 @@ private fun LanguageSelectorItem(
         title = title,
         subtitle = displayName,
         onClick = { showDialog = true },
-        trailing = {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
+        trailing = { SettingsPickerArrow() },
     )
 
     if (showDialog) {
@@ -2210,26 +2044,18 @@ private fun LanguagePickerDialog(
         return
     }
 
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.pref_group_language)) },
-        text = {
-            Column {
-                LanguagePickerBody(
-                    languages = languages,
-                    languageCodes = languageCodes,
-                    selectedCode = selectedCode,
-                    onSelect = onSelect,
-                    fillHeight = false,
-                )
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+    AfinityPickerDialog(
+        title = stringResource(R.string.pref_group_language),
+        onDismiss = onDismiss,
+    ) {
+        LanguagePickerBody(
+            languages = languages,
+            languageCodes = languageCodes,
+            selectedCode = selectedCode,
+            onSelect = onSelect,
+            fillHeight = false,
+        )
+    }
 }
 
 @Composable
@@ -2240,9 +2066,7 @@ private fun ColumnScope.LanguagePickerBody(
     onSelect: (String) -> Unit,
     fillHeight: Boolean,
 ) {
-    val searchState = rememberTextFieldState()
-    val searchQuery = searchState.text.toString()
-    val tvEditing = rememberTvTextEditing()
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     val filteredIndices =
         remember(searchQuery) {
@@ -2255,59 +2079,12 @@ private fun ColumnScope.LanguagePickerBody(
             }
         }
 
-    Box(
-        modifier =
-            Modifier.fillMaxWidth()
-                .padding(bottom = 12.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_search),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            androidx.compose.foundation.text.BasicTextField(
-                state = searchState,
-                textStyle =
-                    MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                lineLimits = TextFieldLineLimits.SingleLine,
-                keyboardOptions = tvEditing.keyboardOptions(KeyboardOptions.Default),
-                modifier = Modifier.weight(1f).padding(vertical = 12.dp).then(tvEditing.modifier),
-                decorator = { innerTextField ->
-                    if (searchQuery.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.pref_language_search_hint),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    innerTextField()
-                },
-            )
-            if (searchQuery.isNotEmpty()) {
-                IconButton(
-                    onClick = { searchState.clearText() },
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_clear),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        }
-    }
+    AfinitySearchField(
+        query = searchQuery,
+        onQueryChange = { searchQuery = it },
+        placeholder = stringResource(R.string.pref_language_search_hint),
+        modifier = Modifier.padding(bottom = 12.dp),
+    )
 
     LazyColumn(
         modifier =
@@ -2316,42 +2093,11 @@ private fun ColumnScope.LanguagePickerBody(
     ) {
         items(filteredIndices.size) { filterIdx ->
             val idx = filteredIndices[filterIdx]
-            val isSelected = languageCodes[idx] == selectedCode
-
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .then(
-                            if (isSelected)
-                                Modifier.background(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                                )
-                            else Modifier,
-                        )
-                        .clickable { onSelect(languageCodes[idx]) }
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isSelected) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_check),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                } else {
-                    Spacer(modifier = Modifier.size(20.dp))
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = languages[idx],
-                    style = MaterialTheme.typography.bodyLarge,
-                    color =
-                        if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface,
-                )
-            }
+            AfinityOptionRow(
+                label = languages[idx],
+                selected = languageCodes[idx] == selectedCode,
+                onClick = { onSelect(languageCodes[idx]) },
+            )
         }
     }
 }

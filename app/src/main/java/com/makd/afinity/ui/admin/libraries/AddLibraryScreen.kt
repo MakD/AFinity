@@ -1,20 +1,14 @@
 package com.makd.afinity.ui.admin.libraries
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +43,7 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerItem
 
 @Composable
 fun AddLibraryScreen(
@@ -251,30 +246,13 @@ private fun TypeRow(
     enabled: Boolean,
     onSelect: (NewLibraryType) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        SettingsItem(
-            icon = painterResource(id = R.drawable.ic_folder),
-            title = stringResource(R.string.library_add_type),
-            subtitle = stringResource(selected.label),
-            onClick = { expanded = true },
-            enabled = enabled,
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            NewLibraryType.entries.forEach { type ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(type.label)) },
-                    onClick = {
-                        expanded = false
-                        onSelect(type)
-                    },
-                )
-            }
-        }
-    }
+    SettingsPickerItem(
+        title = stringResource(R.string.library_add_type),
+        selectedOption = selected,
+        options = NewLibraryType.entries,
+        onValueChange = onSelect,
+        labelProvider = { stringResource(it.label) },
+        icon = painterResource(id = R.drawable.ic_folder),
+        enabled = enabled,
+    )
 }

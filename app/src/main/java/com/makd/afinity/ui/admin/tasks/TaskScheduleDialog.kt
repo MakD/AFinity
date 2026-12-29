@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.admin.tasks
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,7 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,7 +38,9 @@ import com.makd.afinity.ui.admin.components.AdminDayToggles
 import com.makd.afinity.ui.admin.components.AdminTimeDialog
 import com.makd.afinity.ui.admin.components.AdminValueTile
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.afinityDialogProperties
 import org.jellyfin.sdk.model.api.DayOfWeek
 import org.jellyfin.sdk.model.api.TaskTriggerInfo
@@ -52,7 +50,6 @@ private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 private const val DEFAULT_TIME_MINUTES = 3 * MINUTES_PER_HOUR
 private const val DEFAULT_INTERVAL_MINUTES = MINUTES_PER_DAY
-private const val SELECTED_OPTION_ALPHA = 0.08f
 
 private val INTERVAL_OPTIONS_MINUTES =
     listOf(15, 30, 45, 60, 2 * 60, 3 * 60, 4 * 60, 6 * 60, 8 * 60, 12 * 60, 24 * 60)
@@ -310,33 +307,21 @@ private fun <T> MenuTile(
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth(),
         )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
+        RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(text = optionLabel(option)) },
+                AfinityOptionMenuItem(
+                    text = optionLabel(option),
+                    selected = option == selected,
                     onClick = {
                         expanded = false
                         onSelect(option)
                     },
-                    modifier =
-                        Modifier.background(
-                            if (option == selected) {
-                                MaterialTheme.colorScheme.onSurface.copy(
-                                    alpha = SELECTED_OPTION_ALPHA,
-                                )
-                            } else {
-                                Color.Transparent
-                            },
-                        ),
                 )
             }
             if (extraLabel != null) {
-                DropdownMenuItem(
-                    text = { Text(text = extraLabel) },
+                AfinityOptionMenuItem(
+                    text = extraLabel,
+                    selected = false,
                     onClick = {
                         expanded = false
                         onExtra()

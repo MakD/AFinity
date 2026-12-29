@@ -1,16 +1,9 @@
 package com.makd.afinity.ui.admin.plugins
 
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.ui.components.AfinityDialogTitle
-import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 
 @Composable
 internal fun PluginInstallDialog(
@@ -18,36 +11,22 @@ internal fun PluginInstallDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.plugin_install_title)) },
-        text = {
-            Text(
-                text =
-                    stringResource(
-                        R.string.plugin_install_message,
-                        plugin.name,
-                        plugin.latestVersion,
-                        plugin.repositoryName,
-                    ),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(
-                    stringResource(
-                        if (plugin.hasUpdate) R.string.plugin_action_update
-                        else R.string.plugin_action_install,
-                    ),
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    AfinityConfirmDialog(
+        title = stringResource(R.string.plugin_install_title),
+        message =
+            stringResource(
+                R.string.plugin_install_message,
+                plugin.name,
+                plugin.latestVersion,
+                plugin.repositoryName,
+            ),
+        confirmLabel =
+            stringResource(
+                if (plugin.hasUpdate) R.string.plugin_action_update
+                else R.string.plugin_action_install,
+            ),
+        destructive = false,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }

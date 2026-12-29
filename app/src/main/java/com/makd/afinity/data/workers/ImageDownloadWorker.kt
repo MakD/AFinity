@@ -330,7 +330,9 @@ constructor(
         val chapters = item.chapters
         if (chapters.none { it.imageIndex != null && it.localImagePath == null }) return chapters
         val baseUrl = apiClient.baseUrl?.trimEnd('/') ?: return chapters
-        val chaptersDir = File(itemDir, CHAPTERS_DIR)
+        val versionId = chapters.first().imageItemId
+        val chaptersRoot = File(itemDir, CHAPTERS_DIR)
+        val chaptersDir = if (versionId == null) chaptersRoot else File(chaptersRoot, versionId)
         if (!chaptersDir.exists() && !chaptersDir.mkdirs()) return chapters
         return chapters.map { chapter ->
             if (chapter.localImagePath != null) return@map chapter

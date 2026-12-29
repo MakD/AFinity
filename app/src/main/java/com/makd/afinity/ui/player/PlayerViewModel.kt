@@ -74,6 +74,8 @@ import com.makd.afinity.data.models.media.AfinitySources
 import com.makd.afinity.data.models.media.AfinityTrickplayInfo
 import com.makd.afinity.data.models.media.closestTo
 import com.makd.afinity.data.models.media.forSource
+import com.makd.afinity.data.models.media.missingChaptersVersionId
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.data.models.media.toAfinityTrickplayInfoMap
 import com.makd.afinity.data.models.player.AssRenderMode
 import com.makd.afinity.data.models.player.GestureConfig
@@ -99,6 +101,7 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import com.makd.afinity.data.repository.download.JellyfinDownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.media.VersionDetailsLoader
 import com.makd.afinity.data.repository.metadata.ItemRatingsLoader
 import com.makd.afinity.data.repository.playback.PlaybackCompletion
 import com.makd.afinity.data.repository.playback.PlaybackRepository
@@ -208,6 +211,7 @@ constructor(
     val castManager: CastManager,
     private val mediaRepository: MediaRepository,
     private val itemRatingsLoader: ItemRatingsLoader,
+    private val versionDetailsLoader: VersionDetailsLoader,
     private val segmentsRepository: SegmentsRepository,
     private val preferencesRepository: PreferencesRepository,
     private val playlistManager: PlaylistManager,
@@ -272,6 +276,7 @@ constructor(
     private var retryResumesCurrentItem = false
     private var autoRetryJob: Job? = null
     private var playbackErrorJob: Job? = null
+    private var versionChaptersJob: Job? = null
     private var connectionErrorShown = false
     private val networkChangedAtMs = MutableStateFlow<Long?>(null)
     private var retriedNetworkChangeMs: Long? = null
@@ -2666,14 +2671,14 @@ constructor(
         "file://${subtitle.file.absolutePath}"
 
     private fun deviceSubtitleTracks(
-        item: AfinityItem,
+        runtimeTicks: Long,
         device: Map<Int, DeviceSubtitle>,
     ): Map<Int, LocalSubtitleTrack> = device.mapValues { (_, subtitle) ->
         LocalSubtitleTrack(
             fileName = subtitle.meta.fileName,
             label = subtitleSourceLabel(subtitle.meta.language),
             origin =
-                if (deviceSubtitleStore.mayBeOutOfSync(subtitle.meta, item.runtimeTicks)) {
+                if (deviceSubtitleStore.mayBeOutOfSync(subtitle.meta, runtimeTicks)) {
                     LocalSubtitleOrigin.DEVICE_OUT_OF_SYNC
                 } else {
                     LocalSubtitleOrigin.DEVICE
@@ -2682,7 +2687,7 @@ constructor(
     }
 
     private fun localSubtitleTracks(
-        item: AfinityItem,
+        runtimeTicks: Long,
         device: Map<Int, DeviceSubtitle>,
         serverSubtitles: List<AfinityMediaStream>,
         serverAddedFiles: Set<String>,
@@ -2701,7 +2706,7 @@ constructor(
                         )
                 }
                 .toMap()
-        return deviceSubtitleTracks(item, device) + serverTracks
+        return deviceSubtitleTracks(runtimeTicks, device) + serverTracks
     }
 
     private fun deviceSubtitleConfigurations(
@@ -2772,7 +2777,11 @@ constructor(
                 localSubtitleTracks =
                     state.localSubtitleTracks.filterKeys {
                         !TrackMapping.isDeviceSubtitleIndex(it)
-                    } + deviceSubtitleTracks(item, refreshed),
+                    } +
+                        deviceSubtitleTracks(
+                            item.runtimeTicksFor(state.currentMediaSourceId),
+                            refreshed,
+                        ),
                 subtitleStreamIndex = index,
                 subtitleUserSelected = true,
             )
@@ -2957,6 +2966,23 @@ constructor(
             else -> "srt"
         }
 
+    private suspend fun showChaptersFor(item: AfinityItem, sourceId: String) {
+        versionChaptersJob?.cancel()
+        if (!preferencesRepository.getShowChapters()) {
+            updateUiState { it.copy(chapters = emptyList()) }
+            return
+        }
+        val versionId = item.missingChaptersVersionId(sourceId)
+        val known =
+            if (versionId == null) item.chapters else versionDetailsLoader.cachedChapters(versionId)
+        updateUiState { it.copy(chapters = known.orEmpty()) }
+        if (versionId == null || known != null) return
+        versionChaptersJob = viewModelScope.launch {
+            val chapters = versionDetailsLoader.chapters(versionId) ?: return@launch
+            if (currentItem?.id == item.id) updateUiState { it.copy(chapters = chapters) }
+        }
+    }
+
     private suspend fun loadMedia(
         item: AfinityItem,
         mediaSourceId: String,
@@ -2985,11 +3011,8 @@ constructor(
             }
             currentItem = fullItem
 
-            val chapters =
-                if (preferencesRepository.getShowChapters()) fullItem.chapters else emptyList()
             updateUiState {
                 it.copy(
-                    chapters = chapters,
                     imageBase = sessionManager.currentSession.value?.imageBase ?: it.imageBase,
                 )
             }
@@ -3013,6 +3036,8 @@ constructor(
                 showPlaybackError(context.getString(R.string.error_no_media_sources))
                 return
             }
+
+            showChaptersFor(fullItem, actualMediaSourceId)
 
             val videoStream =
                 mediaSource.mediaStreams.firstOrNull { it.type == MediaStreamType.VIDEO }
@@ -3152,7 +3177,7 @@ constructor(
                     subtitleUserSelected = false,
                     localSubtitleTracks =
                         localSubtitleTracks(
-                            fullItem,
+                            fullItem.runtimeTicksFor(actualMediaSourceId),
                             loadedDeviceSubtitles,
                             subtitleStreams,
                             serverAddedFiles,
@@ -4899,7 +4924,8 @@ constructor(
     private fun currentItemRuntimeTicks(item: AfinityItem): Long {
         if (_uiState.value.isLiveChannel) return 0L
         val playerDuration = if (::player.isInitialized) player.duration else 0L
-        return if (playerDuration > 0) playerDuration * 10000 else item.runtimeTicks
+        return if (playerDuration > 0) playerDuration * 10000
+        else item.runtimeTicksFor(_uiState.value.currentMediaSourceId)
     }
 
     private fun sleepTimerEndOfItemRemainingMs(): Long {

@@ -66,6 +66,7 @@ import com.makd.afinity.ui.admin.components.AdminPill
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
 import com.makd.afinity.ui.components.AfinityActionMenu
+import com.makd.afinity.ui.components.AfinityErrorBanner
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.theme.CardDimensions
@@ -394,40 +395,13 @@ private fun RemovalBanner(removal: LibraryRemoval, onCancel: () -> Unit) {
 
 @Composable
 private fun GhostLibraryCard(ghost: GhostLibrary, enabled: Boolean, onCleanUp: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.library_ghost_title, ghost.name),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                )
-                Text(
-                    text = stringResource(R.string.library_ghost_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                )
-            }
-            TextButton(onClick = onCleanUp, enabled = enabled) {
-                Text(
-                    text = stringResource(R.string.library_ghost_clean_up),
-                    color =
-                        if (enabled) MaterialTheme.colorScheme.onErrorContainer
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                )
-            }
-        }
-    }
+    AfinityErrorBanner(
+        title = stringResource(R.string.library_ghost_title, ghost.name),
+        message = stringResource(R.string.library_ghost_summary),
+        actionLabel = stringResource(R.string.library_ghost_clean_up),
+        actionEnabled = enabled,
+        onAction = onCleanUp,
+    )
 }
 
 @Composable

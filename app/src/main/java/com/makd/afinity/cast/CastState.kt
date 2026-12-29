@@ -1,5 +1,6 @@
 package com.makd.afinity.cast
 
+import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityItem
 import java.util.UUID
 
@@ -13,6 +14,7 @@ data class CastSessionState(
     val duration: Long = 0L,
     val currentItem: AfinityItem? = null,
     val currentItemId: UUID? = null,
+    val chapters: List<AfinityChapter> = emptyList(),
     val volume: Double = 1.0,
     val isMuted: Boolean = false,
     val audioStreamIndex: Int? = null,

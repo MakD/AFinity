@@ -90,6 +90,7 @@ import com.makd.afinity.data.models.media.LibraryFilters
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityOptionRow
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.AfinityTextField
@@ -98,7 +99,6 @@ import com.makd.afinity.ui.components.AfinityToggleChipFlow
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.ListPickerDialog
-import com.makd.afinity.ui.components.RadioOptionRow
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
@@ -859,9 +859,9 @@ private fun ColumnScope.HeroContentEditor(
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         SettingsGroup(title = stringResource(R.string.hero_content_group_mode)) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(modifier = Modifier.padding(8.dp)) {
                 HeroContentMode.entries.forEach { mode ->
-                    RadioOptionRow(
+                    AfinityOptionRow(
                         label = stringResource(mode.labelRes),
                         selected = draft.mode == mode,
                         onClick = { draft = draft.withMode(mode) },
@@ -871,7 +871,8 @@ private fun ColumnScope.HeroContentEditor(
                     text = stringResource(draft.mode.descriptionRes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                    modifier =
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                 )
             }
         }

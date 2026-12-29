@@ -27,7 +27,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -1184,29 +1183,13 @@ fun <T> MinimalSelectionTile(
 
         RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             items.forEach { item ->
-                val isSelected = itemText(item) == selectedText
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = itemText(item),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        )
-                    },
+                AfinityOptionMenuItem(
+                    text = itemText(item),
+                    selected = itemText(item) == selectedText,
                     onClick = {
                         onItemSelected(item)
                         expanded = false
                     },
-                    trailingIcon =
-                        if (isSelected) {
-                            {
-                                Icon(
-                                    painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
                 )
             }
         }
@@ -1264,26 +1247,10 @@ fun <T> MinimalMultiSelectTile(
 
         RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             items.forEach { item ->
-                val selected = isSelected(item)
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = itemText(item),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        )
-                    },
+                AfinityOptionMenuItem(
+                    text = itemText(item),
+                    selected = isSelected(item),
                     onClick = { onItemToggle(item) },
-                    trailingIcon =
-                        if (selected) {
-                            {
-                                Icon(
-                                    painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else null,
                 )
             }
         }

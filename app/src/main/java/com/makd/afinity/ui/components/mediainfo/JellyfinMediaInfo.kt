@@ -7,6 +7,7 @@ import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.hdrLabel
 import com.makd.afinity.data.models.media.isDolbyVision
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.player.toLocalizedLanguageName
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -24,6 +25,7 @@ fun buildJellyfinMediaInfo(
 ): MediaInfo {
     val format = MediaInfoFormat(context)
     val versions = sources.mapIndexed { index, source ->
+        val versionRuntimeTicks = sources.runtimeTicksFor(source.id) ?: runtimeTicks
         MediaInfoVersion(
             name =
                 source.name.takeIf { it.isNotBlank() }
@@ -32,7 +34,7 @@ fun buildJellyfinMediaInfo(
             chips = audioOnlyChips(format, source),
             sections =
                 listOfNotNull(
-                    fileSection(format, source, runtimeTicks, showPath, album),
+                    fileSection(format, source, versionRuntimeTicks, showPath, album),
                     videoSection(format, source),
                     audioSection(format, source),
                     subtitleSection(format, source),

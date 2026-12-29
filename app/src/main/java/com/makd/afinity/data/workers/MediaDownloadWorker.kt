@@ -29,6 +29,7 @@ import com.makd.afinity.data.models.extensions.toAfinitySeason
 import com.makd.afinity.data.models.extensions.toAfinityShow
 import com.makd.afinity.data.models.extensions.toAfinityTrack
 import com.makd.afinity.data.models.extensions.toAfinityVideo
+import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityImages
 import com.makd.afinity.data.models.media.AfinityItem
@@ -42,6 +43,7 @@ import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.toAfinityMediaStream
+import com.makd.afinity.data.models.media.toVersionChapters
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.wikidata.WikidataSubjectType
@@ -88,6 +90,7 @@ import org.jellyfin.sdk.api.operations.LibraryApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 
 @HiltWorker
@@ -339,6 +342,8 @@ constructor(
                                 item!!.sources.find { it.id == sourceId }
                                     ?: throw Exception("Source not found")
                             } else null
+                        val runtimeTicks =
+                            source?.runtimeTicks?.takeIf { it > 0L } ?: download.runtimeTicks
 
                         val bigPicture = loadBitmap(backdropUrl(item), apiClient, 512)
 
@@ -623,7 +628,7 @@ constructor(
                                     verifyTranscodedVideo(
                                         completedFile,
                                         transcodedContainer,
-                                        download.runtimeTicks,
+                                        runtimeTicks,
                                     )
                                 }
                                 completedFile
@@ -646,6 +651,7 @@ constructor(
                                 totalBytes = finalFile.length(),
                                 filePath = finalFile.absolutePath,
                                 updatedAt = System.currentTimeMillis(),
+                                runtimeTicks = runtimeTicks,
                                 transcodedContainer = transcodedContainer,
                                 transcodeSessionId = transcodePlan?.playSessionId,
                             )
@@ -655,6 +661,7 @@ constructor(
                             apiClient,
                             download.serverId,
                             baseItemDto,
+                            sourceId,
                             userId,
                             download.storageVolumeId,
                         )
@@ -719,8 +726,7 @@ constructor(
                             }
                         val localBitrate =
                             when {
-                                transcoded ->
-                                    averageBitrate(finalFile.length(), download.runtimeTicks)
+                                transcoded -> averageBitrate(finalFile.length(), runtimeTicks)
                                 isAudio -> audioMediaSource!!.bitrate?.toLong()
                                 else -> source!!.bitrate
                             }
@@ -872,10 +878,29 @@ constructor(
         }
     }
 
+    private suspend fun downloadedVersionChapters(
+        libraryApi: LibraryApi,
+        baseItemDto: BaseItemDto,
+        sourceId: String,
+        userId: UUID,
+    ): List<AfinityChapter>? {
+        if (baseItemDto.mediaSources.orEmpty().size < 2) return null
+        val versionId = sourceId.toUUIDOrNull()?.takeIf { it != baseItemDto.id } ?: return null
+        return try {
+            libraryApi.getItem(itemId = versionId, userId = userId).content.toVersionChapters()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to load chapters of version $versionId")
+            emptyList()
+        }
+    }
+
     private suspend fun ensureItemInDatabase(
         apiClient: ApiClient,
         serverId: String,
         baseItemDto: BaseItemDto,
+        sourceId: String,
         userId: UUID,
         volumeId: String,
     ) {
@@ -883,18 +908,27 @@ constructor(
             Timber.d("Ensuring item ${baseItemDto.id} is saved to database")
             val baseUrl = apiClient.baseUrl ?: ""
             val libraryApi = LibraryApi(apiClient)
+            val versionChapters =
+                downloadedVersionChapters(libraryApi, baseItemDto, sourceId, userId)
 
             when (baseItemDto.type) {
                 BaseItemKind.MOVIE -> {
                     val movie = baseItemDto.toAfinityMovie(baseUrl)
-                    databaseRepository.insertMovie(movie, serverId)
+                    databaseRepository.insertMovie(
+                        movie.copy(chapters = versionChapters ?: movie.chapters),
+                        serverId,
+                    )
                 }
 
                 BaseItemKind.EPISODE -> {
                     val serverEpisode = baseItemDto.toAfinityEpisode(baseUrl) ?: return
                     val seriesId =
                         mediaRepository.getShowKey(serverEpisode.seriesId) ?: serverEpisode.seriesId
-                    val episode = serverEpisode.copy(seriesId = seriesId)
+                    val episode =
+                        serverEpisode.copy(
+                            seriesId = seriesId,
+                            chapters = versionChapters ?: serverEpisode.chapters,
+                        )
                     val seasonId = episode.seasonId
 
                     coroutineScope {
@@ -980,14 +1014,21 @@ constructor(
                     databaseRepository.insertMusicTrack(track, serverId, userId.toString())
                 }
 
-                BaseItemKind.VIDEO ->
-                    databaseRepository.insertVideo(baseItemDto.toAfinityVideo(baseUrl), serverId)
-
-                BaseItemKind.MUSIC_VIDEO ->
-                    databaseRepository.insertMusicVideo(
-                        baseItemDto.toAfinityMusicVideo(baseUrl),
+                BaseItemKind.VIDEO -> {
+                    val video = baseItemDto.toAfinityVideo(baseUrl)
+                    databaseRepository.insertVideo(
+                        video.copy(chapters = versionChapters ?: video.chapters),
                         serverId,
                     )
+                }
+
+                BaseItemKind.MUSIC_VIDEO -> {
+                    val musicVideo = baseItemDto.toAfinityMusicVideo(baseUrl)
+                    databaseRepository.insertMusicVideo(
+                        musicVideo.copy(chapters = versionChapters ?: musicVideo.chapters),
+                        serverId,
+                    )
+                }
 
                 else -> Timber.w("Unsupported item type: ${baseItemDto.type}")
             }

@@ -25,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +60,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.livetv.AfinityChannel
 import com.makd.afinity.data.models.livetv.AfinityProgram
 import com.makd.afinity.data.models.livetv.LiveTvViewOptions
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -427,23 +427,9 @@ private fun GuideDayPicker(
 
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             days.forEach { day ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = dayTitle(day, now, dateFormatter),
-                            fontWeight = if (day == selectedDay) FontWeight.Bold else null,
-                        )
-                    },
-                    trailingIcon =
-                        if (day == selectedDay) {
-                            {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        } else null,
+                AfinityOptionMenuItem(
+                    text = dayTitle(day, now, dateFormatter),
+                    selected = day == selectedDay,
                     onClick = {
                         expanded = false
                         if (day != selectedDay) onSelectDay(day)

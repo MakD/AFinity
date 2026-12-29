@@ -33,7 +33,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,7 +67,7 @@ import com.makd.afinity.data.models.admin.IdentifyTarget
 import com.makd.afinity.ui.admin.components.AdminCardShape
 import com.makd.afinity.ui.admin.components.AdminStateMessage
 import com.makd.afinity.ui.admin.components.ProviderIdFieldGrid
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySwitchRow
@@ -169,7 +168,7 @@ fun IdentifyScreen(
                 backgroundOpacity = backgroundOpacity,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { AFinitySnackbar(it) }) },
+        snackbarHost = { AFinitySnackbarHost(snackbarHostState) },
         preferredFocus = { searchButtonFocus },
     ) { padding ->
         LazyColumn(

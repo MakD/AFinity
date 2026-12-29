@@ -41,6 +41,7 @@ import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinitySearchField
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.settings.logs.ErrorJumpPill
@@ -50,7 +51,6 @@ import com.makd.afinity.ui.settings.logs.LogEmptyReason
 import com.makd.afinity.ui.settings.logs.LogEmptyState
 import com.makd.afinity.ui.settings.logs.LogLevelColors
 import com.makd.afinity.ui.settings.logs.MetaBar
-import com.makd.afinity.ui.settings.logs.SearchField
 import com.makd.afinity.ui.settings.logs.TagChip
 import com.makd.afinity.ui.settings.logs.TagFilterSheetContent
 import com.makd.afinity.util.logging.LogLevel
@@ -78,7 +78,14 @@ fun ServerLogViewerScreen(
         modifier = modifier,
         titleContent =
             if (state.searchActive) {
-                { SearchField(query = state.query, onQueryChange = viewModel::setQuery) }
+                {
+                    AfinitySearchField(
+                        query = state.query,
+                        onQueryChange = viewModel::setQuery,
+                        placeholder = stringResource(R.string.logs_search_placeholder),
+                        autoFocus = true,
+                    )
+                }
             } else {
                 null
             },

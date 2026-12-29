@@ -41,12 +41,10 @@ import com.makd.afinity.ui.settings.servers.JellyfinStats
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
 import com.makd.afinity.ui.settings.servers.components.LoadingState
 import com.makd.afinity.ui.settings.servers.components.SectionHeader
-import com.makd.afinity.ui.settings.servers.components.SelectableAddressRow
 import com.makd.afinity.ui.settings.servers.components.StatChip
 import com.makd.afinity.ui.settings.servers.components.UserServiceRow
 import com.makd.afinity.ui.utils.quietScrollStopOnTv
 import com.makd.afinity.util.formatFileSize
-import java.util.UUID
 import kotlin.math.roundToInt
 
 @Composable
@@ -370,25 +368,3 @@ private fun StorageFolder.kindLabel(): String =
         StorageFolderKind.WEB -> stringResource(R.string.storage_folder_web)
         null -> path
     }
-
-@Composable
-internal fun JellyfinManageAddresses(
-    allAddresses: List<String>,
-    primaryAddress: String,
-    serverWithCount: ServerWithUserCount,
-    onDeleteAddress: (UUID) -> Unit,
-    onSetPrimary: (String) -> Unit,
-) {
-    allAddresses.forEach { address ->
-        SelectableAddressRow(
-            address = address,
-            isPrimary = address == primaryAddress,
-            onSelect = { if (address != primaryAddress) onSetPrimary(address) },
-            onDelete =
-                if (address != primaryAddress) {
-                    val serverAddr = serverWithCount.addresses.find { it.address == address }
-                    serverAddr?.let { { onDeleteAddress(it.id) } }
-                } else null,
-        )
-    }
-}

@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -122,7 +121,7 @@ import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.book.BookDetailScreen
 import com.makd.afinity.ui.book.BookDetailViewModel
 import com.makd.afinity.ui.calendar.CalendarScreen
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AccountSwitchOverlay
 import com.makd.afinity.ui.components.AfinitySplashScreen
 import com.makd.afinity.ui.components.AppNavigationDrawerContent
@@ -2622,9 +2621,8 @@ fun MainNavigation(
                             )
                         }
 
-                        SnackbarHost(
+                        AFinitySnackbarHost(
                             hostState = snackbarHostState,
-                            snackbar = { data -> AFinitySnackbar(data) },
                             modifier =
                                 Modifier.align(Alignment.BottomCenter)
                                     .padding(

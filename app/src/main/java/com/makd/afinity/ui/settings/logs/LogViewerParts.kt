@@ -43,7 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityCheckboxRow
-import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.AfinitySearchField
 import com.makd.afinity.util.logging.LogLevel
 
 @Composable
@@ -80,12 +80,11 @@ fun TagFilterSheetContent(
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
         )
 
-        AfinityTextField(
-            value = filter,
-            onValueChange = { filter = it },
+        AfinitySearchField(
+            query = filter,
+            onQueryChange = { filter = it },
             placeholder = stringResource(R.string.logs_tags_find),
-            leadingIcon = painterResource(id = R.drawable.ic_search),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 24.dp),
         )
 
         LazyColumn(

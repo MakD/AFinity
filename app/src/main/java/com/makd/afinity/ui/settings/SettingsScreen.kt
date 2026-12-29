@@ -76,7 +76,9 @@ import com.makd.afinity.navigation.LocalSettingsListReturns
 import com.makd.afinity.navigation.LocalSettingsTwoPane
 import com.makd.afinity.navigation.settingsDetailInsets
 import com.makd.afinity.ui.components.AfinityBackButton
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityOptionRow
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
@@ -84,7 +86,6 @@ import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.ConnectionIndicatorBadge
 import com.makd.afinity.ui.components.PaneSubPageFrame
 import com.makd.afinity.ui.components.PaneSubPageHost
-import com.makd.afinity.ui.components.RadioOptionRow
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
@@ -902,40 +903,12 @@ fun ProfileHeader(
 
 @Composable
 private fun LogoutConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_logout),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-            )
-        },
-        title = { AfinityDialogTitle(text = stringResource(R.string.dialog_logout_title)) },
-        text = {
-            Text(
-                stringResource(R.string.dialog_logout_message),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Text(stringResource(R.string.action_logout))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    AfinityConfirmDialog(
+        title = stringResource(R.string.dialog_logout_title),
+        message = stringResource(R.string.dialog_logout_message),
+        confirmLabel = stringResource(R.string.action_logout),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 
@@ -1076,13 +1049,10 @@ private fun QuickConnectPane(
 
 @Composable
 private fun LanguageOption(name: String, isSelected: Boolean, onClick: () -> Unit) {
-    RadioOptionRow(
+    AfinityOptionRow(
         label = name,
         selected = isSelected,
         onClick = onClick,
         modifier = Modifier.padding(horizontal = 8.dp),
-        labelColor =
-            if (isSelected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurface,
     )
 }

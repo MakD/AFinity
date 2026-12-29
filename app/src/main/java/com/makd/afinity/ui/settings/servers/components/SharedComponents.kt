@@ -12,55 +12,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-import com.makd.afinity.data.network.AddressParts
-import com.makd.afinity.data.network.parseAddressParts
-import com.makd.afinity.ui.components.AfinityDialogTitle
-import com.makd.afinity.ui.components.AfinityIconButton as IconButton
-import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.EmptyState
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.settings.servers.AudiobookshelfColor
 import com.makd.afinity.ui.settings.servers.JellyseerrColor
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
@@ -176,286 +147,6 @@ internal fun StatChip(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun ActiveConnectionCard(
-    activeAddress: String,
-    totalAddresses: Int,
-    onManageClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_link),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.server_active_connection),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = activeAddress,
-                    style =
-                        MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (totalAddresses > 1) {
-                    Text(
-                        text =
-                            pluralStringResource(
-                                R.plurals.server_backup_routes_fmt,
-                                totalAddresses - 1,
-                                totalAddresses - 1,
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-            FilledIconButton(
-                onClick = onManageClick,
-                modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors =
-                    IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_edit),
-                    contentDescription = stringResource(R.string.cd_manage_addresses),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun SelectableAddressRow(
-    address: String,
-    isPrimary: Boolean,
-    onSelect: () -> Unit,
-    onDelete: (() -> Unit)?,
-) {
-    Surface(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .selectable(selected = isPrimary, role = Role.RadioButton, onClick = onSelect),
-        shape = RoundedCornerShape(16.dp),
-        color =
-            if (isPrimary) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(start = 8.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(
-                selected = isPrimary,
-                onClick = null,
-                colors =
-                    RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary),
-                modifier = Modifier.size(32.dp).padding(end = 8.dp),
-            )
-            val parts = remember(address) { parseAddressParts(address) }
-            val contentColor =
-                if (isPrimary) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onSurface
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = addressAnnotated(parts, contentColor),
-                    style =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = if (isPrimary) FontWeight.SemiBold else FontWeight.Normal,
-                        ),
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (isPrimary) {
-                    Text(
-                        text = stringResource(R.string.server_primary_connection),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                    )
-                }
-            }
-            parts.port?.let { port ->
-                Spacer(modifier = Modifier.width(8.dp))
-                PortPill(port = port, onTintedSurface = isPrimary)
-            }
-            if (onDelete != null) {
-                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.action_remove),
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun addressAnnotated(parts: AddressParts, contentColor: Color): AnnotatedString =
-    buildAnnotatedString {
-        parts.scheme?.let { scheme ->
-            withStyle(SpanStyle(color = contentColor.copy(alpha = 0.55f))) { append("$scheme://") }
-        }
-        append(parts.hostWithPath)
-    }
-
-@Composable
-private fun PortPill(port: Int, onTintedSurface: Boolean) {
-    Surface(
-        shape = CircleShape,
-        color =
-            if (onTintedSurface) Color.Black.copy(alpha = 0.22f)
-            else MaterialTheme.colorScheme.surfaceContainerHighest,
-    ) {
-        Text(
-            text = port.toString(),
-            style =
-                MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-            color =
-                if (onTintedSurface) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
-    }
-}
-
-@Composable
-internal fun ServiceAddressItem(
-    address: String,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_link),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            val parts = remember(address) { parseAddressParts(address) }
-            Text(
-                text = addressAnnotated(parts, MaterialTheme.colorScheme.onSurface),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            parts.port?.let { port ->
-                Spacer(modifier = Modifier.width(8.dp))
-                PortPill(port = port, onTintedSurface = false)
-            }
-            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_close),
-                    contentDescription = stringResource(R.string.action_delete),
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun AddAddressField(placeholder: String, onAdd: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        AfinityTextField(
-            value = text,
-            onValueChange = { text = it },
-            placeholder = placeholder,
-            keyboardOptions =
-                KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-            keyboardActions =
-                KeyboardActions(
-                    onDone = {
-                        val trimmed = text.trim()
-                        if (trimmed.isNotBlank()) {
-                            onAdd(trimmed)
-                            text = ""
-                        }
-                    },
-                ),
-            modifier = Modifier.weight(1f),
-        )
-        FilledIconButton(
-            onClick = {
-                val trimmed = text.trim()
-                if (trimmed.isNotBlank()) {
-                    onAdd(trimmed)
-                    text = ""
-                }
-            },
-            modifier = Modifier.size(48.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors =
-                IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_add),
-                contentDescription = stringResource(R.string.cd_add_address),
-                modifier = Modifier.size(24.dp),
             )
         }
     }
@@ -589,103 +280,35 @@ internal fun DeleteServerConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_delete),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-            )
-        },
-        title = { AfinityDialogTitle(text = stringResource(R.string.dialog_delete_server_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text =
-                        stringResource(
-                            R.string.dialog_delete_server_message_fmt,
-                            serverWithCount.server.name,
-                        ),
-                    style = MaterialTheme.typography.bodyLarge,
+    AfinityConfirmDialog(
+        title = stringResource(R.string.dialog_delete_server_title),
+        message =
+            stringResource(
+                R.string.dialog_delete_server_message_fmt,
+                serverWithCount.server.name,
+            ),
+        warning =
+            if (serverWithCount.userCount > 0) {
+                pluralStringResource(
+                    R.plurals.dialog_delete_server_warning_fmt,
+                    serverWithCount.userCount,
+                    serverWithCount.userCount,
                 )
-                if (serverWithCount.userCount > 0) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_exclamation_circle),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text =
-                                    pluralStringResource(
-                                        R.plurals.dialog_delete_server_warning_fmt,
-                                        serverWithCount.userCount,
-                                        serverWithCount.userCount,
-                                    ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Text(stringResource(R.string.action_delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            } else null,
+        confirmLabel = stringResource(R.string.action_delete),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 
 @Composable
 internal fun UnverifiedAddressDialog(url: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.unverified_address_title)) },
-        text = {
-            Text(
-                stringResource(
-                    R.string.unverified_address_message,
-                    url.substringAfter("://"),
-                ),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.unverified_address_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    AfinityConfirmDialog(
+        title = stringResource(R.string.unverified_address_title),
+        message = stringResource(R.string.unverified_address_message, url.substringAfter("://")),
+        confirmLabel = stringResource(R.string.unverified_address_confirm),
+        destructive = false,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }

@@ -19,9 +19,9 @@ import com.makd.afinity.data.models.livetv.ChannelSortOrder
 import com.makd.afinity.data.models.livetv.GuideIndicator
 import com.makd.afinity.data.models.livetv.LiveTvViewOptions
 import com.makd.afinity.data.models.livetv.ProgramCategory
+import com.makd.afinity.ui.components.AfinityOptionRow
 import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.components.MinimalSwitchTile
-import com.makd.afinity.ui.components.RadioOptionRow
 import com.makd.afinity.ui.components.filter.FilterAccordionSection
 import com.makd.afinity.ui.components.filter.FilterDialog
 import com.makd.afinity.ui.livetv.models.LiveTvCategory
@@ -81,7 +81,7 @@ fun LiveTvFilterDialog(
         ) {
             Column {
                 sortLabels.forEach { (order, label) ->
-                    RadioOptionRow(
+                    AfinityOptionRow(
                         label = label,
                         selected = working.channelSort == order,
                         onClick = { working = working.copy(channelSort = order) },

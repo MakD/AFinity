@@ -127,6 +127,7 @@ import com.makd.afinity.ui.music.components.MusicAlbumCard
 import com.makd.afinity.ui.music.components.MusicArtistCard
 import com.makd.afinity.ui.music.components.MusicGenreCard
 import com.makd.afinity.ui.music.components.MusicTrackRow
+import com.makd.afinity.ui.music.components.TrackActions
 import com.makd.afinity.ui.music.components.TrackAdminActions
 import com.makd.afinity.ui.music.components.TracksHeaderTitle
 import com.makd.afinity.ui.music.components.musicArtistRowHeight
@@ -248,16 +249,7 @@ internal fun TracksList(
     onPlayAll: () -> Unit,
     onShuffleAll: () -> Unit,
     onTrackClick: (AfinityTrack, List<AfinityTrack>, Int) -> Unit,
-    onInstantMix: ((AfinityTrack) -> Unit)?,
-    onStartRadio: ((AfinityTrack) -> Unit)?,
-    onAddNext: (AfinityTrack) -> Unit,
-    onAddLast: (AfinityTrack) -> Unit,
-    onFavorite: ((AfinityTrack, Boolean) -> Unit)?,
-    onAddToPlaylist: ((AfinityTrack) -> Unit)?,
-    onDownload: ((AfinityTrack) -> Unit)? = null,
-    onDownloadTo: ((AfinityTrack, String?) -> Unit)? = null,
-    onCancelDownload: ((AfinityTrack) -> Unit)? = null,
-    isDownloadEnabled: Boolean = true,
+    trackActions: TrackActions,
     trackDownloadInfos: Map<UUID, DownloadInfo> = emptyMap(),
     headerSubtitle: String? = null,
     headerActions: @Composable RowScope.() -> Unit = {},
@@ -329,16 +321,7 @@ internal fun TracksList(
                     val queueIndex = queue.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
                     onTrackClick(track, queue, queueIndex)
                 },
-                onInstantMix = onInstantMix?.let { mix -> { mix(track) } },
-                onStartRadio = onStartRadio?.let { radio -> { radio(track) } },
-                onAddNext = { onAddNext(track) },
-                onAddLast = { onAddLast(track) },
-                onFavorite = onFavorite?.let { fav -> { fav(track, effectiveFavorite) } },
-                onAddToPlaylist = onAddToPlaylist?.let { atp -> { atp(track) } },
-                onDownload = onDownload?.let { dl -> { dl(track) } },
-                onDownloadTo = onDownloadTo?.let { dl -> { volumeId -> dl(track, volumeId) } },
-                onCancelDownload = onCancelDownload?.let { c -> { c(track) } },
-                isDownloadEnabled = isDownloadEnabled,
+                actions = trackActions,
                 downloadInfo = trackDownloadInfos[track.id],
                 adminActions = adminActions,
             )

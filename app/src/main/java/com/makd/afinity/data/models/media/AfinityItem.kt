@@ -14,6 +14,7 @@ import com.makd.afinity.data.models.extensions.toAfinityVideoPlaylist
 import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 
 interface AfinityItem : AfinityUserDataOwner {
     override val id: UUID
@@ -58,6 +59,15 @@ suspend fun BaseItemDto.toAfinityItem(
         BaseItemKind.TV_CHANNEL -> toAfinityChannel(baseUrl)
         else -> null
     }
+}
+
+fun AfinityItem.runtimeTicksFor(sourceId: String?): Long =
+    sources.runtimeTicksFor(sourceId) ?: runtimeTicks
+
+fun AfinityItem.missingChaptersVersionId(sourceId: String?): UUID? {
+    if (sources.count { it.type == AfinitySourceType.REMOTE } == 1) return null
+    val loadedVersionId = chapters.firstOrNull()?.imageItemId?.toUUIDOrNull() ?: id
+    return sourceId?.toServerSourceId()?.toUUIDOrNull()?.takeIf { it != loadedVersionId }
 }
 
 fun AfinityItem.isDownloading(): Boolean {

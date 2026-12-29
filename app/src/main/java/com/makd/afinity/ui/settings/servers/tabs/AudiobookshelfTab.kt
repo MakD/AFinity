@@ -24,13 +24,10 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.settings.servers.AudiobookshelfStats
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
-import com.makd.afinity.ui.settings.servers.components.AddAddressField
 import com.makd.afinity.ui.settings.servers.components.LoadingState
 import com.makd.afinity.ui.settings.servers.components.SectionHeader
-import com.makd.afinity.ui.settings.servers.components.ServiceAddressItem
 import com.makd.afinity.ui.settings.servers.components.StatChip
 import com.makd.afinity.ui.utils.quietScrollStopOnTv
-import java.util.UUID
 
 @Composable
 internal fun AudiobookshelfTabContent(
@@ -223,31 +220,4 @@ internal fun AudiobookshelfTabContent(
             }
         }
     }
-}
-
-@Composable
-internal fun AudiobookshelfManageAddresses(
-    serverWithCount: ServerWithUserCount,
-    onDeleteAddress: (UUID) -> Unit,
-    onAddAddress: (String) -> Unit,
-) {
-    if (serverWithCount.audiobookshelfAddresses.isNotEmpty()) {
-        serverWithCount.audiobookshelfAddresses.forEach { address ->
-            ServiceAddressItem(
-                address = address.address,
-                onDelete = { onDeleteAddress(address.id) },
-            )
-        }
-    } else {
-        Text(
-            text = stringResource(R.string.server_no_alternate_addresses),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-        )
-    }
-    AddAddressField(
-        placeholder = stringResource(R.string.abs_placeholder_server_url),
-        onAdd = onAddAddress,
-    )
 }
