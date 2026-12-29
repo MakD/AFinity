@@ -36,6 +36,7 @@ import androidx.compose.ui.window.Dialog
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.item.components.shared.MediaSourceOption
 import com.makd.afinity.ui.tv.components.TvActionButton
@@ -123,7 +124,12 @@ private fun TvVersionWindow(
 
 @Composable
 private fun TvVersionRow(option: MediaSourceOption, isSelected: Boolean, onClick: () -> Unit) {
-    val details = "${option.quality} ${option.codec}"
+    val details =
+        listOfNotNull(
+                option.runtimeTicks?.let { formatRuntimeTicks(it) },
+                "${option.quality} ${option.codec}".takeIf { it != option.name },
+            )
+            .joinToString(" · ")
     Row(
         modifier =
             Modifier.takeFocusOnTv(enabled = isSelected)
@@ -152,7 +158,7 @@ private fun TvVersionRow(option: MediaSourceOption, isSelected: Boolean, onClick
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (details != option.name) {
+            if (details.isNotEmpty()) {
                 Text(
                     text = details,
                     style = MaterialTheme.typography.bodySmall,

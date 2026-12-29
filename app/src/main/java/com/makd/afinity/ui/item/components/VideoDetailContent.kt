@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.models.media.AfinityBoxSet
+import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPerson
@@ -33,6 +34,7 @@ import org.jellyfin.sdk.model.api.MediaStreamType
 
 fun LazyListScope.videoDetailItems(
     item: AfinityItem,
+    chapters: List<AfinityChapter>,
     imageBase: String,
     specialFeatures: List<AfinityItem>,
     containingBoxSets: List<AfinityBoxSet>,
@@ -72,10 +74,10 @@ fun LazyListScope.videoDetailItems(
             }
         }
 
-        if (item.chapters.isNotEmpty()) {
+        if (chapters.isNotEmpty()) {
             detailItem("chapters", horizontalPadding) {
                 ChaptersSection(
-                    chapters = item.chapters,
+                    chapters = chapters,
                     itemId = item.id,
                     imageBase = imageBase,
                     onChapterClick = { startPositionMs ->

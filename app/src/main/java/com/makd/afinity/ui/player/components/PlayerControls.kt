@@ -132,6 +132,7 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.hdrLabel
 import com.makd.afinity.data.models.media.isDolbyVision
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.models.syncplay.SyncPlayMemberInfo
@@ -1041,6 +1042,7 @@ internal fun BoxScope.PlayerPanels(
                             item = item,
                             audioLanguages = audioLanguages,
                             playingDownload = source?.type == AfinitySourceType.LOCAL,
+                            runtimeTicks = item.runtimeTicksFor(uiState.currentMediaSourceId),
                         )
                         panels.tracks = false
                         panels.subtitleSearch = true
@@ -2611,7 +2613,11 @@ internal fun PauseDetailsOverlay(
             is AfinityShow -> item.officialRating
             else -> null
         }
-    val runtimeText = if (item.runtimeTicks > 0L) formatRuntimeTicks(item.runtimeTicks) else null
+    val runtimeText =
+        item
+            .runtimeTicksFor(uiState.currentMediaSourceId)
+            .takeIf { it > 0L }
+            ?.let { formatRuntimeTicks(it) }
     val overview = item.overview.takeIf { it.isNotBlank() }
     val people =
         when (item) {

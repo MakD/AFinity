@@ -24,12 +24,15 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinitySourceType
+import com.makd.afinity.data.models.media.missingChaptersVersionId
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.data.models.media.toServerSourceId
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.data.models.music.RepeatMode
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.media.VersionDetailsLoader
 import com.makd.afinity.data.repository.playback.PlaybackRepository
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.player.PlaylistManager
@@ -87,6 +90,7 @@ constructor(
     private val securePreferencesRepository: SecurePreferencesRepository,
     private val preferencesRepository: PreferencesRepository,
     private val mediaRepository: dagger.Lazy<MediaRepository>,
+    private val versionDetailsLoader: dagger.Lazy<VersionDetailsLoader>,
     private val imageUrlResolver: ImageUrlResolver,
     private val playlistManager: dagger.Lazy<PlaylistManager>,
 ) {
@@ -305,8 +309,11 @@ constructor(
                     imageUrlResolver.resolveNow(item.images.primary?.toString())?.takeIf {
                         it.startsWith("http")
                     } ?: "${serverBaseUrl.trimEnd('/')}/Items/${item.id}/Images/Primary"
+                val runtimeTicks = item.runtimeTicksFor(mediaSource.id ?: mediaSourceId)
                 val metadata =
-                    buildVideoMetadata(item).apply { addImage(WebImage(artworkUrl.toUri())) }
+                    buildVideoMetadata(item, runtimeTicks).apply {
+                        addImage(WebImage(artworkUrl.toUri()))
+                    }
 
                 val mediaInfo =
                     MediaInfo.Builder(streamUrl)
@@ -328,21 +335,30 @@ constructor(
                 client.load(loadRequest)
 
                 castItemStarted = false
+                val castSourceId = mediaSource.id ?: mediaSourceId
+                val versionId = item.missingChaptersVersionId(castSourceId)
+                val knownChapters =
+                    if (versionId == null) item.chapters
+                    else versionDetailsLoader.get().cachedChapters(versionId)
                 _castState.value =
                     _castState.value.copy(
                         currentItem = item,
                         currentItemId = item.id,
-                        mediaSourceId = mediaSource.id ?: mediaSourceId,
+                        chapters = knownChapters.orEmpty(),
+                        mediaSourceId = castSourceId,
                         sessionId = playSessionId,
                         audioStreamIndex = audioStreamIndex,
                         subtitleStreamIndex = subtitleStreamIndex,
                         castBitrate = resolvedMaxBitrate,
-                        duration = item.runtimeTicks / 10000,
+                        duration = runtimeTicks / 10000,
                         playMethod = playMethod,
                         serverBaseUrl = serverBaseUrl,
                         enableHevc = enableHevc,
                         loadedTextTrackIndices = textSubtitleStreams.map { it.index }.toSet(),
                     )
+                if (versionId != null && knownChapters == null) {
+                    loadVersionChapters(item.id, castSourceId, versionId)
+                }
 
                 withContext(Dispatchers.IO) {
                     playbackRepository.reportPlaybackStart(
@@ -375,7 +391,20 @@ constructor(
         }
     }
 
-    private fun buildVideoMetadata(item: AfinityItem): MediaMetadata =
+    private fun loadVersionChapters(itemId: UUID, sourceId: String, versionId: UUID) {
+        scope.launch {
+            val chapters = versionDetailsLoader.get().chapters(versionId) ?: return@launch
+            _castState.update { state ->
+                if (state.currentItemId == itemId && state.mediaSourceId == sourceId) {
+                    state.copy(chapters = chapters)
+                } else {
+                    state
+                }
+            }
+        }
+    }
+
+    private fun buildVideoMetadata(item: AfinityItem, runtimeTicks: Long): MediaMetadata =
         when (item) {
             is AfinityEpisode ->
                 MediaMetadata(MediaMetadata.MEDIA_TYPE_TV_SHOW).apply {
@@ -394,7 +423,9 @@ constructor(
                     (item.premiereDate
                             ?: item.productionYear?.let { LocalDateTime.of(it, 1, 1, 0, 0) })
                         ?.let { putDate(MediaMetadata.KEY_RELEASE_DATE, it.toCalendar()) }
-                    movieSubtitle(item)?.let { putString(MediaMetadata.KEY_SUBTITLE, it) }
+                    movieSubtitle(item, runtimeTicks)?.let {
+                        putString(MediaMetadata.KEY_SUBTITLE, it)
+                    }
                 }
             else ->
                 MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply {
@@ -409,13 +440,13 @@ constructor(
             episode.seriesName,
         )
 
-    private fun movieSubtitle(movie: AfinityMovie): String? {
+    private fun movieSubtitle(movie: AfinityMovie, runtimeTicks: Long): String? {
         movie.tagline
             ?.takeIf { it.isNotBlank() }
             ?.let {
                 return it
             }
-        val runtime = movie.runtimeTicks.takeIf { it > 0 }?.let { formatRuntimeTicks(context, it) }
+        val runtime = runtimeTicks.takeIf { it > 0 }?.let { formatRuntimeTicks(context, it) }
         return listOfNotNull(movie.officialRating?.takeIf { it.isNotBlank() }, runtime)
             .joinToString(" • ")
             .ifEmpty { null }
@@ -678,7 +709,7 @@ constructor(
     }
 
     fun seekToNextChapter() {
-        val chapters = _castState.value.currentItem?.chapters ?: return
+        val chapters = _castState.value.chapters
         if (chapters.isEmpty()) return
         val currentPosition = _castState.value.currentPosition
         val nextChapter = chapters.find { it.startPosition > currentPosition + 1000 } ?: return
@@ -686,7 +717,7 @@ constructor(
     }
 
     fun seekToPreviousChapter() {
-        val chapters = _castState.value.currentItem?.chapters ?: return
+        val chapters = _castState.value.chapters
         if (chapters.isEmpty()) return
         val currentPosition = _castState.value.currentPosition
         val currentChapterIndex = chapters.indexOfLast { it.startPosition <= currentPosition }
@@ -1071,6 +1102,7 @@ constructor(
                 duration = 0L,
                 currentItem = null,
                 currentItemId = null,
+                chapters = emptyList(),
                 mediaSourceId = null,
                 sessionId = null,
                 audioStreamIndex = null,

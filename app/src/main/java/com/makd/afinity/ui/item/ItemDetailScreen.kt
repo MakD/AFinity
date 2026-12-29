@@ -63,6 +63,7 @@ import com.makd.afinity.data.models.jellyseerr.SearchResultItem
 import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
+import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
@@ -72,6 +73,7 @@ import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.AfinityVideoPlaylist
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -1066,6 +1068,7 @@ private fun LandscapeItemDetailContent(
                 wikidataAwards = wikidataAwards,
                 isRatingsFromCache = isRatingsFromCache,
                 movieParts = movieParts,
+                chapters = uiState.chaptersFor(item, selectedMediaSource?.id),
                 selectedSourceId = selectedMediaSource?.id,
                 onPlayClick = onPlayClick,
                 onBoxSetItemClick = onBoxSetItemClick,
@@ -1391,6 +1394,7 @@ private fun PortraitItemDetailContent(
                 wikidataAwards = wikidataAwards,
                 isRatingsFromCache = isRatingsFromCache,
                 movieParts = movieParts,
+                chapters = uiState.chaptersFor(item, selectedMediaSource?.id),
                 selectedSourceId = selectedMediaSource?.id,
                 onPlayClick = onPlayClick,
                 onBoxSetItemClick = onBoxSetItemClick,
@@ -1482,6 +1486,7 @@ internal fun LazyListScope.typeSpecificItems(
     wikidataAwards: WikidataAwards?,
     isRatingsFromCache: Boolean,
     movieParts: List<AfinityItem>,
+    chapters: List<AfinityChapter>,
     selectedSourceId: String?,
     onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
     onBoxSetItemClick: (AfinityItem) -> Unit,
@@ -1585,6 +1590,7 @@ internal fun LazyListScope.typeSpecificItems(
         is AfinityMovie ->
             movieDetailItems(
                 item = item,
+                chapters = chapters,
                 watchProviders = watchProviders,
                 imageBase = imageBase,
                 specialFeatures = specialFeatures,
@@ -1613,6 +1619,7 @@ internal fun LazyListScope.typeSpecificItems(
         is AfinityVideo ->
             videoDetailItems(
                 item = item,
+                chapters = chapters,
                 imageBase = imageBase,
                 specialFeatures = specialFeatures,
                 containingBoxSets = containingBoxSets,
@@ -1709,6 +1716,7 @@ internal fun rememberMediaSourceOptions(item: AfinityItem): List<MediaSourceOpti
                 codec = videoStream?.codec?.uppercase() ?: unknownCodec,
                 size = source.size,
                 isDefault = index == 0,
+                runtimeTicks = item.sources.runtimeTicksFor(source.id),
             )
         }
     }

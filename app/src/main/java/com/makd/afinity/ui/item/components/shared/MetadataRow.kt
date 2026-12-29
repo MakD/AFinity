@@ -35,6 +35,7 @@ import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinityVideo
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.components.formatTimeLeftTicks
 import com.makd.afinity.ui.components.isLandscapeWindow
@@ -58,9 +59,10 @@ fun MetadataRow(
     val context = LocalContext.current
     val isLandscape = isLandscapeWindow()
 
-    val lastRuntimeTicks = remember(item.id) { longArrayOf(item.runtimeTicks) }
-    if (item.runtimeTicks > 0L) {
-        lastRuntimeTicks[0] = item.runtimeTicks
+    val versionRuntimeTicks = item.runtimeTicksFor(selectedSourceId)
+    val lastRuntimeTicks = remember(item.id) { longArrayOf(versionRuntimeTicks) }
+    if (versionRuntimeTicks > 0L) {
+        lastRuntimeTicks[0] = versionRuntimeTicks
     }
     val stableRuntimeTicks = lastRuntimeTicks[0]
 

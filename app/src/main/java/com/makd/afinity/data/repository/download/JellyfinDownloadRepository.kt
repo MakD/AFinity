@@ -31,6 +31,7 @@ import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.PlaylistEntry
 import com.makd.afinity.data.models.media.audiobookGroupId
+import com.makd.afinity.data.models.media.runtimeTicksFor
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.repository.DatabaseRepository
@@ -402,7 +403,7 @@ constructor(
                         is AfinityMusicVideo -> item.productionYear?.toString()
                         else -> null
                     }
-                val runtimeTicks = item.runtimeTicks
+                val runtimeTicks = item.runtimeTicksFor(source.id)
                 val showKey =
                     (item as? AfinityEpisode)?.let {
                         mediaRepository.getShowKey(it.seriesId) ?: it.seriesId

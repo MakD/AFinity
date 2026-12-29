@@ -23,6 +23,7 @@ import androidx.compose.ui.window.Dialog
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinitySource
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.formatRuntimeTicks
 
 /**
  * A card-style dialog for selecting a media version before playback starts. Used from
@@ -115,6 +116,7 @@ private fun VersionOption(
 @Composable
 private fun buildVersionDetail(source: AfinitySource): String {
     val parts = mutableListOf<String>()
+    source.runtimeTicks?.takeIf { it > 0L }?.let { parts += formatRuntimeTicks(it) }
     val h = source.height
     val w = source.width
     if (h != null && h > 0) {

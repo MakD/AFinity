@@ -43,6 +43,7 @@ import com.makd.afinity.data.storage.StorageVolumeInfo
 import com.makd.afinity.player.profile.AndroidDeviceProfileFactory
 import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.afinityDialogProperties
+import com.makd.afinity.ui.components.formatRuntimeTicks
 import com.makd.afinity.ui.player.components.musicQualityLabel
 import com.makd.afinity.ui.player.components.settingsQualityLabel
 import com.makd.afinity.util.formatFileSize
@@ -556,7 +557,14 @@ private fun QualityOption(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = formatFileSize(LocalContext.current, source.size),
+                    text =
+                        listOfNotNull(
+                                source.runtimeTicks
+                                    ?.takeIf { it > 0L }
+                                    ?.let { formatRuntimeTicks(it) },
+                                formatFileSize(LocalContext.current, source.size),
+                            )
+                            .joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -82,6 +82,7 @@ private fun BaseItemDto.toAfinitySources(baseUrl: String): List<AfinitySource> =
                 mediaSource.mediaStreams?.map { mediaStream ->
                     mediaStream.toAfinityMediaStream(baseUrl)
                 } ?: emptyList(),
+            runtimeTicks = mediaSource.runTimeTicks,
         )
     } ?: emptyList()
 
@@ -206,6 +207,7 @@ fun BaseItemDto.toAfinityEpisode(baseUrl: String): AfinityEpisode? {
                             mediaSource.mediaStreams?.map { mediaStream ->
                                 mediaStream.toAfinityMediaStream(baseUrl)
                             } ?: emptyList(),
+                        runtimeTicks = mediaSource.runTimeTicks,
                     )
                 } ?: emptyList(),
             played = userData?.played == true,

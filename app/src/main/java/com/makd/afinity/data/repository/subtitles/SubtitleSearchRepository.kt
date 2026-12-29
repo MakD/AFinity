@@ -74,6 +74,7 @@ interface SubtitleSearchRepository {
         item: AfinityItem,
         candidate: SubtitleCandidate,
         mode: SubtitleSearchMode,
+        runtimeTicks: Long,
     ): Result<AddedSubtitle>
 }
 

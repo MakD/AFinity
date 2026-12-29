@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinitySource
+import com.makd.afinity.data.models.media.runtimeTicksFor
+import com.makd.afinity.ui.components.formatRuntimeTicks
 import java.util.Locale
 
 /**
@@ -67,6 +69,7 @@ fun VersionPickerSheet(
                 val isSelected = source.id == currentSourceId
                 VersionItem(
                     source = source,
+                    runtimeTicks = sources.runtimeTicksFor(source.id),
                     isSelected = isSelected,
                     onClick = {
                         onVersionSelected(source)
@@ -81,6 +84,7 @@ fun VersionPickerSheet(
 @Composable
 private fun VersionItem(
     source: AfinitySource,
+    runtimeTicks: Long?,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -120,14 +124,14 @@ private fun VersionItem(
             )
 
             // Sub-label with tech details
-            val sub = buildVersionSubLabel(source)
+            val sub = buildVersionSubLabel(source, runtimeTicks)
             if (sub.isNotBlank()) {
                 Text(
                     text = sub,
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.6f),
                     fontSize = 10.sp,
-                    maxLines = 1,
+                    maxLines = 2,
                 )
             }
         }
@@ -135,8 +139,9 @@ private fun VersionItem(
 }
 
 @Composable
-private fun buildVersionSubLabel(source: AfinitySource): String {
+private fun buildVersionSubLabel(source: AfinitySource, runtimeTicks: Long?): String {
     return buildList {
+            runtimeTicks?.let { add(formatRuntimeTicks(it)) }
             val w = source.width
             val h = source.height
             if (w != null && h != null && w > 0 && h > 0) add("${w}×${h}")

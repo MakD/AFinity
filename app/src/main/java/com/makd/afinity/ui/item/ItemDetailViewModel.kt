@@ -45,6 +45,7 @@ import com.makd.afinity.data.models.jellyseerr.MediaType as SeerrMediaType
 import com.makd.afinity.data.models.mdblist.MdbListRating
 import com.makd.afinity.data.models.mdblist.MdbListRatingBadges
 import com.makd.afinity.data.models.media.AfinityBoxSet
+import com.makd.afinity.data.models.media.AfinityChapter
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
@@ -55,9 +56,11 @@ import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.AfinityVideo
 import com.makd.afinity.data.models.media.ThemeSong
 import com.makd.afinity.data.models.media.UserDataPatch
+import com.makd.afinity.data.models.media.missingChaptersVersionId
 import com.makd.afinity.data.models.media.toAfinityEpisode
 import com.makd.afinity.data.models.media.toAfinityMovie
 import com.makd.afinity.data.models.media.toAfinityShow
+import com.makd.afinity.data.models.media.toServerSourceId
 import com.makd.afinity.data.models.media.withUserDataFrom
 import com.makd.afinity.data.models.media.withUserDataPatch
 import com.makd.afinity.data.models.music.AfinityAlbum
@@ -80,6 +83,7 @@ import com.makd.afinity.data.repository.auth.AuthRepository
 import com.makd.afinity.data.repository.curated.CuratedListRepository
 import com.makd.afinity.data.repository.download.DownloadRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.data.repository.media.VersionDetailsLoader
 import com.makd.afinity.data.repository.metadata.ItemMetadataFetcher
 import com.makd.afinity.data.repository.music.MusicRepository
 import com.makd.afinity.data.repository.server.ServerRepository
@@ -114,6 +118,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -177,6 +182,7 @@ constructor(
     private val playlistManager: PlaylistManager,
     private val curatedListRepository: CuratedListRepository,
     private val jellyseerrRepository: JellyseerrRepository,
+    private val versionDetailsLoader: VersionDetailsLoader,
     @param:Assisted private val navKey: ItemDetailKey,
     @Assisted openedItem: AfinityItem?,
 ) : ViewModel() {
@@ -297,6 +303,7 @@ constructor(
     private val _selectedMediaSource = MutableStateFlow<MediaSourceOption?>(null)
     val selectedMediaSource = _selectedMediaSource.asStateFlow()
     private var versionPositionsJob: Job? = null
+    private var versionDetailsOutdated = false
 
     private val _collectionPlaybackEvents = MutableSharedFlow<CollectionPlaybackEvent>()
     val collectionPlaybackEvents: SharedFlow<CollectionPlaybackEvent> =
@@ -482,6 +489,7 @@ constructor(
                 val versionIds = alternateVersionIds(item)
                 if (versionIds.isEmpty()) return@collect
                 if (event.itemId == item.id || event.itemId in versionIds.values) {
+                    if (event.isContentChange) versionDetailsOutdated = true
                     refreshVersionPositions()
                 }
             }
@@ -1833,14 +1841,35 @@ constructor(
             return
         }
         versionPositionsJob = viewModelScope.launch {
-            val userData = userDataRepository.getUserDataBatch(versionIds.values.toList())
+            val loadedChapters: Map<String, List<AfinityChapter>> =
+                if (versionDetailsOutdated) emptyMap() else _uiState.value.versionChapters
+            val details =
+                (versionIds - loadedChapters.keys)
+                    .map { (sourceId, versionId) ->
+                        async { sourceId to versionDetailsLoader.fetch(versionId) }
+                    }
+                    .awaitAll()
+                    .mapNotNull { (sourceId, version) -> version?.let { sourceId to it } }
+                    .toMap()
+            val userData =
+                userDataRepository.getUserDataBatch((versionIds - details.keys).values.toList())
             val positions =
                 versionIds
                     .mapNotNull { (sourceId, versionId) ->
-                        userData[versionId]?.let { sourceId to it.playbackPositionTicks }
+                        val position =
+                            details[sourceId]?.positionTicks
+                                ?: userData[versionId]?.playbackPositionTicks
+                        position?.let { sourceId to it }
                     }
                     .toMap()
-            _uiState.update { it.copy(versionPositions = positions) }
+            versionDetailsOutdated = false
+            _uiState.update { state ->
+                state.copy(
+                    versionPositions = positions,
+                    versionChapters =
+                        loadedChapters + details.mapValues { (_, version) -> version.chapters },
+                )
+            }
         }
     }
 
@@ -2504,6 +2533,7 @@ data class ItemDetailUiState(
     val specialFeatures: List<AfinityItem> = emptyList(),
     val localTrailers: List<AfinityVideo> = emptyList(),
     val versionPositions: Map<String, Long> = emptyMap(),
+    val versionChapters: Map<String, List<AfinityChapter>> = emptyMap(),
     val isLoading: Boolean = false,
     val error: String? = null,
     val hasInternet: Boolean = true,
@@ -2534,6 +2564,10 @@ data class ItemDetailUiState(
 ) {
     val extras: List<AfinityItem> =
         if (localTrailers.isEmpty()) specialFeatures else localTrailers + specialFeatures
+
+    fun chaptersFor(item: AfinityItem, sourceId: String?): List<AfinityChapter> =
+        if (item.missingChaptersVersionId(sourceId) == null) item.chapters
+        else versionChapters[sourceId?.toServerSourceId()].orEmpty()
 
     val hasPlayableItems: Boolean
         get() =

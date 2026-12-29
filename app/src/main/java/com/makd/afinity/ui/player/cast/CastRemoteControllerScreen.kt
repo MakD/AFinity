@@ -59,7 +59,7 @@ fun CastRemoteControllerScreen(
             label = "castAccent",
         )
 
-    val chapters = if (LocalShowChapters.current) currentItem.chapters else emptyList()
+    val chapters = if (LocalShowChapters.current) castState.chapters else emptyList()
     val duration = castState.duration.toFloat().coerceAtLeast(1f)
     val position = castState.currentPosition
     val showEpisodes = currentItem is AfinityEpisode && playlistState.queue.size > 1

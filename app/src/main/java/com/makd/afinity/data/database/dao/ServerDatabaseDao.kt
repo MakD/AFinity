@@ -130,6 +130,11 @@ abstract class ServerDatabaseDao {
     @Query("SELECT * FROM downloads WHERE itemId = :itemId")
     abstract suspend fun getDownloadByItemId(itemId: UUID): DownloadDto?
 
+    @Query(
+        "SELECT runtimeTicks FROM downloads WHERE itemId = :itemId AND sourceId = :sourceId LIMIT 1",
+    )
+    abstract suspend fun getDownloadRuntimeTicks(itemId: UUID, sourceId: String): Long?
+
     @Query("SELECT * FROM downloads ORDER BY createdAt DESC")
     abstract fun getAllDownloadsFlow(): Flow<List<DownloadDto>>
 
