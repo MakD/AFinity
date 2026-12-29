@@ -17,15 +17,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,8 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -44,13 +39,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
-import com.makd.afinity.ui.components.AfinityTextField
+import com.makd.afinity.ui.components.AfinitySearchField
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 
 private const val SNIPPET_CONTEXT = 40
@@ -109,47 +103,23 @@ internal fun ReaderSearchSheet(
 ) {
     val colors = MaterialTheme.colorScheme
     var query by rememberSaveable { mutableStateOf(state.query) }
-    val focusRequester = remember { FocusRequester() }
+    val startsEmpty = remember { state.query.isEmpty() }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { if (state.query.isEmpty()) focusRequester.requestFocus() }
     AfinityModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberAfinitySheetState(skipPartiallyExpanded = true),
     ) {
-        AfinityTextField(
-            value = query,
-            onValueChange = { query = it },
+        AfinitySearchField(
+            query = query,
+            onQueryChange = { query = it },
             placeholder = stringResource(R.string.reader_search_hint),
-            leadingIcon = painterResource(R.drawable.ic_search),
-            trailingIcon =
-                if (query.isNotEmpty()) {
-                    {
-                        IconButton(
-                            onClick = {
-                                query = ""
-                                onSearch("")
-                                focusRequester.requestFocus()
-                            },
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_close),
-                                contentDescription = stringResource(R.string.reader_search_clear),
-                            )
-                        }
-                    }
-                } else {
-                    null
-                },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions =
-                KeyboardActions(
-                    onSearch = {
-                        keyboard?.hide()
-                        onSearch(query)
-                    },
-                ),
-            modifier =
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focusRequester),
+            modifier = Modifier.padding(horizontal = 16.dp),
+            autoFocus = startsEmpty,
+            onSearch = {
+                keyboard?.hide()
+                onSearch(query)
+            },
+            onClear = { onSearch("") },
         )
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),

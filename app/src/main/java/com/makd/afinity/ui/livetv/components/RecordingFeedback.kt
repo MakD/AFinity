@@ -3,6 +3,7 @@ package com.makd.afinity.ui.livetv.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -13,7 +14,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.components.AfinityConfirmDialog
+import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.livetv.RecordingEvent
 import com.makd.afinity.ui.livetv.RecordingPrompt
@@ -61,17 +65,32 @@ fun RecordingPromptDialog(
             stringResource(R.string.livetv_cancel_recording)
         }
 
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        text = { Text(stringResource(R.string.livetv_confirm_recording_cancellation)) },
-        confirmButton = {
-            when (prompt) {
-                is RecordingPrompt.ConfirmCancel ->
-                    TextButton(onClick = onCancelTimer) {
-                        Text(text = cancelTimerLabel, color = MaterialTheme.colorScheme.error)
-                    }
-                is RecordingPrompt.SeriesChoice ->
+    val title = stringResource(R.string.livetv_confirm_recording_cancellation)
+    val keepLabel = stringResource(R.string.livetv_keep_recording)
+
+    when (prompt) {
+        is RecordingPrompt.ConfirmCancel ->
+            AfinityConfirmDialog(
+                title = title,
+                message = prompt.program.name,
+                confirmLabel = cancelTimerLabel,
+                dismissLabel = keepLabel,
+                focusDismissOnTv = true,
+                onConfirm = onCancelTimer,
+                onDismiss = onDismiss,
+            )
+        is RecordingPrompt.SeriesChoice ->
+            AlertDialog(
+                properties = afinityDialogProperties(),
+                onDismissRequest = onDismiss,
+                title = { AfinityDialogTitle(text = title) },
+                text = {
+                    Text(
+                        text = prompt.program.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                },
+                confirmButton = {
                     Column(
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.Center,
@@ -86,19 +105,16 @@ fun RecordingPromptDialog(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
-                        KeepRecordingButton(onClick = onDismiss)
+                        TextButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.takeFocusOnTv(enabled = true),
+                        ) {
+                            Text(keepLabel)
+                        }
                     }
-            }
-        },
-        dismissButton = {
-            if (prompt is RecordingPrompt.ConfirmCancel) KeepRecordingButton(onClick = onDismiss)
-        },
-    )
-}
-
-@Composable
-private fun KeepRecordingButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.takeFocusOnTv(enabled = true)) {
-        Text(stringResource(R.string.livetv_keep_recording))
+                },
+                shape = RoundedCornerShape(28.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            )
     }
 }

@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,7 +32,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,7 +40,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,9 +56,9 @@ import com.makd.afinity.data.models.admin.RemoteLyrics
 import com.makd.afinity.data.models.admin.TrackLyrics
 import com.makd.afinity.ui.admin.components.AdminCardShape
 import com.makd.afinity.ui.admin.components.AdminStateMessage
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityBadge
-import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -70,7 +67,6 @@ import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.formatClock
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
@@ -151,7 +147,7 @@ fun EditLyricsScreen(onNavigateUp: () -> Unit, viewModel: EditLyricsViewModel) {
                 backgroundOpacity = backgroundOpacity,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { AFinitySnackbar(it) }) },
+        snackbarHost = { AFinitySnackbarHost(snackbarHostState) },
     ) { padding ->
         when {
             uiState.loading -> FullScreenLoading(modifier = Modifier.padding(padding))
@@ -590,49 +586,15 @@ private fun ReplaceLyricsDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val currentWorking by rememberUpdatedState(working)
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = { if (!currentWorking) onDismiss() },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        title = { AfinityDialogTitle(text = stringResource(R.string.lyrics_replace_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text =
-                        sidecarFileName?.let {
-                            stringResource(R.string.lyrics_replace_message_sidecar, it)
-                        } ?: stringResource(R.string.lyrics_replace_message_server),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = !working,
-                colors =
-                    if (sidecarFileName != null) {
-                        ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        )
-                    } else ButtonDefaults.textButtonColors(),
-            ) {
-                if (working) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = LocalContentColor.current,
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-                Text(stringResource(R.string.lyrics_replace_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !working) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
+    AfinityConfirmDialog(
+        title = stringResource(R.string.lyrics_replace_title),
+        message =
+            sidecarFileName?.let { stringResource(R.string.lyrics_replace_message_sidecar, it) }
+                ?: stringResource(R.string.lyrics_replace_message_server),
+        confirmLabel = stringResource(R.string.lyrics_replace_confirm),
+        destructive = sidecarFileName != null,
+        working = working,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }

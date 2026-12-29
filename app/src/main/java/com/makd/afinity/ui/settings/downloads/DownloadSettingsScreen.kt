@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,7 +39,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,10 +79,10 @@ import com.makd.afinity.data.models.player.VideoQuality
 import com.makd.afinity.data.repository.CacheSection
 import com.makd.afinity.data.repository.CacheUsage
 import com.makd.afinity.navigation.LocalPlayerOffset
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityCheckboxRow
-import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySlider
@@ -102,7 +100,6 @@ import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.LocalPaneSubPageHost
 import com.makd.afinity.ui.components.PaneSubPage
 import com.makd.afinity.ui.components.PlayPauseIcon
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.closesGap
 import com.makd.afinity.ui.components.downloadPercentText
 import com.makd.afinity.ui.components.downloadSizeText
@@ -255,7 +252,8 @@ fun DownloadSettingsScreen(
     }
 
     if (pendingBulkDelete) {
-        DeleteDownloadsDialog(
+        AfinityConfirmDialog(
+            confirmLabel = stringResource(R.string.action_delete),
             title =
                 pluralStringResource(
                     R.plurals.downloads_delete_selected_fmt,
@@ -277,7 +275,8 @@ fun DownloadSettingsScreen(
     }
 
     pendingEntryDelete?.let { entry ->
-        DeleteDownloadsDialog(
+        AfinityConfirmDialog(
+            confirmLabel = stringResource(R.string.action_delete),
             title = entry.title,
             message =
                 stringResource(
@@ -301,25 +300,12 @@ fun DownloadSettingsScreen(
     }
 
     if (uiState.pendingUnavailableDelete != null) {
-        AlertDialog(
-            properties = afinityDialogProperties(),
-            onDismissRequest = viewModel::dismissUnavailableDelete,
-            title = {
-                AfinityDialogTitle(
-                    text = stringResource(R.string.download_unavailable_delete_title),
-                )
-            },
-            text = { Text(stringResource(R.string.download_unavailable_delete_message)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmRemoveUnavailableDelete) {
-                    Text(stringResource(R.string.download_unavailable_delete_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissUnavailableDelete) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        AfinityConfirmDialog(
+            title = stringResource(R.string.download_unavailable_delete_title),
+            message = stringResource(R.string.download_unavailable_delete_message),
+            confirmLabel = stringResource(R.string.download_unavailable_delete_confirm),
+            onConfirm = viewModel::confirmRemoveUnavailableDelete,
+            onDismiss = viewModel::dismissUnavailableDelete,
         )
     }
 
@@ -371,9 +357,7 @@ fun DownloadSettingsScreen(
                 )
             }
         },
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState, snackbar = { AFinitySnackbar(it) })
-        },
+        snackbarHost = { AFinitySnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.surface,
         modifier = modifier.fillMaxSize(),
     ) { innerPadding ->
@@ -485,45 +469,6 @@ fun DownloadSettingsScreen(
             }
         }
     }
-}
-
-@Composable
-private fun DeleteDownloadsDialog(
-    title: String,
-    message: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_delete),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-            )
-        },
-        title = { AfinityDialogTitle(text = title) },
-        text = { Text(text = message, style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Text(stringResource(R.string.action_delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
 }
 
 @Composable
@@ -1651,7 +1596,7 @@ fun VideoCacheSettingsCard(
                 value = cacheSizeMb,
                 onValueChange = onCacheSizeChange,
                 valueRange = 256f..4096f,
-                steps = 6,
+                steps = 14,
                 modifier = Modifier.height(24.dp),
             )
         }

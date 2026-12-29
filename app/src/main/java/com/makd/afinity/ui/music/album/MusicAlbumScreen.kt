@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,9 +48,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
-import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.data.models.music.mainArtist
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -90,8 +88,6 @@ import com.makd.afinity.ui.item.components.DownloadProgressIndicator
 import com.makd.afinity.ui.item.components.MusicDownloadQualityDialog
 import com.makd.afinity.ui.item.components.shared.ExternalLinksSection
 import com.makd.afinity.ui.item.components.shared.OverviewSection
-import com.makd.afinity.ui.music.components.AddToPlaylistDialog
-import com.makd.afinity.ui.music.components.AddToPlaylistResult
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
@@ -99,15 +95,16 @@ import com.makd.afinity.ui.music.components.MusicAdminViewModel
 import com.makd.afinity.ui.music.components.MusicDeleteKind
 import com.makd.afinity.ui.music.components.MusicTrackRow
 import com.makd.afinity.ui.music.components.PopularityAttribution
-import com.makd.afinity.ui.music.components.RadioModeBottomSheet
+import com.makd.afinity.ui.music.components.TrackSheetsHost
 import com.makd.afinity.ui.music.components.musicAdminMenuActions
+import com.makd.afinity.ui.music.components.rememberTrackActions
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
+import com.makd.afinity.ui.music.components.rememberTrackSheets
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import com.makd.afinity.ui.utils.tvFocusIndication
-import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -156,9 +153,19 @@ fun MusicAlbumScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var addToPlaylistTrackIds by remember { mutableStateOf<List<UUID>>(emptyList()) }
-    var showAddToPlaylist by remember { mutableStateOf(false) }
-    var radioSeed by remember { mutableStateOf<RadioSeed?>(null) }
+    val trackSheets = rememberTrackSheets(addToPlaylistViewModel)
+    val trackActions =
+        rememberTrackActions(
+            sheets = trackSheets,
+            playerViewModel = playerViewModel,
+            isOffline = isOffline,
+            isDownloadAllowed = isDownloadAllowedByServer,
+            isDownloadEnabled = canDownloadOnNetwork,
+            radioSource = { uiState.tracks },
+            onFavorite = { track -> viewModel.toggleTrackFavorite(track.id) },
+            onDownload = { track, volumeId -> viewModel.downloadTrack(track.id, volumeId) },
+            onCancelDownload = { track -> viewModel.cancelTrackDownload(track.id) },
+        )
     val lazyListState = rememberLazyListState()
     val playFocus = remember { FocusRequester() }
     val topBarOpacity by rememberTopBarOpacity(lazyListState)
@@ -264,12 +271,11 @@ fun MusicAlbumScreen(
                             enabled = !isOffline,
                             onClick = {
                                 uiState.tracks.firstOrNull()?.let { firstTrack ->
-                                    radioSeed =
-                                        RadioSeed(
-                                            trackId = firstTrack.id,
-                                            albumId = album.id,
-                                            sourceTracks = uiState.tracks,
-                                        )
+                                    trackSheets.openRadio(
+                                        track = firstTrack,
+                                        sourceTracks = uiState.tracks,
+                                        albumId = album.id,
+                                    )
                                 }
                             },
                         ),
@@ -517,45 +523,7 @@ fun MusicAlbumScreen(
                         startMusicService(context)
                         playerViewModel.playQueue(uiState.tracks, index)
                     },
-                    onInstantMix =
-                        if (isOffline) null
-                        else
-                            ({
-                                startMusicService(context)
-                                playerViewModel.playInstantMix(track.id)
-                            }),
-                    onStartRadio =
-                        if (isOffline) null
-                        else
-                            ({
-                                radioSeed =
-                                    RadioSeed(
-                                        trackId = track.id,
-                                        albumId = track.albumId,
-                                        sourceTracks = uiState.tracks,
-                                    )
-                            }),
-                    onAddNext = { playerViewModel.addNext(listOf(track)) },
-                    onAddLast = { playerViewModel.addLast(listOf(track)) },
-                    onFavorite =
-                        if (isOffline) null else ({ viewModel.toggleTrackFavorite(track.id) }),
-                    onAddToPlaylist =
-                        if (isOffline) null
-                        else
-                            ({
-                                addToPlaylistTrackIds = listOf(track.id)
-                                addToPlaylistViewModel.reset()
-                                showAddToPlaylist = true
-                            }),
-                    onDownload =
-                        if (isDownloadAllowedByServer) ({ viewModel.downloadTrack(track.id) })
-                        else null,
-                    onDownloadTo =
-                        if (isDownloadAllowedByServer) {
-                            { volumeId -> viewModel.downloadTrack(track.id, volumeId) }
-                        } else null,
-                    isDownloadEnabled = canDownloadOnNetwork,
-                    onCancelDownload = { viewModel.cancelTrackDownload(track.id) },
+                    actions = trackActions,
                     downloadInfo = uiState.trackDownloadInfos[track.id],
                     adminActions = if (isOffline) null else trackAdminActions,
                 )
@@ -607,47 +575,18 @@ fun MusicAlbumScreen(
             )
         }
 
-        SnackbarHost(
+        AFinitySnackbarHost(
             hostState = snackbarHostState,
-            snackbar = { AFinitySnackbar(it) },
             modifier =
                 Modifier.align(Alignment.BottomCenter).padding(bottom = detailListBottomPadding()),
         )
     }
 
-    radioSeed?.let { seed ->
-        RadioModeBottomSheet(
-            seed = seed,
-            onDismiss = { radioSeed = null },
-            onSelectMode = { s, mode ->
-                startMusicService(context)
-                playerViewModel.startRadio(s, mode)
-                radioSeed = null
-            },
-        )
-    }
-
-    if (showAddToPlaylist) {
-        val addedToPlaylistFmt = stringResource(R.string.music_snackbar_added_to_playlist_fmt)
-        val createdPlaylistFmt = stringResource(R.string.music_snackbar_created_playlist_fmt)
-        AddToPlaylistDialog(
-            trackIds = addToPlaylistTrackIds,
-            viewModel = addToPlaylistViewModel,
-            onDismiss = { showAddToPlaylist = false },
-            onResult = { result ->
-                showAddToPlaylist = false
-                val message =
-                    when (result) {
-                        is AddToPlaylistResult.Added ->
-                            addedToPlaylistFmt.format(result.playlistName)
-                        is AddToPlaylistResult.Created ->
-                            createdPlaylistFmt.format(result.playlistName)
-                        is AddToPlaylistResult.Error -> result.message
-                    }
-                scope.launch { snackbarHostState.showSnackbar(message) }
-            },
-        )
-    }
+    TrackSheetsHost(
+        sheets = trackSheets,
+        playerViewModel = playerViewModel,
+        onMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+    )
 }
 
 private fun Modifier.unavailable(): Modifier =

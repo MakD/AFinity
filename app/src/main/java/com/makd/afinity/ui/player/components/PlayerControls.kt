@@ -52,7 +52,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -140,6 +139,7 @@ import com.makd.afinity.navigation.LocalShowAwards
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.ui.components.AfinityBadge
+import com.makd.afinity.ui.components.AfinityOptionRow
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.IconSwap
 import com.makd.afinity.ui.components.PlayPauseIcon
@@ -2170,14 +2170,15 @@ private fun TrackPanel(
                     modifier = Modifier.weight(1f),
                 ) {
                     items(audioOptions) { option ->
-                        TrackRow(
+                        AfinityOptionRow(
                             label = option.displayName,
+                            maxLines = 2,
                             selected = currentAudioIndex == option.position,
                             onClick = {
                                 onSelectTrack(C.TRACK_TYPE_AUDIO, option.position)
                                 onDismiss()
                             },
-                            secondaryLabel = option.secondaryName,
+                            description = option.secondaryName,
                         )
                     }
                 }
@@ -2200,14 +2201,15 @@ private fun TrackPanel(
                         val burnedIn =
                             uiState.burnedInSubtitleIndex != null &&
                                 uiState.burnedInSubtitleIndex == option.index
-                        TrackRow(
+                        AfinityOptionRow(
                             label = option.displayName,
+                            maxLines = 2,
                             selected = currentSubtitleIndex == option.index,
                             onClick = {
                                 onSelectTrack(C.TRACK_TYPE_TEXT, option.index)
                                 onDismiss()
                             },
-                            secondaryLabel =
+                            description =
                                 if (burnedIn) {
                                     stringResource(R.string.player_subtitle_burned_in)
                                 } else {
@@ -2334,8 +2336,9 @@ private fun QualityPanel(
                 modifier = Modifier.weight(1f, fill = false),
             ) {
                 items(options, key = { it.maxBitrate }) { option ->
-                    QualityOptionRow(
+                    AfinityOptionRow(
                         label = qualityLabel(option),
+                        maxLines = 1,
                         detail =
                             qualitySecondaryLabel(
                                 quality = option,
@@ -2360,61 +2363,6 @@ private fun QualityPanel(
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun QualityOptionRow(
-    label: String,
-    detail: String?,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                    else Color.Transparent,
-                )
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color =
-                if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-            modifier = Modifier.weight(1f),
-        )
-        if (!detail.isNullOrBlank()) {
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodyMedium,
-                color =
-                    if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-        if (selected) {
-            Spacer(modifier = Modifier.width(12.dp))
-            Icon(
-                painter = painterResource(id = R.drawable.ic_check),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
         }
     }
 }
@@ -2454,61 +2402,6 @@ private fun TrackColumn(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             content = content,
         )
-    }
-}
-
-@Composable
-private fun TrackRow(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    secondaryLabel: String? = null,
-) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                    else Color.Transparent,
-                )
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color =
-                    if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            if (!secondaryLabel.isNullOrBlank()) {
-                Text(
-                    text = secondaryLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (selected) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                painter = painterResource(id = R.drawable.ic_check),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
     }
 }
 

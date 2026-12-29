@@ -20,13 +20,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -55,13 +53,12 @@ import com.makd.afinity.data.models.jellyseerr.TmdbKeyword
 import com.makd.afinity.data.models.jellyseerr.TvStatus
 import com.makd.afinity.data.models.jellyseerr.WatchProviderDetails
 import com.makd.afinity.data.models.jellyseerr.WatchProviderRegion
-import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityOptionRow
+import com.makd.afinity.ui.components.AfinityPickerDialog
 import com.makd.afinity.ui.components.AfinityRangeSlider
 import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DateFieldPickerDialog
-import com.makd.afinity.ui.components.RadioOptionRow
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.filter.FilterAccordionSection
 import com.makd.afinity.ui.components.filter.FilterDialog
 import com.makd.afinity.ui.components.filter.FilterSectionHeader
@@ -828,32 +825,25 @@ private fun RegionPickerDialog(
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        properties = afinityDialogProperties(),
-        onDismissRequest = onDismiss,
-        title = {
-            AfinityDialogTitle(text = stringResource(R.string.discover_filter_select_region))
-        },
-        text = {
-            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
-                item {
-                    RadioOptionRow(
-                        label = stringResource(R.string.discover_filter_any),
-                        selected = selected == null,
-                        onClick = { onSelect(null) },
-                    )
-                }
-                items(regions, key = { it.isoCode }) { region ->
-                    RadioOptionRow(
-                        label = region.englishName,
-                        selected = selected == region.isoCode,
-                        onClick = { onSelect(region.isoCode) },
-                    )
-                }
+    AfinityPickerDialog(
+        title = stringResource(R.string.discover_filter_select_region),
+        onDismiss = onDismiss,
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+            item {
+                AfinityOptionRow(
+                    label = stringResource(R.string.discover_filter_any),
+                    selected = selected == null,
+                    onClick = { onSelect(null) },
+                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+            items(regions, key = { it.isoCode }) { region ->
+                AfinityOptionRow(
+                    label = region.englishName,
+                    selected = selected == region.isoCode,
+                    onClick = { onSelect(region.isoCode) },
+                )
+            }
+        }
+    }
 }

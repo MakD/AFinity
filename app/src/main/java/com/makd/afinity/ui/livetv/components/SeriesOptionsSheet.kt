@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.livetv.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,14 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -34,8 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +38,10 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.livetv.RecordingPadding
 import com.makd.afinity.data.models.livetv.SeriesRecordingOptions
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.MinimalSwitchTile
+import com.makd.afinity.ui.components.RowDropdownMenu
+import com.makd.afinity.ui.components.SettingsPickerArrow
 import com.makd.afinity.ui.utils.takeFocusOnTv
 
 @Composable
@@ -237,38 +233,22 @@ private fun KeepUpToField(value: Int, onValueChange: (Int) -> Unit) {
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
+                SettingsPickerArrow()
             }
         }
-        DropdownMenu(
+        RowDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier =
-                Modifier.heightIn(max = 320.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            maxHeight = 320.dp,
         ) {
             (0..KEEP_UP_TO_MAX).forEach { count ->
-                DropdownMenuItem(
-                    text = { Text(keepUpToLabel(count)) },
+                AfinityOptionMenuItem(
+                    text = keepUpToLabel(count),
+                    selected = count == value,
                     onClick = {
                         expanded = false
                         onValueChange(count)
                     },
-                    modifier =
-                        Modifier.background(
-                            if (count == value) {
-                                MaterialTheme.colorScheme.onSurface.copy(
-                                    alpha = SELECTED_OPTION_ALPHA,
-                                )
-                            } else {
-                                Color.Transparent
-                            },
-                        ),
                 )
             }
         }
@@ -284,4 +264,3 @@ private fun keepUpToLabel(count: Int): String =
     }
 
 private const val KEEP_UP_TO_MAX = 50
-private const val SELECTED_OPTION_ALPHA = 0.08f

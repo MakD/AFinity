@@ -2,7 +2,6 @@ package com.makd.afinity.ui.admin.users
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -38,12 +35,15 @@ import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.ReportUnsavedChanges
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
 import com.makd.afinity.ui.components.AfinityNameDialog
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.components.AfinityToggleChipFlow
+import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.SETTINGS_TEXT_START_PADDING
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerArrow
 
 private data class UnratedType(val value: String, @param:StringRes val label: Int)
 
@@ -282,22 +282,25 @@ private fun MaxRatingRow(
             subtitle = selected,
             onClick = { expanded = true },
             enabled = enabled,
+            trailing = { SettingsPickerArrow(enabled = enabled) },
         )
-        DropdownMenu(
+        RowDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            maxHeight = 320.dp,
         ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.parental_max_rating_none)) },
+            AfinityOptionMenuItem(
+                text = stringResource(R.string.parental_max_rating_none),
+                selected = state.maxRating == null && state.maxRatingScore == null,
                 onClick = {
                     expanded = false
                     onSelect(null)
                 },
             )
             state.ratings.forEach { rating ->
-                DropdownMenuItem(
-                    text = { Text(rating.name) },
+                AfinityOptionMenuItem(
+                    text = rating.name,
+                    selected = rating == state.maxRating,
                     onClick = {
                         expanded = false
                         onSelect(rating)

@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,7 +52,7 @@ import com.makd.afinity.data.models.livetv.SeriesRecordingRule
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPerson
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -140,9 +139,8 @@ fun LiveTvRecordingsScreen(
             )
         },
         snackbarHost = {
-            SnackbarHost(
+            AFinitySnackbarHost(
                 hostState = snackbarHostState,
-                snackbar = { AFinitySnackbar(it) },
                 modifier = Modifier.padding(bottom = playerClearance),
             )
         },

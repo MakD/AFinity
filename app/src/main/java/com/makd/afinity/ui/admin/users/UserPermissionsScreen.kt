@@ -2,7 +2,6 @@ package com.makd.afinity.ui.admin.users
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -37,12 +34,15 @@ import com.makd.afinity.ui.admin.components.AdminSaveButton
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.ReportUnsavedChanges
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityToggleChip
 import com.makd.afinity.ui.components.AfinityToggleChipFlow
+import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.components.SettingsPickerArrow
 import com.makd.afinity.ui.components.SettingsSwitchItem
 
 private data class PolicyToggle(
@@ -412,15 +412,13 @@ private fun SyncPlayRow(selected: String?, enabled: Boolean, onSelect: (String) 
             subtitle = selectedLabel?.let { stringResource(it) } ?: selected,
             onClick = { expanded = true },
             enabled = enabled,
+            trailing = { SettingsPickerArrow(enabled = enabled) },
         )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
+        RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             SYNC_PLAY_OPTIONS.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.label)) },
+                AfinityOptionMenuItem(
+                    text = stringResource(option.label),
+                    selected = option.value == selected,
                     onClick = {
                         expanded = false
                         onSelect(option.value)

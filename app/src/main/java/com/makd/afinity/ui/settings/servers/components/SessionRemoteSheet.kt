@@ -22,7 +22,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,6 +46,7 @@ import com.makd.afinity.navigation.LocalSideSheetEnabled
 import com.makd.afinity.ui.admin.devices.DeviceLogo
 import com.makd.afinity.ui.admin.devices.webDeviceLogoUrl
 import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityErrorBanner
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySlider
@@ -161,34 +161,13 @@ fun SessionRemoteSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!isOwnSession) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.errorContainer,
-                    ) {
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_info),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text =
-                                    stringResource(
-                                        R.string.session_remote_other_user_warning,
-                                        session.userName ?: stringResource(R.string.unknown_user),
-                                    ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                            )
-                        }
-                    }
+                    AfinityErrorBanner(
+                        message =
+                            stringResource(
+                                R.string.session_remote_other_user_warning,
+                                session.userName ?: stringResource(R.string.unknown_user),
+                            ),
+                    )
                 }
 
                 val seriesName = item?.seriesName?.takeIf { item.type == BaseItemKind.EPISODE }

@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -45,8 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.paging.PagingData
@@ -132,6 +130,7 @@ import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.item.components.shared.rememberItemBackdropChain
 import com.makd.afinity.ui.item.components.videoDetailItems
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
+import com.makd.afinity.ui.music.components.addToPlaylistResultHandler
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.requests.SeerrRequestDialogHost
 import com.makd.afinity.ui.utils.IntentUtils
@@ -340,17 +339,8 @@ internal fun ItemDetailHost(
     val deletableItemIds by viewModel.deletableItemIds.collectAsStateWithLifecycle()
     var showEpisodeRefreshDialog by remember { mutableStateOf(false) }
     var showEpisodeDeleteDialog by remember { mutableStateOf(false) }
-    val lifecycleOwner = LocalLifecycleOwner.current
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.onScreenResumed()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onScreenResumed() }
 
     var heroLoaded by remember { mutableStateOf(false) }
     val onHeroLoaded = remember { { heroLoaded = true } }
@@ -995,7 +985,7 @@ private fun LandscapeItemDetailContent(
                                 viewModel = hiltViewModel(),
                                 mediaType = MediaType.VIDEO,
                                 onDismiss = { showAddToPlaylist = false },
-                                onResult = {},
+                                onResult = addToPlaylistResultHandler(onShowSnackbar),
                             )
                         }
 
@@ -1327,7 +1317,7 @@ private fun PortraitItemDetailContent(
                     viewModel = hiltViewModel(),
                     mediaType = MediaType.VIDEO,
                     onDismiss = { showAddToPlaylist = false },
-                    onResult = {},
+                    onResult = addToPlaylistResultHandler(onShowSnackbar),
                 )
             }
 

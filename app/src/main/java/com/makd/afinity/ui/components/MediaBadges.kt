@@ -32,6 +32,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
+import com.makd.afinity.data.models.media.AfinityBoxSet
+import com.makd.afinity.data.models.media.AfinityFolder
+import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.data.models.media.AfinityMusicVideo
+import com.makd.afinity.data.models.media.AfinitySeason
+import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.data.models.media.AfinityVideoPlaylist
+import com.makd.afinity.navigation.LocalShowEpisodeCounts
 
 private const val BADGE_WIDTH_FRACTION = 0.22f
 private const val BADGE_INSET_FRACTION = 0.07f
@@ -45,6 +53,7 @@ private const val COUNT_DOT_FRACTION = 2f / 3f
 private const val COUNT_CONTAINER_ALPHA = 0.9f
 private const val STATUS_LETTER_SPACING = 0.5f
 private const val OUTLINED_ALPHA = 0.7f
+private const val MAX_SHOWN_COUNT = 99
 
 private val BadgeMinSize = 12.dp
 private val BadgeMaxSize = 24.dp
@@ -166,6 +175,54 @@ fun UnavailableBadge(modifier: Modifier = Modifier, cardWidth: Dp? = null) {
             metrics = metrics,
         )
     }
+}
+
+@Composable
+fun ItemCornerBadge(item: AfinityItem, modifier: Modifier = Modifier, cardWidth: Dp? = null) {
+    if (item.played) {
+        PlayedBadge(modifier = modifier, cardWidth = cardWidth)
+        return
+    }
+    val countsEpisodes = item is AfinityShow || item is AfinitySeason
+    if (countsEpisodes && !LocalShowEpisodeCounts.current) return
+    val count =
+        when (item) {
+            is AfinityShow -> item.unplayedItemCount ?: item.episodeCount
+            is AfinitySeason -> item.unplayedItemCount ?: item.episodeCount
+            is AfinityBoxSet -> item.unplayedItemCount ?: item.itemCount
+            is AfinityFolder -> item.unplayedItemCount
+            is AfinityVideoPlaylist -> item.itemCount
+            is AfinityMusicVideo -> item.mediaSourceCount?.takeIf { it > 1 }
+            else -> null
+        }
+    MediaCountBadge(
+        count = count,
+        modifier = modifier,
+        cardWidth = cardWidth,
+        episodes = countsEpisodes,
+    )
+}
+
+@Composable
+fun MediaCountBadge(
+    count: Int?,
+    modifier: Modifier = Modifier,
+    cardWidth: Dp? = null,
+    episodes: Boolean = false,
+) {
+    if (count == null || count <= 0) return
+    val isCapped = count > MAX_SHOWN_COUNT
+    MediaCountBadge(
+        text =
+            when {
+                episodes && isCapped -> stringResource(R.string.home_episode_count_plus)
+                episodes -> stringResource(R.string.home_episode_count_fmt, count)
+                isCapped -> "$MAX_SHOWN_COUNT+"
+                else -> "$count"
+            },
+        modifier = modifier,
+        cardWidth = cardWidth,
+    )
 }
 
 @Composable

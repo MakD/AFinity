@@ -33,8 +33,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -72,8 +70,11 @@ import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.navigation.LocalSideSheetEnabled
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.ModalSideSheet
+import com.makd.afinity.ui.components.RowDropdownMenu
+import com.makd.afinity.ui.components.SettingsPickerArrow
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.item.components.shared.MediaStreamBadges
 import com.makd.afinity.ui.item.components.shared.VideoMetadataChip
@@ -383,18 +384,14 @@ private fun VersionPicker(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(
-                    painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
+                SettingsPickerArrow()
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        RowDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             versions.forEachIndexed { index, version ->
-                DropdownMenuItem(
-                    text = { Text(version.name) },
+                AfinityOptionMenuItem(
+                    text = version.name,
+                    selected = index == selected,
                     onClick = {
                         open = false
                         onSelect(index)

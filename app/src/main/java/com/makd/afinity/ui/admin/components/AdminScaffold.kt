@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import com.makd.afinity.R
 import com.makd.afinity.navigation.LocalPlayerOffset
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
@@ -78,7 +77,7 @@ fun AdminScaffold(
         },
         snackbarHost = {
             if (snackbarHostState != null) {
-                SnackbarHost(hostState = snackbarHostState, snackbar = { AFinitySnackbar(it) })
+                AFinitySnackbarHost(snackbarHostState)
             }
         },
         floatingActionButton = {

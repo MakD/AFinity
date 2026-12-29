@@ -6,32 +6,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AsyncImage
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.formatRuntimeMinutes
-import com.makd.afinity.ui.components.windowHeightDp
+import com.makd.afinity.ui.tv.components.TvWindow
 
 private const val MAX_HEIGHT_FRACTION = 0.88f
 private const val TILES_PER_ROW = 2
@@ -53,55 +45,41 @@ internal fun TvRequestWindow(
     errorMessage: String? = null,
     options: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = { if (!isBusy) onDismiss() },
-        properties = afinityDialogProperties(usePlatformDefaultWidth = false),
+    TvWindow(
+        onDismiss = { if (!isBusy) onDismiss() },
+        maxWidth = WindowMaxWidth,
+        maxHeightFraction = MAX_HEIGHT_FRACTION,
     ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Surface(
-                modifier =
-                    Modifier.widthIn(max = WindowMaxWidth)
-                        .fillMaxWidth()
-                        .heightIn(max = windowHeightDp() * MAX_HEIGHT_FRACTION),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainer,
+        Row(
+            modifier = Modifier.padding(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
+            TvRequestedTitle(
+                title = title,
+                posterUrl = posterUrl,
+                facts = facts,
+                overview = overview,
+                modifier = Modifier.width(220.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(28.dp),
-                ) {
-                    TvRequestedTitle(
-                        title = title,
-                        posterUrl = posterUrl,
-                        facts = facts,
-                        overview = overview,
-                        modifier = Modifier.width(220.dp),
+                AfinityDialogTitle(text = heading)
+                Column(
+                    modifier =
+                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    content = options,
+                )
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        AfinityDialogTitle(text = heading)
-                        Column(
-                            modifier =
-                                Modifier.weight(1f, fill = false)
-                                    .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            content = options,
-                        )
-                        if (errorMessage != null) {
-                            Text(
-                                text = errorMessage,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            content = buttons,
-                        )
-                    }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), content = buttons)
             }
         }
     }

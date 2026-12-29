@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,9 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -64,8 +61,6 @@ import com.makd.afinity.ui.player.components.SyncPlayGroupSheet
 import com.makd.afinity.ui.player.components.SyncPlayWaitingOverlay
 import com.makd.afinity.ui.player.components.TrickplayPreview
 import com.makd.afinity.ui.player.components.VersionPickerSheet
-import com.makd.afinity.ui.player.components.panelBackdrop
-import com.makd.afinity.ui.player.components.playerOverlayInsets
 import com.makd.afinity.ui.player.components.rememberDoubleTapSeekFeedbackState
 import com.makd.afinity.ui.player.utils.KeepScreenOn
 import com.makd.afinity.ui.player.utils.PlayerSystemBarsController
@@ -495,28 +490,15 @@ fun PlayerScreen(
                 }
             }
 
-            PlayerPanelVisibility(
-                visible = isVersionPickerOpen,
-                transformOrigin = TransformOrigin(1f, 1f),
-            ) {
-                Box(modifier = Modifier.fillMaxSize().panelBackdrop { showVersionPicker = false }) {
-                    Box(
-                        modifier =
-                            Modifier.align(Alignment.BottomEnd)
-                                .playerOverlayInsets()
-                                .padding(bottom = 100.dp, end = 16.dp),
-                    ) {
-                        VersionPickerSheet(
-                            sources = uiState.availableSources,
-                            currentSourceId = uiState.currentMediaSourceId,
-                            onVersionSelected = { source ->
-                                viewModel.handlePlayerEvent(PlayerEvent.SwitchVersion(source.id))
-                                showVersionPicker = false
-                            },
-                            onDismiss = { showVersionPicker = false },
-                        )
-                    }
-                }
+            PlayerPanelVisibility(visible = isVersionPickerOpen) {
+                VersionPickerSheet(
+                    sources = uiState.availableSources,
+                    currentSourceId = uiState.currentMediaSourceId,
+                    onVersionSelected = { source ->
+                        viewModel.handlePlayerEvent(PlayerEvent.SwitchVersion(source.id))
+                    },
+                    onDismiss = { showVersionPicker = false },
+                )
             }
         }
     }

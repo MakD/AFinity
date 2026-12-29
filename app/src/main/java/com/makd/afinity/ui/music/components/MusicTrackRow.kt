@@ -63,19 +63,10 @@ fun MusicTrackRow(
     isHot: Boolean = false,
     showAlbumArt: Boolean = true,
     onClick: () -> Unit,
-    onInstantMix: (() -> Unit)? = null,
-    onStartRadio: (() -> Unit)? = null,
-    onAddNext: (() -> Unit)? = null,
-    onAddLast: (() -> Unit)? = null,
-    onFavorite: (() -> Unit)? = null,
-    onAddToPlaylist: (() -> Unit)? = null,
-    onRemoveFromPlaylist: (() -> Unit)? = null,
-    onDownload: (() -> Unit)? = null,
-    onDownloadTo: ((String?) -> Unit)? = null,
-    onCancelDownload: (() -> Unit)? = null,
-    isDownloadEnabled: Boolean = true,
+    actions: TrackActions,
     downloadInfo: DownloadInfo? = null,
     adminActions: TrackAdminActions? = null,
+    onRemoveFromPlaylist: (() -> Unit)? = null,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
 ) {
@@ -89,7 +80,7 @@ fun MusicTrackRow(
             volumes = volumes.volumes,
             selectedVolumeId = selectedVolumeId,
             onVolumeSelected = { selectedVolumeId = it },
-            onConfirm = { onDownloadTo?.invoke(selectedVolumeId) },
+            onConfirm = { actions.onDownload?.invoke(track, selectedVolumeId) },
             onDismiss = { locationVolumes = null },
             showQuality = false,
         )
@@ -117,7 +108,7 @@ fun MusicTrackRow(
             confirm = confirm,
             onConfirm = {
                 pendingDeleteConfirm = null
-                if (downloadInfo?.matches(confirm) == true) onCancelDownload?.invoke()
+                if (downloadInfo?.matches(confirm) == true) actions.onCancelDownload?.invoke(track)
             },
             onDismiss = { pendingDeleteConfirm = null },
         )
@@ -246,15 +237,15 @@ fun MusicTrackRow(
                     modifier = Modifier.padding(start = 6.dp).size(14.dp),
                 )
 
-            !isDownloadIdle && onCancelDownload != null ->
+            !isDownloadIdle && actions.onCancelDownload != null ->
                 DownloadProgressIndicator(
                     modifier = Modifier.padding(start = 6.dp).size(32.dp),
                     downloadInfo = downloadInfo,
-                    onDownloadClick = { onDownload?.invoke() },
+                    onDownloadClick = { actions.onDownload?.invoke(track, null) },
                     onPauseClick = {},
-                    onResumeClick = { onDownload?.invoke() },
-                    onCancelClick = onCancelDownload,
-                    canDownload = isDownloadEnabled,
+                    onResumeClick = { actions.onDownload?.invoke(track, null) },
+                    onCancelClick = { actions.onCancelDownload(track) },
+                    canDownload = actions.isDownloadEnabled,
                     iconSize = 20.dp,
                 )
         }
@@ -302,7 +293,7 @@ fun MusicTrackRow(
                         },
                     )
                 }
-                if (onFavorite != null) {
+                if (actions.onFavorite != null) {
                     AfinityMenuItem(
                         text =
                             stringResource(
@@ -315,57 +306,57 @@ fun MusicTrackRow(
                         iconTint = if (track.favorite) MaterialTheme.colorScheme.error else null,
                         onClick = {
                             showMenu = false
-                            onFavorite()
+                            actions.onFavorite(track)
                         },
                     )
                 }
-                if (onInstantMix != null) {
+                if (actions.onInstantMix != null) {
                     AfinityMenuItem(
                         text = stringResource(R.string.music_action_instant_mix),
                         iconRes = R.drawable.ic_compass,
                         onClick = {
                             showMenu = false
-                            onInstantMix()
+                            actions.onInstantMix(track)
                         },
                     )
                 }
-                if (onStartRadio != null) {
+                if (actions.onStartRadio != null) {
                     AfinityMenuItem(
                         text = stringResource(R.string.music_action_start_radio),
                         iconRes = R.drawable.ic_radio,
                         onClick = {
                             showMenu = false
-                            onStartRadio()
+                            actions.onStartRadio(track)
                         },
                     )
                 }
-                if (onAddNext != null) {
+                if (actions.onAddNext != null) {
                     AfinityMenuItem(
                         text = stringResource(R.string.music_action_play_next),
                         iconRes = R.drawable.ic_player_skip_forward,
                         onClick = {
                             showMenu = false
-                            onAddNext()
+                            actions.onAddNext(track)
                         },
                     )
                 }
-                if (onAddLast != null) {
+                if (actions.onAddLast != null) {
                     AfinityMenuItem(
                         text = stringResource(R.string.music_action_add_to_queue),
                         iconRes = R.drawable.ic_playlist_alt,
                         onClick = {
                             showMenu = false
-                            onAddLast()
+                            actions.onAddLast(track)
                         },
                     )
                 }
-                if (onAddToPlaylist != null) {
+                if (actions.onAddToPlaylist != null) {
                     AfinityMenuItem(
                         text = stringResource(R.string.music_action_add_to_playlist),
                         iconRes = R.drawable.ic_playlist_add,
                         onClick = {
                             showMenu = false
-                            onAddToPlaylist()
+                            actions.onAddToPlaylist(track)
                         },
                     )
                 }
@@ -380,7 +371,7 @@ fun MusicTrackRow(
                         },
                     )
                 }
-                if (onDownload != null) {
+                if (actions.onDownload != null) {
                     val labelRes =
                         when (downloadStatus) {
                             DownloadStatus.QUEUED,
@@ -407,21 +398,21 @@ fun MusicTrackRow(
                             )
                                 MaterialTheme.colorScheme.error
                             else null,
-                        enabled = isDownloadEnabled || !isDownloadIdle,
+                        enabled = actions.isDownloadEnabled || !isDownloadIdle,
                         onClick = {
                             showMenu = false
                             if (isDownloadIdle || downloadStatus == DownloadStatus.PAUSED) {
-                                onDownload()
+                                actions.onDownload(track, null)
                             } else if (downloadStatus == DownloadStatus.COMPLETED) {
                                 pendingDeleteConfirm =
                                     downloadInfo.singleDownloadConfirm(track.name)
                             } else {
-                                onCancelDownload?.invoke()
+                                actions.onCancelDownload?.invoke(track)
                             }
                         },
                     )
                 }
-                if (onDownloadTo != null && isDownloadIdle && isDownloadEnabled) {
+                if (actions.onDownload != null && isDownloadIdle && actions.isDownloadEnabled) {
                     val volumes = rememberDownloadVolumes()
                     if (volumes.hasChoice) {
                         AfinityMenuItem(

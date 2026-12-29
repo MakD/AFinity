@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -138,21 +137,10 @@ fun ContinueWatchingCard(
                     targetHeight = cardWidth / CardDimensions.ASPECT_RATIO_LANDSCAPE,
                 )
 
-                val progressPercentage =
-                    if (item.runtimeTicks > 0) {
-                        (item.playbackPositionTicks.toFloat() / item.runtimeTicks.toFloat())
-                            .coerceIn(0f, 1f)
-                    } else 0f
-
-                if (progressPercentage > 0f) {
-                    LinearProgressIndicator(
-                        progress = { progressPercentage },
-                        modifier =
-                            Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = Color.Black.copy(alpha = 0.3f),
-                    )
-                }
+                CardProgressBar(
+                    positionTicks = item.playbackPositionTicks,
+                    runtimeTicks = item.runtimeTicks,
+                )
 
                 if (isMissingAndAired) {
                     MediaStatusBadge(

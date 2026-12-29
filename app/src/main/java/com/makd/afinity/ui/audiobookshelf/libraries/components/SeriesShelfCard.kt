@@ -101,12 +101,7 @@ fun SeriesShelfCard(
                 }
             }
 
-            if (totalBooks > 0) {
-                MediaCountBadge(
-                    text = "$totalBooks",
-                    modifier = Modifier.align(Alignment.TopEnd),
-                )
-            }
+            MediaCountBadge(count = totalBooks, modifier = Modifier.align(Alignment.TopEnd))
         }
 
         Spacer(modifier = Modifier.height(8.dp))

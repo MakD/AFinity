@@ -36,20 +36,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,10 +56,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -77,17 +68,16 @@ import com.makd.afinity.R
 import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityBackButton
-import com.makd.afinity.ui.components.AfinityDialogTitle
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
+import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AfinityScreen
+import com.makd.afinity.ui.components.AfinitySearchField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.DetailMenuAction
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
-import com.makd.afinity.ui.components.rememberSyncedTextFieldState
-import com.makd.afinity.ui.utils.rememberTvTextEditing
 import com.makd.afinity.util.logging.LogLevel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -158,9 +148,11 @@ fun LogViewerScreen(
             AfinityTopBar(
                 title = {
                     if (uiState.searchActive) {
-                        SearchField(
+                        AfinitySearchField(
                             query = uiState.scope.query,
                             onQueryChange = viewModel::setQuery,
+                            placeholder = stringResource(R.string.logs_search_placeholder),
+                            autoFocus = true,
                         )
                     } else {
                         AfinityTopAppBarTitle(stringResource(R.string.logs_title))
@@ -514,114 +506,25 @@ fun LogViewerScreen(
     }
 
     if (showClearConfirm) {
-        AlertDialog(
-            properties = afinityDialogProperties(),
-            onDismissRequest = { showClearConfirm = false },
-            icon = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_delete),
-                    contentDescription = null,
-                    tint = LogLevelColors.content(LogLevel.ERROR),
-                )
+        AfinityConfirmDialog(
+            title = stringResource(R.string.logs_clear_title),
+            message = stringResource(R.string.logs_clear_body_fmt, uiState.totalCount),
+            confirmLabel = stringResource(R.string.logs_clear_action),
+            onConfirm = {
+                showClearConfirm = false
+                viewModel.clearBuffer()
             },
-            title = { AfinityDialogTitle(text = stringResource(R.string.logs_clear_title)) },
-            text = {
-                Column {
+            onDismiss = { showClearConfirm = false },
+            extra = {
+                if (uiState.crashes.isNotEmpty()) {
                     Text(
-                        text = stringResource(R.string.logs_clear_body_fmt, uiState.totalCount),
+                        text =
+                            stringResource(
+                                R.string.logs_clear_crashes_kept_fmt,
+                                uiState.crashes.size,
+                            ),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (uiState.crashes.isNotEmpty()) {
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.logs_clear_crashes_kept_fmt,
-                                    uiState.crashes.size,
-                                ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = LogLevelColors.content(LogLevel.ERROR),
-                            modifier =
-                                Modifier.padding(top = 16.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        LogLevelColors.content(LogLevel.ERROR).copy(alpha = 0.09f),
-                                    )
-                                    .padding(horizontal = 14.dp, vertical = 11.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showClearConfirm = false
-                        viewModel.clearBuffer()
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.logs_clear_action),
-                        color = LogLevelColors.content(LogLevel.ERROR),
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) {
-                    Text(text = stringResource(R.string.action_cancel))
-                }
-            },
-        )
-    }
-}
-
-@Composable
-internal fun SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    placeholder: String = stringResource(R.string.logs_search_placeholder),
-) {
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_search),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(19.dp),
-        )
-        val queryState = rememberSyncedTextFieldState(query, onQueryChange)
-        val tvEditing = rememberTvTextEditing()
-        BasicTextField(
-            state = queryState,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle =
-                MaterialTheme.typography.bodyLarge.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            keyboardOptions = tvEditing.keyboardOptions(KeyboardOptions.Default),
-            modifier = Modifier.weight(1f).focusRequester(focusRequester).then(tvEditing.modifier),
-            decorator = { innerTextField ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    innerTextField()
                 }
             },
         )
@@ -929,17 +832,9 @@ private fun BottomBar(
             }
             DropdownMenu(expanded = windowExpanded, onDismissRequest = onWindowDismiss) {
                 LogWindow.entries.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(windowMenuLabel(option))) },
-                        leadingIcon = {
-                            if (option == window) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        },
+                    AfinityOptionMenuItem(
+                        text = stringResource(windowMenuLabel(option)),
+                        selected = option == window,
                         onClick = { onWindowSelected(option) },
                     )
                 }

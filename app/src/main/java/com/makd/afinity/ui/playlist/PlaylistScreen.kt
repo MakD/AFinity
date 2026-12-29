@@ -20,10 +20,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,8 +52,8 @@ import androidx.media3.common.util.UnstableApi
 import com.makd.afinity.R
 import com.makd.afinity.data.models.download.PlaylistDownloadFilter
 import com.makd.afinity.data.models.media.PlaylistEntry
-import com.makd.afinity.data.models.music.RadioSeed
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
+import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
@@ -92,21 +90,21 @@ import com.makd.afinity.ui.components.tvListFocus
 import com.makd.afinity.ui.components.tvListRow
 import com.makd.afinity.ui.item.components.DownloadProgressIndicator
 import com.makd.afinity.ui.item.components.MusicDownloadQualityDialog
-import com.makd.afinity.ui.music.components.AddToPlaylistDialog
 import com.makd.afinity.ui.music.components.AddToPlaylistResult
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
 import com.makd.afinity.ui.music.components.MusicAdminDialogs
 import com.makd.afinity.ui.music.components.MusicAdminRequest
 import com.makd.afinity.ui.music.components.MusicAdminViewModel
 import com.makd.afinity.ui.music.components.MusicTrackRow
-import com.makd.afinity.ui.music.components.RadioModeBottomSheet
+import com.makd.afinity.ui.music.components.TrackSheetsHost
+import com.makd.afinity.ui.music.components.rememberTrackActions
 import com.makd.afinity.ui.music.components.rememberTrackAdminActions
+import com.makd.afinity.ui.music.components.rememberTrackSheets
 import com.makd.afinity.ui.music.library.startMusicService
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.player.PlayerLauncher
 import com.makd.afinity.ui.utils.bringIntoViewFromTopOnTv
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
-import java.util.UUID
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -139,9 +137,19 @@ fun PlaylistScreen(
     val isLandscape = isLandscapeWindow()
     val playFocus = remember { FocusRequester() }
 
-    var addToPlaylistTrackIds by remember { mutableStateOf<List<UUID>>(emptyList()) }
-    var showAddToPlaylist by remember { mutableStateOf(false) }
-    var radioSeed by remember { mutableStateOf<RadioSeed?>(null) }
+    val trackSheets = rememberTrackSheets(addToPlaylistViewModel)
+    val trackActions =
+        rememberTrackActions(
+            sheets = trackSheets,
+            playerViewModel = playerViewModel,
+            isOffline = isOffline,
+            isDownloadAllowed = isDownloadAllowedByServer,
+            isDownloadEnabled = canDownloadOnNetwork,
+            radioSource = { uiState.tracks },
+            onFavorite = { track -> viewModel.toggleTrackFavorite(track.id) },
+            onDownload = { track, volumeId -> viewModel.downloadTrack(track.id, volumeId) },
+            onCancelDownload = { track -> viewModel.cancelTrackDownload(track.id) },
+        )
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var adminRequest by remember { mutableStateOf<MusicAdminRequest?>(null) }
     val trackAdminActions =
@@ -314,12 +322,7 @@ fun PlaylistScreen(
                                 enabled = !isOffline && uiState.tracks.isNotEmpty(),
                                 onClick = {
                                     uiState.tracks.firstOrNull()?.let { firstTrack ->
-                                        radioSeed =
-                                            RadioSeed(
-                                                trackId = firstTrack.id,
-                                                albumId = firstTrack.albumId,
-                                                sourceTracks = uiState.tracks,
-                                            )
+                                        trackSheets.openRadio(firstTrack, uiState.tracks)
                                     }
                                 },
                             )
@@ -453,42 +456,10 @@ fun PlaylistScreen(
                                     uiState.entries.take(index).count { it is PlaylistEntry.Audio },
                                 )
                             },
-                            onInstantMix = {
-                                startMusicService(context)
-                                playerViewModel.playInstantMix(track.id)
-                            },
-                            onStartRadio =
-                                if (isOffline) null
-                                else
-                                    ({
-                                        radioSeed =
-                                            RadioSeed(
-                                                trackId = track.id,
-                                                albumId = track.albumId,
-                                                sourceTracks = uiState.tracks,
-                                            )
-                                    }),
-                            onAddNext = { playerViewModel.addNext(listOf(track)) },
-                            onAddLast = { playerViewModel.addLast(listOf(track)) },
-                            onFavorite = { viewModel.toggleTrackFavorite(track.id) },
-                            onAddToPlaylist = {
-                                addToPlaylistTrackIds = listOf(track.id)
-                                addToPlaylistViewModel.reset()
-                                showAddToPlaylist = true
-                            },
-                            onRemoveFromPlaylist = { viewModel.removeEntry(entry, index) },
-                            onDownload =
-                                if (isDownloadAllowedByServer)
-                                    ({ viewModel.downloadTrack(track.id) })
-                                else null,
-                            onDownloadTo =
-                                if (isDownloadAllowedByServer) {
-                                    { volumeId -> viewModel.downloadTrack(track.id, volumeId) }
-                                } else null,
-                            isDownloadEnabled = canDownloadOnNetwork,
-                            onCancelDownload = { viewModel.cancelTrackDownload(track.id) },
+                            actions = trackActions,
                             downloadInfo = uiState.trackDownloadInfos[track.id],
-                            adminActions = trackAdminActions,
+                            adminActions = if (isOffline) null else trackAdminActions,
+                            onRemoveFromPlaylist = { viewModel.removeEntry(entry, index) },
                             modifier = dragModifier,
                             onMoveUp = onMoveUp,
                             onMoveDown = onMoveDown,
@@ -538,53 +509,25 @@ fun PlaylistScreen(
             )
         }
 
-        SnackbarHost(
+        AFinitySnackbarHost(
             hostState = snackbarHostState,
-            snackbar = { AFinitySnackbar(it) },
             modifier =
                 Modifier.align(Alignment.BottomCenter).padding(bottom = detailListBottomPadding()),
         )
     }
 
-    radioSeed?.let { seed ->
-        RadioModeBottomSheet(
-            seed = seed,
-            onDismiss = { radioSeed = null },
-            onSelectMode = { s, mode ->
-                startMusicService(context)
-                playerViewModel.startRadio(s, mode)
-                radioSeed = null
-            },
-        )
-    }
-
-    if (showAddToPlaylist) {
-        val addedToPlaylistFmt = stringResource(R.string.music_snackbar_added_to_playlist_fmt)
-        val createdPlaylistFmt = stringResource(R.string.music_snackbar_created_playlist_fmt)
-        AddToPlaylistDialog(
-            trackIds = addToPlaylistTrackIds,
-            viewModel = addToPlaylistViewModel,
-            onDismiss = { showAddToPlaylist = false },
-            onResult = { result ->
-                showAddToPlaylist = false
-                if (
-                    result is AddToPlaylistResult.Added &&
-                        result.playlistName == uiState.playlist?.name
-                ) {
-                    viewModel.reload()
-                }
-                val message =
-                    when (result) {
-                        is AddToPlaylistResult.Added ->
-                            addedToPlaylistFmt.format(result.playlistName)
-                        is AddToPlaylistResult.Created ->
-                            createdPlaylistFmt.format(result.playlistName)
-                        is AddToPlaylistResult.Error -> result.message
-                    }
-                scope.launch { snackbarHostState.showSnackbar(message) }
-            },
-        )
-    }
+    TrackSheetsHost(
+        sheets = trackSheets,
+        playerViewModel = playerViewModel,
+        onMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+        onPlaylistResult = { result ->
+            if (
+                result is AddToPlaylistResult.Added && result.playlistName == uiState.playlist?.name
+            ) {
+                viewModel.reload()
+            }
+        },
+    )
 
     playChoiceShuffle?.let { shuffle ->
         AlertDialog(
@@ -710,35 +653,18 @@ fun PlaylistScreen(
     }
 
     if (showDeleteConfirm) {
-
-        AlertDialog(
-            properties = afinityDialogProperties(),
-            onDismissRequest = { showDeleteConfirm = false },
-            title = {
-                AfinityDialogTitle(text = stringResource(R.string.music_delete_playlist_title))
+        AfinityConfirmDialog(
+            title = stringResource(R.string.music_delete_playlist_title),
+            message =
+                uiState.playlist?.name?.let {
+                    stringResource(R.string.music_delete_playlist_message, it)
+                } ?: stringResource(R.string.music_delete_playlist_message_fallback),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = {
+                showDeleteConfirm = false
+                viewModel.deletePlaylist()
             },
-            text = {
-                val deleteMessage =
-                    uiState.playlist?.name?.let {
-                        stringResource(R.string.music_delete_playlist_message, it)
-                    } ?: stringResource(R.string.music_delete_playlist_message_fallback)
-                Text(deleteMessage)
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDeleteConfirm = false
-                        viewModel.deletePlaylist()
-                    },
-                ) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            onDismiss = { showDeleteConfirm = false },
         )
     }
 }

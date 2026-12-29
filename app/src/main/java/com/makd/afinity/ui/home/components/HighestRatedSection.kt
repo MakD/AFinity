@@ -27,14 +27,12 @@ import com.makd.afinity.data.models.extensions.primaryImageUrl
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityShow
-import com.makd.afinity.navigation.LocalShowEpisodeCounts
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.CardMetadataLine
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ItemCard
-import com.makd.afinity.ui.components.MediaCountBadge
-import com.makd.afinity.ui.components.PlayedBadge
+import com.makd.afinity.ui.components.ItemCornerBadge
 import com.makd.afinity.ui.components.RankedCardFrame
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
@@ -94,36 +92,11 @@ fun HighestRatedCard(item: AfinityItem, ranking: Int, onClick: () -> Unit, cardW
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                val showEpisodeCounts = LocalShowEpisodeCounts.current
-
-                when {
-                    item.played -> {
-                        PlayedBadge(
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            cardWidth = cardWidth,
-                        )
-                    }
-
-                    item is AfinityShow && showEpisodeCounts -> {
-                        val displayCount = item.unplayedItemCount ?: item.episodeCount
-                        displayCount?.let { count ->
-                            if (count > 0) {
-                                MediaCountBadge(
-                                    text =
-                                        if (count > 99)
-                                            stringResource(R.string.home_episode_count_plus)
-                                        else
-                                            stringResource(
-                                                R.string.home_episode_count_fmt,
-                                                count,
-                                            ),
-                                    modifier = Modifier.align(Alignment.TopEnd),
-                                    cardWidth = cardWidth,
-                                )
-                            }
-                        }
-                    }
-                }
+                ItemCornerBadge(
+                    item = item,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    cardWidth = cardWidth,
+                )
             }
         }
     }

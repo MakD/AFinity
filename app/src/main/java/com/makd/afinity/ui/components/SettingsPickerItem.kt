@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
@@ -36,6 +37,7 @@ private val MenuEndInset = 16.dp
 fun BoxScope.RowDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
+    maxHeight: Dp = Dp.Unspecified,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val endInset = with(LocalDensity.current) { MenuEndInset.roundToPx() }
@@ -55,7 +57,9 @@ fun BoxScope.RowDropdownMenu(
             ) {
                 Column(
                     modifier =
-                        Modifier.padding(vertical = 8.dp).verticalScroll(rememberScrollState()),
+                        Modifier.heightIn(max = maxHeight)
+                            .padding(vertical = 8.dp)
+                            .verticalScroll(rememberScrollState()),
                     content = content,
                 )
             }
@@ -127,16 +131,13 @@ fun <T> SettingsPickerItem(
             onDismissRequest = { expanded = false },
         ) {
             options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(labelProvider(option)) },
+                AfinityOptionMenuItem(
+                    text = labelProvider(option),
+                    selected = option == selectedOption,
                     onClick = {
                         onValueChange(option)
                         expanded = false
                     },
-                    leadingIcon =
-                        if (option == selectedOption) {
-                            { SelectedMenuCheck() }
-                        } else null,
                 )
             }
         }
@@ -150,14 +151,5 @@ fun SettingsPickerArrow(enabled: Boolean = true) {
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f),
         modifier = Modifier.size(24.dp),
-    )
-}
-
-@Composable
-fun SelectedMenuCheck() {
-    Icon(
-        painter = painterResource(id = R.drawable.ic_check),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
     )
 }

@@ -26,7 +26,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -204,25 +203,17 @@ fun GalleryTile(
                         if (galleryStyle) {
                             GalleryNameOverlay(name = item.name, count = item.childCount)
                         } else {
-                            item.childCount
-                                ?.takeIf { it > 0 }
-                                ?.let { count ->
-                                    MediaCountBadge(
-                                        text = "$count",
-                                        modifier = Modifier.align(Alignment.TopEnd),
-                                    )
-                                }
+                            MediaCountBadge(
+                                count = item.childCount,
+                                modifier = Modifier.align(Alignment.TopEnd),
+                            )
                         }
                     is AfinityFolder -> {
                         if (galleryStyle) GalleryNameOverlay(name = item.name, count = null)
-                        item.unplayedItemCount
-                            ?.takeIf { it > 0 }
-                            ?.let { count ->
-                                MediaCountBadge(
-                                    text = "$count",
-                                    modifier = Modifier.align(Alignment.TopEnd),
-                                )
-                            }
+                        MediaCountBadge(
+                            count = item.unplayedItemCount,
+                            modifier = Modifier.align(Alignment.TopEnd),
+                        )
                     }
                     else -> Unit
                 }
@@ -263,17 +254,10 @@ private fun BoxScope.VideoTileOverlay(item: AfinityItem) {
 
     if (item.played) {
         PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
-    } else if (item.playbackPositionTicks > 0 && item.runtimeTicks > 0) {
-        LinearProgressIndicator(
-            progress = {
-                (item.playbackPositionTicks.toFloat() / item.runtimeTicks.toFloat()).coerceIn(
-                    0f,
-                    1f,
-                )
-            },
-            modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = Color.Black.copy(alpha = 0.3f),
+    } else {
+        CardProgressBar(
+            positionTicks = item.playbackPositionTicks,
+            runtimeTicks = item.runtimeTicks,
         )
     }
 
@@ -317,17 +301,10 @@ private fun BoxScope.GalleryVideoOverlay(item: AfinityItem) {
 
     if (item.played) {
         PlayedBadge(modifier = Modifier.align(Alignment.TopEnd))
-    } else if (showProgress) {
-        LinearProgressIndicator(
-            progress = {
-                (item.playbackPositionTicks.toFloat() / item.runtimeTicks.toFloat()).coerceIn(
-                    0f,
-                    1f,
-                )
-            },
-            modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = Color.Black.copy(alpha = 0.3f),
+    } else {
+        CardProgressBar(
+            positionTicks = item.playbackPositionTicks,
+            runtimeTicks = item.runtimeTicks,
         )
     }
 

@@ -118,7 +118,7 @@ private fun FranchiseCardItem(card: FranchiseCard, onClick: () -> Unit, cardWidt
                     modifier = Modifier.align(Alignment.Center),
                 )
                 MediaCountBadge(
-                    text = card.franchise.itemIds.size.toString(),
+                    count = card.franchise.itemIds.size,
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
             }

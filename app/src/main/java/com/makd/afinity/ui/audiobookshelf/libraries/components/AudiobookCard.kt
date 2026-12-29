@@ -10,13 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -28,6 +26,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.audiobookshelf.coverUrl
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.CardProgressBar
 import com.makd.afinity.ui.components.MediaCountBadge
 import com.makd.afinity.ui.components.PlayedBadge
 
@@ -82,35 +81,21 @@ fun AudiobookCard(
                     if (isPodcast) item.numEpisodesIncomplete == 0 else progress?.isFinished == true
                 val unheardCount = item.numEpisodesIncomplete ?: 0
 
-                when {
-                    isFinished -> {
-                        PlayedBadge(
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            contentDescription = stringResource(R.string.cd_finished),
-                        )
-                    }
-
-                    unheardCount > 0 -> {
-                        MediaCountBadge(
-                            text =
-                                if (unheardCount > 99)
-                                    stringResource(R.string.home_episode_count_plus)
-                                else stringResource(R.string.home_episode_count_fmt, unheardCount),
-                            modifier = Modifier.align(Alignment.TopEnd),
-                        )
-                    }
+                if (isFinished) {
+                    PlayedBadge(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        contentDescription = stringResource(R.string.cd_finished),
+                    )
+                } else {
+                    MediaCountBadge(
+                        count = unheardCount,
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        episodes = true,
+                    )
                 }
 
-                if (
-                    !isFinished && progress != null && !progress.isFinished && progress.progress > 0
-                ) {
-                    LinearProgressIndicator(
-                        progress = { progress.progress.toFloat() },
-                        modifier =
-                            Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = Color.Black.copy(alpha = 0.3f),
-                    )
+                if (!isFinished && progress != null && !progress.isFinished) {
+                    CardProgressBar(progress = progress.progress.toFloat())
                 }
             }
         }

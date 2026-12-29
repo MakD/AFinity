@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +40,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.watchpath.WatchPathNode
 import com.makd.afinity.data.models.watchpath.WatchPathStatus
 import com.makd.afinity.data.repository.watchpath.WatchPathStop
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -125,7 +124,7 @@ fun TvWatchPathScreen(
             )
         },
         mode = AfinityScreenMode.Hero,
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { AFinitySnackbar(it) }) },
+        snackbarHost = { AFinitySnackbarHost(snackbarHostState) },
         preferredFocus = { if (uiState.hasError) null else stripFocus },
         modifier = modifier.fillMaxSize(),
     ) {

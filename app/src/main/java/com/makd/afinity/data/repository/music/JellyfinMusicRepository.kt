@@ -1089,14 +1089,19 @@ constructor(
         }
 
     override suspend fun setFavorite(itemId: UUID, favorite: Boolean) {
-        apiCall(Unit, "Failed to set favorite ($favorite) for item: $itemId") { apiClient, userId ->
-            val userDataApi = UserDataApi(apiClient)
-            if (favorite) {
-                userDataApi.markFavoriteItem(itemId = itemId, userId = userId)
-            } else {
-                userDataApi.unmarkFavoriteItem(itemId = itemId, userId = userId)
+        apiInvoker
+            .apiResult { apiClient, userId ->
+                val userDataApi = UserDataApi(apiClient)
+                if (favorite) {
+                    userDataApi.markFavoriteItem(itemId = itemId, userId = userId)
+                } else {
+                    userDataApi.unmarkFavoriteItem(itemId = itemId, userId = userId)
+                }
             }
-        }
+            .getOrElse { e ->
+                Timber.e(e, "Failed to set favorite ($favorite) for item: $itemId")
+                throw e
+            }
         mediaChangeManager.notifyItemChanged(itemId, patch = UserDataPatch(favorite = favorite))
     }
 

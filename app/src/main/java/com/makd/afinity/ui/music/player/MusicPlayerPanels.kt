@@ -16,9 +16,9 @@ import com.makd.afinity.data.models.music.MusicPlaybackState
 import com.makd.afinity.data.models.music.RadioSeed
 import com.makd.afinity.data.models.player.MusicQuality
 import com.makd.afinity.ui.music.components.AddToPlaylistDialog
-import com.makd.afinity.ui.music.components.AddToPlaylistResult
 import com.makd.afinity.ui.music.components.AddToPlaylistViewModel
 import com.makd.afinity.ui.music.components.RadioModeBottomSheet
+import com.makd.afinity.ui.music.components.addToPlaylistResultHandler
 import com.makd.afinity.ui.player.components.EqualizerBottomSheet
 import com.makd.afinity.ui.player.components.PlayerMoreDivider
 import com.makd.afinity.ui.player.components.PlayerMoreRow
@@ -130,24 +130,11 @@ internal fun MusicPlayerPanelWindows(
 
     val currentTrackId = playbackState.currentTrack?.id
     if (panels.isOpen(MusicPlayerPanel.ADD_TO_PLAYLIST) && currentTrackId != null) {
-        val addedToPlaylistFmt = stringResource(R.string.music_snackbar_added_to_playlist_fmt)
-        val createdPlaylistFmt = stringResource(R.string.music_snackbar_created_playlist_fmt)
         AddToPlaylistDialog(
             trackIds = listOf(currentTrackId),
             viewModel = addToPlaylistViewModel,
             onDismiss = { panels.close(MusicPlayerPanel.ADD_TO_PLAYLIST) },
-            onResult = { result ->
-                panels.close(MusicPlayerPanel.ADD_TO_PLAYLIST)
-                onMessage(
-                    when (result) {
-                        is AddToPlaylistResult.Added ->
-                            addedToPlaylistFmt.format(result.playlistName)
-                        is AddToPlaylistResult.Created ->
-                            createdPlaylistFmt.format(result.playlistName)
-                        is AddToPlaylistResult.Error -> result.message
-                    },
-                )
-            },
+            onResult = addToPlaylistResultHandler(onMessage),
         )
     }
 }

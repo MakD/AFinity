@@ -10,11 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -24,9 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,17 +53,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityPhoto
-import com.makd.afinity.ui.components.AFinitySnackbar
+import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
-import com.makd.afinity.ui.components.afinityDialogProperties
-import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.photo.PhotoInfo
 import com.makd.afinity.ui.photo.PhotoViewerEvents
 import com.makd.afinity.ui.photo.PhotoViewerViewModel
@@ -80,6 +72,7 @@ import com.makd.afinity.ui.tv.components.TvActionButtonSize
 import com.makd.afinity.ui.tv.components.TvActionRow
 import com.makd.afinity.ui.tv.components.TvActionSpacing
 import com.makd.afinity.ui.tv.components.TvFavoriteButton
+import com.makd.afinity.ui.tv.components.TvWindow
 import com.makd.afinity.ui.utils.requestFocusWhenReady
 import com.makd.afinity.ui.utils.scrollTextOnTv
 import com.makd.afinity.ui.utils.takeFocusOnTv
@@ -117,9 +110,8 @@ fun TvPhotoViewerScreen(viewModel: PhotoViewerViewModel) {
                     onPlayVideo = viewModel::playVideo,
                 )
         }
-        SnackbarHost(
+        AFinitySnackbarHost(
             hostState = snackbarHostState,
-            snackbar = { AFinitySnackbar(it) },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp),
         )
     }
@@ -371,31 +363,21 @@ private fun TvPhotoOverlay(
 @Composable
 private fun TvPhotoInfoWindow(photo: AfinityPhoto, onDismiss: () -> Unit) {
     val scrollState = rememberScrollState()
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = afinityDialogProperties(usePlatformDefaultWidth = false),
+    TvWindow(
+        onDismiss = onDismiss,
+        maxWidth = InfoMaxWidth,
+        maxHeightFraction = INFO_HEIGHT_FRACTION,
     ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Surface(
-                modifier =
-                    Modifier.widthIn(max = InfoMaxWidth)
-                        .fillMaxWidth()
-                        .heightIn(max = windowHeightDp() * INFO_HEIGHT_FRACTION),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                Column(
-                    modifier =
-                        Modifier.padding(8.dp)
-                            .takeFocusOnTv(enabled = true)
-                            .scrollTextOnTv(scrollState, RoundedCornerShape(20.dp))
-                            .verticalScroll(scrollState)
-                            .padding(top = 20.dp),
-                    verticalArrangement = Arrangement.Top,
-                ) {
-                    PhotoInfo(photo = photo)
-                }
-            }
+        Column(
+            modifier =
+                Modifier.padding(8.dp)
+                    .takeFocusOnTv(enabled = true)
+                    .scrollTextOnTv(scrollState, RoundedCornerShape(20.dp))
+                    .verticalScroll(scrollState)
+                    .padding(top = 20.dp),
+            verticalArrangement = Arrangement.Top,
+        ) {
+            PhotoInfo(photo = photo)
         }
     }
 }

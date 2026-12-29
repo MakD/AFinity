@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -57,6 +56,7 @@ import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityTrack
 import com.makd.afinity.ui.components.AsyncImage
+import com.makd.afinity.ui.components.CardProgressBar
 import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.ContinueWatchingCard
 import com.makd.afinity.ui.components.GalleryTile
@@ -165,16 +165,7 @@ private fun ContinueReadingCard(book: AfinityBook, onClick: () -> Unit, cardWidt
                     targetWidth = cardWidth,
                     targetHeight = cardWidth / CardDimensions.ASPECT_RATIO_PORTRAIT,
                 )
-                val progress = book.readingProgress ?: 0f
-                if (progress > 0f) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier =
-                            Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = Color.Black.copy(alpha = 0.3f),
-                    )
-                }
+                CardProgressBar(progress = book.readingProgress ?: 0f)
             }
         }
 
@@ -325,16 +316,7 @@ private fun AudiobookCard(
                     targetWidth = cardWidth,
                     targetHeight = cardWidth,
                 )
-                val progress = book.listeningProgress ?: 0f
-                if (showProgress && progress > 0f) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier =
-                            Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = Color.Black.copy(alpha = 0.3f),
-                    )
-                }
+                if (showProgress) CardProgressBar(progress = book.listeningProgress ?: 0f)
             }
         }
 

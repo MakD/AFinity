@@ -22,6 +22,21 @@ private enum class DialogScreen {
 }
 
 @Composable
+fun addToPlaylistResultHandler(onMessage: (String) -> Unit): (AddToPlaylistResult) -> Unit {
+    val addedFmt = stringResource(R.string.music_snackbar_added_to_playlist_fmt)
+    val createdFmt = stringResource(R.string.music_snackbar_created_playlist_fmt)
+    return { result ->
+        onMessage(
+            when (result) {
+                is AddToPlaylistResult.Added -> addedFmt.format(result.playlistName)
+                is AddToPlaylistResult.Created -> createdFmt.format(result.playlistName)
+                is AddToPlaylistResult.Error -> result.message
+            },
+        )
+    }
+}
+
+@Composable
 fun AddToPlaylistDialog(
     trackIds: List<UUID>,
     viewModel: AddToPlaylistViewModel,

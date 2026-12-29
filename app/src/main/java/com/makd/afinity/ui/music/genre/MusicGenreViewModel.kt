@@ -6,6 +6,7 @@ import com.makd.afinity.data.manager.AdminChangeBroadcaster
 import com.makd.afinity.data.manager.AdminChangeKind
 import com.makd.afinity.data.manager.DownloadPermissions
 import com.makd.afinity.data.models.download.DownloadInfo
+import com.makd.afinity.data.models.media.UserDataPatch
 import com.makd.afinity.data.models.music.AfinityAlbum
 import com.makd.afinity.data.models.music.AfinityArtist
 import com.makd.afinity.data.models.music.AfinityTrack
@@ -132,6 +133,19 @@ constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun toggleTrackFavorite(trackId: UUID) {
+        val track = uiState.value.tracks.find { it.id == trackId } ?: return
+        val newFavorite = !track.favorite
+        itemStore.applyPatch(trackId, UserDataPatch(favorite = newFavorite))
+        viewModelScope.launch {
+            runCatching { musicRepository.setFavorite(trackId, newFavorite) }
+                .onSuccess { appDataRepository.updateTrackFavoriteStatus(track, newFavorite) }
+                .onFailure {
+                    itemStore.applyPatch(trackId, UserDataPatch(favorite = track.favorite))
+                }
         }
     }
 
