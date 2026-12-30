@@ -32,9 +32,11 @@ data class UserPermissions(
     @SerialName("update") val update: Boolean? = null,
     @SerialName("delete") val delete: Boolean? = null,
     @SerialName("upload") val upload: Boolean? = null,
+    @SerialName("createEreader") val createEreader: Boolean? = null,
     @SerialName("accessAllLibraries") val accessAllLibraries: Boolean? = null,
     @SerialName("accessAllTags") val accessAllTags: Boolean? = null,
     @SerialName("accessExplicitContent") val accessExplicitContent: Boolean? = null,
+    @SerialName("selectedTagsNotAccessible") val selectedTagsNotAccessible: Boolean? = null,
 )
 
 @Serializable
@@ -70,7 +72,7 @@ data class LoginResponse(
     @SerialName("user") val user: AudiobookshelfUser,
     @SerialName("userDefaultLibraryId") val userDefaultLibraryId: String? = null,
     @SerialName("serverSettings") val serverSettings: ServerSettings? = null,
-    @SerialName("ereaderDevices") val ereaderDevices: List<String>? = null,
+    @SerialName("ereaderDevices") val ereaders: List<AbsEreader> = emptyList(),
 )
 
 @Serializable
@@ -97,9 +99,13 @@ data class ServerSettings(
     @SerialName("sortingPrefixes") val sortingPrefixes: List<String>? = null,
     @SerialName("chromecastEnabled") val chromecastEnabled: Boolean? = null,
     @SerialName("dateFormat") val dateFormat: String? = null,
+    @SerialName("timeFormat") val timeFormat: String? = null,
     @SerialName("language") val language: String? = null,
+    @SerialName("allowedOrigins") val allowedOrigins: List<String>? = null,
+    @SerialName("allowIframe") val allowIframe: Boolean? = null,
     @SerialName("logLevel") val logLevel: Int? = null,
     @SerialName("version") val version: String? = null,
+    @SerialName("timeZone") val timeZone: String? = null,
 )
 
 @Serializable
@@ -107,4 +113,5 @@ data class AuthorizeResponse(
     @SerialName("user") val user: AudiobookshelfUser,
     @SerialName("userDefaultLibraryId") val userDefaultLibraryId: String? = null,
     @SerialName("serverSettings") val serverSettings: ServerSettings? = null,
+    @SerialName("ereaderDevices") val ereaders: List<AbsEreader> = emptyList(),
 )

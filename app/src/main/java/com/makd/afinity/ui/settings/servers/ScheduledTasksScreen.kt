@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.settings.servers
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -244,27 +245,18 @@ internal fun TaskRow(
             else -> stringResource(R.string.task_never_run)
         }
 
-    SettingsItem(
-        leading = {
-            TaskTile(
-                iconRes = taskIconRes(task.key),
-                tone =
-                    when {
-                        isActive -> TaskTone.ACTIVE
-                        badResult != null -> TaskTone.ERROR
-                        else -> TaskTone.NEUTRAL
-                    },
-            )
-        },
+    TaskStatusRow(
+        iconRes = taskIconRes(task.key),
         title = task.name.orEmpty(),
         subtitle = subtitle,
-        subtitleMaxLines = 1,
-        subtitleColor =
+        tone =
             when {
-                isActive -> MaterialTheme.colorScheme.primary
-                badResult != null -> MaterialTheme.colorScheme.error
-                else -> null
+                isActive -> TaskTone.ACTIVE
+                badResult != null -> TaskTone.ERROR
+                else -> TaskTone.NEUTRAL
             },
+        isRunning = isRunning,
+        progress = progress,
         onClick = onOpen,
         trailing = {
             TaskRowAction(
@@ -274,6 +266,34 @@ internal fun TaskRow(
                 onStop = onStop,
             )
         },
+    )
+}
+
+@Composable
+internal fun TaskStatusRow(
+    @DrawableRes iconRes: Int,
+    title: String,
+    subtitle: String,
+    tone: TaskTone,
+    isRunning: Boolean,
+    progress: Double?,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    SettingsItem(
+        leading = { TaskTile(iconRes = iconRes, tone = tone) },
+        title = title,
+        subtitle = subtitle,
+        subtitleMaxLines = 1,
+        subtitleColor =
+            when (tone) {
+                TaskTone.ACTIVE -> MaterialTheme.colorScheme.primary
+                TaskTone.ERROR -> MaterialTheme.colorScheme.error
+                TaskTone.NEUTRAL,
+                TaskTone.DONE -> null
+            },
+        onClick = onClick,
+        trailing = trailing,
     )
 
     if (isRunning) {
@@ -293,16 +313,16 @@ internal fun TaskRow(
 }
 
 @Composable
-private fun TaskRowAction(
+internal fun TaskRowAction(
     isRunning: Boolean,
     isBusy: Boolean,
     onRun: () -> Unit,
     onStop: () -> Unit,
+    modifier: Modifier = Modifier.offset(x = TASK_ACTION_END_OFFSET).size(TASK_ACTION_SIZE),
 ) {
-    val actionModifier = Modifier.offset(x = TASK_ACTION_END_OFFSET).size(TASK_ACTION_SIZE)
     when {
         isBusy ->
-            Box(modifier = actionModifier, contentAlignment = Alignment.Center) {
+            Box(modifier = modifier, contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     strokeWidth = 2.dp,
@@ -310,7 +330,7 @@ private fun TaskRowAction(
                 )
             }
         isRunning ->
-            IconButton(onClick = onStop, modifier = actionModifier) {
+            IconButton(onClick = onStop, modifier = modifier) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_close),
                     contentDescription = stringResource(R.string.cd_stop_task),
@@ -319,7 +339,7 @@ private fun TaskRowAction(
                 )
             }
         else ->
-            IconButton(onClick = onRun, modifier = actionModifier) {
+            IconButton(onClick = onRun, modifier = modifier) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_player_play_filled),
                     contentDescription = stringResource(R.string.cd_run_task),

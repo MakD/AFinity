@@ -24,6 +24,7 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.settings.servers.AudiobookshelfStats
 import com.makd.afinity.ui.settings.servers.ServerWithUserCount
+import com.makd.afinity.ui.settings.servers.components.ControlPanelSection
 import com.makd.afinity.ui.settings.servers.components.LoadingState
 import com.makd.afinity.ui.settings.servers.components.SectionHeader
 import com.makd.afinity.ui.settings.servers.components.StatChip
@@ -34,6 +35,9 @@ internal fun AudiobookshelfTabContent(
     serverWithCount: ServerWithUserCount,
     absStats: AudiobookshelfStats?,
     statsLoading: Boolean,
+    isAdmin: Boolean,
+    isReachable: Boolean,
+    onControlPanelClick: (() -> Unit)?,
 ) {
     if (statsLoading) {
         LoadingState()
@@ -219,5 +223,18 @@ internal fun AudiobookshelfTabContent(
                 )
             }
         }
+    }
+
+    if (isAdmin && onControlPanelClick != null) {
+        ControlPanelSection(
+            onClick = onControlPanelClick,
+            disabledReason =
+                when {
+                    !serverWithCount.isActiveServer ->
+                        stringResource(R.string.control_panel_active_only)
+                    !isReachable -> stringResource(R.string.control_panel_unreachable)
+                    else -> null
+                },
+        )
     }
 }

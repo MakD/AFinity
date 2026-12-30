@@ -30,6 +30,7 @@ import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
 import com.makd.afinity.data.models.audiobookshelf.PodcastEpisode
 import com.makd.afinity.data.models.audiobookshelf.PodcastEpisodeOrder
+import com.makd.afinity.data.models.audiobookshelf.itemCoverUrl
 import com.makd.afinity.data.models.player.PlaybackStats
 import com.makd.afinity.data.models.player.SeekStep
 import com.makd.afinity.data.repository.AudiobookshelfRepository
@@ -215,6 +216,7 @@ constructor(
                 .map { state -> Triple(state.source, state.sessionId, state.isPlaying) }
                 .distinctUntilChanged()
                 .collect { (source, sessionId, playing) ->
+                    if (source == AudiobookSource.ABS) planPausedSessionClose(sessionId, playing)
                     val now = SystemClock.elapsedRealtime()
                     val previousPause = lastPause
                     lastPause =
@@ -452,7 +454,12 @@ constructor(
             if (enhancedSession.id.startsWith("local_")) {
                 enhancedSession.coverPath
             } else if (imageBase.isNotEmpty()) {
-                "$imageBase/api/items/${enhancedSession.libraryItemId}/cover?width=$ARTWORK_WIDTH_PX"
+                itemCoverUrl(
+                    imageBase = imageBase,
+                    itemId = enhancedSession.libraryItemId,
+                    updatedAt = enhancedSession.libraryItem?.updatedAt,
+                    width = ARTWORK_WIDTH_PX,
+                )
             } else {
                 enhancedSession.coverPath
             }
@@ -1035,106 +1042,111 @@ constructor(
         playbackManager.setSleepTimer(null)
     }
 
-    @OptIn(UnstableApi::class)
-    fun closeSession(stopService: Boolean = true): Job? {
-        var finalSaveJob: Job? = null
-        if (stopService || activeSleepTimer == SleepTimerKind.Chapter) stopSleepTimer()
+    private fun planPausedSessionClose(sessionId: String?, playing: Boolean) {
+        if (sessionId == null || sessionId.startsWith("local_")) return
+        if (playing) {
+            absSyncScheduler.cancelPausedSessionClose()
+            return
+        }
+        val (serverId, userId) = audiobookshelfRepository.currentActiveContext ?: return
+        absSyncScheduler.schedulePausedSessionClose(sessionId, serverId, userId)
+    }
+
+    fun saveAndEndAbsSession(): Job? {
         val state = playbackManager.playbackState.value
-        val sessionId = state.sessionId
-        val isJellyfin = state.source == AudiobookSource.JELLYFIN
-        val listened =
-            if (sessionId != null && !isJellyfin) progressSyncer.takeListenedSeconds() else 0.0
+        val sessionId = state.sessionId ?: return null
+        if (state.source == AudiobookSource.JELLYFIN) return null
+        val listened = progressSyncer.takeListenedSeconds()
         Timber.d(
-            "closeSession: sessionId=$sessionId itemId=${state.itemId} episodeId=${state.episodeId} currentTime=${state.currentTime} listened=$listened isLocal=${
-                sessionId?.startsWith(
-                    "local_",
-                )
-            }",
+            "saveAndEndAbsSession: sessionId=$sessionId itemId=${state.itemId} episodeId=${state.episodeId} currentTime=${state.currentTime} listened=$listened",
         )
-        if (sessionId != null && isJellyfin) {
-            jellyfinReporter.end(state.currentTime)
-        } else if (sessionId != null) {
-            finalSaveJob = scope.launch {
-                withContext(NonCancellable) {
-                    try {
-                        val currentTime: Double
-                        val duration: Double
+        return scope.launch {
+            withContext(NonCancellable) {
+                try {
+                    val currentTime: Double
+                    val duration: Double
 
-                        val playlistChapter =
-                            if (state.isPodcastPlaylist) {
-                                state.currentChapter
-                                    ?: state.chapters.lastOrNull()?.takeIf {
-                                        state.currentTime >= it.end
-                                    }
-                            } else {
-                                null
-                            }
-
-                        if (playlistChapter != null) {
-                            currentTime =
-                                (state.currentTime - playlistChapter.start).coerceAtLeast(0.0)
-                            duration =
-                                (playlistChapter.end - playlistChapter.start).coerceAtLeast(0.0)
+                    val playlistChapter =
+                        if (state.isPodcastPlaylist) {
+                            state.currentChapter
+                                ?: state.chapters.lastOrNull()?.takeIf {
+                                    state.currentTime >= it.end
+                                }
                         } else {
-                            currentTime = state.currentTime
-                            duration = state.duration
+                            null
                         }
 
-                        if (sessionId.startsWith("local_")) {
-                            val itemId = state.itemId
-                            val episodeId = state.episodeId
-                            val activeContext = audiobookshelfRepository.currentActiveContext
-                            Timber.d(
-                                "closeSession[local]: saving final position itemId=$itemId episodeId=$episodeId currentTime=$currentTime duration=$duration",
-                            )
-                            if (itemId != null && activeContext != null) {
-                                val (serverId, userId) = activeContext
-                                audiobookshelfRepository.updateProgress(
-                                    itemId = itemId,
-                                    episodeId = episodeId,
-                                    currentTime = currentTime,
-                                    duration = duration,
-                                    isFinished = duration > 0 && currentTime / duration >= 0.99,
-                                    timeListened = listened,
-                                )
-                                absSyncScheduler.scheduleSync(serverId, userId)
-                                Timber.d(
-                                    "closeSession[local]: final position saved and sync scheduled",
-                                )
-                            } else {
-                                Timber.w(
-                                    "closeSession[local]: itemId or activeContext is null, skipping final position save",
-                                )
-                            }
-                            return@withContext
-                        }
-
-                        val itemId = state.itemId
-                        if (itemId != null) {
-                            progressSyncer.closeServerSession(
-                                sessionId = sessionId,
-                                itemId = itemId,
-                                episodeId = state.episodeId,
-                                currentTime = currentTime,
-                                duration = duration,
-                                listened = listened,
-                            )
-                        } else {
-                            audiobookshelfRepository.closePlaybackSession(
-                                sessionId = sessionId,
-                                currentTime = currentTime,
-                                timeListened = listened,
-                                duration = duration,
-                            )
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.e(e, "Error closing session on server")
+                    if (playlistChapter != null) {
+                        currentTime = (state.currentTime - playlistChapter.start).coerceAtLeast(0.0)
+                        duration = (playlistChapter.end - playlistChapter.start).coerceAtLeast(0.0)
+                    } else {
+                        currentTime = state.currentTime
+                        duration = state.duration
                     }
+
+                    if (sessionId.startsWith("local_")) {
+                        val itemId = state.itemId
+                        val episodeId = state.episodeId
+                        val activeContext = audiobookshelfRepository.currentActiveContext
+                        Timber.d(
+                            "closeSession[local]: saving final position itemId=$itemId episodeId=$episodeId currentTime=$currentTime duration=$duration",
+                        )
+                        if (itemId != null && activeContext != null) {
+                            val (serverId, userId) = activeContext
+                            audiobookshelfRepository.updateProgress(
+                                itemId = itemId,
+                                episodeId = episodeId,
+                                currentTime = currentTime,
+                                duration = duration,
+                                isFinished = duration > 0 && currentTime / duration >= 0.99,
+                                timeListened = listened,
+                            )
+                            absSyncScheduler.scheduleSync(serverId, userId)
+                            Timber.d("closeSession[local]: final position saved and sync scheduled")
+                        } else {
+                            Timber.w(
+                                "closeSession[local]: itemId or activeContext is null, skipping final position save",
+                            )
+                        }
+                        return@withContext
+                    }
+
+                    val itemId = state.itemId
+                    if (itemId != null) {
+                        progressSyncer.closeServerSession(
+                            sessionId = sessionId,
+                            itemId = itemId,
+                            episodeId = state.episodeId,
+                            currentTime = currentTime,
+                            duration = duration,
+                            listened = listened,
+                        )
+                    } else {
+                        audiobookshelfRepository.closePlaybackSession(
+                            sessionId = sessionId,
+                            currentTime = currentTime,
+                            timeListened = listened,
+                            duration = duration,
+                        )
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Error closing session on server")
                 }
             }
         }
+    }
+
+    @OptIn(UnstableApi::class)
+    fun closeSession(stopService: Boolean = true): Job? {
+        if (stopService || activeSleepTimer == SleepTimerKind.Chapter) stopSleepTimer()
+        val state = playbackManager.playbackState.value
+        val sessionId = state.sessionId
+        if (sessionId != null && state.source == AudiobookSource.JELLYFIN) {
+            jellyfinReporter.end(state.currentTime)
+        }
+        val finalSaveJob = saveAndEndAbsSession()
 
         controllerFuture?.let { future ->
             if (mediaController != null) {

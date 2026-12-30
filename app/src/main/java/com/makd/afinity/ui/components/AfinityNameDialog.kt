@@ -25,6 +25,7 @@ fun AfinityNameDialog(
     onDismiss: () -> Unit,
     initialName: String = "",
     allowBlank: Boolean = false,
+    supportingText: String? = null,
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
 
@@ -38,6 +39,7 @@ fun AfinityNameDialog(
                 onValueChange = { name = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = label,
+                supportingText = supportingText,
             )
         },
         confirmButton = {

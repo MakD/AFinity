@@ -2,10 +2,17 @@ package com.makd.afinity.ui.audiobookshelf.item
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.makd.afinity.R
 import com.makd.afinity.data.manager.DeviceFeatures
 import com.makd.afinity.data.manager.OfflineModeManager
+import com.makd.afinity.data.models.audiobookshelf.AbsDeleteResult
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadInfo
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
+import com.makd.afinity.data.models.audiobookshelf.AbsFeedKind
+import com.makd.afinity.data.models.audiobookshelf.AbsFeedTarget
+import com.makd.afinity.data.models.audiobookshelf.AbsItemScanResult
+import com.makd.afinity.data.models.audiobookshelf.AbsRequestException
+import com.makd.afinity.data.models.audiobookshelf.AbsUnconfirmedException
 import com.makd.afinity.data.models.audiobookshelf.AudibleRating
 import com.makd.afinity.data.models.audiobookshelf.Author
 import com.makd.afinity.data.models.audiobookshelf.BookChapter
@@ -21,16 +28,26 @@ import com.makd.afinity.data.models.common.DetailLayout
 import com.makd.afinity.data.repository.AbsItemFilter
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.PreferencesRepository
+import com.makd.afinity.data.repository.admin.AbsAdminRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
+import com.makd.afinity.data.websocket.AbsSocketEvent
 import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
 import com.makd.afinity.data.websocket.WebSocketState
 import com.makd.afinity.navigation.AudiobookshelfItemKey
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
+import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
+import com.makd.afinity.ui.admin.abs.AbsPodcastController
+import com.makd.afinity.ui.admin.abs.AbsRssFeedController
+import com.makd.afinity.ui.admin.abs.AbsSendEbookController
+import com.makd.afinity.ui.admin.abs.AbsShareController
 import com.makd.afinity.util.NetworkConnectivityMonitor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.net.HttpURLConnection
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -39,9 +56,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -56,7 +77,13 @@ constructor(
     private val networkMonitor: NetworkConnectivityMonitor,
     private val playbackManager: AudiobookshelfPlaybackManager,
     private val socketManager: AudiobookshelfSocketManager,
+    private val adminRepository: AbsAdminRepository,
+    private val audiobookshelfPlayer: AudiobookshelfPlayer,
     deviceFeatures: DeviceFeatures,
+    rssFeedFactory: AbsRssFeedController.Factory,
+    sendEbookFactory: AbsSendEbookController.Factory,
+    podcastFactory: AbsPodcastController.Factory,
+    shareFactory: AbsShareController.Factory,
     @param:Assisted private val navKey: AudiobookshelfItemKey,
 ) : ViewModel() {
 
@@ -66,6 +93,15 @@ constructor(
     }
 
     val itemId: String = navKey.itemId
+
+    val rssFeed: AbsRssFeedController =
+        rssFeedFactory.create(viewModelScope, AbsFeedTarget(AbsFeedKind.ITEM, navKey.itemId))
+
+    val sendEbook: AbsSendEbookController = sendEbookFactory.create(viewModelScope, navKey.itemId)
+
+    val podcast: AbsPodcastController = podcastFactory.create(viewModelScope, navKey.itemId)
+
+    val share: AbsShareController = shareFactory.create(viewModelScope, navKey.itemId)
 
     private val _uiState = MutableStateFlow(AudiobookshelfItemUiState())
     val uiState: StateFlow<AudiobookshelfItemUiState> = _uiState.asStateFlow()
@@ -264,9 +300,205 @@ constructor(
         }
     }
 
+    val rights: StateFlow<AbsItemRights> =
+        combine(audiobookshelfRepository.currentAccount, isOffline, _item) {
+                account,
+                offline,
+                current ->
+                if (offline || account == null || current == null) {
+                    AbsItemRights()
+                } else {
+                    val isAdmin = account.isAdmin == true
+                    val canUpdate = account.permissions?.update == true
+                    val canDelete = account.permissions?.delete == true
+                    val isBook = current.mediaType.lowercase() != "podcast"
+                    val hasTracks = !current.media.tracks.isNullOrEmpty()
+                    val hasAudio = hasTracks || !current.media.audioFiles.isNullOrEmpty()
+                    AbsItemRights(
+                        canUseAudioTools = isBook && hasAudio && (isAdmin || canUpdate),
+                        canShare = isBook && hasTracks && isAdmin,
+                        canUpdate = canUpdate,
+                        canDelete = canDelete,
+                        canScan = isAdmin && canUpdate && current.isFile != true,
+                        canSeeFiles = isBook && (isAdmin || canUpdate || canDelete),
+                    )
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AbsItemRights())
+
+    private val _adminState = MutableStateFlow(AbsItemAdminState())
+    val adminState: StateFlow<AbsItemAdminState> = _adminState.asStateFlow()
+
+    private var isGoneFromServer = false
+
     init {
         loadEpisodeSort()
         loadItem()
+        loadPermissions()
+        reloadOnServerChanges()
+        closeWhenRemoved()
+    }
+
+    private fun closeWhenRemoved() {
+        viewModelScope.launch {
+            socketManager.events.collect { event ->
+                if (event is AbsSocketEvent.ItemRemoved && event.itemId == itemId) {
+                    isGoneFromServer = true
+                    if (!_adminState.value.isDeleting) markRemoved()
+                }
+            }
+        }
+    }
+
+    private fun markRemoved() = _adminState.update {
+        it.copy(isRemoved = true, isDeleteOpen = false, isDeleting = false)
+    }
+
+    fun scanItem() {
+        val title = _item.value?.media?.metadata?.title.orEmpty()
+        if (_adminState.value.isScanning || isGoneFromServer) return
+        _adminState.update {
+            it.copy(
+                isScanning = true,
+                message = AbsItemMessage(R.string.abs_scan_running_fmt, itemTitle = title),
+            )
+        }
+        viewModelScope.launch {
+            val message =
+                adminRepository
+                    .scanItem(itemId)
+                    .fold(
+                        onSuccess = { result ->
+                            AbsItemMessage(
+                                when (result) {
+                                    AbsItemScanResult.UPDATED -> R.string.abs_scan_updated
+                                    AbsItemScanResult.UP_TO_DATE -> R.string.abs_scan_unchanged
+                                    AbsItemScanResult.FAILED -> R.string.abs_scan_failed
+                                },
+                            )
+                        },
+                        onFailure = { error ->
+                            Timber.w(error, "Item scan failed")
+                            AbsItemMessage(
+                                R.string.abs_scan_failed,
+                                serverText = (error as? AbsRequestException)?.serverMessage,
+                            )
+                        },
+                    )
+            _adminState.update { it.copy(isScanning = false, message = message) }
+        }
+    }
+
+    fun openDelete() = _adminState.update { it.copy(isDeleteOpen = true, deleteErrorRes = null) }
+
+    fun closeDelete() = _adminState.update {
+        if (it.isDeleting) it else it.copy(isDeleteOpen = false)
+    }
+
+    fun deleteItem(withFiles: Boolean) {
+        val target = _item.value ?: return
+        if (_adminState.value.isDeleting) return
+        _adminState.update { it.copy(isDeleting = true, deleteErrorRes = null) }
+        viewModelScope.launch {
+            val playback = playbackManager.playbackState.value
+            if (playback.sessionId != null && playback.itemId == itemId) {
+                audiobookshelfPlayer.releaseAndAwaitFinalSave()
+            }
+            adminRepository
+                .deleteItem(target, withFiles)
+                .onSuccess { result ->
+                    isGoneFromServer = true
+                    val textRes =
+                        when (result) {
+                            AbsDeleteResult.DELETED -> R.string.admin_delete_success
+                            AbsDeleteResult.LEFT_ON_DISK -> R.string.abs_delete_left_on_disk
+                        }
+                    _adminState.update { it.copy(message = AbsItemMessage(textRes)) }
+                    markRemoved()
+                }
+                .onFailure { error ->
+                    Timber.w(error, "Item delete failed")
+                    if (error is AbsUnconfirmedException) {
+                        _adminState.update {
+                            it.copy(
+                                isDeleting = false,
+                                isDeleteOpen = false,
+                                message = AbsItemMessage(R.string.admin_delete_still_running),
+                            )
+                        }
+                        if (isGoneFromServer) markRemoved()
+                    } else {
+                        val isForbidden =
+                            (error as? AbsRequestException)?.status ==
+                                HttpURLConnection.HTTP_FORBIDDEN
+                        _adminState.update {
+                            it.copy(
+                                isDeleting = false,
+                                deleteErrorRes =
+                                    if (isForbidden) R.string.admin_delete_not_allowed
+                                    else R.string.admin_delete_failed,
+                            )
+                        }
+                    }
+                }
+        }
+    }
+
+    fun consumeAdminMessage() = _adminState.update { it.copy(message = null) }
+
+    private fun loadPermissions() {
+        viewModelScope.launch {
+            offlineModeManager.isOffline.first { offline -> !offline }
+            if (audiobookshelfRepository.currentAccount.value?.permissions == null) {
+                audiobookshelfRepository.refreshCurrentAccount()
+            }
+        }
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun reloadOnServerChanges() {
+        viewModelScope.launch {
+            socketManager.events
+                .filter { event ->
+                    event is AbsSocketEvent.SeriesChanged ||
+                        (event is AbsSocketEvent.ItemsChanged && event.affects(itemId))
+                }
+                .debounce(RELOAD_DELAY)
+                .collect { reloadItem() }
+        }
+    }
+
+    private suspend fun reloadItem() {
+        val before = _item.value ?: return
+        if (offlineModeManager.isOffline.value || isGoneFromServer) return
+        val updated = audiobookshelfRepository.getItemDetails(itemId).getOrNull() ?: return
+        _item.value = updated
+        rssFeed.onLoaded(updated.rssFeed)
+        podcast.onLoaded(updated)
+        _uiState.update {
+            it.copy(
+                chapters = updated.media.chapters ?: it.chapters,
+                episodes = updated.media.episodes ?: it.episodes,
+            )
+        }
+
+        val oldDetails = before.media.metadata
+        val newDetails = updated.media.metadata
+        loadSeriesDetails(updated.libraryId, newDetails.series.orEmpty())
+        val hasNewAuthors = oldDetails.authors?.map { it.id } != newDetails.authors?.map { it.id }
+        if (hasNewAuthors && authorRequested) {
+            _authorDetails.value = null
+            authorRequested = false
+            ensureAuthor()
+        }
+        val hasNewRows =
+            hasNewAuthors ||
+                oldDetails.narrators != newDetails.narrators ||
+                oldDetails.genres != newDetails.genres
+        if (hasNewRows && recommendationsRequested) {
+            recommendationsRequested = false
+            ensureRecommendations()
+        }
     }
 
     private fun loadItem() {
@@ -285,6 +517,8 @@ constructor(
             result.fold(
                 onSuccess = { item ->
                     _item.value = item
+                    rssFeed.onLoaded(item.rssFeed)
+                    podcast.onLoaded(item)
                     _uiState.value =
                         _uiState.value.copy(
                             isLoading = false,
@@ -355,7 +589,9 @@ constructor(
                                             e,
                                             "Failed to load series items: ${seriesItem.name}",
                                         )
-                                        null
+                                        _uiState.value.seriesDetails.find {
+                                            it.id == seriesItem.id
+                                        }
                                     },
                                 )
                         }
@@ -364,7 +600,7 @@ constructor(
                     .filterNotNull()
             }
 
-            _uiState.value = _uiState.value.copy(seriesDetails = loadedSeries)
+            _uiState.update { it.copy(seriesDetails = loadedSeries) }
         }
     }
 
@@ -592,6 +828,7 @@ constructor(
         const val MAX_NARRATORS_FOR_ROW = 2
         const val LISTENING_PAGE_SIZE = 50
         const val RECENT_SESSIONS = 5
+        val RELOAD_DELAY = 1.seconds
     }
 }
 

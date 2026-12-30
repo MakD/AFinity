@@ -4,15 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -33,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminNote
+import com.makd.afinity.ui.admin.components.AdminProgressRow
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.SettingsDivider
@@ -111,16 +109,10 @@ private fun ServerBackupsContent(
                 item(key = "create") {
                     SettingsGroup {
                         if (state.isCreating) {
-                            SettingsItem(
-                                icon = painterResource(id = R.drawable.ic_history),
+                            AdminProgressRow(
                                 title = stringResource(R.string.server_backup_creating),
                                 subtitle = stringResource(R.string.server_backup_creating_summary),
-                            )
-                            LinearProgressIndicator(
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                                        .height(4.dp),
+                                iconRes = R.drawable.ic_history,
                             )
                         } else {
                             SettingsItem(

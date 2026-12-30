@@ -166,6 +166,47 @@ interface AbsDownloadDao {
     )
     suspend fun updateAuthor(id: UUID, description: String?, imagePath: String?, titleCount: Int?)
 
+    @Query(
+        """UPDATE abs_downloads
+           SET title = :title,
+               authorName = :authorName
+           WHERE libraryItemId = :libraryItemId
+             AND episodeId IS NULL
+             AND jellyfinServerId = :serverId
+             AND jellyfinUserId = :userId
+             AND (title != :title OR authorName IS NOT :authorName)""",
+    )
+    suspend fun updateBookNames(
+        libraryItemId: String,
+        title: String,
+        authorName: String?,
+        serverId: String,
+        userId: String,
+    )
+
+    @Query(
+        """UPDATE abs_downloads
+           SET authorName = :podcastTitle
+           WHERE libraryItemId = :libraryItemId
+             AND episodeId IS NOT NULL
+             AND jellyfinServerId = :serverId
+             AND jellyfinUserId = :userId
+             AND authorName IS NOT :podcastTitle""",
+    )
+    suspend fun updatePodcastTitle(
+        libraryItemId: String,
+        podcastTitle: String,
+        serverId: String,
+        userId: String,
+    )
+
+    @Query(
+        """UPDATE abs_downloads
+           SET serializedSession = :session
+           WHERE id = :id AND serializedSession = :previous""",
+    )
+    suspend fun replaceSession(id: UUID, previous: String, session: String)
+
     @Query("DELETE FROM abs_downloads WHERE id = :id") suspend fun deleteById(id: UUID)
 
     @Query(

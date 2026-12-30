@@ -33,7 +33,7 @@ import com.makd.afinity.data.models.audiobookshelf.BookChapter
 import com.makd.afinity.ui.components.SeeMoreButton
 import com.makd.afinity.ui.components.formatClockSeconds
 
-private val ListenedGreen = Color(0xFF4CAF50)
+internal val ListenedGreen = Color(0xFF4CAF50)
 private const val CHAPTERS_BEFORE_CURRENT = 1
 private const val CHAPTERS_AFTER_CURRENT = 4
 

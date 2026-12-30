@@ -52,12 +52,17 @@ internal fun RenameLibraryDialog(
 }
 
 @Composable
-internal fun RemoveLibraryDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun RemoveLibraryDialog(
+    name: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    message: String = stringResource(R.string.library_remove_message, name),
+) {
     var typed by rememberSaveable { mutableStateOf("") }
 
     AfinityConfirmDialog(
         title = stringResource(R.string.library_remove_title),
-        message = stringResource(R.string.library_remove_message, name),
+        message = message,
         confirmLabel = stringResource(R.string.action_remove),
         enabled = typed.trim() == name,
         onConfirm = onConfirm,

@@ -48,7 +48,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -198,6 +200,17 @@ constructor(
                 SharingStarted.Eagerly,
                 sessionManager.currentSession.value?.isAdmin,
             )
+
+    val isAudiobookshelfAdmin: StateFlow<Boolean> = flow {
+        emitAll(audiobookshelfRepositoryProvider.get().currentAccount)
+    }
+        .map { it?.isAdmin == true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val isAudiobookshelfReachable: StateFlow<Boolean> = flow {
+        emitAll(audiobookshelfRepositoryProvider.get().isReachable)
+    }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     private var storageJob: Job? = null
 

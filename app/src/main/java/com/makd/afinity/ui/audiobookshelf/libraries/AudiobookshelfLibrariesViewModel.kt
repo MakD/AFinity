@@ -221,9 +221,21 @@ constructor(
             socketManager.events.collect { event ->
                 when (event) {
                     AbsSocketEvent.ProgressChanged -> scheduleShelfRefresh()
-                    AbsSocketEvent.ItemsChanged,
+                    is AbsSocketEvent.ItemsChanged,
                     AbsSocketEvent.SeriesChanged -> scheduleFullRefresh()
+                    AbsSocketEvent.AuthorsChanged,
+                    is AbsSocketEvent.ItemRemoved,
+                    is AbsSocketEvent.FeedChanged,
+                    is AbsSocketEvent.ShareChanged -> Unit
                 }
+            }
+        }
+
+        viewModelScope.launch {
+            genreRowsStore.cleared.collect {
+                resetGenreRows()
+                val activeLibraries = libraries.value
+                if (activeLibraries.isNotEmpty()) ensureGenreLayout(activeLibraries)
             }
         }
     }

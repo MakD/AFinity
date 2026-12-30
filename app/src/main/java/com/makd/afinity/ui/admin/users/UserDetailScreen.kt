@@ -3,16 +3,13 @@ package com.makd.afinity.ui.admin.users
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,18 +34,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
-import com.makd.afinity.ui.admin.components.AdminPill
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityConfirmDialog
@@ -61,10 +53,6 @@ import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.afinityDialogProperties
-import com.makd.afinity.ui.settings.servers.utils.formatRelativeTime
-
-private val USER_HEADER_AVATAR_SIZE = 96.dp
-private const val DISABLED_HEADER_ALPHA = 0.5f
 
 private enum class UserDialog {
     RENAME,
@@ -219,13 +207,30 @@ private fun UserDetailContent(
                     verticalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
                     UserHeader(
-                        user = loaded,
+                        name = loaded.name,
+                        imageUrl = loaded.imageUrl,
+                        status =
+                            userStatusText(
+                                isDisabled = loaded.isDisabled,
+                                isPlaying = isPlaying,
+                                lastActivity = loaded.lastActivity,
+                                isSelf = loaded.isSelf,
+                            ),
+                        isDisabled = loaded.isDisabled,
                         isPlaying = isPlaying,
-                        isUpdatingPicture = state.isUpdatingPicture,
-                        enabled = !state.isBusy,
-                        onChoosePicture = onChoosePicture,
-                        onRemovePicture = onRemovePicture,
-                    )
+                        role = stringResource(R.string.role_admin).takeIf { loaded.isAdmin },
+                        isAdmin = loaded.isAdmin,
+                    ) {
+                        PictureEditButton(
+                            hasPicture = loaded.imageUrl != null,
+                            isUpdating = state.isUpdatingPicture,
+                            enabled = !state.isBusy,
+                            onChoosePicture = onChoosePicture,
+                            onRemovePicture = onRemovePicture,
+                            modifier =
+                                Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp),
+                        )
+                    }
                     loaded.access?.let { access ->
                         UserAccessTiles(
                             access = access,
@@ -261,79 +266,6 @@ private fun UserDetailContent(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun UserHeader(
-    user: AdminUserDetail,
-    isPlaying: Boolean,
-    isUpdatingPicture: Boolean,
-    enabled: Boolean,
-    onChoosePicture: () -> Unit,
-    onRemovePicture: () -> Unit,
-) {
-    val context = LocalContext.current
-    val showsPlaying = isPlaying && !user.isDisabled
-    val status =
-        when {
-            user.isDisabled -> stringResource(R.string.user_disabled)
-            showsPlaying -> stringResource(R.string.user_playing_now)
-            user.isSelf -> stringResource(R.string.user_this_account)
-            user.lastActivity != null ->
-                stringResource(
-                    R.string.admin_last_active_fmt,
-                    formatRelativeTime(context, user.lastActivity),
-                )
-            else -> stringResource(R.string.admin_never_active)
-        }
-    val contentAlpha = if (user.isDisabled) DISABLED_HEADER_ALPHA else 1f
-    val statusColor =
-        if (showsPlaying) UserPlayingColor else MaterialTheme.colorScheme.onSurfaceVariant
-
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            AdminUserAvatar(
-                imageUrl = user.imageUrl,
-                name = user.name,
-                size = USER_HEADER_AVATAR_SIZE,
-                modifier = Modifier.alpha(contentAlpha),
-            )
-            PictureEditButton(
-                hasPicture = user.imageUrl != null,
-                isUpdating = isUpdatingPicture,
-                enabled = enabled,
-                onChoosePicture = onChoosePicture,
-                onRemovePicture = onRemovePicture,
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp),
-            )
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = user.name,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.alpha(contentAlpha),
-        )
-        Text(
-            text = status,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (showsPlaying) FontWeight.SemiBold else FontWeight.Normal,
-            color = statusColor,
-            modifier = Modifier.padding(top = 2.dp).alpha(contentAlpha),
-        )
-        if (user.isAdmin) {
-            AdminPill(
-                text = stringResource(R.string.role_admin),
-                modifier = Modifier.padding(top = 10.dp),
-                emphasised = true,
-            )
         }
     }
 }
@@ -432,55 +364,6 @@ private fun UserAccessTiles(
                 isOff = access.maxSessions <= 0,
                 onClick = onOpenPermissions,
                 modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun AccessTile(
-    @DrawableRes icon: Int,
-    label: String,
-    value: String,
-    isOff: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier,
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    painter = painterResource(id = icon),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (isOff) FontWeight.Medium else FontWeight.SemiBold,
-                color =
-                    if (isOff) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 6.dp),
             )
         }
     }
@@ -615,19 +498,23 @@ private fun UserAccountGroup(
 }
 
 @Composable
-private fun SetPasswordDialog(
+internal fun SetPasswordDialog(
     needsCurrentPassword: Boolean,
     onConfirm: (newPassword: String, currentPassword: String?) -> Unit,
     onDismiss: () -> Unit,
+    allowEmpty: Boolean = false,
 ) {
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var repeated by remember { mutableStateOf("") }
     val differ = repeated.isNotEmpty() && repeated != newPassword
     val valid =
-        newPassword.isNotEmpty() &&
-            repeated == newPassword &&
-            (!needsCurrentPassword || currentPassword.isNotEmpty())
+        repeated == newPassword &&
+            if (allowEmpty) {
+                newPassword != currentPassword
+            } else {
+                newPassword.isNotEmpty() && (!needsCurrentPassword || currentPassword.isNotEmpty())
+            }
 
     AlertDialog(
         properties = afinityDialogProperties(),

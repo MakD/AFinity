@@ -1978,6 +1978,19 @@ object DatabaseMigrations {
             }
         }
 
+    val MIGRATION_98_99 =
+        object : Migration(98, 99) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `audiobookshelf_config` ADD COLUMN `userType` TEXT")
+                db.execSQL(
+                    "ALTER TABLE `audiobookshelf_progress` ADD COLUMN `localSessionStart` REAL NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `audiobookshelf_progress` ADD COLUMN `localSessionListened` REAL NOT NULL DEFAULT 0",
+                )
+            }
+        }
+
     val ALL_MIGRATIONS =
         arrayOf(
             MIGRATION_1_2,
@@ -2077,5 +2090,6 @@ object DatabaseMigrations {
             MIGRATION_95_96,
             MIGRATION_96_97,
             MIGRATION_97_98,
+            MIGRATION_98_99,
         )
 }

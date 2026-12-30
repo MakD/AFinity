@@ -3,7 +3,6 @@ package com.makd.afinity.ui.reader.epub
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.text.format.Formatter
 import android.view.ActionMode
 import android.view.Menu
@@ -69,6 +68,7 @@ import com.makd.afinity.ui.reader.ReaderToolText
 import com.makd.afinity.ui.reader.ReaderTopBar
 import com.makd.afinity.ui.reader.UpNextBanner
 import com.makd.afinity.ui.theme.isDarkSurface
+import com.makd.afinity.ui.utils.IntentUtils
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -125,11 +125,6 @@ internal fun copyText(context: Context, label: String, text: String) {
     context
         .getSystemService(ClipboardManager::class.java)
         ?.setPrimaryClip(ClipData.newPlainText(label, text))
-}
-
-internal fun shareText(context: Context, text: String) {
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    context.startActivity(Intent.createChooser(send, null))
 }
 
 @OptIn(ExperimentalReadiumApi::class)
@@ -270,7 +265,7 @@ fun EpubReaderScreen(
                                     when (action) {
                                         MENU_HIGHLIGHT -> viewModel.addHighlight(selection.locator)
                                         MENU_COPY -> copyText(context, title, text)
-                                        MENU_SHARE -> shareText(context, text)
+                                        MENU_SHARE -> IntentUtils.shareText(context, text)
                                     }
                                 }
                                 nav.clearSelection()

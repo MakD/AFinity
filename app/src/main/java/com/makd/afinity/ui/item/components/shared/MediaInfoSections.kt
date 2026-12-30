@@ -35,6 +35,8 @@ import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityMusicVideo
 import com.makd.afinity.data.models.media.AfinityPerson
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.ui.components.richtext.richTextFromHtml
+import com.makd.afinity.ui.components.richtext.toAnnotatedString
 import com.makd.afinity.ui.tv.item.TvOverview
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.htmlToAnnotatedString
@@ -50,6 +52,7 @@ fun OverviewSection(
     overview: String,
     modifier: Modifier = Modifier,
     collapsedLines: Int = 3,
+    isRichText: Boolean = false,
 ) {
     if (LocalIsTelevision.current) {
         if (overview.isNotBlank()) TvOverview(overview = overview, modifier = modifier)
@@ -61,8 +64,10 @@ fun OverviewSection(
 
     val linkColor = MaterialTheme.colorScheme.primary
     val annotatedOverview =
-        remember(overview, linkColor) {
-            if (
+        remember(overview, linkColor, isRichText) {
+            if (isRichText) {
+                richTextFromHtml(overview).toAnnotatedString(linkColor)
+            } else if (
                 overview.contains("<a ", ignoreCase = true) ||
                     overview.contains("</a>", ignoreCase = true) ||
                     overview.contains("<br", ignoreCase = true) ||

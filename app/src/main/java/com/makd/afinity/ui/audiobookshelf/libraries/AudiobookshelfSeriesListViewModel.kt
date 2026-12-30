@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -126,7 +127,10 @@ constructor(
             }
         }
         viewModelScope.launch {
-            ignorePrefix.value = audiobookshelfRepository.getSortingIgnorePrefix()
+            audiobookshelfRepository.observeSortingIgnorePrefix().collectIndexed { index, value ->
+                ignorePrefix.value = value
+                if (index > 0) loadSeries()
+            }
         }
 
         viewModelScope.launch {

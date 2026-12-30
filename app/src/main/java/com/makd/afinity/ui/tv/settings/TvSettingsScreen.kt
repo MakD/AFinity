@@ -169,6 +169,7 @@ fun TvSettingsSectionScreen(
                 onAddServerClick = onAddServerClick,
                 onEditServerClick = onEditServerClick,
                 onControlPanelClick = null,
+                onAudiobookshelfControlPanelClick = null,
                 onAddAccountClick = onAddAccountClick,
                 onAbsItemClick = {},
                 modifier = modifier,

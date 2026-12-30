@@ -6,22 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,22 +19,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -55,27 +37,20 @@ import com.makd.afinity.data.models.admin.ActivityEntry
 import com.makd.afinity.data.models.admin.ActivityFilter
 import com.makd.afinity.data.models.admin.ActivityToday
 import com.makd.afinity.ui.admin.components.AdminScaffold
+import com.makd.afinity.ui.admin.components.AdminTimelineHeader
+import com.makd.afinity.ui.admin.components.AdminTimelinePadding
+import com.makd.afinity.ui.admin.components.AdminTimelineRow
+import com.makd.afinity.ui.admin.components.MARKER_TINT_ALPHA
+import com.makd.afinity.ui.admin.components.dayLabel
+import com.makd.afinity.ui.admin.components.timeLabel
+import com.makd.afinity.ui.admin.components.timelineLoadState
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.loadingFade
 import com.makd.afinity.ui.settings.logs.LogLevelColors
-import com.makd.afinity.ui.settings.logs.LogTextStyles
-import com.makd.afinity.ui.settings.servers.components.SectionHeader
 import com.makd.afinity.util.logging.LogLevel
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
-private val TIME_COLUMN_WIDTH = 56.sp
-private val TIME_GUTTER = 12.dp
-private val MARKER_SIZE = 28.dp
-private val MARKER_ICON_SIZE = 15.dp
-private val TEXT_GUTTER = 14.dp
-private val ROW_VERTICAL_PADDING = 11.dp
-private val ROW_HORIZONTAL_PADDING = 8.dp
-private val RAIL_WIDTH = 1.dp
-private const val MARKER_TINT_ALPHA = 0.16f
 private const val LIGHT_SURFACE_LUMINANCE = 0.5f
 private const val ALERT_ROW_ALPHA_ON_LIGHT = 0.08f
 private val ChangeOnLight = Color(0xFF8A5A00)
@@ -318,7 +293,7 @@ private fun NewActivityStrip(onRefresh: () -> Unit) {
 private fun ActivityTimeline(pagingItems: LazyPagingItems<ActivityListItem>) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 16.dp),
+        contentPadding = AdminTimelinePadding,
     ) {
         items(
             count = pagingItems.itemCount,
@@ -331,7 +306,7 @@ private fun ActivityTimeline(pagingItems: LazyPagingItems<ActivityListItem>) {
                 },
         ) { index ->
             when (val item = pagingItems[index]) {
-                is ActivityListItem.Day -> DayHeader(date = item.date)
+                is ActivityListItem.Day -> AdminTimelineHeader(title = dayLabel(item.date))
                 is ActivityListItem.Entry -> {
                     val followsEntry = index > 0 && pagingItems.peek(index - 1).isEntry()
                     val precedesEntry =
@@ -346,158 +321,28 @@ private fun ActivityTimeline(pagingItems: LazyPagingItems<ActivityListItem>) {
             }
         }
 
-        when (pagingItems.loadState.append) {
-            is LoadState.Loading ->
-                item(key = "append_loading") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-            is LoadState.Error ->
-                item(key = "append_error") {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        TextButton(onClick = { pagingItems.retry() }) {
-                            Text(stringResource(R.string.action_retry))
-                        }
-                    }
-                }
-            else -> Unit
-        }
+        timelineLoadState(state = pagingItems.loadState.append, onRetry = { pagingItems.retry() })
     }
 }
 
 private fun ActivityListItem?.isEntry(): Boolean = this is ActivityListItem.Entry
 
 @Composable
-private fun DayHeader(date: LocalDate) {
-    val today = LocalDate.now()
-    val label =
-        when (date) {
-            today -> stringResource(R.string.time_today)
-            today.minusDays(1) -> stringResource(R.string.time_yesterday)
-            else ->
-                remember(date) {
-                    date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-                }
-        }
-    SectionHeader(
-        title = label,
-        modifier = Modifier.padding(start = ROW_HORIZONTAL_PADDING, top = 8.dp, bottom = 6.dp),
-    )
-}
-
-@Composable
 private fun TimelineEntry(entry: ActivityEntry, followsEntry: Boolean, precedesEntry: Boolean) {
-    val time =
-        remember(entry.date) {
-            entry.date.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
-        }
-    val timeWidth = with(LocalDensity.current) { TIME_COLUMN_WIDTH.toDp() }
     val kind = entry.kind()
     val tone = if (entry.isError) ActivityTone.ALERT else kind.tone
-    val tint = tone.color()
-    val railColor = MaterialTheme.colorScheme.outlineVariant
-    val rowTint = if (entry.isError) alertRowTint() else Color.Transparent
 
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .clip(RoundedCornerShape(14.dp))
-                .background(rowTint)
-                .padding(horizontal = ROW_HORIZONTAL_PADDING),
-    ) {
-        Box(
-            modifier =
-                Modifier.width(timeWidth).padding(top = ROW_VERTICAL_PADDING).height(MARKER_SIZE),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            Text(
-                text = time,
-                style = LogTextStyles.meta,
-                color = MaterialTheme.colorScheme.outline,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-            )
-        }
-        Spacer(modifier = Modifier.width(TIME_GUTTER))
-        Box(
-            modifier =
-                Modifier.width(MARKER_SIZE).fillMaxHeight().drawBehind {
-                    val x = size.width / 2
-                    val markerCenter = (ROW_VERTICAL_PADDING + MARKER_SIZE / 2).toPx()
-                    val top = if (followsEntry) 0f else markerCenter
-                    val bottom = if (precedesEntry) size.height else markerCenter
-                    if (bottom > top) {
-                        drawLine(
-                            color = railColor,
-                            start = Offset(x, top),
-                            end = Offset(x, bottom),
-                            strokeWidth = RAIL_WIDTH.toPx(),
-                        )
-                    }
-                },
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            TimelineMarker(
-                icon = if (entry.isError) R.drawable.ic_alert_triangle else kind.icon,
-                tint = tint,
-                modifier = Modifier.padding(top = ROW_VERTICAL_PADDING),
-            )
-        }
-        Column(
-            modifier =
-                Modifier.weight(1f)
-                    .padding(
-                        start = TEXT_GUTTER,
-                        top = ROW_VERTICAL_PADDING,
-                        bottom = ROW_VERTICAL_PADDING,
-                    ),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Text(
-                text = stringResource(kind.label).uppercase(),
-                style = LogTextStyles.metaSmall,
-                fontWeight = FontWeight.Medium,
-                color = tint,
-            )
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (entry.detail != null) {
-                Text(
-                    text = entry.detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TimelineMarker(@DrawableRes icon: Int, tint: Color, modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-            modifier
-                .size(MARKER_SIZE)
-                .background(MaterialTheme.colorScheme.surface, CircleShape)
-                .background(tint.copy(alpha = MARKER_TINT_ALPHA), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(id = icon),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(MARKER_ICON_SIZE),
-        )
-    }
+    AdminTimelineRow(
+        time = timeLabel(entry.date),
+        label = stringResource(kind.label),
+        title = entry.title,
+        detail = entry.detail,
+        icon = if (entry.isError) R.drawable.ic_alert_triangle else kind.icon,
+        tint = tone.color(),
+        followsEntry = followsEntry,
+        precedesEntry = precedesEntry,
+        rowTint = if (entry.isError) alertRowTint() else Color.Transparent,
+    )
 }
 
 private fun ActivityEntry.kind(): ActivityKind =

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityMediaStream
 import com.makd.afinity.data.models.media.toAfinityMediaStream
+import com.makd.afinity.ui.admin.devices.webDeviceLogoUrl
 import com.makd.afinity.ui.components.mediainfo.MediaInfoFormat
 import com.makd.afinity.ui.components.mediainfo.channelLabel
 import com.makd.afinity.ui.components.mediainfo.languageName
@@ -33,12 +34,15 @@ import com.makd.afinity.ui.player.components.resolutionLabelFor
 import com.makd.afinity.ui.player.components.transcodeReasonRes
 import java.util.Locale
 import org.jellyfin.sdk.model.api.HardwareAccelerationType
+import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.SessionInfoDto
 
 private const val LABEL_WEIGHT = 1f
 private const val VALUE_WEIGHT = 3.4f
+private const val CARD_ARTWORK_WIDTH_PX = 600
+private const val TICKS_PER_MS = 10_000L
 
 @StringRes
 internal fun SessionInfoDto.playMethodLabelRes(): Int? {
@@ -53,6 +57,40 @@ internal fun SessionInfoDto.playMethodLabelRes(): Int? {
         playState?.playMethod == PlayMethod.DIRECT_PLAY -> R.string.session_method_direct_play
         else -> null
     }
+}
+
+internal fun SessionInfoDto.toActiveSession(
+    imageBase: String,
+    pendingPause: Boolean?,
+): ActiveSession? {
+    val item = nowPlayingItem ?: return null
+    val artworkPath =
+        item.backdropImageTags?.firstOrNull()?.let { "Backdrop?tag=$it" }
+            ?: item.imageTags?.get(ImageType.PRIMARY)?.let { "Primary?tag=$it" }
+    val hasImages = imageBase.isNotEmpty()
+    val isPaused = playState?.isPaused ?: true
+    return ActiveSession(
+        title = item.name,
+        subtitle = item.productionYear?.toString(),
+        artworkUrl =
+            artworkPath
+                ?.takeIf { hasImages }
+                ?.let { "$imageBase/Items/${item.id}/Images/$it&maxWidth=$CARD_ARTWORK_WIDTH_PX" },
+        isArtworkBlurred = false,
+        appName = client,
+        deviceName = deviceName,
+        deviceIconUrl = capabilities?.iconUrl,
+        deviceLogoUrl =
+            if (hasImages) webDeviceLogoUrl(imageBase, client.orEmpty(), deviceName.orEmpty())
+            else null,
+        playMethodRes = playMethodLabelRes(),
+        positionMs = (playState?.positionTicks ?: 0L) / TICKS_PER_MS,
+        durationMs = item.runTimeTicks?.let { it / TICKS_PER_MS },
+        isPaused = isPaused,
+        isShownPaused = pendingPause ?: isPaused,
+        userName = userName,
+        userImageUrl = userAvatarUrl(imageBase),
+    )
 }
 
 @Composable

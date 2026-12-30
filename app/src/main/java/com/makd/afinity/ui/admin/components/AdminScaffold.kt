@@ -49,7 +49,9 @@ fun AdminScaffold(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState? = null,
     titleContent: (@Composable () -> Unit)? = null,
+    navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: (@Composable () -> Unit)? = null,
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -67,13 +69,19 @@ fun AdminScaffold(
                 },
                 actions = actions,
                 navigationIcon =
-                    if (onBackClick != null) {
-                        { AfinityBackButton(onClick = onBackClick) }
-                    } else {
-                        null
-                    },
+                    navigationIcon
+                        ?: if (onBackClick != null) {
+                            { AfinityBackButton(onClick = onBackClick) }
+                        } else {
+                            null
+                        },
                 backgroundOpacity = backgroundOpacity,
             )
+        },
+        bottomBar = {
+            if (bottomBar != null) {
+                Box(modifier = Modifier.padding(bottom = playerClearance())) { bottomBar() }
+            }
         },
         snackbarHost = {
             if (snackbarHostState != null) {

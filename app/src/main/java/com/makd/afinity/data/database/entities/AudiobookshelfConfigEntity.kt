@@ -11,4 +11,5 @@ data class AudiobookshelfConfigEntity(
     val username: String,
     val isLoggedIn: Boolean,
     val lastSync: Long,
+    val userType: String? = null,
 )

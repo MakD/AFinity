@@ -447,8 +447,7 @@ class AudioService : MediaLibraryService() {
             ?.takeIf { it != C.AUDIO_SESSION_ID_UNSET }
             ?.let { musicEqualizerManager.attachToSession(it) }
         absProgressSyncer.stopSyncing()
-        endJellyfinAudiobook()
-        absPlaybackManager.clearSession()
+        endAudiobook()
         stopPositionUpdates()
         exoPlayer?.stop()
         exoPlayer?.clearMediaItems()
@@ -487,8 +486,7 @@ class AudioService : MediaLibraryService() {
         if (activeEngine == ActiveEngine.MUSIC) {
             musicProgressReporter.onPlaybackStopped(exoPlayer?.currentPosition ?: 0L)
         }
-        endJellyfinAudiobook()
-        absPlaybackManager.clearSession()
+        endAudiobook()
         musicPlaybackManager.clearPlayer()
         musicPlaybackManager.updateTrack(null)
         activeEngine = ActiveEngine.NONE
@@ -1180,11 +1178,13 @@ class AudioService : MediaLibraryService() {
         activeEngine == ActiveEngine.ABS &&
             absPlaybackManager.playbackState.value.source == AudiobookSource.JELLYFIN
 
-    private fun endJellyfinAudiobook() {
+    private fun endAudiobook() {
         val state = absPlaybackManager.playbackState.value
         if (state.source == AudiobookSource.JELLYFIN && state.sessionId != null) {
             jellyfinAudiobookReporter.end(state.currentTime)
         }
+        absPlayer.saveAndEndAbsSession()
+        absPlaybackManager.clearSession()
     }
 
     private suspend fun resumeMusic(positionMs: Long): MediaSession.MediaItemsWithStartPosition? {
@@ -1317,8 +1317,7 @@ class AudioService : MediaLibraryService() {
         if (activeEngine == ActiveEngine.MUSIC) {
             musicProgressReporter.onPlaybackStopped(exoPlayer?.currentPosition ?: 0L)
         }
-        endJellyfinAudiobook()
-        absPlaybackManager.clearSession()
+        endAudiobook()
         musicPlaybackManager.clearPlayer()
         musicPlaybackManager.updateTrack(null)
         mediaSession?.run {

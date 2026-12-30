@@ -66,6 +66,12 @@ object IntentUtils {
         }
     }
 
+    fun shareText(context: Context, text: String) {
+        val send =
+            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        context.startActivity(Intent.createChooser(send, null))
+    }
+
     fun openMapLocation(context: Context, location: String?, onError: (Int) -> Unit) {
         if (location.isNullOrBlank()) return
 

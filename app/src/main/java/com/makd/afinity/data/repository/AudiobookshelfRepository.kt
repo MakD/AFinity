@@ -1,11 +1,13 @@
 package com.makd.afinity.data.repository
 
+import com.makd.afinity.data.models.audiobookshelf.AbsEreader
 import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.models.audiobookshelf.AudibleRating
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfSeries
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfUser
 import com.makd.afinity.data.models.audiobookshelf.Author
+import com.makd.afinity.data.models.audiobookshelf.BookChapter
 import com.makd.afinity.data.models.audiobookshelf.Bookmark
 import com.makd.afinity.data.models.audiobookshelf.Library
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
@@ -15,7 +17,9 @@ import com.makd.afinity.data.models.audiobookshelf.ListeningStats
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.data.models.audiobookshelf.PersonalizedView
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
+import com.makd.afinity.data.models.audiobookshelf.PodcastEpisode
 import com.makd.afinity.data.models.audiobookshelf.SearchResponse
+import com.makd.afinity.data.models.audiobookshelf.UserPermissions
 import com.makd.afinity.data.models.server.AddressCheck
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +54,19 @@ interface AudiobookshelfRepository {
 
     val currentConfig: StateFlow<AudiobookshelfConfig?>
 
+    val currentAccount: StateFlow<AudiobookshelfAccount?>
+
+    suspend fun refreshCurrentAccount(): Result<AudiobookshelfAccount>
+
+    suspend fun applyRemoteAccount(
+        absUserId: String,
+        username: String?,
+        userType: String?,
+        permissions: UserPermissions?,
+    )
+
+    fun applyEreaders(ereaders: List<AbsEreader>)
+
     suspend fun login(
         serverUrl: String,
         username: String,
@@ -60,13 +77,19 @@ interface AudiobookshelfRepository {
 
     suspend fun validateToken(): Result<Boolean>
 
-    suspend fun getSortingIgnorePrefix(): Boolean
+    fun observeSortingIgnorePrefix(): Flow<Boolean>
+
+    fun onSortingRulesChanged()
+
+    suspend fun reloadAfterRestore()
 
     suspend fun getServerUrl(): String?
 
     suspend fun hasValidConfiguration(): Boolean
 
     suspend fun getAllKnownAddresses(): List<String>
+
+    suspend fun getShareAddress(): String?
 
     fun getLibrariesFlow(): Flow<List<Library>>
 
@@ -149,6 +172,12 @@ interface AudiobookshelfRepository {
         timeListened: Double = 0.0,
     ): Result<MediaProgress>
 
+    suspend fun setEpisodesFinished(
+        itemId: String,
+        episodes: List<PodcastEpisode>,
+        isFinished: Boolean,
+    ): Result<Unit>
+
     suspend fun setContinueListeningHidden(
         itemId: String,
         episodeId: String?,
@@ -162,6 +191,12 @@ interface AudiobookshelfRepository {
     suspend fun applyRemoteItem(item: LibraryItem)
 
     suspend fun removeRemoteItem(itemId: String)
+
+    suspend fun applyChaptersToDownload(
+        itemId: String,
+        duration: Double,
+        chapters: List<BookChapter>,
+    )
 
     fun getProgressForItemFlow(itemId: String): Flow<MediaProgress?>
 
@@ -187,6 +222,10 @@ interface AudiobookshelfRepository {
         duration: Double,
     ): Result<Unit>
 
+    suspend fun closeSyncedPlaybackSession(sessionId: String): Result<Unit>
+
+    fun wasClosedByThisDevice(sessionId: String): Boolean
+
     suspend fun recordSyncedProgress(
         itemId: String,
         episodeId: String?,
@@ -197,6 +236,8 @@ interface AudiobookshelfRepository {
     suspend fun pullServerProgress(itemId: String, episodeId: String?): MediaProgress?
 
     suspend fun applyRemoteEpisodeAdded(itemId: String)
+
+    suspend fun applyEpisodesDeleted(itemId: String, episodeIds: Collection<String>)
 
     val currentActiveContext: Pair<String, UUID>?
 
@@ -257,6 +298,23 @@ data class AudiobookshelfConfig(
     val username: String,
     val imageBase: String,
 )
+
+data class AudiobookshelfAccount(
+    val absUserId: String,
+    val userType: String?,
+    val serverVersion: String? = null,
+    val permissions: UserPermissions? = null,
+    val ereaders: List<AbsEreader> = emptyList(),
+) {
+    val isAdmin: Boolean?
+        get() = userType?.let { it == "root" || it == "admin" }
+
+    val ownEreaders: List<AbsEreader>
+        get() = ereaders.filter { it.belongsOnlyTo(absUserId) }
+
+    val canManageOwnEreaders: Boolean
+        get() = isAdmin == false && permissions?.createEreader == true
+}
 
 data class SeriesItemsResult(val items: List<LibraryItem>, val totalBooks: Int)
 

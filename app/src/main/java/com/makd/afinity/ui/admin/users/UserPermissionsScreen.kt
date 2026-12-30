@@ -391,11 +391,13 @@ private fun UserPermissionsContent(
 }
 
 @Composable
-private fun PermissionHelp(text: String) {
+internal fun PermissionHelp(text: String, isError: Boolean = false) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color =
+            if (isError) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
     )

@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.core.AppConstants
@@ -73,6 +74,7 @@ import com.makd.afinity.navigation.LocalPlayerOffset
 import com.makd.afinity.navigation.LocalSettingsListReturns
 import com.makd.afinity.navigation.LocalSettingsTwoPane
 import com.makd.afinity.navigation.settingsDetailInsets
+import com.makd.afinity.ui.admin.abs.absTaskTitle
 import com.makd.afinity.ui.components.AfinityBackButton
 import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityDialogTitle
@@ -129,6 +131,7 @@ fun SettingsScreen(
     onBackClick: () -> Unit,
     onSectionClick: (SettingsPaneDestination) -> Unit,
     onControlPanelClick: () -> Unit,
+    onAudiobookshelfControlPanelClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     onOpenYourYear: (Int) -> Unit = {},
@@ -142,6 +145,18 @@ fun SettingsScreen(
     val connectivity by viewModel.connectivity.collectAsStateWithLifecycle()
     val unreachableReason = (connectivity as? Connectivity.ServerUnreachable)?.reason
     val hasOfflineMedia by viewModel.hasOfflineMedia.collectAsStateWithLifecycle()
+    val isAudiobookshelfAdmin by viewModel.isAudiobookshelfAdmin.collectAsStateWithLifecycle()
+    val isAudiobookshelfAuthenticated by
+        viewModel.isAudiobookshelfAuthenticated.collectAsStateWithLifecycle()
+
+    LifecycleStartEffect(
+        uiState.currentUser?.id,
+        isAudiobookshelfAuthenticated,
+        effectiveOfflineMode,
+    ) {
+        viewModel.refreshAudiobookshelfAccount()
+        onStopOrDispose {}
+    }
 
     SettingsListLayout(
         openSection = openSection,
@@ -150,71 +165,6 @@ fun SettingsScreen(
         modifier = modifier,
         viewModel = viewModel,
     ) { listEndPadding ->
-        if (uiState.isAdmin) {
-            item(key = "control_panel") {
-                val status by viewModel.controlPanelStatus.collectAsStateWithLifecycle()
-                val runningTask = status.runningTask
-                SettingsGroup(endPadding = listEndPadding) {
-                    SettingsItem(
-                        icon =
-                            painterResource(
-                                id = R.drawable.ic_admin_panel_settings,
-                            ),
-                        title = stringResource(R.string.title_control_panel),
-                        subtitle =
-                            when {
-                                status.restartRequired -> {
-                                    val targetServer =
-                                        uiState.serverName?.takeIf {
-                                            it.isNotBlank()
-                                        }
-                                            ?: stringResource(
-                                                R.string.generic_server_name,
-                                            )
-                                    when {
-                                        status.restartingPluginNames.size == 1 ->
-                                            stringResource(
-                                                R.string.attention_restart_plugin_single,
-                                                targetServer,
-                                                status.restartingPluginNames.first(),
-                                            )
-                                        status.restartingPluginNames.size > 1 ->
-                                            stringResource(
-                                                R.string.attention_restart_plugin_multiple,
-                                                targetServer,
-                                                status.restartingPluginNames.size,
-                                                status.restartingPluginNames
-                                                    .take(2)
-                                                    .joinToString(", "),
-                                            )
-                                        status.hasPendingConfigRestart ->
-                                            stringResource(
-                                                R.string.attention_restart_config,
-                                                targetServer,
-                                            )
-                                        else ->
-                                            stringResource(
-                                                R.string.attention_restart_required_summary,
-                                                targetServer,
-                                            )
-                                    }
-                                }
-                                runningTask != null ->
-                                    stringResource(
-                                        R.string.tasks_running_fmt,
-                                        runningTask,
-                                    )
-                                else ->
-                                    stringResource(
-                                        R.string.control_panel_summary,
-                                    )
-                            },
-                        onClick = onControlPanelClick,
-                    )
-                }
-            }
-        }
-
         yourYearMenuYear?.let { year ->
             item(key = "your_year") {
                 SettingsGroup(endPadding = listEndPadding) {
@@ -224,6 +174,55 @@ fun SettingsScreen(
                         subtitle = uiState.serverName,
                         onClick = { onOpenYourYear(year) },
                     )
+                }
+            }
+        }
+
+        if (uiState.isAdmin || isAudiobookshelfAdmin) {
+            item(key = "control_panel") {
+                SettingsGroup(
+                    title = stringResource(R.string.section_administration),
+                    endPadding = listEndPadding,
+                ) {
+                    if (uiState.isAdmin) {
+                        val status by viewModel.controlPanelStatus.collectAsStateWithLifecycle()
+                        SettingsItem(
+                            icon =
+                                painterResource(
+                                    id =
+                                        if (isAudiobookshelfAdmin) R.drawable.ic_jellyfin_light
+                                        else R.drawable.ic_admin_panel_settings,
+                                ),
+                            title =
+                                stringResource(
+                                    if (isAudiobookshelfAdmin) R.string.tab_jellyfin
+                                    else R.string.title_control_panel,
+                                ),
+                            subtitle = controlPanelSubtitle(status, uiState.serverName),
+                            onClick = onControlPanelClick,
+                        )
+                    }
+                    if (isAudiobookshelfAdmin) {
+                        val canOpenPanel by
+                            viewModel.canOpenAudiobookshelfPanel.collectAsStateWithLifecycle()
+                        SettingsItem(
+                            icon = painterResource(id = R.drawable.ic_audiobookshelf_light),
+                            title = stringResource(R.string.pref_audiobookshelf),
+                            subtitle =
+                                if (canOpenPanel) {
+                                    val runningTask by
+                                        viewModel.audiobookshelfRunningTask
+                                            .collectAsStateWithLifecycle()
+                                    runningTask?.let {
+                                        stringResource(R.string.tasks_running_fmt, absTaskTitle(it))
+                                    } ?: stringResource(R.string.abs_control_panel_summary)
+                                } else {
+                                    stringResource(R.string.control_panel_unreachable)
+                                },
+                            onClick = onAudiobookshelfControlPanelClick,
+                            enabled = canOpenPanel,
+                        )
+                    }
                 }
             }
         }
@@ -641,6 +640,34 @@ private fun LazyListScope.settingsFooter(
 }
 
 @Composable
+private fun controlPanelSubtitle(status: ControlPanelStatus, serverName: String?): String {
+    if (!status.restartRequired) {
+        return status.runningTask?.let { stringResource(R.string.tasks_running_fmt, it) }
+            ?: stringResource(R.string.control_panel_summary)
+    }
+    val targetServer =
+        serverName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.generic_server_name)
+    return when {
+        status.restartingPluginNames.size == 1 ->
+            stringResource(
+                R.string.attention_restart_plugin_single,
+                targetServer,
+                status.restartingPluginNames.first(),
+            )
+        status.restartingPluginNames.size > 1 ->
+            stringResource(
+                R.string.attention_restart_plugin_multiple,
+                targetServer,
+                status.restartingPluginNames.size,
+                status.restartingPluginNames.take(2).joinToString(", "),
+            )
+        status.hasPendingConfigRestart ->
+            stringResource(R.string.attention_restart_config, targetServer)
+        else -> stringResource(R.string.attention_restart_required_summary, targetServer)
+    }
+}
+
+@Composable
 internal fun SettingsSectionFrame(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -659,6 +686,7 @@ fun SettingsSectionScreen(
     onAddServerClick: () -> Unit,
     onEditServerClick: (String) -> Unit,
     onControlPanelClick: (() -> Unit)?,
+    onAudiobookshelfControlPanelClick: (() -> Unit)?,
     onAddAccountClick: (serverUrl: String) -> Unit,
     onAbsItemClick: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -696,6 +724,7 @@ fun SettingsSectionScreen(
                     onAddServerClick = onAddServerClick,
                     onEditServerClick = onEditServerClick,
                     onOpenControlPanel = onControlPanelClick,
+                    onOpenAudiobookshelfControlPanel = onAudiobookshelfControlPanelClick,
                     isDualPane = isDualPane,
                     onLoginToServer = onAddAccountClick,
                     viewModel = serverManagementViewModel,

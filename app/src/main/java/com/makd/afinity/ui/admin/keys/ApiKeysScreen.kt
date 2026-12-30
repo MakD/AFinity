@@ -1,26 +1,13 @@
 package com.makd.afinity.ui.admin.keys
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,29 +16,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminNote
+import com.makd.afinity.ui.admin.components.AdminRowButton
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.SecureWindowEffect
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
 import com.makd.afinity.ui.components.AfinityConfirmDialog
-import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityNameDialog
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
-import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.util.logging.LogClipboard
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -60,10 +42,6 @@ import kotlinx.coroutines.launch
 private const val MASKED_KEY_PREFIX = "•••• •••• •••• "
 private const val VISIBLE_KEY_SUFFIX_LENGTH = 4
 private const val KEY_GROUP_LENGTH = 4
-private const val DISABLED_ALPHA = 0.38f
-
-private val ROW_ACTION_SIZE = 40.dp
-private val ROW_ACTION_ICON_SIZE = 22.dp
 
 @Composable
 fun ApiKeysScreen(
@@ -123,7 +101,8 @@ private fun ApiKeysContent(
 
     if (createdKey != null) {
         KeyCreatedDialog(
-            key = createdKey,
+            message = stringResource(R.string.api_key_created_message, createdKey.appName),
+            keyText = createdKey.token.chunked(KEY_GROUP_LENGTH).joinToString(" "),
             onCopy = {
                 onCopy(createdKey.token)
                 onDismissCreated()
@@ -167,20 +146,7 @@ private fun ApiKeysContent(
         snackbarHostState = snackbarHostState,
         floatingActionButton = {
             if (state.keys != null) {
-                ExtendedFloatingActionButton(
-                    onClick = { if (!state.isBusy) showCreate = true },
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_add),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.api_key_new))
-                }
+                NewApiKeyButton(onClick = { if (!state.isBusy) showCreate = true })
             }
         },
     ) { contentPadding ->
@@ -214,7 +180,7 @@ private fun ApiKeysContent(
                         }
                         keys.forEachIndexed { index, key ->
                             if (index > 0) SettingsDivider()
-                            ApiKeyRow(
+                            ServerApiKeyRow(
                                 key = key,
                                 revealed = key.rowId in state.revealedRowIds,
                                 actionsEnabled = !state.isBusy,
@@ -231,7 +197,7 @@ private fun ApiKeysContent(
 }
 
 @Composable
-private fun ApiKeyRow(
+private fun ServerApiKeyRow(
     key: AdminApiKeyRow,
     revealed: Boolean,
     actionsEnabled: Boolean,
@@ -244,117 +210,36 @@ private fun ApiKeyRow(
             key.created.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
         }
 
-    Row(
-        modifier =
-            Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_lock_filled),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = key.appName,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(R.string.api_key_created_fmt, created),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-            Text(
-                text =
-                    if (revealed) key.token
-                    else MASKED_KEY_PREFIX + key.token.takeLast(VISIBLE_KEY_SUFFIX_LENGTH),
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        IconButton(onClick = onToggleRevealed, modifier = Modifier.size(ROW_ACTION_SIZE)) {
-            Icon(
-                painter =
-                    painterResource(
-                        id =
-                            if (revealed) R.drawable.ic_visibility_off
-                            else R.drawable.ic_visibility,
-                    ),
+    ApiKeyRow(
+        name = key.appName,
+        actions = {
+            AdminRowButton(
+                iconRes = if (revealed) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
                 contentDescription =
                     if (revealed) stringResource(R.string.cd_api_key_hide)
                     else stringResource(R.string.cd_api_key_show),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(ROW_ACTION_ICON_SIZE),
+                onClick = onToggleRevealed,
             )
-        }
-        IconButton(onClick = onCopy, modifier = Modifier.size(ROW_ACTION_SIZE)) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_clipboard),
+            AdminRowButton(
+                iconRes = R.drawable.ic_clipboard,
                 contentDescription = stringResource(R.string.api_key_copy),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(ROW_ACTION_ICON_SIZE),
+                onClick = onCopy,
             )
-        }
-        IconButton(
-            onClick = onRevoke,
-            enabled = actionsEnabled,
-            modifier = Modifier.size(ROW_ACTION_SIZE),
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_delete),
+            DeleteApiKeyButton(
                 contentDescription = stringResource(R.string.api_key_revoke),
-                tint =
-                    MaterialTheme.colorScheme.error.copy(
-                        alpha = if (actionsEnabled) 1f else DISABLED_ALPHA,
-                    ),
-                modifier = Modifier.size(ROW_ACTION_ICON_SIZE),
+                enabled = actionsEnabled,
+                onClick = onRevoke,
             )
-        }
+        },
+    ) {
+        ApiKeyDetail(text = stringResource(R.string.api_key_created_fmt, created))
+        Text(
+            text =
+                if (revealed) key.token
+                else MASKED_KEY_PREFIX + key.token.takeLast(VISIBLE_KEY_SUFFIX_LENGTH),
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
     }
-}
-
-@Composable
-private fun KeyCreatedDialog(key: AdminApiKeyRow, onCopy: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.api_key_created_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(
-                    text = stringResource(R.string.api_key_created_message, key.appName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = key.token.chunked(KEY_GROUP_LENGTH).joinToString(" "),
-                        style =
-                            MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = FontFamily.Monospace,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onCopy) { Text(stringResource(R.string.action_copy)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_done)) }
-        },
-        properties = afinityDialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
 }

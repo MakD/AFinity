@@ -22,6 +22,9 @@ interface HomeCacheDao {
 
     @Query("DELETE FROM home_cache WHERE `key` = :key") suspend fun delete(key: String)
 
+    @Query("DELETE FROM home_cache WHERE `key` LIKE :prefix || '%'")
+    suspend fun deleteByPrefix(prefix: String)
+
     @Query("DELETE FROM home_cache") suspend fun deleteAll()
 
     @Query("DELETE FROM home_cache WHERE `key` NOT LIKE :prefix || '%'")

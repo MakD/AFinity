@@ -26,6 +26,8 @@ private const val INITIAL_CAPACITY = 4_096
 private const val SECONDS_PER_MINUTE = 60
 private const val SECONDS_PER_HOUR = 3_600
 private const val NEWLINE: Byte = 10
+private const val FILE_KEY_PREFIX = "e"
+private const val NO_GROUP = -1
 
 private val headerPattern =
     Regex(
@@ -47,10 +49,32 @@ private val whitespacePattern = Regex("\\s+")
 
 data class ServerLogEntry(val message: String, val trace: String?)
 
+data class ServerLogFilter(
+    val level: LogLevel? = null,
+    val tags: Set<String> = emptySet(),
+    val query: String = "",
+    val grouped: Boolean = false,
+    val groupKey: String? = null,
+)
+
+internal interface ServerLogText : Closeable {
+    fun keyAt(index: Int): String
+
+    fun indexOfKey(key: String): Int
+
+    fun entry(index: Int): ServerLogEntry
+
+    fun rawText(fromIndex: Int, toIndex: Int): String
+
+    fun rawText(indices: IntArray, maxBytes: Long): String
+
+    fun search(query: String, checkActive: () -> Unit): BitSet
+}
+
 @Immutable
 data class ServerLogRow(
     val key: String,
-    val groupId: Int,
+    val groupKey: String,
     val entryIndex: Int,
     val tag: String,
     val level: LogLevel,
@@ -65,6 +89,7 @@ data class ServerLogRow(
 class ServerLogView
 internal constructor(
     val document: ServerLogDocument,
+    val filter: ServerLogFilter,
     val matchCount: Int,
     val groupCount: Int,
     private val groupRows: List<ServerLogRow>?,
@@ -76,7 +101,14 @@ internal constructor(
     val grouped: Boolean
         get() = groupRows != null
 
-    fun keyAt(index: Int): String = groupRows?.get(index)?.key ?: entryKey(entryIndices[index])
+    fun keyAt(index: Int): String =
+        groupRows?.get(index)?.key ?: document.keyAt(entryIndices[index])
+
+    fun indexOf(key: String, hint: Int): Int {
+        if (hint in 0 until size && keyAt(hint) == key) return hint
+        return groupRows?.indexOfFirst { it.key == key }
+            ?: entryIndices.binarySearch(document.indexOfKey(key)).coerceAtLeast(-1)
+    }
 
     fun rowAt(index: Int): ServerLogRow =
         groupRows?.get(index) ?: document.entryRow(entryIndices[index])
@@ -90,18 +122,18 @@ internal constructor(
     }
 }
 
-private class ServerLogGroup(
+internal class ServerLogGroup(
     val tagId: Int,
     val level: LogLevel,
     val label: List<LabelPart>,
     val truncated: Boolean,
+    val firstEntry: Int,
 )
 
 @Stable
 class ServerLogDocument
-private constructor(
-    private val file: File,
-    private val starts: LongArray,
+internal constructor(
+    private val text: ServerLogText,
     private val seconds: IntArray,
     private val levels: ByteArray,
     private val tagIds: IntArray,
@@ -109,15 +141,6 @@ private constructor(
     private val tags: List<String>,
     private val groups: List<ServerLogGroup>,
 ) : Closeable {
-
-    private val reader = RandomAccessFile(file, "r")
-
-    private val cache =
-        object : LinkedHashMap<Int, ServerLogEntry>(ENTRY_CACHE_SIZE, 0.75f, true) {
-            override fun removeEldestEntry(
-                eldest: MutableMap.MutableEntry<Int, ServerLogEntry>?,
-            ): Boolean = size > ENTRY_CACHE_SIZE
-        }
 
     val entryCount: Int
         get() = seconds.size
@@ -128,67 +151,27 @@ private constructor(
 
     val tagCounts: List<LogTagCount> = countTags()
 
-    fun entry(index: Int): ServerLogEntry =
-        synchronized(reader) {
-            cache[index]
-                ?: parseEntry(readText(index, index, MAX_ENTRY_BYTES)).also { cache[index] = it }
-        }
+    internal fun keyAt(index: Int): String = text.keyAt(index)
 
-    fun rawText(fromIndex: Int, toIndex: Int): String =
-        synchronized(reader) { readText(fromIndex.coerceAtLeast(0), toIndex, Int.MAX_VALUE) }
-            .trimEnd()
+    internal fun indexOfKey(key: String): Int = text.indexOfKey(key)
 
-    fun rawText(indices: IntArray, maxBytes: Long): String {
-        var budget = maxBytes
-        var from = indices.size
-        while (from > 0) {
-            val index = indices[from - 1]
-            val length = starts[index + 1] - starts[index]
-            if (length > budget) break
-            budget -= length
-            from--
-        }
-        return synchronized(reader) {
-                buildString {
-                    for (position in from until indices.size) {
-                        val index = indices[position]
-                        append(readText(index, index, Int.MAX_VALUE))
-                    }
-                }
-            }
-            .trimEnd()
-    }
+    fun entry(index: Int): ServerLogEntry = text.entry(index)
 
-    fun search(query: String, checkActive: () -> Unit): BitSet {
-        val matches = BitSet(entryCount)
-        if (entryCount == 0) return matches
-        file.inputStream().buffered(READ_BUFFER_BYTES).use { input ->
-            skipFully(input, starts[0])
-            var buffer = ByteArray(INITIAL_CAPACITY)
-            for (index in 0 until entryCount) {
-                if (index % CHECK_INTERVAL == 0) checkActive()
-                val length = (starts[index + 1] - starts[index]).toInt()
-                if (buffer.size < length) buffer = ByteArray(length)
-                val read = readFully(input, buffer, length)
-                val text = String(buffer, 0, read, Charsets.UTF_8)
-                if (text.contains(query, ignoreCase = true)) matches.set(index)
-                if (read < length) break
-            }
-        }
-        return matches
-    }
+    fun rawText(fromIndex: Int, toIndex: Int): String = text.rawText(fromIndex, toIndex)
 
-    fun view(
-        level: LogLevel?,
-        selectedTags: Set<String>,
-        matches: BitSet?,
-        grouped: Boolean,
-        groupId: Int? = null,
-    ): ServerLogView {
-        val levelOrdinal = level?.ordinal ?: -1
+    fun rawText(indices: IntArray, maxBytes: Long): String = text.rawText(indices, maxBytes)
+
+    fun search(query: String, checkActive: () -> Unit): BitSet = text.search(query, checkActive)
+
+    fun view(filter: ServerLogFilter, matches: BitSet?): ServerLogView {
+        val levelOrdinal = filter.level?.ordinal ?: -1
         val allowedTags =
-            if (selectedTags.isEmpty()) null
-            else BooleanArray(tags.size) { tags[it] in selectedTags }
+            if (filter.tags.isEmpty()) null else BooleanArray(tags.size) { tags[it] in filter.tags }
+        val groupId =
+            filter.groupKey?.let { key ->
+                val index = text.indexOfKey(key)
+                if (index in groupIds.indices) groupIds[index] else NO_GROUP
+            }
         val accepted = IntList()
         for (index in 0 until entryCount) {
             if (levelOrdinal >= 0 && levels[index].toInt() != levelOrdinal) continue
@@ -198,9 +181,10 @@ private constructor(
             accepted.add(index)
         }
         val indices = accepted.toArray()
-        if (!grouped) {
+        if (!filter.grouped) {
             return ServerLogView(
                 document = this,
+                filter = filter,
                 matchCount = indices.size,
                 groupCount = 0,
                 groupRows = null,
@@ -210,6 +194,7 @@ private constructor(
         val rows = groupRows(indices)
         return ServerLogView(
             document = this,
+            filter = filter,
             matchCount = indices.size,
             groupCount = rows.size,
             groupRows = rows,
@@ -221,8 +206,8 @@ private constructor(
 
     internal fun entryRow(index: Int): ServerLogRow =
         ServerLogRow(
-            key = entryKey(index),
-            groupId = groupIds[index],
+            key = text.keyAt(index),
+            groupKey = text.keyAt(index),
             entryIndex = index,
             tag = tags[tagIds[index]],
             level = LogLevel.entries[levels[index].toInt()],
@@ -234,12 +219,7 @@ private constructor(
         )
 
     override fun close() {
-        synchronized(reader) {
-            cache.clear()
-            try {
-                reader.close()
-            } catch (_: IOException) {}
-        }
+        text.close()
     }
 
     private fun groupRows(indices: IntArray): List<ServerLogRow> {
@@ -262,8 +242,8 @@ private constructor(
                 val first = occurrences[0][id]
                 val repeated = count > 1
                 ServerLogRow(
-                    key = "g$id",
-                    groupId = id,
+                    key = "g${text.keyAt(group.firstEntry)}",
+                    groupKey = text.keyAt(last[id]),
                     entryIndex = first,
                     tag = tags[group.tagId],
                     level = group.level,
@@ -301,31 +281,11 @@ private constructor(
             .sortedWith(compareByDescending<LogTagCount> { it.total }.thenBy { it.tag })
     }
 
-    private fun readText(fromIndex: Int, toIndex: Int, maxBytes: Int): String {
-        val start = starts[fromIndex]
-        val length = (starts[toIndex + 1] - start).coerceAtMost(maxBytes.toLong()).toInt()
-        return try {
-            val bytes = ByteArray(length)
-            reader.seek(start)
-            reader.readFully(bytes)
-            String(bytes, Charsets.UTF_8)
-        } catch (_: IOException) {
-            ""
-        }
-    }
-
     companion object {
 
         fun open(file: File, checkActive: () -> Unit): ServerLogDocument? {
             val starts = LongList()
-            val seconds = IntList()
-            val levels = IntList()
-            val tagIds = IntList()
-            val shapeIds = IntList()
-            val tags = ArrayList<String>()
-            val tagIndex = HashMap<String, Int>()
-            val shapes = ArrayList<Shape>()
-            val shapeIndex = HashMap<String, Int>()
+            val indexer = ServerLogIndexer()
             var end = 0L
 
             file.inputStream().use { input ->
@@ -338,55 +298,20 @@ private constructor(
                     if (!line.startsWith('[')) continue
                     val match = headerPattern.matchEntire(line) ?: continue
                     val (hours, minutes, secs, levelCode, source, message) = match.destructured
-                    val level = levelOf(levelCode)
-                    val tag = source.trim().substringAfterLast('.')
-                    val tagId = tagIndex.getOrPut(tag) { tags.add(tag).let { tags.lastIndex } }
-                    val index = seconds.size
-
-                    val values = ArrayList<String>()
-                    val signature = signatureOf(message, values)
-                    val shapeKey = "$tagId|${level.ordinal}|$signature"
-                    val known = shapeIndex[shapeKey]
-                    val shapeId =
-                        if (known == null) {
-                            shapes.add(Shape(tagId, level, signature, values, index))
-                            shapeIndex[shapeKey] = shapes.lastIndex
-                            shapes.lastIndex
-                        } else {
-                            shapes[known].absorb(values)
-                            known
-                        }
-
                     starts.add(lineStart)
-                    seconds.add(
-                        hours.toInt() * SECONDS_PER_HOUR +
-                            minutes.toInt() * SECONDS_PER_MINUTE +
-                            secs.toInt(),
+                    indexer.add(
+                        tag = source.trim().substringAfterLast('.'),
+                        level = levelOf(levelCode),
+                        secondOfDay = secondOfDay(hours, minutes, secs),
+                        message = message,
                     )
-                    levels.add(level.ordinal)
-                    tagIds.add(tagId)
-                    shapeIds.add(shapeId)
                 }
                 end = lines.offset
             }
 
-            if (seconds.size == 0) return null
+            if (indexer.size == 0) return null
             starts.add(end)
-
-            val shapeToGroup = IntArray(shapes.size)
-            val groups = buildGroups(shapes, shapeToGroup)
-            val shapeOfEntry = shapeIds.toArray()
-
-            return ServerLogDocument(
-                file = file,
-                starts = starts.toArray(),
-                seconds = seconds.toArray(),
-                levels = levels.toArray().let { all -> ByteArray(all.size) { all[it].toByte() } },
-                tagIds = tagIds.toArray(),
-                groupIds = IntArray(shapeOfEntry.size) { shapeToGroup[shapeOfEntry[it]] },
-                tags = tags,
-                groups = groups,
-            )
+            return indexer.build(ServerLogFileText(file, starts.toArray()))
         }
 
         fun readTail(file: File, maxLines: Int, checkActive: () -> Unit): ServerLogTail {
@@ -402,6 +327,160 @@ private constructor(
             }
             return ServerLogTail(lines = tail.toList(), totalLines = total)
         }
+
+        private fun levelOf(code: String): LogLevel =
+            when (code) {
+                "ERR",
+                "FTL" -> LogLevel.ERROR
+                "WRN" -> LogLevel.WARN
+                "INF" -> LogLevel.INFO
+                else -> LogLevel.DEBUG
+            }
+    }
+}
+
+private class ServerLogFileText(private val file: File, private val starts: LongArray) :
+    ServerLogText {
+
+    private val reader = RandomAccessFile(file, "r")
+
+    private val cache =
+        object : LinkedHashMap<Int, ServerLogEntry>(ENTRY_CACHE_SIZE, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<Int, ServerLogEntry>?,
+            ): Boolean = size > ENTRY_CACHE_SIZE
+        }
+
+    private val entryCount = starts.size - 1
+
+    override fun keyAt(index: Int): String = "$FILE_KEY_PREFIX$index"
+
+    override fun indexOfKey(key: String): Int =
+        key.removePrefix(FILE_KEY_PREFIX).toIntOrNull() ?: -1
+
+    override fun entry(index: Int): ServerLogEntry =
+        synchronized(reader) {
+            cache[index]
+                ?: parseEntry(readText(index, index, MAX_ENTRY_BYTES)).also { cache[index] = it }
+        }
+
+    override fun rawText(fromIndex: Int, toIndex: Int): String =
+        synchronized(reader) { readText(fromIndex.coerceAtLeast(0), toIndex, Int.MAX_VALUE) }
+            .trimEnd()
+
+    override fun rawText(indices: IntArray, maxBytes: Long): String {
+        var budget = maxBytes
+        var from = indices.size
+        while (from > 0) {
+            val index = indices[from - 1]
+            val length = starts[index + 1] - starts[index]
+            if (length > budget) break
+            budget -= length
+            from--
+        }
+        return synchronized(reader) {
+                buildString {
+                    for (position in from until indices.size) {
+                        val index = indices[position]
+                        append(readText(index, index, Int.MAX_VALUE))
+                    }
+                }
+            }
+            .trimEnd()
+    }
+
+    override fun search(query: String, checkActive: () -> Unit): BitSet {
+        val matches = BitSet(entryCount)
+        if (entryCount == 0) return matches
+        file.inputStream().buffered(READ_BUFFER_BYTES).use { input ->
+            skipFully(input, starts[0])
+            var buffer = ByteArray(INITIAL_CAPACITY)
+            for (index in 0 until entryCount) {
+                if (index % CHECK_INTERVAL == 0) checkActive()
+                val length = (starts[index + 1] - starts[index]).toInt()
+                if (buffer.size < length) buffer = ByteArray(length)
+                val read = readFully(input, buffer, length)
+                val text = String(buffer, 0, read, Charsets.UTF_8)
+                if (text.contains(query, ignoreCase = true)) matches.set(index)
+                if (read < length) break
+            }
+        }
+        return matches
+    }
+
+    override fun close() {
+        synchronized(reader) {
+            cache.clear()
+            try {
+                reader.close()
+            } catch (_: IOException) {}
+        }
+    }
+
+    private fun readText(fromIndex: Int, toIndex: Int, maxBytes: Int): String {
+        val start = starts[fromIndex]
+        val length = (starts[toIndex + 1] - start).coerceAtMost(maxBytes.toLong()).toInt()
+        return try {
+            val bytes = ByteArray(length)
+            reader.seek(start)
+            reader.readFully(bytes)
+            String(bytes, Charsets.UTF_8)
+        } catch (_: IOException) {
+            ""
+        }
+    }
+}
+
+internal class ServerLogIndexer {
+    private val seconds = IntList()
+    private val levels = IntList()
+    private val tagIds = IntList()
+    private val shapeIds = IntList()
+    private val tags = ArrayList<String>()
+    private val tagIndex = HashMap<String, Int>()
+    private val shapes = ArrayList<Shape>()
+    private val shapeIndex = HashMap<String, Int>()
+
+    val size: Int
+        get() = seconds.size
+
+    fun add(tag: String, level: LogLevel, secondOfDay: Int, message: String) {
+        val tagId = tagIndex.getOrPut(tag) { tags.add(tag).let { tags.lastIndex } }
+        val values = ArrayList<String>()
+        val signature = signatureOf(message, values)
+        val shapeKey = "$tagId|${level.ordinal}|$signature"
+        val known = shapeIndex[shapeKey]
+        val shapeId =
+            if (known == null) {
+                shapes.add(Shape(tagId, level, signature, values, size))
+                shapeIndex[shapeKey] = shapes.lastIndex
+                shapes.lastIndex
+            } else {
+                shapes[known].absorb(values)
+                known
+            }
+        seconds.add(secondOfDay)
+        levels.add(level.ordinal)
+        tagIds.add(tagId)
+        shapeIds.add(shapeId)
+    }
+
+    fun build(text: ServerLogText): ServerLogDocument {
+        val shapeToGroup = IntArray(shapes.size)
+        val groups = buildGroups(shapes, shapeToGroup)
+        val shapeOfEntry = shapeIds.toArray()
+        return ServerLogDocument(
+            text = text,
+            seconds = seconds.toArray(),
+            levels = levels.toArray().let { all -> ByteArray(all.size) { all[it].toByte() } },
+            tagIds = tagIds.toArray(),
+            groupIds = IntArray(shapeOfEntry.size) { shapeToGroup[shapeOfEntry[it]] },
+            tags = tags.toList(),
+            groups = groups,
+        )
+    }
+
+    private companion object {
 
         private fun buildGroups(shapes: List<Shape>, shapeToGroup: IntArray): List<ServerLogGroup> {
             val tokens = shapes.map { tokensOf(it.signature) }
@@ -428,6 +507,7 @@ private constructor(
                                     level = first.level,
                                     label = mergedLabel(members, ids.map { tokens[it] }),
                                     truncated = true,
+                                    firstEntry = first.firstEntry,
                                 ),
                         ),
                     )
@@ -447,6 +527,7 @@ private constructor(
                                                 shape.values[slot].takeUnless { shape.varies[slot] }
                                             },
                                         truncated = false,
+                                        firstEntry = shape.firstEntry,
                                     ),
                             ),
                         )
@@ -514,15 +595,6 @@ private constructor(
 
         private fun tokensOf(signature: String): List<String> =
             signature.trim().split(whitespacePattern).filter { it.isNotEmpty() }
-
-        private fun levelOf(code: String): LogLevel =
-            when (code) {
-                "ERR",
-                "FTL" -> LogLevel.ERROR
-                "WRN" -> LogLevel.WARN
-                "INF" -> LogLevel.INFO
-                else -> LogLevel.DEBUG
-            }
     }
 }
 
@@ -605,7 +677,8 @@ private class LineReader(private val input: InputStream) {
     private fun text(): String = line.toString(Charsets.UTF_8.name()).removeSuffix("\r")
 }
 
-private fun entryKey(index: Int): String = "e$index"
+internal fun secondOfDay(hours: String, minutes: String, seconds: String): Int =
+    hours.toInt() * SECONDS_PER_HOUR + minutes.toInt() * SECONDS_PER_MINUTE + seconds.toInt()
 
 private fun parseEntry(text: String): ServerLogEntry {
     val lineEnd = text.indexOf('\n')

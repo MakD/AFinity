@@ -50,6 +50,8 @@ import com.makd.afinity.ui.components.DetailActionIcon
 import com.makd.afinity.ui.components.DetailActionRow
 import com.makd.afinity.ui.components.DetailCoverImage
 import com.makd.afinity.ui.components.DetailCoverTitle
+import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.components.DetailMoreMenu
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadConfirmKind
@@ -83,6 +85,7 @@ fun ItemHeaderContent(
     toggleFinishedEnabled: Boolean = true,
     showActions: Boolean = true,
     onDownloadLongClick: (() -> Unit)? = null,
+    moreActions: List<DetailMenuAction> = emptyList(),
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -263,7 +266,8 @@ fun ItemHeaderContent(
             }
         }
 
-        val hasActions = showActions && hasItemActions(item, onPlay, onToggleFinished, onDownload)
+        val hasActions =
+            showActions && hasItemActions(item, onPlay, onToggleFinished, onDownload, moreActions)
 
         if (audibleRating != null) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -286,6 +290,7 @@ fun ItemHeaderContent(
                 onToggleFinished = onToggleFinished,
                 toggleFinishedEnabled = toggleFinishedEnabled,
                 onDownloadLongClick = onDownloadLongClick,
+                moreActions = moreActions,
             )
         }
     }
@@ -296,10 +301,12 @@ internal fun hasItemActions(
     onPlay: (() -> Unit)?,
     onToggleFinished: (() -> Unit)?,
     onDownload: (() -> Unit)?,
+    moreActions: List<DetailMenuAction>,
 ): Boolean =
     onPlay != null ||
         onToggleFinished != null ||
         onDownload != null ||
+        moreActions.isNotEmpty() ||
         item.mediaType.equals("book", ignoreCase = true)
 
 @Composable
@@ -316,8 +323,15 @@ internal fun ItemActionRow(
     onToggleFinished: (() -> Unit)? = null,
     toggleFinishedEnabled: Boolean = true,
     onDownloadLongClick: (() -> Unit)? = null,
+    moreActions: List<DetailMenuAction> = emptyList(),
 ) {
     val hasMediaInfo = item.mediaType.equals("book", ignoreCase = true)
+    if (!hasMediaInfo && onPlay == null) {
+        Row(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            DetailMoreMenu(moreActions)
+        }
+        return
+    }
     var showMediaInfo by remember { mutableStateOf(false) }
     if (showMediaInfo) {
         AudiobookMediaInfoSheet(
@@ -331,6 +345,7 @@ internal fun ItemActionRow(
         onPlay = { onPlay?.invoke() },
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         playbackEnabled = onPlay != null,
+        moreActions = moreActions,
         status = { if (onDownload != null) AbsDownloadStatusLine(downloadInfo) },
     ) {
         if (onToggleFinished != null) {

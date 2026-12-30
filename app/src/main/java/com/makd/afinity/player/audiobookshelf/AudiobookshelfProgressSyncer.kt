@@ -11,6 +11,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,8 @@ constructor(
         private const val WIFI_SYNC_INTERVAL_MS = 15_000L
         private const val CELLULAR_SYNC_INTERVAL_MS = 60_000L
         private const val FINISHED_RATIO = 0.99
+        private const val SAME_POSITION_SECONDS = 0.25
+        private const val UNSENT_LISTENING_SECONDS = 1.0
     }
 
     fun onSessionLoaded(episodeId: String?) {
@@ -325,6 +328,18 @@ constructor(
         duration: Double,
         listened: Double,
     ) {
+        val sent = lastSentPosition(itemId, episodeId)
+        if (
+            sent != null &&
+                abs(sent - currentTime) < SAME_POSITION_SECONDS &&
+                listened < UNSENT_LISTENING_SECONDS
+        ) {
+            audiobookshelfRepository.closeSyncedPlaybackSession(sessionId).onFailure {
+                Timber.w(it, "Failed to close session $sessionId, nothing left to save")
+            }
+            return
+        }
+
         val result =
             audiobookshelfRepository.closePlaybackSession(
                 sessionId = sessionId,

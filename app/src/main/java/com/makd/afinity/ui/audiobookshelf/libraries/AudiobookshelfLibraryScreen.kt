@@ -1,13 +1,20 @@
 package com.makd.afinity.ui.audiobookshelf.libraries
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -28,6 +35,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.ui.admin.abs.AbsLibraryMenu
+import com.makd.afinity.ui.admin.abs.AbsLibraryPanels
+import com.makd.afinity.ui.admin.abs.AbsSelectionPanel
+import com.makd.afinity.ui.admin.abs.AbsSelectionTopBar
+import com.makd.afinity.ui.admin.abs.EpisodeSelectionBar
 import com.makd.afinity.ui.audiobookshelf.libraries.components.AudiobookCard
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -41,6 +53,7 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.TvGridCard
+import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberTvGridFocus
@@ -57,9 +70,17 @@ fun AudiobookshelfLibraryScreen(
     onNavigateToItem: (String) -> Unit,
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
+    onAddPodcast: () -> Unit,
+    onImportPodcasts: (source: String) -> Unit,
+    onUpload: () -> Unit,
+    onEditItems: (itemIds: List<String>) -> Unit,
+    onShowMessage: (String) -> Unit,
     mainUiState: MainUiState,
     viewModel: AudiobookshelfLibraryViewModel,
 ) {
+    val admin = viewModel.admin
+    val adminState by admin.state.collectAsStateWithLifecycle()
+    val selectedIds = adminState.selectedIds
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val loadFailed by viewModel.loadFailed.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
@@ -102,8 +123,27 @@ fun AudiobookshelfLibraryScreen(
         )
     }
 
+    BackHandler(enabled = selectedIds != null) { admin.endSelection() }
+
+    AbsLibraryPanels(state = adminState, controller = admin, onShowMessage = onShowMessage)
+
     AfinityScreen(
         topBar = { backgroundOpacity ->
+            if (selectedIds != null) {
+                AbsSelectionTopBar(
+                    state = adminState,
+                    items = displayItems,
+                    onClose = admin::endSelection,
+                    onSelectAll = { admin.selectAll(displayItems.map { it.id }) },
+                    onEdit = {
+                        admin.endSelection()
+                        onEditItems(selectedIds.toList())
+                    },
+                    onScan = admin::scan,
+                    onOpen = admin::open,
+                )
+                return@AfinityScreen
+            }
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(viewModel.libraryName) },
                 onBackClick = onBackClick,
@@ -115,6 +155,15 @@ fun AudiobookshelfLibraryScreen(
                         name = mainUiState.userName,
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
+                actions = {
+                    AbsLibraryMenu(
+                        state = adminState,
+                        onAddPodcast = onAddPodcast,
+                        onImportPodcasts = onImportPodcasts,
+                        onExportPodcasts = admin::exportPodcasts,
+                        onUpload = onUpload,
+                    )
+                },
             )
         },
     ) { innerPadding ->
@@ -193,7 +242,26 @@ fun AudiobookshelfLibraryScreen(
                                             AudiobookCard(
                                                 item = item,
                                                 imageBase = config?.imageBase,
-                                                onClick = { onNavigateToItem(item.id) },
+                                                onClick = {
+                                                    if (selectedIds == null) {
+                                                        onNavigateToItem(item.id)
+                                                    } else {
+                                                        admin.toggleSelected(item.id)
+                                                    }
+                                                },
+                                                onLongClick =
+                                                    if (adminState.canSelect) {
+                                                        {
+                                                            if (selectedIds == null) {
+                                                                admin.startSelection(item.id)
+                                                            } else {
+                                                                admin.toggleSelected(item.id)
+                                                            }
+                                                        }
+                                                    } else {
+                                                        null
+                                                    },
+                                                isSelected = selectedIds?.contains(item.id),
                                             )
                                         }
                                     }
@@ -201,25 +269,51 @@ fun AudiobookshelfLibraryScreen(
                             }
                         }
 
-                        Box(
-                            modifier = Modifier.fillMaxHeight(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AlphabetScroller(
-                                selectedLetter = selectedLetter,
-                                onLetterSelected = viewModel::onLetterSelected,
-                                modifier =
-                                    Modifier.background(
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                                        shape = MaterialTheme.shapes.small,
-                                    ),
-                            )
+                        if (selectedIds == null) {
+                            Box(
+                                modifier = Modifier.fillMaxHeight(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AlphabetScroller(
+                                    selectedLetter = selectedLetter,
+                                    onLetterSelected = viewModel::onLetterSelected,
+                                    modifier =
+                                        Modifier.background(
+                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                                            shape = MaterialTheme.shapes.small,
+                                        ),
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            if (!isLoading && (displayItems.isNotEmpty() || filters.isActive)) {
+            if (selectedIds != null) {
+                val canSetFinished = !adminState.isPodcast
+                val canDelete = adminState.rights.canDelete
+                val selectedItems = displayItems.filter { it.id in selectedIds }
+                if (canSetFinished || canDelete) {
+                    EpisodeSelectionBar(
+                        count = selectedIds.size,
+                        areAllFinished =
+                            selectedItems.isNotEmpty() &&
+                                selectedItems.all { it.userMediaProgress?.isFinished == true },
+                        canSetFinished = selectedItems.any { it.id != admin.playingItemId() },
+                        canDelete = canDelete,
+                        onSetFinished = { admin.setFinished(displayItems, it) },
+                        onDelete = { admin.open(AbsSelectionPanel.DELETE) },
+                        modifier =
+                            Modifier.align(Alignment.BottomEnd)
+                                .windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                                )
+                                .fillMaxWidth(if (isLandscapeWindow()) 0.5f else 1f)
+                                .padding(bottom = playerClearance),
+                        showsFinished = canSetFinished,
+                    )
+                }
+            } else if (!isLoading && (displayItems.isNotEmpty() || filters.isActive)) {
                 FilterSortToolbar(
                     modifier =
                         Modifier.align(Alignment.BottomCenter)

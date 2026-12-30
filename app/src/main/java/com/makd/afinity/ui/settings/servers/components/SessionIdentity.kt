@@ -42,23 +42,21 @@ private const val AVATAR_WIDTH_PX = 160
 private val LogoMaxWidth = 210.dp
 private val LogoMaxHeight = 64.dp
 
+internal fun SessionInfoDto.userAvatarUrl(imageBase: String): String? =
+    userPrimaryImageTag
+        ?.takeIf { imageBase.isNotEmpty() }
+        ?.let { tag ->
+            "$imageBase/Users/$userId/Images/Primary?tag=$tag&maxWidth=$AVATAR_WIDTH_PX"
+        }
+
 @Composable
 internal fun SessionUserAvatar(
-    session: SessionInfoDto,
-    imageBase: String,
+    imageUrl: String?,
+    name: String,
     size: Dp,
     textStyle: TextStyle,
     modifier: Modifier = Modifier,
 ) {
-    val imageUrl =
-        remember(imageBase, session.userId, session.userPrimaryImageTag) {
-            session.userPrimaryImageTag
-                ?.takeIf { imageBase.isNotEmpty() }
-                ?.let { tag ->
-                    "$imageBase/Users/${session.userId}/Images/Primary" +
-                        "?tag=$tag&maxWidth=$AVATAR_WIDTH_PX"
-                }
-        }
     if (imageUrl != null) {
         AsyncImage(
             imageUrl = imageUrl,
@@ -67,7 +65,6 @@ internal fun SessionUserAvatar(
             contentScale = ContentScale.Crop,
         )
     } else {
-        val name = session.userName ?: stringResource(R.string.unknown_user)
         Box(
             modifier =
                 modifier.size(size).background(MaterialTheme.colorScheme.primary, CircleShape),

@@ -752,12 +752,11 @@ private fun BottomBar(
     onWindowSelected: (LogWindow) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val barInsets =
-        WindowInsets.systemBars
-            .union(WindowInsets.displayCutout)
-            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-
     if (tab == LogTab.CRASHES) {
+        val barInsets =
+            WindowInsets.systemBars
+                .union(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
         Text(
             text = stringResource(R.string.logs_crash_reports_kept_fmt, crashCount),
             style = LogTextStyles.meta,
@@ -772,64 +771,19 @@ private fun BottomBar(
         return
     }
 
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .windowInsetsPadding(barInsets)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    LogStatusBar(
+        isActive = !paused,
+        text =
+            if (paused) stringResource(R.string.logs_paused)
+            else stringResource(R.string.logs_buffered_fmt, totalCount, bufferCapacity),
+        modifier = modifier,
     ) {
-        Box(
-            modifier =
-                Modifier.size(7.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (paused) MaterialTheme.colorScheme.outline
-                        else MaterialTheme.colorScheme.primary,
-                    ),
-        )
-        Text(
-            text =
-                if (paused) {
-                    stringResource(R.string.logs_paused)
-                } else {
-                    stringResource(R.string.logs_buffered_fmt, totalCount, bufferCapacity)
-                },
-            style = LogTextStyles.meta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-
         Box {
-            Row(
-                modifier =
-                    Modifier.height(32.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(onClick = onWindowClick)
-                        .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Text(
-                    text = stringResource(windowLabel(window)),
-                    style = LogTextStyles.meta,
-                    color =
-                        if (window == LogWindow.ALL) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                )
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
+            LogStatusChoice(
+                text = stringResource(windowLabel(window)),
+                onClick = onWindowClick,
+                highlighted = window != LogWindow.ALL,
+            )
             DropdownMenu(expanded = windowExpanded, onDismissRequest = onWindowDismiss) {
                 LogWindow.entries.forEach { option ->
                     AfinityOptionMenuItem(

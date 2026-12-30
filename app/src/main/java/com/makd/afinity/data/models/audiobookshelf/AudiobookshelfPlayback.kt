@@ -188,9 +188,21 @@ data class ProgressUpdateRequest(
 )
 
 @Serializable
+data class EpisodeProgressUpdate(
+    @SerialName("libraryItemId") val libraryItemId: String,
+    @SerialName("episodeId") val episodeId: String,
+    @SerialName("currentTime") val currentTime: Double,
+    @SerialName("duration") val duration: Double,
+    @SerialName("progress") val progress: Double,
+    @SerialName("isFinished") val isFinished: Boolean,
+)
+
+@Serializable
 data class ContinueListeningVisibilityRequest(
     @SerialName("hideFromContinueListening") val hideFromContinueListening: Boolean,
 )
+
+const val ABS_MEDIA_PLAYER = "ExoPlayer"
 
 @Serializable
 data class BatchLocalSessionRequest(
@@ -203,6 +215,10 @@ data class LocalSessionData(
     @SerialName("id") val id: String,
     @SerialName("libraryItemId") val libraryItemId: String,
     @SerialName("episodeId") val episodeId: String? = null,
+    @SerialName("displayTitle") val displayTitle: String? = null,
+    @SerialName("playMethod") val playMethod: Int = PlayMethod.LOCAL.value,
+    @SerialName("mediaPlayer") val mediaPlayer: String = ABS_MEDIA_PLAYER,
+    @SerialName("startTime") val startTime: Double,
     @SerialName("currentTime") val currentTime: Double,
     @SerialName("timeListening") val timeListening: Double,
     @SerialName("duration") val duration: Double,

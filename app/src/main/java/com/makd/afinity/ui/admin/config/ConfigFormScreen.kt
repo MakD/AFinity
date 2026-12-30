@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.ui.admin.components.AdminChipInput
 import com.makd.afinity.ui.admin.components.AdminDiscardDialog
 import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminNote
@@ -98,9 +99,10 @@ fun ConfigFormEditorScreen(
     editor: ConfigFormEditor,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    footer: @Composable () -> Unit = {},
 ) {
     val state by editor.state.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val commandFailedMessage = stringResource(R.string.session_command_failed)
 
     LaunchedEffect(editor) {
@@ -118,7 +120,9 @@ fun ConfigFormEditorScreen(
         onSetText = editor::setText,
         onEditProvider = editor::editProvider,
         onSetImageOptions = editor::setImageOptions,
+        onEditTextList = editor::editTextList,
         onSave = editor::save,
+        footer = footer,
         modifier = modifier,
     )
 }
@@ -135,7 +139,9 @@ private fun ConfigFormContent(
     onSetText: (field: ConfigField, text: String) -> Unit,
     onEditProvider: (field: ProviderListField, edit: ProviderEdit) -> Unit,
     onSetImageOptions: (field: ImageOptionsField, values: List<ImageOptionValue>) -> Unit,
+    onEditTextList: (field: TextListField, edit: TextListEdit) -> Unit,
     onSave: () -> Unit,
+    footer: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showDiscard by rememberSaveable { mutableStateOf(false) }
@@ -194,6 +200,7 @@ private fun ConfigFormContent(
                     onSetText = onSetText,
                     onEditProvider = onEditProvider,
                     onSetImageOptions = onSetImageOptions,
+                    onEditTextList = onEditTextList,
                 )
                 if (spec?.hasAdvancedSections == true) {
                     SettingsGroup {
@@ -204,6 +211,7 @@ private fun ConfigFormContent(
                         )
                     }
                 }
+                footer()
             }
         }
     }
@@ -222,6 +230,7 @@ fun ConfigFormSections(
     onSetImageOptions: (field: ImageOptionsField, values: List<ImageOptionValue>) -> Unit =
         { _, _ ->
         },
+    onEditTextList: (field: TextListField, edit: TextListEdit) -> Unit = { _, _ -> },
     sections: List<ConfigSection> = state.spec?.sections.orEmpty(),
 ) {
     sections.forEach { section ->
@@ -246,6 +255,7 @@ fun ConfigFormSections(
                         onSetText = onSetText,
                         onEditProvider = onEditProvider,
                         onSetImageOptions = onSetImageOptions,
+                        onEditTextList = onEditTextList,
                     )
                 }
             }
@@ -254,7 +264,7 @@ fun ConfigFormSections(
 }
 
 @Composable
-private fun ConfigFieldRow(
+internal fun ConfigFieldRow(
     field: ConfigField,
     state: ConfigFormUiState,
     enabled: Boolean,
@@ -264,9 +274,12 @@ private fun ConfigFieldRow(
     onSetText: (field: ConfigField, text: String) -> Unit,
     onEditProvider: (field: ProviderListField, edit: ProviderEdit) -> Unit,
     onSetImageOptions: (field: ImageOptionsField, values: List<ImageOptionValue>) -> Unit,
+    onEditTextList: (field: TextListField, edit: TextListEdit) -> Unit = { _, _ -> },
 ) {
     val summary = field.summary?.let { stringResource(it) }
     when (field) {
+        is TextListField ->
+            TextList(field = field, state = state, enabled = enabled, onEdit = onEditTextList)
         is ProviderListField ->
             ProviderList(field = field, state = state, enabled = enabled, onEdit = onEditProvider)
         is ImageOptionsField ->
@@ -284,10 +297,11 @@ private fun ConfigFieldRow(
                         when (state.flagOrNull(field.key)) {
                             true -> stringResource(R.string.state_toggle_on)
                             false -> stringResource(R.string.state_toggle_off)
-                            null ->
-                                state.display(field.key).ifEmpty {
-                                    stringResource(R.string.config_not_set)
-                                }
+                            null -> {
+                                val value = state.display(field.key)
+                                field.valueLabels[value]?.let { stringResource(it) }
+                                    ?: value.ifEmpty { stringResource(R.string.config_not_set) }
+                            }
                         },
                     subtitleMaxLines = Int.MAX_VALUE,
                 )
@@ -362,7 +376,7 @@ private fun ConfigFieldRow(
 }
 
 @Composable
-private fun FieldHelp(text: String, modifier: Modifier = Modifier) {
+internal fun FieldHelp(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
@@ -391,6 +405,45 @@ private fun TextRow(
         supportingText = if (isConflicting) stringResource(R.string.config_min_above_max) else hint,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
     )
+}
+
+@Composable
+private fun TextList(
+    field: TextListField,
+    state: ConfigFormUiState,
+    enabled: Boolean,
+    onEdit: (field: TextListField, edit: TextListEdit) -> Unit,
+) {
+    val isInvalid = field.key in state.invalidKeys
+    val errorRes =
+        when {
+            isInvalid -> field.invalidText
+            state.isMissingText(field) -> field.requiredText
+            else -> null
+        }
+    Column(modifier = Modifier.padding(vertical = 16.dp)) {
+        Text(
+            text = stringResource(field.label),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        field.summary?.let { summary ->
+            FieldHelp(text = stringResource(summary), modifier = Modifier.padding(top = 2.dp))
+        }
+        AdminChipInput(
+            chips = state.selected(field.key),
+            pendingText = state.text(field.key),
+            onPendingChange = { onEdit(field, TextListEdit.Type(it)) },
+            onAdd = { onEdit(field, TextListEdit.Add) },
+            onRemove = { onEdit(field, TextListEdit.Remove(it)) },
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            enabled = enabled,
+            isError = isInvalid,
+            errorText = errorRes?.let { stringResource(it) },
+            keyboardType = if (field.isAddress) KeyboardType.Uri else KeyboardType.Text,
+        )
+    }
 }
 
 @Composable
@@ -536,12 +589,14 @@ private fun ProviderList(
     val inUse = rows.filter { it.enabled != false }
     val notUsed = rows.filter { it.enabled == false }
     Column(modifier = Modifier.padding(bottom = 8.dp)) {
-        Text(
-            text = field.labelText ?: stringResource(field.label),
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-        )
+        if (field.showLabel) {
+            Text(
+                text = field.labelText ?: stringResource(field.label),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            )
+        }
         if (canToggle) {
             ProviderSubheader(text = stringResource(R.string.library_provider_in_use))
         }
@@ -565,7 +620,7 @@ private fun ProviderList(
                 inUse.forEachIndexed { index, row ->
                     if (index > 0) SettingsDivider(startPadding = 16.dp)
                     InUseProviderRow(
-                        name = row.name,
+                        name = field.displayName(row),
                         rank = null,
                         enabled = enabled,
                         elevation = 0.dp,
@@ -585,7 +640,7 @@ private fun ProviderList(
             notUsed.forEachIndexed { index, row ->
                 if (index > 0) SettingsDivider(startPadding = 16.dp)
                 NotUsedProviderRow(
-                    name = row.name,
+                    name = field.displayName(row),
                     enabled = enabled,
                     onAdd = { onEdit(field, ProviderEdit.Add(row.name)) },
                 )
@@ -594,8 +649,21 @@ private fun ProviderList(
         field.summary?.let { summary ->
             FieldHelp(text = stringResource(summary), modifier = Modifier.padding(top = 4.dp))
         }
+        field.defaultOrder?.let { defaultOrder ->
+            TextButton(
+                onClick = { onEdit(field, ProviderEdit.Reset(defaultOrder)) },
+                enabled = enabled && inUse.map { it.name } != defaultOrder,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+            ) {
+                Text(stringResource(R.string.library_provider_reset))
+            }
+        }
     }
 }
+
+@Composable
+private fun ProviderListField.displayName(row: ProviderRow): String =
+    providerLabels[row.name]?.let { stringResource(it) } ?: row.name
 
 @Composable
 private fun RankedProviders(
@@ -625,7 +693,7 @@ private fun RankedProviders(
                     }
                 }
                 InUseProviderRow(
-                    name = row.name,
+                    name = field.displayName(row),
                     rank = index + 1,
                     enabled = enabled,
                     elevation = elevation,
@@ -660,7 +728,7 @@ private fun ProviderSubheader(text: String) {
 }
 
 @Composable
-private fun RankPill(rank: Int) {
+internal fun RankPill(text: String) {
     Box(
         modifier =
             Modifier.size(24.dp)
@@ -669,7 +737,7 @@ private fun RankPill(rank: Int) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = rank.toString(),
+            text = text,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
@@ -759,7 +827,7 @@ private fun InUseProviderRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (rank != null) {
-                RankPill(rank = rank)
+                RankPill(text = rank.toString())
                 Spacer(modifier = Modifier.width(12.dp))
             }
             Text(

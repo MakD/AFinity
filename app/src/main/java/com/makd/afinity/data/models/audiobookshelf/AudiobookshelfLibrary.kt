@@ -29,7 +29,7 @@ data class Folder(
 
 @Serializable
 data class LibrarySettings(
-    @SerialName("coverAspectRatio") val coverAspectRatio: Int? = null,
+    @SerialName("coverAspectRatio") val coverAspectRatio: Double? = null,
     @SerialName("disableWatcher") val disableWatcher: Boolean? = null,
     @SerialName("skipMatchingMediaWithAsin") val skipMatchingMediaWithAsin: Boolean? = null,
     @SerialName("skipMatchingMediaWithIsbn") val skipMatchingMediaWithIsbn: Boolean? = null,
@@ -40,6 +40,9 @@ data class LibrarySettings(
     val onlyShowLaterBooksInContinueSeries: Boolean? = null,
     @SerialName("metadataPrecedence") val metadataPrecedence: List<String>? = null,
     @SerialName("podcastSearchRegion") val podcastSearchRegion: String? = null,
+    @SerialName("epubsAllowScriptedContent") val epubsAllowScriptedContent: Boolean? = null,
+    @SerialName("markAsFinishedPercentComplete") val markAsFinishedPercentComplete: Double? = null,
+    @SerialName("markAsFinishedTimeRemaining") val markAsFinishedTimeRemaining: Double? = null,
 )
 
 @Serializable

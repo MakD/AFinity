@@ -41,16 +41,20 @@ private val FOLDER_LIST_MAX_HEIGHT = 320.dp
 @Composable
 internal fun ServerFolderPickerDialog(
     loadFolders: suspend (path: String?) -> Result<List<ServerFolder>>,
-    isDuplicate: (String) -> Boolean,
+    conflictRes: (path: String) -> Int?,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
+    isInUse: (path: String) -> Boolean = { false },
+    title: String = stringResource(R.string.library_folder_add),
+    hint: String = stringResource(R.string.library_folder_browse_hint),
+    confirmLabel: String = stringResource(R.string.action_add),
 ) {
     var visited by remember { mutableStateOf(emptyList<String>()) }
     var pathText by rememberSaveable { mutableStateOf("") }
     var folders by remember { mutableStateOf<List<ServerFolder>?>(null) }
     var failed by remember { mutableStateOf(false) }
     val current = visited.lastOrNull()
-    val duplicate = pathText.isNotBlank() && isDuplicate(pathText)
+    val conflict = pathText.takeIf { it.isNotBlank() }?.let(conflictRes)
 
     LaunchedEffect(current) {
         folders = null
@@ -61,7 +65,7 @@ internal fun ServerFolderPickerDialog(
     AlertDialog(
         properties = afinityDialogProperties(),
         onDismissRequest = onDismiss,
-        title = { AfinityDialogTitle(text = stringResource(R.string.library_folder_add)) },
+        title = { AfinityDialogTitle(text = title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AfinityTextField(
@@ -69,10 +73,8 @@ internal fun ServerFolderPickerDialog(
                     onValueChange = { pathText = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = stringResource(R.string.library_folder_path_label),
-                    isError = duplicate,
-                    supportingText =
-                        if (duplicate) stringResource(R.string.library_folder_duplicate)
-                        else stringResource(R.string.library_folder_browse_hint),
+                    isError = conflict != null,
+                    supportingText = conflict?.let { stringResource(it) } ?: hint,
                     trailingIcon = {
                         IconButton(
                             onClick = { visited = listOf(pathText.trim()) },
@@ -89,6 +91,7 @@ internal fun ServerFolderPickerDialog(
                     folders = folders,
                     failed = failed,
                     canGoUp = visited.isNotEmpty(),
+                    isInUse = isInUse,
                     onGoUp = {
                         visited = visited.dropLast(1)
                         pathText = visited.lastOrNull().orEmpty()
@@ -103,9 +106,9 @@ internal fun ServerFolderPickerDialog(
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(pathText.trim()) },
-                enabled = pathText.isNotBlank() && !duplicate,
+                enabled = pathText.isNotBlank() && conflict == null,
             ) {
-                Text(stringResource(R.string.action_add))
+                Text(confirmLabel)
             }
         },
         dismissButton = {
@@ -121,6 +124,7 @@ private fun FolderList(
     folders: List<ServerFolder>?,
     failed: Boolean,
     canGoUp: Boolean,
+    isInUse: (path: String) -> Boolean,
     onGoUp: () -> Unit,
     onOpen: (ServerFolder) -> Unit,
 ) {
@@ -154,10 +158,14 @@ private fun FolderList(
             else ->
                 items(count = folders.size) { index ->
                     val folder = folders[index]
+                    val inUse = isInUse(folder.path)
                     SettingsItem(
                         icon = painterResource(id = R.drawable.ic_folder),
                         title = folder.name,
+                        subtitle =
+                            if (inUse) stringResource(R.string.library_folder_in_use) else null,
                         onClick = { onOpen(folder) },
+                        enabled = !inUse,
                     )
                 }
         }

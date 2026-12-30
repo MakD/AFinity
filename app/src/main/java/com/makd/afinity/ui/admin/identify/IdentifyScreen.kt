@@ -4,14 +4,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +26,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -49,23 +47,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ExternalIdProvider
 import com.makd.afinity.data.models.admin.IdentifyResult
 import com.makd.afinity.data.models.admin.IdentifyTarget
+import com.makd.afinity.ui.admin.components.AdminArtwork
+import com.makd.afinity.ui.admin.components.AdminArtworkImage
 import com.makd.afinity.ui.admin.components.AdminCardShape
+import com.makd.afinity.ui.admin.components.AdminMatchCard
+import com.makd.afinity.ui.admin.components.AdminResultsHeader
+import com.makd.afinity.ui.admin.components.AdminSearchButton
+import com.makd.afinity.ui.admin.components.AdminSearchButtonSize
+import com.makd.afinity.ui.admin.components.AdminSearchFieldGap
+import com.makd.afinity.ui.admin.components.AdminSplitLayout
 import com.makd.afinity.ui.admin.components.AdminStateMessage
+import com.makd.afinity.ui.admin.components.AdminTargetCard
 import com.makd.afinity.ui.admin.components.ProviderIdFieldGrid
 import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityModalBottomSheet
@@ -75,12 +79,17 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AfinityTopBarButton
+import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.utils.rememberHideKeyboard
 
-private val SearchButtonSize = 56.dp
-private val FieldGap = 8.dp
+private fun artwork(url: String?, square: Boolean): AdminArtwork =
+    AdminArtwork(
+        url = url,
+        isSquare = square,
+        placeholderRes = if (square) R.drawable.ic_music else R.drawable.ic_movie,
+    )
 
 private fun providerIdLabel(key: String): String =
     when (key.lowercase()) {
@@ -171,102 +180,65 @@ fun IdentifyScreen(
         snackbarHost = { AFinitySnackbarHost(snackbarHostState) },
         preferredFocus = { searchButtonFocus },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
-            contentPadding =
-                PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 8.dp,
-                    bottom = 16.dp + playerClearance(),
-                ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            uiState.target?.let { target ->
-                item { TargetCard(target = target, square = uiState.squareArt) }
-            }
-
-            item {
-                SearchRow(
-                    uiState = uiState,
-                    onNameChange = viewModel::updateSearchName,
-                    onYearChange = viewModel::updateYear,
-                    onAlbumArtistChange = viewModel::updateAlbumArtist,
-                    onSearch = runSearch,
-                    searchButtonFocus = searchButtonFocus,
-                )
-            }
-
-            if (uiState.providers.isNotEmpty()) {
-                item {
-                    ProviderIdsPanel(
-                        providers = uiState.providers,
-                        providerIds = uiState.providerIds,
-                        expanded = idsExpanded,
-                        onToggle = { idsExpanded = !idsExpanded },
-                        onIdChange = viewModel::updateProviderId,
-                        onSearch = runSearch,
-                    )
-                }
-            }
-
-            if (uiState.results.isNotEmpty()) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.admin_identify_results),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = uiState.results.size.toString(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
+        val searchRow: @Composable () -> Unit = {
+            SearchRow(
+                uiState = uiState,
+                onNameChange = viewModel::updateSearchName,
+                onYearChange = viewModel::updateYear,
+                onAlbumArtistChange = viewModel::updateAlbumArtist,
+                onSearch = runSearch,
+                searchButtonFocus = searchButtonFocus,
+            )
+        }
+        val providerIds: @Composable () -> Unit = {
+            ProviderIdsPanel(
+                providers = uiState.providers,
+                providerIds = uiState.providerIds,
+                expanded = idsExpanded,
+                onToggle = { idsExpanded = !idsExpanded },
+                onIdChange = viewModel::updateProviderId,
+                onSearch = runSearch,
+            )
+        }
+        val results: LazyListScope.() -> Unit = {
+            searchResults(
+                uiState = uiState,
+                onRetry = viewModel::search,
+                onSearchWithoutYear = viewModel::searchWithoutYear,
+                onPick = { result ->
+                    if (!uiState.applying) {
+                        hideKeyboard()
+                        pendingResult = result
                     }
-                }
+                },
+            )
+        }
 
-                items(uiState.results) { result ->
-                    MatchCard(
-                        result = result,
-                        square = uiState.squareArt,
-                        onClick = {
-                            if (!uiState.applying) {
-                                hideKeyboard()
-                                pendingResult = result
-                            }
-                        },
-                    )
-                }
-            } else if (uiState.searchFailed) {
-                item {
-                    AdminStateMessage(
-                        iconRes = R.drawable.ic_cloud_off,
-                        title = stringResource(R.string.admin_identify_search_failed_title),
-                        message = stringResource(R.string.admin_identify_search_failed_message),
-                        actionText = stringResource(R.string.action_retry),
-                        onAction = viewModel::search,
-                    )
-                }
-            } else if (uiState.hasSearched && !uiState.searching) {
-                item {
-                    val hasYear = uiState.showYear && uiState.year.isNotBlank()
-                    AdminStateMessage(
-                        iconRes = R.drawable.ic_search,
-                        title = stringResource(R.string.admin_identify_no_results),
-                        message = stringResource(R.string.admin_identify_no_results_hint),
-                        actionText =
-                            if (hasYear) {
-                                stringResource(R.string.admin_identify_search_without_year)
-                            } else null,
-                        onAction = if (hasYear) viewModel::searchWithoutYear else null,
-                    )
-                }
+        if (isLandscapeWindow()) {
+            AdminSplitLayout(
+                pane = {
+                    uiState.target?.let { TargetCard(it, uiState.squareArt) }
+                    searchRow()
+                    if (uiState.providers.isNotEmpty()) providerIds()
+                },
+                items = results,
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
+                contentPadding =
+                    PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = 16.dp + playerClearance(),
+                    ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                uiState.target?.let { target -> item { TargetCard(target, uiState.squareArt) } }
+                item { searchRow() }
+                if (uiState.providers.isNotEmpty()) item { providerIds() }
+                results()
             }
         }
     }
@@ -274,57 +246,61 @@ fun IdentifyScreen(
 
 @Composable
 private fun TargetCard(target: IdentifyTarget, square: Boolean) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(AdminCardShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Poster(
-            url = target.imageUrl,
-            corner = 8.dp,
-            square = square,
-            modifier = Modifier.width(if (square) 52.dp else 44.dp),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.admin_identify_current_match),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = listOfNotNull(target.name, target.year?.toString()).joinToString(" • "),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            target.albumArtist
-                ?.takeIf { square && it.isNotBlank() }
-                ?.let { albumArtist ->
-                    Text(
-                        text = albumArtist,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+    AdminTargetCard(
+        artwork = artwork(target.imageUrl, square),
+        title = listOfNotNull(target.name, target.year?.toString()).joinToString(" • "),
+        byline = target.albumArtist.takeIf { square },
+        location = target.path?.let(::fileName),
+    )
+}
+
+private fun LazyListScope.searchResults(
+    uiState: IdentifyUiState,
+    onRetry: () -> Unit,
+    onSearchWithoutYear: () -> Unit,
+    onPick: (IdentifyResult) -> Unit,
+) {
+    if (uiState.results.isNotEmpty()) {
+        item { AdminResultsHeader(count = uiState.results.size) }
+
+        items(uiState.results) { result ->
+            AdminMatchCard(
+                artwork = artwork(result.imageUrl, uiState.squareArt),
+                title = result.name,
+                subtitle = matchSubtitle(result),
+                overview = result.overview,
+                onClick = { onPick(result) },
+                pills = {
+                    ProviderIdPills(
+                        providerIds = result.providerIds,
+                        pillColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     )
-                }
-            target.path
-                ?.takeIf { it.isNotBlank() }
-                ?.let { path ->
-                    Text(
-                        text = fileName(path),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
+                },
+            )
+        }
+    } else if (uiState.searchFailed) {
+        item {
+            AdminStateMessage(
+                iconRes = R.drawable.ic_cloud_off,
+                title = stringResource(R.string.admin_identify_search_failed_title),
+                message = stringResource(R.string.admin_identify_search_failed_message),
+                actionText = stringResource(R.string.action_retry),
+                onAction = onRetry,
+            )
+        }
+    } else if (uiState.hasSearched && !uiState.searching) {
+        item {
+            val hasYear = uiState.showYear && uiState.year.isNotBlank()
+            AdminStateMessage(
+                iconRes = R.drawable.ic_search,
+                title = stringResource(R.string.admin_identify_no_results),
+                message = stringResource(R.string.admin_identify_no_results_hint),
+                actionText =
+                    if (hasYear) {
+                        stringResource(R.string.admin_identify_search_without_year)
+                    } else null,
+                onAction = if (hasYear) onSearchWithoutYear else null,
+            )
         }
     }
 }
@@ -339,7 +315,7 @@ private fun SearchRow(
     searchButtonFocus: FocusRequester,
 ) {
     val searchActions = KeyboardActions(onSearch = { onSearch() })
-    Column(verticalArrangement = Arrangement.spacedBy(FieldGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AdminSearchFieldGap)) {
         SearchFieldsRow(
             uiState = uiState,
             onNameChange = onNameChange,
@@ -352,7 +328,9 @@ private fun SearchRow(
                 value = uiState.albumArtist,
                 onValueChange = onAlbumArtistChange,
                 label = stringResource(R.string.admin_identify_field_album_artist),
-                modifier = Modifier.fillMaxWidth().padding(end = SearchButtonSize + FieldGap),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(end = AdminSearchButtonSize + AdminSearchFieldGap),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = searchActions,
             )
@@ -371,7 +349,7 @@ private fun SearchFieldsRow(
     val searchActions = KeyboardActions(onSearch = { onSearch() })
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(FieldGap),
+        horizontalArrangement = Arrangement.spacedBy(AdminSearchFieldGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AfinityTextField(
@@ -396,37 +374,12 @@ private fun SearchFieldsRow(
                 keyboardActions = searchActions,
             )
         }
-        val buttonColors = ButtonDefaults.buttonColors()
-        Button(
-            onClick = onSearch,
+        AdminSearchButton(
+            searching = uiState.searching,
             enabled = (uiState.canSearch || uiState.searching) && !uiState.applying,
-            shape = AdminCardShape,
-            colors =
-                if (uiState.searching) {
-                    buttonColors.copy(
-                        containerColor = buttonColors.disabledContainerColor,
-                        contentColor = buttonColors.disabledContentColor,
-                    )
-                } else {
-                    buttonColors
-                },
-            contentPadding = PaddingValues(0.dp),
-            modifier = Modifier.size(SearchButtonSize).focusRequester(searchButtonFocus),
-        ) {
-            if (uiState.searching) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp,
-                    color = LocalContentColor.current,
-                )
-            } else {
-                Icon(
-                    painterResource(R.drawable.ic_search),
-                    contentDescription = stringResource(R.string.admin_identify_search),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        }
+            onClick = onSearch,
+            modifier = Modifier.focusRequester(searchButtonFocus),
+        )
     }
 }
 
@@ -504,57 +457,6 @@ private fun ProviderIdsPanel(
     }
 }
 
-@Composable
-private fun MatchCard(
-    result: IdentifyResult,
-    square: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(AdminCardShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .clickable(onClick = onClick)
-                .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Poster(
-            url = result.imageUrl,
-            corner = 12.dp,
-            square = square,
-            modifier = Modifier.width(60.dp),
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = result.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = matchSubtitle(result),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            ProviderIdPills(
-                providerIds = result.providerIds,
-                pillColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            )
-            if (!result.overview.isNullOrBlank()) {
-                Text(
-                    text = result.overview,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProviderIdPills(providerIds: Map<String, String>, pillColor: Color) {
@@ -574,34 +476,6 @@ private fun ProviderIdPills(providerIds: Map<String, String>, pillColor: Color) 
                     Modifier.clip(RoundedCornerShape(4.dp))
                         .background(pillColor)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun Poster(url: String?, corner: Dp, square: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-            modifier
-                .aspectRatio(if (square) 1f else 2f / 3f)
-                .clip(RoundedCornerShape(corner))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (url != null) {
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Icon(
-                painterResource(if (square) R.drawable.ic_music else R.drawable.ic_movie),
-                contentDescription = stringResource(R.string.cd_admin_no_image),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(24.dp),
             )
         }
     }
@@ -630,10 +504,9 @@ private fun MatchSheet(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Poster(
-                    url = result.imageUrl,
+                AdminArtworkImage(
+                    artwork = artwork(result.imageUrl, square),
                     corner = 12.dp,
-                    square = square,
                     modifier = Modifier.width(100.dp),
                 )
                 Column(

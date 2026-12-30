@@ -22,5 +22,7 @@ data class AudiobookshelfProgressEntity(
     val pendingSync: Boolean,
     val pendingTimeListened: Double = 0.0,
     val localSessionId: String? = null,
+    val localSessionStart: Double = 0.0,
+    val localSessionListened: Double = 0.0,
     val hideFromContinueListening: Boolean = false,
 )

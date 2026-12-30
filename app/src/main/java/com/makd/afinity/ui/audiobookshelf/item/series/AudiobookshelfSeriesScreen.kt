@@ -35,6 +35,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
+import com.makd.afinity.data.models.audiobookshelf.coverUrl
+import com.makd.afinity.ui.admin.abs.AbsRssFeedPanels
+import com.makd.afinity.ui.admin.abs.rssFeedMenuAction
 import com.makd.afinity.ui.audiobookshelf.item.components.SeriesCoverGrid
 import com.makd.afinity.ui.audiobookshelf.withAbsWidth
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
@@ -45,6 +48,8 @@ import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.DetailCoverSize
 import com.makd.afinity.ui.components.DetailCoverTitle
 import com.makd.afinity.ui.components.DetailGutter
+import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.components.DetailMoreMenu
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.LandscapeDetailArrangement
@@ -63,11 +68,28 @@ fun AudiobookshelfSeriesScreen(
     onNavigateToPlayer: (String, String?, Double?) -> Unit,
     onBackClick: () -> Unit = {},
     onNavigateHome: (() -> Unit)? = null,
+    onEditSeries: () -> Unit = {},
     viewModel: AudiobookshelfSeriesViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val config by viewModel.currentConfig.collectAsStateWithLifecycle()
+    val rssFeedState by viewModel.rssFeed.state.collectAsStateWithLifecycle()
     val imageBase = config?.imageBase
+    val canEdit by viewModel.canEdit.collectAsStateWithLifecycle()
+    val moreActions = buildList {
+        if (canEdit) {
+            add(
+                DetailMenuAction(
+                    label = stringResource(R.string.abs_series_edit_title),
+                    iconRes = R.drawable.ic_edit_circle,
+                    onClick = onEditSeries,
+                ),
+            )
+        }
+        if (rssFeedState.isVisible) add(rssFeedMenuAction(onClick = viewModel.rssFeed::show))
+    }
+
+    AbsRssFeedPanels(controller = viewModel.rssFeed, name = uiState.name)
 
     val isLandscape = isLandscapeWindow()
 
@@ -94,7 +116,7 @@ fun AudiobookshelfSeriesScreen(
             uiState.books.isNotEmpty() -> {
                 val coverUrls =
                     if (imageBase != null) {
-                        uiState.books.take(4).map { "$imageBase/api/items/${it.id}/cover" }
+                        uiState.books.take(4).map { it.coverUrl(imageBase) }
                     } else {
                         emptyList()
                     }
@@ -114,7 +136,7 @@ fun AudiobookshelfSeriesScreen(
                                 modifier = Modifier.width(DetailCoverSize),
                             )
                             DetailCoverTitle(
-                                title = viewModel.seriesName,
+                                title = uiState.name,
                                 subtitle =
                                     pluralStringResource(
                                         R.plurals.abs_series_books_fmt,
@@ -122,6 +144,7 @@ fun AudiobookshelfSeriesScreen(
                                         uiState.totalBooks,
                                     ),
                             )
+                            SeriesActions(moreActions = moreActions)
                         },
                         items = {
                             item { BooksSectionTitle() }
@@ -151,7 +174,7 @@ fun AudiobookshelfSeriesScreen(
                                 modifier = Modifier.width(DetailCoverSize),
                             )
                             DetailCoverTitle(
-                                title = viewModel.seriesName,
+                                title = uiState.name,
                                 subtitle =
                                     pluralStringResource(
                                         R.plurals.abs_series_books_fmt,
@@ -159,6 +182,7 @@ fun AudiobookshelfSeriesScreen(
                                         uiState.totalBooks,
                                     ),
                             )
+                            SeriesActions(moreActions = moreActions)
                         },
                     ) {
                         item { BooksSectionTitle() }
@@ -183,6 +207,14 @@ fun AudiobookshelfSeriesScreen(
 }
 
 @Composable
+private fun SeriesActions(moreActions: List<DetailMenuAction>) {
+    if (moreActions.isEmpty()) return
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        DetailMoreMenu(moreActions)
+    }
+}
+
+@Composable
 private fun BooksSectionTitle() {
     Text(
         text = stringResource(R.string.abs_books),
@@ -198,8 +230,7 @@ private fun SeriesBookItem(
     imageBase: String?,
     onPlay: () -> Unit,
 ) {
-    val coverUrl =
-        if (imageBase != null) "$imageBase/api/items/${book.id}/cover?width=216" else null
+    val coverUrl = imageBase?.let { book.coverUrl(it, width = 216) }
 
     val sequence = book.media.metadata.series?.firstOrNull()?.sequence
     val bookLabel =
