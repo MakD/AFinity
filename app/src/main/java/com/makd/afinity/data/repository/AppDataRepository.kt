@@ -162,6 +162,7 @@ constructor(
     private val initialLoadMutex = Mutex()
     private val playbackSectionsMutex = Mutex()
     private var playbackSectionsRefreshedAt = 0L
+    @Volatile private var latestRowsItemTotal: Int? = null
     private val _lastUserDataChangedAt = MutableStateFlow(0L)
     val lastUserDataChangedAt: StateFlow<Long> = _lastUserDataChangedAt.asStateFlow()
 
@@ -1215,6 +1216,12 @@ constructor(
             }
 
             launch {
+                mediaChangeManager.libraryMetadataChanges.debounce(1500.milliseconds).collect {
+                    refreshLibrarySectionsIfTotalChanged()
+                }
+            }
+
+            launch {
                 mediaRefreshBus.events
                     .filter { it == RefreshTrigger.CONTENT_RESYNC }
                     .debounce(1500.milliseconds)
@@ -1781,6 +1788,7 @@ constructor(
         prefetchedTargets: LatestTargets? = null,
         prefetched: Deferred<LatestFetch?>? = null,
     ): LatestRows {
+        latestRowsItemTotal = null
         return try {
             val targets = latestTargets(libraries)
             val reused =
@@ -2137,6 +2145,30 @@ constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to refresh library sections")
         }
+    }
+
+    private suspend fun refreshLibrarySectionsIfTotalChanged() {
+        if (!_isInitialDataLoaded.value) return
+        val total =
+            mediaRepository
+                .getItemsResult(
+                    limit = 0,
+                    includeItemTypes = VERSIONED_ITEM_TYPES,
+                    recursive = true,
+                    fields = emptyList(),
+                    enableTotalRecordCount = true,
+                    enableImages = false,
+                    enableUserData = false,
+                )
+                .getOrElse { e ->
+                    Timber.w(e, "Could not check the item total, keeping the library sections")
+                    return
+                }
+                .totalRecordCount
+        if (total == latestRowsItemTotal) return
+        Timber.d("Item total changed ($latestRowsItemTotal -> $total), refreshing library sections")
+        refreshLibrarySections()
+        latestRowsItemTotal = total
     }
 
     suspend fun applyAdminItemChange(itemId: UUID) {
@@ -2742,6 +2774,7 @@ constructor(
         private const val OFFLINE_RECHECK_MS = 1_000L
         private const val PLAYBACK_SECTIONS_COALESCE_MS = 5_000L
         private const val FAVORITES_RECOUNT_DEBOUNCE_MS = 2_000L
+        private val VERSIONED_ITEM_TYPES = listOf("MOVIE", "EPISODE", "VIDEO", "MUSIC_VIDEO")
         private val LATEST_ROWS = setOf(HomeRow.LATEST_MOVIES, HomeRow.LATEST_TV)
         private val LATEST_BOOK_ROWS = setOf(HomeRow.LATEST_BOOKS, HomeRow.LATEST_AUDIOBOOKS)
         private val LATEST_VIDEO_ROWS =

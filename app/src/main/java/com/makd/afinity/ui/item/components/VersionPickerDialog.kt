@@ -39,6 +39,15 @@ fun VersionPickerDialog(
     }
 }
 
+internal fun resolutionLabel(height: Int): String =
+    when {
+        height > 2160 -> "8K"
+        height > 1080 -> "4K"
+        height > 720 -> "1080p"
+        height > 480 -> "720p"
+        else -> "${height}p"
+    }
+
 @Composable
 private fun buildVersionDetail(source: AfinitySource): String {
     val parts = mutableListOf<String>()
@@ -46,14 +55,7 @@ private fun buildVersionDetail(source: AfinitySource): String {
     val h = source.height
     val w = source.width
     if (h != null && h > 0) {
-        parts +=
-            when {
-                h > 2160 -> "8K"
-                h > 1080 -> "4K"
-                h > 720 -> "1080p"
-                h > 480 -> "720p"
-                else -> "${h}p"
-            }
+        parts += resolutionLabel(h)
     } else if (w != null && w > 0) {
         parts += "${w}×?"
     }

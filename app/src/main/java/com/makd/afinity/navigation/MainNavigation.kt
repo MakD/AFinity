@@ -383,6 +383,19 @@ fun MainNavigation(
     val serverRestartingMessage = stringResource(R.string.websocket_server_restarting)
     val serverShutdownMessage = stringResource(R.string.websocket_server_shutdown)
     val openCollectionLabel = stringResource(R.string.collection_open)
+    val onCollectionCreated: (String, String) -> Unit = { collectionId, message ->
+        coroutineScope.launch {
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = message,
+                    actionLabel = openCollectionLabel,
+                    duration = SnackbarDuration.Long,
+                )
+            if (result == SnackbarResult.ActionPerformed) {
+                navigator.navigate(ItemDetailKey(collectionId))
+            }
+        }
+    }
 
     LaunchedEffect(webSocketState, isPreAuth) {
         if (isPreAuth) {
@@ -853,6 +866,8 @@ fun MainNavigation(
                                     onPersonClick = { person ->
                                         navigator.openPerson(person)
                                     },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    onCollectionCreated = onCollectionCreated,
                                     modifier = Modifier.fillMaxSize(),
                                     onMenuClick = libraryMenuClick,
                                     onPhotoClick = { photo, sortBy, descending ->
@@ -893,6 +908,8 @@ fun MainNavigation(
                                     onPersonClick = { person ->
                                         navigator.openPerson(person)
                                     },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    onCollectionCreated = onCollectionCreated,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -929,6 +946,8 @@ fun MainNavigation(
                                     onPersonClick = { person ->
                                         navigator.openPerson(person)
                                     },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    onCollectionCreated = onCollectionCreated,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -966,6 +985,8 @@ fun MainNavigation(
                                     onPersonClick = { person ->
                                         navigator.openPerson(person)
                                     },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    onCollectionCreated = onCollectionCreated,
                                     modifier = Modifier.fillMaxSize(),
                                     onPhotoClick = { photo, sortBy, descending ->
                                         navigator.navigateToPhoto(photo, sortBy, descending)
@@ -1056,21 +1077,7 @@ fun MainNavigation(
                                                     snackbarHostState.showSnackbar(message)
                                                 }
                                             },
-                                            onCollectionCreated = { collectionId, message ->
-                                                coroutineScope.launch {
-                                                    val result =
-                                                        snackbarHostState.showSnackbar(
-                                                            message = message,
-                                                            actionLabel = openCollectionLabel,
-                                                            duration = SnackbarDuration.Long,
-                                                        )
-                                                    if (result == SnackbarResult.ActionPerformed) {
-                                                        navigator.navigate(
-                                                            ItemDetailKey(collectionId),
-                                                        )
-                                                    }
-                                                }
-                                            },
+                                            onCollectionCreated = onCollectionCreated,
                                             onPlayClick = { item, selection ->
                                                 PlayerLauncher.launch(
                                                     context = context,

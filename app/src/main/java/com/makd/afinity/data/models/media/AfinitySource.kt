@@ -5,6 +5,7 @@ import com.makd.afinity.data.database.entities.AfinitySourceDto
 import java.io.File
 import java.util.UUID
 import org.jellyfin.sdk.model.api.MediaSourceInfo
+import org.jellyfin.sdk.model.api.MediaSourceType
 import org.jellyfin.sdk.model.api.MediaStreamType
 
 internal const val LOCAL_SOURCE_SUFFIX = "_local"
@@ -24,7 +25,11 @@ data class AfinitySource(
     val width: Int? = null,
     val height: Int? = null,
     val runtimeTicks: Long? = null,
+    val isGrouped: Boolean = false,
 )
+
+val List<AfinitySource>.haveGroupedVersion: Boolean
+    get() = any { it.isGrouped }
 
 fun MediaSourceInfo.toAfinitySource(
     baseUrl: String,
@@ -46,6 +51,7 @@ fun MediaSourceInfo.toAfinitySource(
         width = videoStream?.width,
         height = videoStream?.height,
         runtimeTicks = runTimeTicks,
+        isGrouped = type == MediaSourceType.GROUPING,
     )
 }
 

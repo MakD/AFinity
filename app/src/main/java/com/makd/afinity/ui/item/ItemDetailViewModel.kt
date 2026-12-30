@@ -2464,6 +2464,21 @@ constructor(
             onResult(outcome)
         }
     }
+
+    fun splitVersions(targetItemId: UUID, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val isSplit = adminRepository.splitVersions(targetItemId.toString()).isSuccess
+            if (isSplit) {
+                if (targetItemId == itemId) {
+                    _selectedMediaSource.value = null
+                } else {
+                    currentEpisodesPagingSource?.invalidate()
+                    refreshFromCacheImmediate()
+                }
+            }
+            onResult(isSplit)
+        }
+    }
 }
 
 enum class DeleteOutcome {

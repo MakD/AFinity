@@ -4,17 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,10 +41,12 @@ import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityErrorBanner
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
+import com.makd.afinity.ui.components.AfinitySelectionBar
 import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.components.SelectionBarAction
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
@@ -567,34 +565,31 @@ internal fun EpisodeSelectionBar(
     modifier: Modifier = Modifier,
     showsFinished: Boolean = true,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
-        Row(
-            modifier =
-                Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    AfinitySelectionBar(
+        primary =
             if (showsFinished) {
-                FilledTonalButton(
-                    onClick = { onSetFinished(!areAllFinished) },
-                    enabled = canSetFinished,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) {
-                    Text(
+                SelectionBarAction(
+                    label =
                         stringResource(
                             if (areAllFinished) R.string.tv_podcast_mark_unfinished
                             else R.string.tv_podcast_mark_finished,
                         ),
-                    )
-                }
-            }
+                    onClick = { onSetFinished(!areAllFinished) },
+                    enabled = canSetFinished,
+                )
+            } else {
+                null
+            },
+        delete =
             if (canDelete) {
-                AbsDangerButton(
+                SelectionBarAction(
                     label = stringResource(R.string.abs_podcast_delete_count_fmt, count),
                     onClick = onDelete,
                     enabled = count > 0,
-                    modifier = Modifier.weight(1f),
                 )
-            }
-        }
-    }
+            } else {
+                null
+            },
+        modifier = modifier,
+    )
 }

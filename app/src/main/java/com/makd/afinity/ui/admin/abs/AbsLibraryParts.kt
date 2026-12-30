@@ -1,21 +1,15 @@
 package com.makd.afinity.ui.admin.abs
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -25,12 +19,9 @@ import com.makd.afinity.data.models.audiobookshelf.ABS_MAX_EDITED_ITEMS
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.ui.admin.components.AdminDropdownField
 import com.makd.afinity.ui.audiobookshelf.item.components.AbsDeleteItemDialog
-import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityErrorBanner
-import com.makd.afinity.ui.components.AfinityTopAppBarTitle
-import com.makd.afinity.ui.components.AfinityTopBar
-import com.makd.afinity.ui.components.AfinityTopBarButton
+import com.makd.afinity.ui.components.AfinitySelectionTopBar
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsSwitchItem
@@ -53,23 +44,6 @@ private fun AbsLibraryMessage.text(isPodcast: Boolean): String {
         }
     return if (serverText == null) base
     else stringResource(R.string.abs_providers_error_detail_fmt, base, serverText)
-}
-
-@Composable
-private fun TopBarMenu(actions: List<DetailMenuAction>) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        AfinityTopBarButton(
-            onClick = { expanded = true },
-            iconRes = R.drawable.ic_dots_vertical,
-            contentDescription = stringResource(R.string.watch_path_more_options),
-        )
-        AfinityActionMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            actions = actions,
-        )
-    }
 }
 
 @Composable
@@ -135,24 +109,11 @@ internal fun AbsSelectionTopBar(
         }
     }
 
-    AfinityTopBar(
-        title = {
-            AfinityTopAppBarTitle(stringResource(R.string.downloads_selected_fmt, selected.size))
-        },
-        navigationIcon = {
-            AfinityTopBarButton(
-                onClick = onClose,
-                iconRes = R.drawable.ic_close,
-                contentDescription = stringResource(R.string.cd_downloads_exit_selection),
-            )
-        },
-        actions = {
-            TextButton(onClick = onSelectAll) {
-                Text(stringResource(R.string.downloads_select_all))
-            }
-            if (actions.isNotEmpty()) TopBarMenu(actions)
-        },
-        backgroundOpacity = { 1f },
+    AfinitySelectionTopBar(
+        count = selected.size,
+        onClose = onClose,
+        onSelectAll = onSelectAll,
+        actions = actions,
     )
 }
 

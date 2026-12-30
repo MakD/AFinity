@@ -49,6 +49,7 @@ import com.makd.afinity.data.models.download.DownloadInfo
 import com.makd.afinity.data.models.download.DownloadStatus
 import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityPerson
+import com.makd.afinity.data.models.media.haveGroupedVersion
 import com.makd.afinity.navigation.LocalShowRatings
 import com.makd.afinity.navigation.LocalSideSheetEnabled
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
@@ -74,6 +75,7 @@ import com.makd.afinity.ui.item.components.shared.MediaStreamBadges
 import com.makd.afinity.ui.item.components.shared.PeopleDialog
 import com.makd.afinity.ui.item.components.shared.PlaybackSelection
 import com.makd.afinity.ui.item.components.shared.PlaybackSelectionButton
+import com.makd.afinity.ui.item.components.shared.splitVersionsAction
 import com.makd.afinity.ui.tv.item.TvEpisodeActions
 import com.makd.afinity.ui.utils.LocalFullEditingEnabled
 import com.makd.afinity.ui.utils.LocalIsTelevision
@@ -143,6 +145,7 @@ fun EpisodeDetailOverlay(
             onShowMediaInfo = if (hasMediaInfo) ({ showMediaInfo = true }) else null,
             isAdmin = isAdmin,
             canDelete = canDelete,
+            canSplitVersions = !isTelevision && episode.sources.haveGroupedVersion,
             onAdminAction = onAdminAction,
         )
 
@@ -539,6 +542,7 @@ private fun episodeMenuActions(
     onShowMediaInfo: (() -> Unit)?,
     isAdmin: Boolean,
     canDelete: Boolean,
+    canSplitVersions: Boolean,
     onAdminAction: (AdminAction) -> Unit,
 ): List<DetailMenuAction> {
     val fullEditing = LocalFullEditingEnabled.current
@@ -571,6 +575,7 @@ private fun episodeMenuActions(
                     dividerBefore = !fullEditing,
                 ),
             )
+            if (canSplitVersions) add(splitVersionsAction(onAdminAction))
             add(
                 DetailMenuAction(
                     label = stringResource(R.string.admin_action_refresh_metadata),

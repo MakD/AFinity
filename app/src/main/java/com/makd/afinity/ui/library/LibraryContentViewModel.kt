@@ -90,6 +90,7 @@ constructor(
     private val downloadPermissions: DownloadPermissions,
     private val itemStore: ItemStore,
     private val deviceFeatures: DeviceFeatures,
+    selectionFactory: LibrarySelectionController.Factory,
     @param:Assisted private val navKey: LibraryContentSource,
 ) : ViewModel() {
 
@@ -97,6 +98,8 @@ constructor(
     interface Factory {
         fun create(navKey: LibraryContentSource): LibraryContentViewModel
     }
+
+    val selection: LibrarySelectionController = selectionFactory.create(viewModelScope)
 
     val isDownloadAllowedByServer: StateFlow<Boolean> = downloadPermissions.isAllowedByServer
 
@@ -203,8 +206,10 @@ constructor(
         }
 
     private fun markRemoved(rawIds: List<String>) {
-        val ids = rawIds.mapNotNull { it.toItemUuid() }
-        if (ids.isNotEmpty()) removedItemIds.update { it + ids }
+        val ids = rawIds.mapNotNull { it.toItemUuid() }.toSet()
+        if (ids.isEmpty()) return
+        removedItemIds.update { it + ids }
+        selection.forget(ids)
     }
 
     private fun matchesStatusFilters(item: AfinityItem, filters: LibraryFilters): Boolean {
@@ -245,6 +250,7 @@ constructor(
                 if (isLoaded) {
                     loadLibraryContent()
                 } else {
+                    selection.end()
                     filterOptionsJob?.cancel()
                     filterOptionsJob = null
                     _uiState.update {
@@ -317,6 +323,16 @@ constructor(
                 libraryChangeRefreshJob = launch {
                     delay(2.seconds)
                     Timber.d("Library content changed (${event.reason}) — refreshing $libraryName")
+                    refreshItems()
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            mediaChangeManager.libraryMetadataChanges.collect { event ->
+                val source = currentLibraryPagingSource as? JellyfinItemsPagingSource
+                if (source?.hasTotalChanged() == true) {
+                    Timber.d("Item total changed (${event.reason}) — refreshing $libraryName")
                     refreshItems()
                 }
             }

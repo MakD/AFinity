@@ -335,7 +335,8 @@ private fun TvItemActions(
             canDelete = !isOffline && item.id in deletableItemIds,
             onAdminAction = { action ->
                 when (action) {
-                    AdminAction.EditMetadata -> Unit
+                    AdminAction.EditMetadata,
+                    AdminAction.SplitVersions -> Unit
                     AdminAction.Identify ->
                         identifyItemType(item)?.let { itemType ->
                             actions.onIdentifyClick(item.id.toString(), itemType)

@@ -51,13 +51,34 @@ fun RefreshMetadataDialog(
     viewModel: RefreshMetadataViewModel = hiltViewModel(),
     onQueued: (() -> Unit)? = null,
 ) {
+    RefreshMetadataDialog(
+        itemIds = listOf(itemId),
+        subject = itemName,
+        onDismiss = onDismiss,
+        includesChildren = includesChildren,
+        showTrickplay = showTrickplay,
+        viewModel = viewModel,
+        onQueued = onQueued,
+    )
+}
+
+@Composable
+fun RefreshMetadataDialog(
+    itemIds: List<String>,
+    subject: String,
+    onDismiss: () -> Unit,
+    includesChildren: Boolean = false,
+    showTrickplay: Boolean = true,
+    viewModel: RefreshMetadataViewModel = hiltViewModel(),
+    onQueued: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
-    var mode by remember(itemId) { mutableStateOf(RefreshMode.Scan) }
-    var replaceImages by remember(itemId) { mutableStateOf(false) }
-    var regenerateTrickplay by remember(itemId) { mutableStateOf(false) }
-    var refreshing by remember(itemId) { mutableStateOf(false) }
-    var failed by remember(itemId) { mutableStateOf(false) }
+    var mode by remember(itemIds) { mutableStateOf(RefreshMode.Scan) }
+    var replaceImages by remember(itemIds) { mutableStateOf(false) }
+    var regenerateTrickplay by remember(itemIds) { mutableStateOf(false) }
+    var refreshing by remember(itemIds) { mutableStateOf(false) }
+    var failed by remember(itemIds) { mutableStateOf(false) }
 
     AlertDialog(
         properties = afinityDialogProperties(),
@@ -67,7 +88,7 @@ fun RefreshMetadataDialog(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 AfinityDialogTitle(text = stringResource(R.string.admin_refresh_title))
                 Text(
-                    text = itemName,
+                    text = subject,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -147,7 +168,7 @@ fun RefreshMetadataDialog(
                 onClick = {
                     refreshing = true
                     failed = false
-                    viewModel.refresh(itemId, mode, replaceImages, regenerateTrickplay) { queued ->
+                    viewModel.refresh(itemIds, mode, replaceImages, regenerateTrickplay) { queued ->
                         refreshing = false
                         if (queued) {
                             if (onQueued != null) {
