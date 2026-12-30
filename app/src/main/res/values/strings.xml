@@ -3945,6 +3945,7 @@
     <string name="abs_sessions_title">Listening sessions</string>
     <string name="abs_sessions_summary">Who listened to what, and when</string>
     <string name="abs_sessions_everyone">Everyone</string>
+    <string name="abs_sessions_person_title">Show sessions of</string>
     <string name="abs_sessions_open_now">Open now</string>
     <string name="abs_sessions_history">History</string>
     <string name="abs_sessions_empty">No listening sessions yet</string>

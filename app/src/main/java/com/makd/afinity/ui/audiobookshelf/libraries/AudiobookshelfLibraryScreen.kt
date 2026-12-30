@@ -35,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
-import com.makd.afinity.ui.admin.abs.AbsLibraryMenu
 import com.makd.afinity.ui.admin.abs.AbsLibraryPanels
 import com.makd.afinity.ui.admin.abs.AbsSelectionPanel
 import com.makd.afinity.ui.admin.abs.AbsSelectionTopBar
@@ -70,9 +69,6 @@ fun AudiobookshelfLibraryScreen(
     onNavigateToItem: (String) -> Unit,
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
-    onAddPodcast: () -> Unit,
-    onImportPodcasts: (source: String) -> Unit,
-    onUpload: () -> Unit,
     onEditItems: (itemIds: List<String>) -> Unit,
     onShowMessage: (String) -> Unit,
     mainUiState: MainUiState,
@@ -155,15 +151,6 @@ fun AudiobookshelfLibraryScreen(
                         name = mainUiState.userName,
                         imageUrl = mainUiState.userProfileImageUrl,
                     ),
-                actions = {
-                    AbsLibraryMenu(
-                        state = adminState,
-                        onAddPodcast = onAddPodcast,
-                        onImportPodcasts = onImportPodcasts,
-                        onExportPodcasts = admin::exportPodcasts,
-                        onUpload = onUpload,
-                    )
-                },
             )
         },
     ) { innerPadding ->
@@ -269,21 +256,20 @@ fun AudiobookshelfLibraryScreen(
                             }
                         }
 
-                        if (selectedIds == null) {
-                            Box(
-                                modifier = Modifier.fillMaxHeight(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AlphabetScroller(
-                                    selectedLetter = selectedLetter,
-                                    onLetterSelected = viewModel::onLetterSelected,
-                                    modifier =
-                                        Modifier.background(
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                                            shape = MaterialTheme.shapes.small,
-                                        ),
-                                )
-                            }
+                        Box(
+                            modifier = Modifier.fillMaxHeight(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AlphabetScroller(
+                                selectedLetter = selectedLetter,
+                                onLetterSelected = viewModel::onLetterSelected,
+                                modifier =
+                                    Modifier.background(
+                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                                        shape = MaterialTheme.shapes.small,
+                                    ),
+                                enabled = selectedIds == null,
+                            )
                         }
                     }
                 }

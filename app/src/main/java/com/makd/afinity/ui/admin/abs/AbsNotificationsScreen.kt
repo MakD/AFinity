@@ -37,6 +37,7 @@ import com.makd.afinity.ui.components.AfinitySwitch
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
+import com.makd.afinity.ui.theme.isDarkSurface
 
 private const val APPRISE_URL = "https://github.com/caronc/apprise-api"
 
@@ -197,7 +198,12 @@ private fun AppriseServerGroup(
             onClick = { runCatching { uriHandler.openUri(APPRISE_URL) } },
             leading = {
                 Image(
-                    painter = painterResource(id = R.drawable.ic_brand_apprise),
+                    painter =
+                        painterResource(
+                            id =
+                                if (isDarkSurface()) R.drawable.ic_brand_apprise_light
+                                else R.drawable.ic_brand_apprise_dark,
+                        ),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                 )

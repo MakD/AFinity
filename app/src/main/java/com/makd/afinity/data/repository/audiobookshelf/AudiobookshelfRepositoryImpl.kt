@@ -416,10 +416,16 @@ constructor(
 
     private val sessionSwitchMutex = Mutex()
 
-    override suspend fun setActiveJellyfinSession(serverId: String, userId: UUID) =
-        sessionSwitchMutex.withLock {
-            switchSessionLocked(serverId, userId)
+    override suspend fun setActiveJellyfinSession(serverId: String, userId: UUID) {
+        sessionSwitchMutex.withLock { switchSessionLocked(serverId, userId) }
+        if (
+            _isAuthenticated.value &&
+                _isReachable.value &&
+                _currentAccount.value?.permissions == null
+        ) {
+            refreshCurrentAccount()
         }
+    }
 
     private suspend fun switchSessionLocked(serverId: String, userId: UUID) {
         val requested = serverId to userId

@@ -1,6 +1,5 @@
 package com.makd.afinity.ui.admin.abs
 
-import android.net.Uri
 import androidx.annotation.StringRes
 import com.makd.afinity.R
 import com.makd.afinity.data.manager.DeviceFeatures
@@ -48,8 +47,6 @@ data class AbsLibraryRights(
     val isAdmin: Boolean = false,
     val canUpdate: Boolean = false,
     val canDelete: Boolean = false,
-    val canUpload: Boolean = false,
-    val canDownload: Boolean = false,
 )
 
 data class AbsBatchMatchChoice(
@@ -174,9 +171,22 @@ constructor(
     }
 
     private suspend fun loadLibrary() {
-        if (work.value.library != null) return
+        val current = work.value.library
+        if (current?.provider != null) return
+        if (current == null) {
+            val saved =
+                audiobookshelfRepository.getLibrariesFlow().first().firstOrNull {
+                    it.id == libraryId
+                }
+            if (saved != null) work.update { it.copy(library = saved) }
+        }
         adminRepository.getLibrary(libraryId).onSuccess { library ->
-            work.update { it.copy(library = library) }
+            work.update {
+                it.copy(
+                    library = library,
+                    match = it.match.copy(provider = it.match.provider ?: library.provider),
+                )
+            }
         }
     }
 
@@ -232,15 +242,23 @@ constructor(
     fun match() {
         val ids = selectedIds()
         val choice = work.value.match
-        val options =
-            AbsBatchMatchOptions(
-                provider = choice.provider,
-                replacesCovers = choice.replacesCovers,
-                replacesDetails = choice.replacesDetails,
-            )
         scope.launch { socketManager.keepConnected() }
         run(ids, R.string.abs_batch_match_started_fmt, R.string.abs_batch_match_failed) {
-            adminRepository.matchItems(AbsBatchMatchRequest(ids, options))
+            val provider =
+                choice.provider?.let { Result.success(it) }
+                    ?: adminRepository.getLibrary(libraryId).map { it.provider }
+            provider.fold(
+                onSuccess = {
+                    val options =
+                        AbsBatchMatchOptions(
+                            provider = it,
+                            replacesCovers = choice.replacesCovers,
+                            replacesDetails = choice.replacesDetails,
+                        )
+                    adminRepository.matchItems(AbsBatchMatchRequest(ids, options))
+                },
+                onFailure = { Result.failure(it) },
+            )
         }
     }
 
@@ -371,26 +389,6 @@ constructor(
         it.copy(isBusy = false, panel = null, selectedIds = null, message = message)
     }
 
-    fun exportPodcasts(target: Uri) {
-        if (work.value.isBusy) return
-        work.update { it.copy(isBusy = true) }
-        scope.launch {
-            val message =
-                adminRepository
-                    .exportPodcastList(libraryId, target)
-                    .fold(
-                        onSuccess = { AbsLibraryMessage(R.string.abs_podcast_list_exported) },
-                        onFailure = { error ->
-                            AbsLibraryMessage(
-                                R.string.abs_podcast_list_export_failed,
-                                serverText = error.absServerMessage(),
-                            )
-                        },
-                    )
-            work.update { it.copy(isBusy = false, message = message) }
-        }
-    }
-
     fun playingItemId(): String? =
         playbackManager.playbackState.value.let { playback ->
             playback.itemId.takeIf { playback.sessionId != null }
@@ -404,7 +402,5 @@ constructor(
             isAdmin = this?.isAdmin == true,
             canUpdate = this?.permissions?.update == true,
             canDelete = this?.permissions?.delete == true,
-            canUpload = this?.permissions?.upload == true,
-            canDownload = this?.permissions?.download == true,
         )
 }

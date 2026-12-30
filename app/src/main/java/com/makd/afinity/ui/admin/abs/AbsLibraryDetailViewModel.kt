@@ -1,13 +1,17 @@
 package com.makd.afinity.ui.admin.abs
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ServerFolder
 import com.makd.afinity.data.models.audiobookshelf.ABS_MEDIA_TYPE_PODCAST
 import com.makd.afinity.data.models.audiobookshelf.AbsEpisodeDownloads
 import com.makd.afinity.data.models.audiobookshelf.AbsLibraryFormOptions
 import com.makd.afinity.data.models.audiobookshelf.AbsTask
 import com.makd.afinity.data.models.audiobookshelf.Library
+import com.makd.afinity.data.models.audiobookshelf.UserPermissions
+import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.admin.AbsAdminRepository
 import com.makd.afinity.navigation.AbsAdminLibraryKey
 import com.makd.afinity.ui.admin.config.ConfigFormEditor
@@ -49,6 +53,7 @@ data class AbsLibraryDetailUiState(
     val isStopping: Boolean = false,
     val isRemoving: Boolean = false,
     val isChangingFolders: Boolean = false,
+    val isExporting: Boolean = false,
     val episodeDownloads: AbsEpisodeDownloads? = null,
 ) {
     val folderPaths: List<String>
@@ -63,6 +68,7 @@ private data class LoadedLibrary(
     val missing: Boolean = false,
     val stoppingTaskId: String? = null,
     val isChangingFolders: Boolean = false,
+    val isExporting: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -71,6 +77,7 @@ class AbsLibraryDetailViewModel
 @AssistedInject
 constructor(
     private val adminRepository: AbsAdminRepository,
+    audiobookshelfRepository: AudiobookshelfRepository,
     @Assisted private val navKey: AbsAdminLibraryKey,
 ) : ViewModel() {
 
@@ -90,6 +97,18 @@ constructor(
 
     private val _commandError = MutableSharedFlow<String?>(extraBufferCapacity = 1)
     val commandError: SharedFlow<String?> = _commandError.asSharedFlow()
+
+    private val _exportMessages = MutableSharedFlow<AbsLibraryMessage>(extraBufferCapacity = 1)
+    val exportMessages: SharedFlow<AbsLibraryMessage> = _exportMessages.asSharedFlow()
+
+    val permissions: StateFlow<UserPermissions?> =
+        audiobookshelfRepository.currentAccount
+            .map { it?.permissions }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                audiobookshelfRepository.currentAccount.value?.permissions,
+            )
 
     private val episodeDownloads: Flow<AbsEpisodeDownloads?> =
         loaded
@@ -176,6 +195,27 @@ constructor(
     fun scan() {
         viewModelScope.launch {
             adminRepository.scanLibrary(navKey.libraryId).onFailure(::reportFailure)
+        }
+    }
+
+    fun exportPodcasts(target: Uri) {
+        if (loaded.value.isExporting) return
+        loaded.update { it.copy(isExporting = true) }
+        viewModelScope.launch {
+            val message =
+                adminRepository
+                    .exportPodcastList(navKey.libraryId, target)
+                    .fold(
+                        onSuccess = { AbsLibraryMessage(R.string.abs_podcast_list_exported) },
+                        onFailure = { error ->
+                            AbsLibraryMessage(
+                                R.string.abs_podcast_list_export_failed,
+                                serverText = error.absServerMessage(),
+                            )
+                        },
+                    )
+            loaded.update { it.copy(isExporting = false) }
+            _exportMessages.tryEmit(message)
         }
     }
 
@@ -290,6 +330,7 @@ constructor(
             isStopping = task != null && task.id == loaded.stoppingTaskId,
             isRemoving = navKey.libraryId in removingIds,
             isChangingFolders = loaded.isChangingFolders,
+            isExporting = loaded.isExporting,
             episodeDownloads = episodeDownloads,
         )
     }

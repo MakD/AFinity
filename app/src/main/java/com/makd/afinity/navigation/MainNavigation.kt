@@ -2205,6 +2205,17 @@ fun MainNavigation(
                                             )
                                         }
                                     },
+                                    onAddPodcast = { libraryId ->
+                                        navigator.navigateSingleTop(AbsAddPodcastKey(libraryId))
+                                    },
+                                    onImportPodcasts = { libraryId, source ->
+                                        navigator.navigateSingleTop(
+                                            AbsImportPodcastsKey(libraryId, source),
+                                        )
+                                    },
+                                    onUpload = { libraryId ->
+                                        navigator.navigateSingleTop(AbsUploadKey(libraryId))
+                                    },
                                 )
                             }
 
@@ -2705,19 +2716,6 @@ fun MainNavigation(
                                     }
                                 AudiobookshelfLibraryScreen(
                                     viewModel = audiobookshelfLibraryViewModel,
-                                    onAddPodcast = {
-                                        navigator.navigateSingleTop(
-                                            AbsAddPodcastKey(key.libraryId),
-                                        )
-                                    },
-                                    onImportPodcasts = { source ->
-                                        navigator.navigateSingleTop(
-                                            AbsImportPodcastsKey(key.libraryId, source),
-                                        )
-                                    },
-                                    onUpload = {
-                                        navigator.navigateSingleTop(AbsUploadKey(key.libraryId))
-                                    },
                                     onEditItems = { itemIds ->
                                         navigator.navigateSingleTop(
                                             AbsEditItemsKey(key.libraryId, itemIds),

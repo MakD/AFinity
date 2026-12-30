@@ -3,12 +3,16 @@ package com.makd.afinity.ui.admin.abs
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -21,8 +25,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -45,14 +52,20 @@ import com.makd.afinity.ui.admin.components.timeLabel
 import com.makd.afinity.ui.admin.components.timelineLoadState
 import com.makd.afinity.ui.admin.users.UserPlayingColor
 import com.makd.afinity.ui.components.AfinityConfirmDialog
+import com.makd.afinity.ui.components.AfinityOptionRow
+import com.makd.afinity.ui.components.AfinityPickerDialog
 import com.makd.afinity.ui.components.AfinityTopBarButton
+import com.makd.afinity.ui.components.FAB_CONTENT_BOTTOM_PADDING
+import com.makd.afinity.ui.components.FilterSortToolbar
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
-import com.makd.afinity.ui.components.SelectableChipRow
 import com.makd.afinity.ui.components.SelectionIndicator
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.loadingFade
+import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
+
+private const val DISABLED_ALPHA = 0.38f
 
 @Composable
 fun AbsSessionsScreen(
@@ -75,8 +88,10 @@ fun AbsSessionsScreen(
     var selectedIds by rememberSaveable { mutableStateOf(listOf<String>()) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
     var showSort by rememberSaveable { mutableStateOf(false) }
+    var showPeople by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var sheetSession by remember { mutableStateOf<AbsSession?>(null) }
+    val toolbarScroll = rememberFilterSortToolbarScrollBehavior()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val commandFailedMessage = stringResource(R.string.session_command_failed)
@@ -137,6 +152,18 @@ fun AbsSessionsScreen(
         )
     }
 
+    if (showPeople) {
+        PersonDialog(
+            users = users,
+            selectedId = query.userId,
+            onSelect = {
+                showPeople = false
+                viewModel.selectPerson(it)
+            },
+            onDismiss = { showPeople = false },
+        )
+    }
+
     if (confirmDelete) {
         AfinityConfirmDialog(
             title = stringResource(R.string.abs_sessions_delete_title),
@@ -175,12 +202,6 @@ fun AbsSessionsScreen(
                 TextButton(onClick = { selectedIds = history.loadedSessionIds() }) {
                     Text(stringResource(R.string.downloads_select_all))
                 }
-            } else {
-                AfinityTopBarButton(
-                    onClick = { showSort = true },
-                    iconRes = R.drawable.ic_arrows_sort,
-                    contentDescription = stringResource(R.string.cd_sort_fab),
-                )
             }
         },
         bottomBar =
@@ -202,20 +223,13 @@ fun AbsSessionsScreen(
                 null
             },
     ) { contentPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
-            if (!selectionMode && users.size > 1) {
-                PersonChips(
-                    users = users,
-                    selectedId = query.userId,
-                    onSelect = viewModel::selectPerson,
-                )
-            }
-
+        Box(modifier = Modifier.fillMaxSize().padding(contentPadding).nestedScroll(toolbarScroll)) {
             val refresh = history.loadState.refresh
+            val isEmpty = history.itemCount == 0 && openSessions.isEmpty()
             Box(modifier = Modifier.fillMaxSize().loadingFade()) {
                 when {
                     history.itemCount == 0 && refresh is LoadState.Loading -> FullScreenLoading()
-                    history.itemCount == 0 && openSessions.isEmpty() ->
+                    isEmpty ->
                         if (refresh is LoadState.Error) {
                             FullScreenError(
                                 message = stringResource(R.string.error_load_content_generic),
@@ -230,7 +244,7 @@ fun AbsSessionsScreen(
                         }
                     else ->
                         SessionTimeline(
-                            openSessions = if (selectionMode) emptyList() else openSessions,
+                            openSessions = openSessions,
                             history = history,
                             sort = query.sort,
                             listState =
@@ -252,28 +266,54 @@ fun AbsSessionsScreen(
                         )
                 }
             }
+
+            val hasNothingToSort =
+                isEmpty && refresh is LoadState.NotLoading && query.userId == null
+            if (!selectionMode && !hasNothingToSort) {
+                FilterSortToolbar(
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                    onFilterClick =
+                        if (users.size > 1 || query.userId != null) {
+                            { showPeople = true }
+                        } else {
+                            null
+                        },
+                    filterActive = query.userId != null,
+                    filterCount = if (query.userId != null) 1 else 0,
+                    onSortClick = { showSort = true },
+                    scrollBehavior = toolbarScroll.takeUnless { isEmpty },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun PersonChips(
+private fun PersonDialog(
     users: List<AbsUser>,
     selectedId: String?,
     onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    val options = remember(users) { listOf<String?>(null) + users.map { it.id } }
-    val names = remember(users) { users.associate { it.id to it.username } }
-
-    SelectableChipRow(
-        options = options,
-        selected = selectedId,
-        label = { id ->
-            if (id == null) stringResource(R.string.abs_sessions_everyone) else names[id].orEmpty()
-        },
-        onSelect = onSelect,
-        modifier = Modifier.padding(top = 16.dp),
-    )
+    AfinityPickerDialog(
+        title = stringResource(R.string.abs_sessions_person_title),
+        onDismiss = onDismiss,
+    ) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            AfinityOptionRow(
+                label = stringResource(R.string.abs_sessions_everyone),
+                selected = selectedId == null,
+                onClick = { onSelect(null) },
+            )
+            users.forEach { user ->
+                AfinityOptionRow(
+                    label = user.username,
+                    selected = user.id == selectedId,
+                    onClick = { onSelect(user.id) },
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -290,7 +330,7 @@ private fun SessionTimeline(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = AdminTimelinePadding,
+        contentPadding = AdminTimelinePadding + PaddingValues(bottom = FAB_CONTENT_BOTTOM_PADDING),
     ) {
         if (openSessions.isNotEmpty()) {
             item(key = "open") {
@@ -303,7 +343,7 @@ private fun SessionTimeline(
                     session = session,
                     followsEntry = index > 0,
                     precedesEntry = index < openSessions.lastIndex,
-                    onClick = { onOpenSession(session) },
+                    onClick = { onOpenSession(session) }.takeIf { selectedIds == null },
                 )
             }
             if (sort != AbsSessionSort.LAST_UPDATE && history.itemCount > 0) {
@@ -365,7 +405,7 @@ private fun OpenSessionRow(
     session: AbsSession,
     followsEntry: Boolean,
     precedesEntry: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     val owner = absSessionOwner(session)
     SessionRow(
@@ -380,6 +420,7 @@ private fun OpenSessionRow(
         followsEntry = followsEntry,
         precedesEntry = precedesEntry,
         onClick = onClick,
+        modifier = Modifier.alpha(if (onClick != null) 1f else DISABLED_ALPHA),
     )
 }
 
@@ -426,11 +467,13 @@ private fun SessionRow(
     tint: Color,
     followsEntry: Boolean,
     precedesEntry: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     AdminTimelineRow(
+        modifier = modifier,
         time = session.updatedAt?.let { timeLabel(it.toLocalDateTime()) }.orEmpty(),
         label = label,
         title = listOfNotNull(session.podcastTitle, absSessionTitle(session)).joinToString(": "),

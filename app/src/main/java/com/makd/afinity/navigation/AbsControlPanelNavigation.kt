@@ -55,6 +55,9 @@ fun AbsControlPanelRoute(
     onBackClick: () -> Unit,
     onOpenItem: (String) -> Unit,
     onPlaySession: (AbsSession) -> Unit,
+    onAddPodcast: (libraryId: String) -> Unit,
+    onImportPodcasts: (libraryId: String, source: String) -> Unit,
+    onUpload: (libraryId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AbsControlPanelViewModel = hiltViewModel(),
 ) {
@@ -216,6 +219,9 @@ fun AbsControlPanelRoute(
                 onOpenNarrators = {
                     backStack.pushSingleTop(AbsAdminNarratorsKey(key.libraryId))
                 },
+                onAddPodcast = { onAddPodcast(key.libraryId) },
+                onImportPodcasts = { source -> onImportPodcasts(key.libraryId, source) },
+                onUpload = { onUpload(key.libraryId) },
                 viewModel =
                     hiltViewModel<AbsLibraryDetailViewModel, AbsLibraryDetailViewModel.Factory> {
                         it.create(key)

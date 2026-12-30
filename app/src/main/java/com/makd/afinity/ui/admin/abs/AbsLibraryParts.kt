@@ -1,8 +1,5 @@
 package com.makd.afinity.ui.admin.abs
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.audiobookshelf.ABS_MAX_EDITED_ITEMS
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
-import com.makd.afinity.data.models.audiobookshelf.toServerFileName
 import com.makd.afinity.ui.admin.components.AdminDropdownField
 import com.makd.afinity.ui.audiobookshelf.item.components.AbsDeleteItemDialog
 import com.makd.afinity.ui.components.AfinityActionMenu
@@ -38,9 +34,6 @@ import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsSwitchItem
-
-private const val PODCAST_LIST_MIME_TYPE = "text/x-opml"
-private const val PODCAST_LIST_EXTENSION = ".opml"
 
 @Composable
 internal fun absItemCountText(count: Int, isPodcast: Boolean): String =
@@ -60,64 +53,6 @@ private fun AbsLibraryMessage.text(isPodcast: Boolean): String {
         }
     return if (serverText == null) base
     else stringResource(R.string.abs_providers_error_detail_fmt, base, serverText)
-}
-
-@Composable
-internal fun AbsLibraryMenu(
-    state: AbsLibraryState,
-    onAddPodcast: () -> Unit,
-    onImportPodcasts: (source: String) -> Unit,
-    onExportPodcasts: (target: Uri) -> Unit,
-    onUpload: () -> Unit,
-) {
-    val importLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) onImportPodcasts(uri.toString())
-        }
-    val exportLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument(PODCAST_LIST_MIME_TYPE),
-        ) { uri ->
-            if (uri != null) onExportPodcasts(uri)
-        }
-    val library = state.library ?: return
-    val rights = state.rights
-    if (state.isTelevision || !rights.isOnline) return
-
-    val addLabel = stringResource(R.string.abs_add_podcast_title)
-    val uploadLabel = stringResource(R.string.abs_upload_title)
-    val importLabel = stringResource(R.string.abs_podcast_list_import)
-    val exportLabel = stringResource(R.string.abs_podcast_list_export)
-    val actions = buildList {
-        val isPodcastAdmin = state.isPodcast && rights.isAdmin
-        if (isPodcastAdmin) add(DetailMenuAction(addLabel, R.drawable.ic_add, onAddPodcast))
-        if (rights.canUpload) add(DetailMenuAction(uploadLabel, R.drawable.ic_upload, onUpload))
-        if (isPodcastAdmin) {
-            add(
-                DetailMenuAction(
-                    label = importLabel,
-                    iconRes = R.drawable.ic_list_numbers,
-                    onClick = { importLauncher.launch(arrayOf("*/*")) },
-                    dividerBefore = true,
-                ),
-            )
-        }
-        if (isPodcastAdmin && rights.canDownload) {
-            add(
-                DetailMenuAction(
-                    label = exportLabel,
-                    iconRes = R.drawable.ic_download_arrow,
-                    onClick = {
-                        exportLauncher.launch(
-                            library.name.toServerFileName() + PODCAST_LIST_EXTENSION,
-                        )
-                    },
-                    enabled = !state.isBusy,
-                ),
-            )
-        }
-    }
-    if (actions.isNotEmpty()) TopBarMenu(actions)
 }
 
 @Composable

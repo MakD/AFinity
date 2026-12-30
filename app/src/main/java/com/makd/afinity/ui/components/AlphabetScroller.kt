@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -36,12 +37,14 @@ private val TvLetterHeight = 16.sp
 private val TvAllMinTextSize = 7.sp
 
 private const val ALL_KEY = "all"
+private const val DISABLED_ALPHA = 0.38f
 
 @Composable
 fun AlphabetScroller(
     selectedLetter: String?,
     onLetterSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val letters = remember { listOf("#") + ('A'..'Z').map { it.toString() } }
     val isTelevision = LocalIsTelevision.current
@@ -63,6 +66,7 @@ fun AlphabetScroller(
             modifier
                 .then(focusModifier)
                 .width(if (isTelevision) TvScrollerWidth else 32.dp)
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
                 .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(if (isTelevision) 0.dp else 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -73,6 +77,7 @@ fun AlphabetScroller(
                     text = stringResource(R.string.filter_all),
                     isSelected = !hasSelection,
                     onClick = { selectedLetter?.let(onLetterSelected) },
+                    enabled = enabled,
                     shrinksToFit = true,
                 )
             }
@@ -83,6 +88,7 @@ fun AlphabetScroller(
                 text = letter,
                 isSelected = isSelected,
                 onClick = { onLetterSelected(letter) },
+                enabled = enabled,
                 modifier = if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
             )
         }
@@ -94,6 +100,7 @@ private fun ScrollerEntry(
     text: String,
     isSelected: Boolean,
     onClick: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
     shrinksToFit: Boolean = false,
 ) {
@@ -130,6 +137,7 @@ private fun ScrollerEntry(
                 .clickable(
                     indication = tvFocusIndication(verticalOutset = 2.dp),
                     interactionSource = remember { MutableInteractionSource() },
+                    enabled = enabled,
                     role = Role.Button,
                     onClick = onClick,
                 )

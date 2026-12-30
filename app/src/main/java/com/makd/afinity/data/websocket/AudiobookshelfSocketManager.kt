@@ -418,7 +418,7 @@ constructor(
 
         fun listen(event: String, onPayload: (AbsCoverSearchPayload) -> Unit) {
             val listener = Emitter.Listener { args ->
-                val payload = parseCoverSearch(args.firstOrNull(), event)
+                val payload = parse<AbsCoverSearchPayload>(args.firstOrNull(), event)
                 if (payload?.requestId == requestId) onPayload(payload)
             }
             listeners[event] = listener
@@ -470,16 +470,6 @@ constructor(
         }
     }
         .buffer(Channel.UNLIMITED)
-
-    private fun parseCoverSearch(payload: Any?, source: String): AbsCoverSearchPayload? {
-        val raw = payload?.toString() ?: return null
-        return try {
-            json.decodeFromString<AbsCoverSearchPayload>(raw)
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse $source (${e::class.simpleName})")
-            null
-        }
-    }
 
     private fun restartIdleTimer() {
         idleJob?.cancel()
@@ -701,45 +691,38 @@ constructor(
         }
     }
 
+    private inline fun <reified T> parse(payload: Any?, source: String): T? {
+        val raw = payload?.toString() ?: return null
+        return try {
+            json.decodeFromString<T>(raw)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e("AbsSocket: failed to parse $source (${e::class.simpleName})")
+            null
+        }
+    }
+
     private fun handleLogLine(payload: Any?) {
         if (_logLines.subscriptionCount.value == 0) return
-        val raw = payload?.toString() ?: return
-        try {
-            _logLines.tryEmit(json.decodeFromString<AbsLogLine>(raw))
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse log (${e::class.simpleName})")
-        }
+        val line = parse<AbsLogLine>(payload, "log") ?: return
+        _logLines.tryEmit(line)
     }
 
     private fun handleEreadersChanged(payload: Any?) {
         _adminEvents.tryEmit(AbsAdminEvent.EreadersChanged)
-        val raw = payload?.toString() ?: return
-        try {
-            val change = json.decodeFromString<AbsEreadersResponse>(raw)
-            audiobookshelfRepository.applyEreaders(change.ereaders)
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse e-readers (${e::class.simpleName})")
-        }
+        val change = parse<AbsEreadersResponse>(payload, "e-readers") ?: return
+        audiobookshelfRepository.applyEreaders(change.ereaders)
     }
 
     private fun handleFeedChanged(payload: Any?, isOpen: Boolean) {
-        val raw = payload?.toString() ?: return
-        try {
-            val feed = json.decodeFromString<AbsRssFeed>(raw)
-            _events.tryEmit(AbsSocketEvent.FeedChanged(feed, isOpen))
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse an RSS feed (${e::class.simpleName})")
-        }
+        val feed = parse<AbsRssFeed>(payload, "an RSS feed") ?: return
+        _events.tryEmit(AbsSocketEvent.FeedChanged(feed, isOpen))
     }
 
     private fun handleShareChanged(payload: Any?, isOpen: Boolean) {
-        val raw = payload?.toString() ?: return
-        try {
-            val share = json.decodeFromString<AbsMediaShare>(raw)
-            _events.tryEmit(AbsSocketEvent.ShareChanged(share, isOpen))
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse a share link (${e::class.simpleName})")
-        }
+        val share = parse<AbsMediaShare>(payload, "a share link") ?: return
+        _events.tryEmit(AbsSocketEvent.ShareChanged(share, isOpen))
     }
 
     private fun handleItemTool(
@@ -747,12 +730,8 @@ constructor(
         toEvent: (AbsItemToolPayload) -> AbsItemToolEvent?,
     ) {
         if (_itemToolEvents.subscriptionCount.value == 0) return
-        val raw = payload?.toString() ?: return
-        try {
-            toEvent(json.decodeFromString<AbsItemToolPayload>(raw))?.let(_itemToolEvents::tryEmit)
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse an audio tool event (${e::class.simpleName})")
-        }
+        val change = parse<AbsItemToolPayload>(payload, "an audio tool event") ?: return
+        toEvent(change)?.let(_itemToolEvents::tryEmit)
     }
 
     private fun AbsItemToolPayload.toTrackProgress(percent: Double): AbsItemToolEvent? = ino?.let {
@@ -760,12 +739,8 @@ constructor(
     }
 
     private fun handleBatchMatch(payload: Any?) {
-        val raw = payload?.toString() ?: return
-        try {
-            _batchMatchResults.tryEmit(json.decodeFromString<AbsBatchMatchResult>(raw))
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse a match result (${e::class.simpleName})")
-        }
+        val result = parse<AbsBatchMatchResult>(payload, "a match result") ?: return
+        _batchMatchResults.tryEmit(result)
     }
 
     private fun handleEpisodeDownload(
@@ -773,35 +748,22 @@ constructor(
         toEvent: (AbsEpisodeDownload) -> AbsEpisodeDownloadEvent,
     ) {
         if (_episodeDownloads.subscriptionCount.value == 0) return
-        val raw = payload?.toString() ?: return
-        try {
-            _episodeDownloads.tryEmit(toEvent(json.decodeFromString<AbsEpisodeDownload>(raw)))
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse an episode download (${e::class.simpleName})")
-        }
+        val download = parse<AbsEpisodeDownload>(payload, "an episode download") ?: return
+        _episodeDownloads.tryEmit(toEvent(download))
     }
 
     private fun handleTaskChanged(payload: Any?, source: String) {
         if (_adminEvents.subscriptionCount.value == 0) return
-        val raw = payload?.toString() ?: return
-        try {
-            _adminEvents.tryEmit(AbsAdminEvent.TaskChanged(json.decodeFromString<AbsTask>(raw)))
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse $source (${e::class.simpleName})")
-        }
+        val task = parse<AbsTask>(payload, source) ?: return
+        _adminEvents.tryEmit(AbsAdminEvent.TaskChanged(task))
     }
 
     private fun handleTaskProgress(payload: Any?) {
         if (_adminEvents.subscriptionCount.value == 0) return
-        val raw = payload?.toString() ?: return
-        try {
-            val event = json.decodeFromString<AbsTaskProgressPayload>(raw)
-            val itemId = event.libraryItemId ?: return
-            val percent = event.progress ?: return
-            _adminEvents.tryEmit(AbsAdminEvent.TaskProgress(itemId, percent))
-        } catch (e: Exception) {
-            Timber.e("AbsSocket: failed to parse task_progress (${e::class.simpleName})")
-        }
+        val event = parse<AbsTaskProgressPayload>(payload, "task_progress") ?: return
+        val itemId = event.libraryItemId ?: return
+        val percent = event.progress ?: return
+        _adminEvents.tryEmit(AbsAdminEvent.TaskProgress(itemId, percent))
     }
 
     private fun handleSessionClosed(sessionId: String) {

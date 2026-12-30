@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.data.models.media.AfinityExternalUrl
 import com.makd.afinity.data.models.media.AfinityItem
+import com.makd.afinity.ui.theme.isDarkSurface
 import com.makd.afinity.ui.utils.IntentUtils
 import com.makd.afinity.ui.utils.LocalLinksEnabled
 import kotlin.math.pow
@@ -43,7 +44,9 @@ fun ExternalLinksSection(externalUrls: List<AfinityExternalUrl>?) {
     if (!LocalLinksEnabled.current) return
     val context = LocalContext.current
     val defaultLinkName = stringResource(R.string.external_link_default_name)
-    val externalLinks = remember(externalUrls) { getExternalLinks(externalUrls, defaultLinkName) }
+    val onDark = isDarkSurface()
+    val externalLinks =
+        remember(externalUrls, onDark) { getExternalLinks(externalUrls, defaultLinkName, onDark) }
 
     if (externalLinks.isNotEmpty()) {
         LazyRow(
@@ -91,6 +94,7 @@ private data class ExternalLink(val name: String, val url: String, val iconRes: 
 private fun getExternalLinks(
     externalUrls: List<AfinityExternalUrl>?,
     defaultName: String,
+    onDark: Boolean,
 ): List<ExternalLink> {
     val links = mutableListOf<ExternalLink>()
 
@@ -102,11 +106,12 @@ private fun getExternalLinks(
 
         val iconRes =
             when {
-                "anidb" in lowerUrl -> R.drawable.ic_anidb
+                "anidb" in lowerUrl ->
+                    if (onDark) R.drawable.ic_anidb_light else R.drawable.ic_anidb_dark
                 "comicvine" in lowerUrl -> R.drawable.ic_comicvine
                 "musicbrainz" in lowerUrl -> R.drawable.ic_musicbrainz_logo
-                "theaudiodb" in lowerUrl -> R.drawable.ic_audiodb
-                "audiodb" in lowerUrl -> R.drawable.ic_audiodb
+                "audiodb" in lowerUrl ->
+                    if (onDark) R.drawable.ic_audiodb_light else R.drawable.ic_audiodb_dark
                 "imdb" in lowerUrl -> R.drawable.ic_imdb_logo
                 "themoviedb.org/collection" in lowerUrl -> R.drawable.ic_tmdb_collection
                 "themoviedb.org/movie" in lowerUrl -> R.drawable.ic_tmdb
