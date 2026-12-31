@@ -56,6 +56,7 @@ private val ArtworkBlur = 24.dp
 
 @Immutable
 internal data class ActiveSession(
+    val id: String?,
     val title: String?,
     val subtitle: String?,
     val artworkUrl: String?,
@@ -138,6 +139,7 @@ internal fun ActiveSessionsSection(
                     state = pagerState,
                     modifier = Modifier.fillMaxWidth(),
                     pageSpacing = 12.dp,
+                    key = { page -> sessions.getOrNull(page)?.id ?: page },
                 ) { page ->
                     PlayingSessionCard(
                         session = sessions[page],

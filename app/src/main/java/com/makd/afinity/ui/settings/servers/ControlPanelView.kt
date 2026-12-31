@@ -688,7 +688,12 @@ private fun JellyfinSessionsSection(
     pendingPause: Map<String, Boolean>,
     onOpenRemote: (SessionInfoDto) -> Unit,
 ) {
-    val playing = remember(sessions) { sessions.filter { it.nowPlayingItem != null } }
+    val playing =
+        remember(sessions) {
+            sessions
+                .filter { it.nowPlayingItem != null }
+                .sortedWith(compareBy({ it.userName }, { it.deviceName }, { it.client }, { it.id }))
+        }
     val cards =
         remember(playing, imageBase, pendingPause) {
             playing.mapNotNull { session ->

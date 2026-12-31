@@ -70,6 +70,7 @@ internal fun SessionInfoDto.toActiveSession(
     val hasImages = imageBase.isNotEmpty()
     val isPaused = playState?.isPaused ?: true
     return ActiveSession(
+        id = id,
         title = item.name,
         subtitle = item.productionYear?.toString(),
         artworkUrl =

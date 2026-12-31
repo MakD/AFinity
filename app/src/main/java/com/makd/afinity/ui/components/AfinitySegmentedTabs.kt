@@ -155,10 +155,9 @@ private fun StretchedTabs(modifier: Modifier, content: @Composable () -> Unit) {
         val widths = measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) }
         val spare = (constraints.minWidth - widths.sum()).coerceAtLeast(0)
         val extra = spare / measurables.size.coerceAtLeast(1)
-        val tabs =
-            measurables.mapIndexed { index, tab ->
-                tab.measure(Constraints.fixedWidth(widths[index] + extra))
-            }
+        val tabs = measurables.mapIndexed { index, tab ->
+            tab.measure(Constraints.fixedWidth(widths[index] + extra))
+        }
         layout(
             width = maxOf(constraints.minWidth, tabs.sumOf { it.width }),
             height = tabs.maxOfOrNull { it.height } ?: 0,

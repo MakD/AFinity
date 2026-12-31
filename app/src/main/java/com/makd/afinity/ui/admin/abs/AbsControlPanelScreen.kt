@@ -501,6 +501,7 @@ internal fun AbsStatTiles(
 
 private fun AbsSession.toActiveSession(imageBase: String): ActiveSession =
     ActiveSession(
+        id = id,
         title = displayTitle?.takeIf { it.isNotBlank() },
         subtitle = podcastTitle ?: displayAuthor,
         artworkUrl = coverUrl(imageBase),
