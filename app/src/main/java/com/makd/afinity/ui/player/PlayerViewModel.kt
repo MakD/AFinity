@@ -119,8 +119,11 @@ import com.makd.afinity.player.VideoPlayerPresence
 import com.makd.afinity.player.VideoSleepTimerStore
 import com.makd.afinity.player.VideoStreamCache
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlayer
+import com.makd.afinity.player.common.SubtitlePick
+import com.makd.afinity.player.common.TrackCarryOver
 import com.makd.afinity.player.common.TrackMapping
 import com.makd.afinity.player.common.TrackSelection
+import com.makd.afinity.player.common.TrackTraits
 import com.makd.afinity.player.dovi.DolbyVisionStripExtractorsFactory
 import com.makd.afinity.player.exoHdrSignal
 import com.makd.afinity.player.exoMaxBufferMb
@@ -352,6 +355,8 @@ constructor(
     private var sideLoadedSubtitleUris: Map<Int, String> = emptyMap()
     private var deviceSubtitles: Map<Int, DeviceSubtitle> = emptyMap()
     private var pendingDeviceSubtitleFile: String? = null
+    private var pickedAudio: TrackTraits? = null
+    private var pickedSubtitle: SubtitlePick? = null
     private var pendingTrackResolveAttempts = 0
     private var currentItem: AfinityItem? = null
     val currentPlayingItemId: UUID?
@@ -1760,8 +1765,10 @@ constructor(
                     switchToTrack(event.trackType, event.index, userInitiated = true)
                     if (event.trackType == C.TRACK_TYPE_TEXT) {
                         updateUiState { it.copy(subtitleUserSelected = true) }
+                        rememberSubtitlePick(event.index)
                         rememberDeviceSubtitleSelection(event.index)
                     } else if (event.trackType == C.TRACK_TYPE_AUDIO && event.index >= 0) {
+                        rememberAudioPick(event.index)
                         autoUpdateSubtitleForAudio(event.index)
                     }
                 }
@@ -1971,6 +1978,8 @@ constructor(
                 is PlayerEvent.RetryLoad -> retryLoad()
 
                 is PlayerEvent.RenegotiateTracks -> {
+                    event.audioStreamIndex?.let { rememberAudioPick(it) }
+                    event.subtitleStreamIndex?.let { rememberSubtitlePick(it) }
                     reloadAtCurrentPosition(
                         audioStreamIndex = event.audioStreamIndex,
                         subtitleStreamIndex = event.subtitleStreamIndex,
@@ -2720,6 +2729,61 @@ constructor(
             .build()
     }
 
+    private fun rememberAudioPick(index: Int) {
+        if (_uiState.value.isLiveChannel || _uiState.value.isPlayingIntro) return
+        TrackCarryOver.traitsOf(currentMediaStreams(MediaStreamType.AUDIO), index)?.let {
+            pickedAudio = it
+        }
+    }
+
+    private fun rememberSubtitlePick(
+        index: Int,
+        streams: List<AfinityMediaStream> = currentMediaStreams(MediaStreamType.SUBTITLE),
+    ) {
+        if (_uiState.value.isLiveChannel || _uiState.value.isPlayingIntro) return
+        if (index < 0) {
+            pickedSubtitle = SubtitlePick.Off
+            return
+        }
+        val traits =
+            deviceSubtitles[index]?.let { deviceSubtitleTraits(it) }
+                ?: TrackCarryOver.traitsOf(streams, index)
+                ?: return
+        pickedSubtitle = SubtitlePick.Track(traits)
+    }
+
+    private fun deviceSubtitleTraits(subtitle: DeviceSubtitle): TrackTraits =
+        TrackTraits(
+            language = subtitle.meta.language,
+            codec = subtitle.meta.format,
+            isHearingImpaired = subtitle.meta.hearingImpaired,
+            isExternal = true,
+        )
+
+    private suspend fun carriedSubtitleIndex(
+        item: AfinityItem,
+        streams: List<AfinityMediaStream>,
+    ): Int? =
+        when (val pick = pickedSubtitle) {
+            null -> null
+            SubtitlePick.Off -> TrackSelection.NO_SUBTITLE
+            is SubtitlePick.Track ->
+                if (hasRememberedDeviceSubtitle(item, pick.traits)) null
+                else TrackCarryOver.matchSubtitle(pick.traits, streams)
+        }
+
+    private suspend fun hasRememberedDeviceSubtitle(
+        item: AfinityItem,
+        pick: TrackTraits,
+    ): Boolean {
+        if (pick.isForced) return false
+        val scope = subtitleSearchRepository.currentScope() ?: return false
+        val fileName = lastSelectedDeviceSubtitle(scope, item.id) ?: return false
+        return loadDeviceSubtitles(item, scope, allowReattach = false).values.any {
+            it.meta.fileName == fileName && TrackCarryOver.isSameLanguage(pick, it.meta.language)
+        }
+    }
+
     private fun rememberDeviceSubtitleSelection(index: Int) {
         val itemId = currentItem?.id ?: return
         val scope = subtitleSearchRepository.currentScope() ?: return
@@ -2746,6 +2810,7 @@ constructor(
 
     private suspend fun addDeviceSubtitleToPlayback(item: AfinityItem, subtitle: DeviceSubtitle) {
         val fileName = subtitle.meta.fileName
+        pickedSubtitle = SubtitlePick.Track(deviceSubtitleTraits(subtitle))
         val scope = subtitleSearchRepository.currentScope()
         if (scope != null) {
             try {
@@ -2811,14 +2876,21 @@ constructor(
                 }
         val audioIndex =
             remapStreamIndex(oldStreams, newStreams, state.audioStreamIndex, MediaStreamType.AUDIO)
+        val addedIndex = fileName?.let { name ->
+            newStreams
+                .firstOrNull {
+                    it.type == MediaStreamType.SUBTITLE && it.isExternal && it.fileName == name
+                }
+                ?.index
+        }
+        addedIndex?.let { index ->
+            rememberSubtitlePick(
+                index,
+                newStreams.filter { it.type == MediaStreamType.SUBTITLE },
+            )
+        }
         val subtitleIndex =
-            fileName?.let { name ->
-                newStreams
-                    .firstOrNull {
-                        it.type == MediaStreamType.SUBTITLE && it.isExternal && it.fileName == name
-                    }
-                    ?.index
-            }
+            addedIndex
                 ?: remapStreamIndex(
                     oldStreams,
                     newStreams,
@@ -3174,7 +3246,9 @@ constructor(
                     isLiveChannel = false,
                     audioStreamIndex = targetAudioStreamIndex,
                     subtitleStreamIndex = targetSubtitleStreamIndex,
-                    subtitleUserSelected = false,
+                    subtitleUserSelected =
+                        pickedSubtitle != null &&
+                            (subtitleStreamIndex != null || deviceSubtitleTarget != null),
                     localSubtitleTracks =
                         localSubtitleTracks(
                             fullItem.runtimeTicksFor(actualMediaSourceId),
@@ -4305,6 +4379,8 @@ constructor(
         explicitStart: Boolean = false,
     ) {
         logStartPhase("start requested")
+        pickedAudio = null
+        pickedSubtitle = null
         attachToCastItemId = if (attachToCast) item.id else null
         queueInitJob?.cancel()
         queueInitJob = null
@@ -4731,14 +4807,27 @@ constructor(
         val bestMatch =
             localSource
                 ?: findBestMatchingSource(reference = currentSource, candidates = fullItem.sources)
-        val mediaSourceId = bestMatch?.id ?: fullItem.sources.firstOrNull()?.id ?: ""
+        val nextSource = bestMatch ?: fullItem.sources.firstOrNull()
+        val mediaSourceId = nextSource?.id ?: ""
+        val nextStreams = nextSource?.mediaStreams.orEmpty()
+        val carriedAudio = pickedAudio?.let { pick ->
+            TrackCarryOver.matchAudio(
+                pick,
+                nextStreams.filter { it.type == MediaStreamType.AUDIO },
+            )
+        }
+        val carriedSubtitle =
+            carriedSubtitleIndex(
+                fullItem,
+                nextStreams.filter { it.type == MediaStreamType.SUBTITLE },
+            )
 
         handlePlayerEvent(
             PlayerEvent.LoadMedia(
                 item = fullItem,
                 mediaSourceId = mediaSourceId,
-                audioStreamIndex = null,
-                subtitleStreamIndex = null,
+                audioStreamIndex = carriedAudio,
+                subtitleStreamIndex = carriedSubtitle,
                 startPositionMs = 0L,
             ),
         )
