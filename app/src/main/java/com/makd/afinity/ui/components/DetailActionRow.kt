@@ -207,6 +207,7 @@ fun DetailActionIcon(
     enabled: Boolean = true,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     disabledTint: Color = tint,
+    tvFocusedTint: Color = Color.Unspecified,
     tvLabel: String = contentDescription,
     pop: TogglePop? = null,
 ) {
@@ -220,6 +221,7 @@ fun DetailActionIcon(
             description = contentDescription,
             iconTint = if (isPlainTint) MaterialTheme.colorScheme.onSurface else tint,
             enabled = enabled,
+            focusedIconTint = tvFocusedTint,
             pop = pop,
         )
         return

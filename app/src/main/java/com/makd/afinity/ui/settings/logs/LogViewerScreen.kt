@@ -173,7 +173,7 @@ fun LogViewerScreen(
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_delete),
                                     contentDescription = stringResource(R.string.logs_crash_delete),
-                                    tint = LogLevelColors.content(LogLevel.ERROR),
+                                    tint = MaterialTheme.colorScheme.error,
                                 )
                             }
                         }

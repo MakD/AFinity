@@ -60,6 +60,7 @@ import com.makd.afinity.ui.components.formatTimeLeftSeconds
 import com.makd.afinity.ui.components.matches
 import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.components.singleDownloadConfirm
+import com.makd.afinity.ui.components.watchedColor
 import com.makd.afinity.ui.tv.audio.TvEpisodeDescription
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.htmlToAnnotatedString
@@ -312,7 +313,7 @@ private fun EpisodeButtons(
             Icon(
                 painter = painterResource(id = R.drawable.ic_circle_check),
                 contentDescription = stringResource(R.string.cd_finished),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = watchedColor(),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -325,8 +326,7 @@ private fun EpisodeButtons(
                     onToggleFinished()
                 },
                 enabled = toggleFinishedEnabled,
-                modifier =
-                    Modifier.size(32.dp).then(pop.ring(MaterialTheme.colorScheme.primary, 20.dp)),
+                modifier = Modifier.size(32.dp).then(pop.ring(watchedColor(), 20.dp)),
             ) {
                 Icon(
                     painter =
@@ -339,7 +339,7 @@ private fun EpisodeButtons(
                         when {
                             !toggleFinishedEnabled ->
                                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            isFinished -> MaterialTheme.colorScheme.primary
+                            isFinished -> watchedColor()
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                     modifier = pop.icon().size(20.dp),

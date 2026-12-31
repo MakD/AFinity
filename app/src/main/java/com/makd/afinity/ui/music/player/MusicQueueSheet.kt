@@ -222,7 +222,7 @@ fun MusicQueueSheet(
                                             contentDescription =
                                                 stringResource(R.string.cd_music_remove),
                                             tint =
-                                                MaterialTheme.colorScheme.onErrorContainer.copy(
+                                                MaterialTheme.colorScheme.error.copy(
                                                     alpha = iconAlpha,
                                                 ),
                                         )

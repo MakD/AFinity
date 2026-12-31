@@ -388,10 +388,7 @@ private fun SwipeToDeleteRow(onDelete: () -> Unit, content: @Composable () -> Un
                 Icon(
                     painter = painterResource(R.drawable.ic_delete),
                     contentDescription = stringResource(R.string.reader_note_delete),
-                    tint =
-                        MaterialTheme.colorScheme.onErrorContainer.copy(
-                            alpha = if (active) 1f else 0f,
-                        ),
+                    tint = MaterialTheme.colorScheme.error.copy(alpha = if (active) 1f else 0f),
                 )
             }
         },

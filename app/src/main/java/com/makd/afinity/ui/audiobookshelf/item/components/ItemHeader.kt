@@ -66,8 +66,8 @@ import com.makd.afinity.ui.components.matches
 import com.makd.afinity.ui.components.mediainfo.AudiobookMediaInfoSheet
 import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.components.singleDownloadConfirm
+import com.makd.afinity.ui.components.watchedColor
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
-import com.makd.afinity.ui.theme.isDarkSurface
 
 @Composable
 fun ItemHeaderContent(
@@ -125,12 +125,7 @@ fun ItemHeaderContent(
 
                     Spacer(modifier = Modifier.width(4.dp))
 
-                    val finishedColor =
-                        if (isDarkSurface()) {
-                            Color(0xFF81C784)
-                        } else {
-                            Color(0xFF1B6E22)
-                        }
+                    val finishedColor = watchedColor()
 
                     Icon(
                         painter = painterResource(id = R.drawable.ic_check),
@@ -359,10 +354,10 @@ internal fun ItemActionRow(
                     else stringResource(R.string.cd_watched_mark),
                 onClick = onToggleFinished,
                 enabled = toggleFinishedEnabled,
-                tint =
-                    if (finished) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (finished) watchedColor() else MaterialTheme.colorScheme.onSurfaceVariant,
                 disabledTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                tvFocusedTint =
+                    if (finished) watchedColor(isOnFocusFill = true) else Color.Unspecified,
                 tvLabel = stringResource(R.string.cd_finished),
                 pop = rememberTogglePop(finished),
             )

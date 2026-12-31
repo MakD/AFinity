@@ -39,10 +39,10 @@ import com.makd.afinity.data.models.audiobookshelf.AbsUserProgress
 import com.makd.afinity.ui.admin.components.AdminLoadContent
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.adminGroupShape
-import com.makd.afinity.ui.admin.users.UserPlayingColor
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.FullScreenEmpty
 import com.makd.afinity.ui.components.SettingsDivider
+import com.makd.afinity.ui.components.watchedColor
 import com.makd.afinity.ui.settings.servers.utils.formatRelativeTime
 
 private const val PERCENT = 100
@@ -148,7 +148,7 @@ private fun ProgressRow(entry: AbsUserProgress, imageBase: String) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_circle_check),
                 contentDescription = stringResource(R.string.abs_finished),
-                tint = UserPlayingColor,
+                tint = watchedColor(),
                 modifier = Modifier.size(22.dp),
             )
         } else {

@@ -55,11 +55,11 @@ import com.makd.afinity.ui.admin.components.AdminStateMessage
 import com.makd.afinity.ui.admin.components.AdminTargetCard
 import com.makd.afinity.ui.admin.components.FloatingButtonSpace
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
-import com.makd.afinity.ui.audiobookshelf.item.components.ListenedGreen
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.SelectionIndicator
 import com.makd.afinity.ui.components.isLandscapeWindow
+import com.makd.afinity.ui.components.watchedColor
 import com.makd.afinity.ui.utils.rememberHideKeyboard
 
 private const val KNOWN_EPISODE_ALPHA = 0.55f
@@ -409,7 +409,7 @@ private fun FeedEpisodeRow(
                 SelectionIndicator(selected = isSelected, unselectedColor = Color.Transparent)
             AbsFeedEpisodeState.WAITING ->
                 StateIcon(R.drawable.ic_schedule, MaterialTheme.colorScheme.onSurfaceVariant)
-            AbsFeedEpisodeState.ON_SERVER -> StateIcon(R.drawable.ic_circle_check, ListenedGreen)
+            AbsFeedEpisodeState.ON_SERVER -> StateIcon(R.drawable.ic_circle_check, watchedColor())
         }
         Column(modifier = Modifier.weight(1f)) {
             Row(
