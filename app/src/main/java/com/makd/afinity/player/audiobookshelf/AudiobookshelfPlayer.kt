@@ -642,8 +642,7 @@ constructor(
             }
         }
 
-        val bufferSeconds =
-            ((controller.bufferedPosition - controller.currentPosition) / 1000L).coerceAtLeast(0)
+        val bufferSeconds = (controller.totalBufferedDuration / 1000L).coerceAtLeast(0)
         val bitrateKbps = (audioFormat?.bitrate ?: 0) / 1000f
 
         val session = playbackManager.currentSession.value
@@ -701,6 +700,14 @@ constructor(
         val (index, offsetMs) = locate(audioTracks, positionSeconds)
         controller.seekTo(index, offsetMs)
         return true
+    }
+
+    fun seekOn(player: Player, positionSeconds: Double) {
+        val tracks = playbackManager.playbackState.value.audioTracks
+        if (tracks.isEmpty()) return
+        playbackManager.updatePosition(positionSeconds)
+        val (index, offsetMs) = locate(tracks, positionSeconds)
+        player.seekTo(index, offsetMs)
     }
 
     suspend fun followRemoteProgress(progress: MediaProgress): Boolean =

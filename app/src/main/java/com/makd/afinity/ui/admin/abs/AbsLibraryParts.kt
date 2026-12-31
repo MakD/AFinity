@@ -25,6 +25,7 @@ import com.makd.afinity.ui.components.AfinitySelectionTopBar
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsSwitchItem
+import com.makd.afinity.ui.components.selectionDeleteAction
 
 @Composable
 internal fun absItemCountText(count: Int, isPodcast: Boolean): String =
@@ -55,8 +56,11 @@ internal fun AbsSelectionTopBar(
     onEdit: () -> Unit,
     onScan: () -> Unit,
     onOpen: (AbsSelectionPanel) -> Unit,
+    onSetFinished: (Boolean) -> Unit,
+    playingItemId: String?,
 ) {
     val selected = state.selectedIds.orEmpty()
+    val selectedItems = items.filter { it.id in selected }
     val rights = state.rights
     val editLabel = stringResource(R.string.abs_access_edit)
     val matchLabel = stringResource(R.string.abs_match_action)
@@ -64,10 +68,19 @@ internal fun AbsSelectionTopBar(
     val tagsLabel = stringResource(R.string.abs_tags_write_menu)
     val limitText = stringResource(R.string.abs_edit_items_limit_fmt, ABS_MAX_EDITED_ITEMS)
     val isTooManyToEdit = selected.size > ABS_MAX_EDITED_ITEMS
-    val haveAllAudio =
-        !state.isPodcast && items.filter { it.id in selected }.all { (it.media.numTracks ?: 0) > 0 }
+    val haveAllAudio = !state.isPodcast && selectedItems.all { (it.media.numTracks ?: 0) > 0 }
     val enabled = selected.isNotEmpty() && !state.isBusy
+    val finishedAction =
+        selectionFinishedAction(
+            areAllFinished =
+                selectedItems.isNotEmpty() &&
+                    selectedItems.all { it.userMediaProgress?.isFinished == true },
+            enabled = enabled && selectedItems.any { it.id != playingItemId },
+            onSetFinished = onSetFinished,
+        )
+    val deleteAction = selectionDeleteAction(enabled = enabled) { onOpen(AbsSelectionPanel.DELETE) }
     val actions = buildList {
+        if (!state.isPodcast) add(finishedAction)
         if (rights.canUpdate) {
             add(
                 DetailMenuAction(
@@ -107,6 +120,7 @@ internal fun AbsSelectionTopBar(
                 )
             }
         }
+        if (rights.canDelete) add(deleteAction)
     }
 
     AfinitySelectionTopBar(

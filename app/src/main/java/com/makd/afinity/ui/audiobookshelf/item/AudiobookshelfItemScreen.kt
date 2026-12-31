@@ -8,23 +8,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,7 +48,7 @@ import com.makd.afinity.ui.admin.abs.AbsRssFeedPanels
 import com.makd.afinity.ui.admin.abs.AbsSendEbookPanels
 import com.makd.afinity.ui.admin.abs.AbsShareSheet
 import com.makd.afinity.ui.admin.abs.EpisodeQueueCard
-import com.makd.afinity.ui.admin.abs.EpisodeSelectionBar
+import com.makd.afinity.ui.admin.abs.EpisodeSelectionTopBar
 import com.makd.afinity.ui.admin.abs.NoEpisodesMessage
 import com.makd.afinity.ui.admin.abs.PodcastActionsButton
 import com.makd.afinity.ui.admin.abs.rssFeedMenuAction
@@ -82,9 +75,6 @@ import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityScreenMode
 import com.makd.afinity.ui.components.AfinityTopAppBar
-import com.makd.afinity.ui.components.AfinityTopAppBarTitle
-import com.makd.afinity.ui.components.AfinityTopBar
-import com.makd.afinity.ui.components.AfinityTopBarButton
 import com.makd.afinity.ui.components.BackdropStyle
 import com.makd.afinity.ui.components.DetailGutter
 import com.makd.afinity.ui.components.DetailMenuAction
@@ -100,7 +90,6 @@ import com.makd.afinity.ui.components.backdropChainOf
 import com.makd.afinity.ui.components.formatRuntimeSeconds
 import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.mediainfo.PodcastEpisodeMediaInfoSheet
-import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberDownloadVolumes
 import com.makd.afinity.ui.item.components.StorageLocationDialog
 import com.makd.afinity.ui.item.components.shared.DetailSectionGap
@@ -112,7 +101,6 @@ import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 
 private const val EPISODE_PREVIEW_COUNT = 5
-private val SelectionBarSpace = 72.dp
 
 @get:StringRes
 private val EpisodeSortKey.labelRes: Int
@@ -474,8 +462,17 @@ fun AudiobookshelfItemScreen(
                 } else {
                     EpisodeSelectionTopBar(
                         count = selectedEpisodeIds.size,
+                        areAllFinished =
+                            selectedEpisodeIds.isNotEmpty() &&
+                                selectedEpisodeIds.all {
+                                    episodeProgressMap[it]?.isFinished == true
+                                },
+                        canSetFinished = selectedEpisodeIds.any { it != nowPlayingEpisodeId },
+                        canDelete = rights.canDelete,
                         onClose = viewModel.podcast::endSelection,
                         onSelectAll = { viewModel.podcast.select(sortedEpisodes.map { it.id }) },
+                        onSetFinished = viewModel.podcast::setSelectedFinished,
+                        onDelete = viewModel.podcast::askToDeleteSelected,
                     )
                 }
             },
@@ -651,11 +648,10 @@ fun AudiobookshelfItemScreen(
                                 fadeLastItem =
                                     !showAllEpisodes && sortedEpisodes.size > EPISODE_PREVIEW_COUNT,
                             )
-                            if (selectedEpisodeIds != null) {
-                                item(key = "selection_space") {
-                                    Spacer(modifier = Modifier.height(SelectionBarSpace))
-                                }
-                            } else if (sortedEpisodes.size > EPISODE_PREVIEW_COUNT) {
+                            if (
+                                selectedEpisodeIds == null &&
+                                    sortedEpisodes.size > EPISODE_PREVIEW_COUNT
+                            ) {
                                 item(key = "episodes_toggle") {
                                     SeeMoreButton(
                                         expanded = showAllEpisodes,
@@ -833,26 +829,6 @@ fun AudiobookshelfItemScreen(
                 }
             }
 
-            if (selectedEpisodeIds != null) {
-                EpisodeSelectionBar(
-                    count = selectedEpisodeIds.size,
-                    areAllFinished =
-                        selectedEpisodeIds.isNotEmpty() &&
-                            selectedEpisodeIds.all { episodeProgressMap[it]?.isFinished == true },
-                    canSetFinished = selectedEpisodeIds.any { it != nowPlayingEpisodeId },
-                    canDelete = rights.canDelete,
-                    onSetFinished = viewModel.podcast::setSelectedFinished,
-                    onDelete = viewModel.podcast::askToDeleteSelected,
-                    modifier =
-                        Modifier.align(Alignment.BottomEnd)
-                            .windowInsetsPadding(
-                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                            )
-                            .fillMaxWidth(if (isLandscape) 0.5f else 1f)
-                            .padding(bottom = playerClearance()),
-                )
-            }
-
             AnimatedVisibility(
                 visible = uiState.error != null,
                 enter = fadeIn(),
@@ -884,26 +860,6 @@ fun AudiobookshelfItemScreen(
             },
         )
     }
-}
-
-@Composable
-private fun EpisodeSelectionTopBar(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit) {
-    AfinityTopBar(
-        title = { AfinityTopAppBarTitle(stringResource(R.string.downloads_selected_fmt, count)) },
-        navigationIcon = {
-            AfinityTopBarButton(
-                onClick = onClose,
-                iconRes = R.drawable.ic_close,
-                contentDescription = stringResource(R.string.cd_downloads_exit_selection),
-            )
-        },
-        actions = {
-            TextButton(onClick = onSelectAll) {
-                Text(stringResource(R.string.downloads_select_all))
-            }
-        },
-        backgroundOpacity = { 1f },
-    )
 }
 
 @Composable

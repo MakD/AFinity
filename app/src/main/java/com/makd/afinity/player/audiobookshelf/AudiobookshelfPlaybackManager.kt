@@ -223,11 +223,7 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
     private fun findCurrentChapter(
         state: AudiobookshelfPlaybackState,
         currentTime: Double,
-    ): BookChapter? {
-        return state.chapters.find { chapter ->
-            currentTime >= chapter.start && currentTime < chapter.end
-        }
-    }
+    ): BookChapter? = state.chapters.getOrNull(state.chapters.indexAt(currentTime))
 }
 
 enum class AudiobookSource {

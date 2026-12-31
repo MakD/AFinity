@@ -6,15 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -36,9 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.abs.AbsLibraryPanels
-import com.makd.afinity.ui.admin.abs.AbsSelectionPanel
 import com.makd.afinity.ui.admin.abs.AbsSelectionTopBar
-import com.makd.afinity.ui.admin.abs.EpisodeSelectionBar
 import com.makd.afinity.ui.audiobookshelf.libraries.components.AudiobookCard
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -52,7 +44,6 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.TvGridCard
-import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberTvGridFocus
@@ -137,6 +128,8 @@ fun AudiobookshelfLibraryScreen(
                     },
                     onScan = admin::scan,
                     onOpen = admin::open,
+                    onSetFinished = { admin.setFinished(displayItems, it) },
+                    playingItemId = admin.playingItemId(),
                 )
                 return@AfinityScreen
             }
@@ -275,31 +268,9 @@ fun AudiobookshelfLibraryScreen(
                 }
             }
 
-            if (selectedIds != null) {
-                val canSetFinished = !adminState.isPodcast
-                val canDelete = adminState.rights.canDelete
-                val selectedItems = displayItems.filter { it.id in selectedIds }
-                if (canSetFinished || canDelete) {
-                    EpisodeSelectionBar(
-                        count = selectedIds.size,
-                        areAllFinished =
-                            selectedItems.isNotEmpty() &&
-                                selectedItems.all { it.userMediaProgress?.isFinished == true },
-                        canSetFinished = selectedItems.any { it.id != admin.playingItemId() },
-                        canDelete = canDelete,
-                        onSetFinished = { admin.setFinished(displayItems, it) },
-                        onDelete = { admin.open(AbsSelectionPanel.DELETE) },
-                        modifier =
-                            Modifier.align(Alignment.BottomEnd)
-                                .windowInsetsPadding(
-                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                                )
-                                .fillMaxWidth(if (isLandscapeWindow()) 0.5f else 1f)
-                                .padding(bottom = playerClearance),
-                        showsFinished = canSetFinished,
-                    )
-                }
-            } else if (!isLoading && (displayItems.isNotEmpty() || filters.isActive)) {
+            if (
+                selectedIds == null && !isLoading && (displayItems.isNotEmpty() || filters.isActive)
+            ) {
                 FilterSortToolbar(
                     modifier =
                         Modifier.align(Alignment.BottomCenter)

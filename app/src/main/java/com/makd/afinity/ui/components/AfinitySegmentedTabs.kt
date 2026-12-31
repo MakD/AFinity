@@ -10,11 +10,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -34,20 +32,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.makd.afinity.ui.utils.tvFocusIndication
+import kotlin.math.roundToInt
 
 private val BarInset = 4.dp
 private val TabHeight = 40.dp
 private val SharedWidthPadding = 8.dp
-private val OwnWidthPadding = 16.dp
+private val OwnWidthPadding = 12.dp
 private val CountGap = 6.dp
 private const val COUNT_ALPHA = 0.7f
 
@@ -62,26 +65,13 @@ fun AfinitySegmentedTabs(
     scrollable: Boolean = false,
     horizontalPadding: Dp = 16.dp,
 ) {
-    if (scrollable) {
-        Row(modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            Spacer(modifier = Modifier.width(horizontalPadding))
-            SegmentedTabsRow(
-                tabs = tabs,
-                selectedIndex = selectedIndex,
-                onSelect = onSelect,
-                sharesWidth = false,
-            )
-            Spacer(modifier = Modifier.width(horizontalPadding))
-        }
-    } else {
-        SegmentedTabsRow(
-            tabs = tabs,
-            selectedIndex = selectedIndex,
-            onSelect = onSelect,
-            sharesWidth = true,
-            modifier = modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
-        )
-    }
+    SegmentedTabsRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        sharesWidth = !scrollable,
+        modifier = modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+    )
 }
 
 @Composable
@@ -108,34 +98,76 @@ private fun SegmentedTabsRow(
         }
     }
 
-    Row(
-        modifier =
-            modifier
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(BarInset)
-                .drawBehind {
-                    val place = pill?.value ?: places[selectedIndex] ?: return@drawBehind
-                    drawRoundRect(
-                        color = pillColor,
-                        topLeft = place.topLeft,
-                        size = place.size,
-                        cornerRadius = CornerRadius(place.height / 2),
-                    )
-                }
-                .selectableGroup(),
-    ) {
+    val scrollState = rememberScrollState()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    LaunchedEffect(target, scrollState.maxValue) {
+        if (target == null || sharesWidth) return@LaunchedEffect
+        if (scrollState.maxValue == 0 || scrollState.maxValue == Int.MAX_VALUE) {
+            return@LaunchedEffect
+        }
+        val viewport = scrollState.viewportSize
+        val center = target.center.x.roundToInt()
+        val fromStart = if (isRtl) scrollState.maxValue + viewport - center else center
+        scrollState.animateScrollTo(fromStart - viewport / 2)
+    }
+
+    val tabItems: @Composable (Modifier) -> Unit = { itemModifier ->
         tabs.forEachIndexed { index, tab ->
             SegmentedTabItem(
                 tab = tab,
                 selected = index == selectedIndex,
                 onClick = { onSelect(index) },
-                sidePadding = if (sharesWidth) SharedWidthPadding else OwnWidthPadding,
+                sharesWidth = sharesWidth,
                 modifier =
-                    (if (sharesWidth) Modifier.weight(1f) else Modifier).onPlaced {
+                    itemModifier.onPlaced {
                         places[index] = Rect(it.positionInParent(), it.size.toSize())
                     },
             )
+        }
+    }
+    val barModifier =
+        modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (sharesWidth) Modifier else Modifier.horizontalScroll(scrollState))
+            .padding(BarInset)
+            .drawBehind {
+                val place = pill?.value ?: places[selectedIndex] ?: return@drawBehind
+                drawRoundRect(
+                    color = pillColor,
+                    topLeft = place.topLeft,
+                    size = place.size,
+                    cornerRadius = CornerRadius(place.height / 2),
+                )
+            }
+            .selectableGroup()
+
+    if (sharesWidth) {
+        Row(modifier = barModifier) { tabItems(Modifier.weight(1f)) }
+    } else {
+        StretchedTabs(modifier = barModifier) { tabItems(Modifier) }
+    }
+}
+
+@Composable
+private fun StretchedTabs(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val widths = measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) }
+        val spare = (constraints.minWidth - widths.sum()).coerceAtLeast(0)
+        val extra = spare / measurables.size.coerceAtLeast(1)
+        val tabs =
+            measurables.mapIndexed { index, tab ->
+                tab.measure(Constraints.fixedWidth(widths[index] + extra))
+            }
+        layout(
+            width = maxOf(constraints.minWidth, tabs.sumOf { it.width }),
+            height = tabs.maxOfOrNull { it.height } ?: 0,
+        ) {
+            var x = 0
+            tabs.forEach {
+                it.placeRelative(x, 0)
+                x += it.width
+            }
         }
     }
 }
@@ -145,7 +177,7 @@ private fun SegmentedTabItem(
     tab: SegmentedTab,
     selected: Boolean,
     onClick: () -> Unit,
-    sidePadding: Dp,
+    sharesWidth: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val color by
@@ -169,7 +201,7 @@ private fun SegmentedTabItem(
                     onClick = onClick,
                 )
                 .heightIn(min = TabHeight)
-                .padding(horizontal = sidePadding),
+                .padding(horizontal = if (sharesWidth) SharedWidthPadding else OwnWidthPadding),
         contentAlignment = Alignment.Center,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(CountGap)) {
@@ -179,7 +211,9 @@ private fun SegmentedTabItem(
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                modifier =
+                    (if (sharesWidth) Modifier.weight(1f, fill = false) else Modifier)
+                        .alignByBaseline(),
             )
             tab.count
                 ?.takeIf { it > 0 }

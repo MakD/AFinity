@@ -3766,7 +3766,6 @@
     <string name="abs_podcast_delete_file_kept">The file stays on the server\'s disk. The next scan adds the episode again, without the progress.</string>
     <string name="abs_podcast_delete_files_kept">The files stay on the server\'s disk. The next scan adds the episodes again, without the progress.</string>
     <string name="abs_podcast_delete_files_warning">The files are deleted from the server\'s disk. This can\'t be undone.</string>
-    <string name="abs_podcast_delete_count_fmt">Delete (%1$d)</string>
     <string name="abs_podcast_delete_done">Episode deleted</string>
     <string name="abs_podcast_delete_done_many_fmt">Episodes deleted: %1$s</string>
     <string name="abs_podcast_delete_left_on_disk">Removed from Audiobookshelf, but the server couldn\'t delete every file. The next scan can add those episodes again.</string>

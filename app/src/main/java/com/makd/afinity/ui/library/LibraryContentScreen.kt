@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -70,9 +69,7 @@ import com.makd.afinity.ui.components.MediaItemGridCardPlaceholder
 import com.makd.afinity.ui.components.PaginatedMediaGrid
 import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.bottomClearance
-import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.loadingFade
-import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.components.rememberGridCellWidth
 import com.makd.afinity.ui.player.PlayerLauncher
@@ -422,17 +419,7 @@ fun LibraryContentScreen(
         }
 
         val activeFilterCount = uiState.currentFilters.activeCount
-        if (isSelecting) {
-            LibrarySelectionBar(
-                state = selectionState,
-                items = selectedItems,
-                controller = selection,
-                modifier =
-                    Modifier.align(Alignment.BottomEnd)
-                        .fillMaxWidth(if (isLandscapeWindow()) 0.5f else 1f)
-                        .padding(bottom = playerClearance()),
-            )
-        } else if (!uiState.booksUnsupported) {
+        if (!isSelecting && !uiState.booksUnsupported) {
             FilterSortToolbar(
                 modifier =
                     Modifier.align(Alignment.BottomCenter)

@@ -1,17 +1,11 @@
 package com.makd.afinity.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,15 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
-
-data class SelectionBarAction(
-    val label: String,
-    val onClick: () -> Unit,
-    val enabled: Boolean = true,
-)
 
 @Composable
 internal fun AfinitySelectionTopBar(
@@ -75,37 +62,14 @@ private fun SelectionMenu(actions: List<DetailMenuAction>) {
 }
 
 @Composable
-internal fun AfinitySelectionBar(
-    primary: SelectionBarAction?,
-    delete: SelectionBarAction?,
-    modifier: Modifier = Modifier,
-) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
-        Row(
-            modifier =
-                Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (primary != null) {
-                FilledTonalButton(
-                    onClick = primary.onClick,
-                    enabled = primary.enabled,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) {
-                    Text(text = primary.label, textAlign = TextAlign.Center)
-                }
-            }
-            if (delete != null) {
-                AfinityDangerButton(
-                    label = delete.label,
-                    onClick = delete.onClick,
-                    enabled = delete.enabled,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
+internal fun selectionDeleteAction(enabled: Boolean, onClick: () -> Unit): DetailMenuAction =
+    DetailMenuAction(
+        label = stringResource(R.string.action_delete),
+        iconRes = R.drawable.ic_delete,
+        onClick = onClick,
+        enabled = enabled,
+        destructive = true,
+    )
 
 @Composable
 internal fun AfinityDangerButton(

@@ -39,12 +39,11 @@ import com.makd.afinity.data.models.media.AfinityVideoPlaylist
 import com.makd.afinity.ui.admin.refresh.RefreshMetadataDialog
 import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityErrorBanner
-import com.makd.afinity.ui.components.AfinitySelectionBar
 import com.makd.afinity.ui.components.AfinitySelectionTopBar
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.DetailMenuAction
-import com.makd.afinity.ui.components.SelectionBarAction
+import com.makd.afinity.ui.components.selectionDeleteAction
 import com.makd.afinity.ui.item.collections.AddToCollectionDialog
 import com.makd.afinity.ui.item.collections.CollectionResult
 import com.makd.afinity.ui.item.collections.message
@@ -103,12 +102,37 @@ internal fun LibrarySelectionTopBar(
     val enabled = items.isNotEmpty() && !state.isBusy
     val playlistLabel = stringResource(R.string.cd_music_add_to_playlist)
     val collectionLabel = stringResource(R.string.collection_action_add)
+    val watchedLabel = stringResource(R.string.cd_watched_mark)
     val unwatchedLabel = stringResource(R.string.cd_watched_unmark)
     val groupLabel = stringResource(R.string.versions_group)
     val groupMinimum = stringResource(R.string.versions_group_minimum)
     val refreshLabel = stringResource(R.string.admin_action_refresh_metadata)
     val canGroup = items.all { it.canBeGrouped() }
+    val deleteAction =
+        selectionDeleteAction(enabled = enabled && state.canDelete) {
+            controller.open(LibrarySelectionPanel.DELETE)
+        }
     val actions = buildList {
+        if (items.isEmpty() || items.any { !it.played }) {
+            add(
+                DetailMenuAction(
+                    label = watchedLabel,
+                    iconRes = R.drawable.ic_circle_check_outline,
+                    onClick = { controller.setWatched(true) },
+                    enabled = enabled,
+                ),
+            )
+        }
+        if (items.any { it.isStarted() }) {
+            add(
+                DetailMenuAction(
+                    label = unwatchedLabel,
+                    iconRes = R.drawable.ic_circle,
+                    onClick = { controller.setWatched(false) },
+                    enabled = enabled,
+                ),
+            )
+        }
         if (items.isEmpty() || items.any { it !is AfinityBook }) {
             add(
                 DetailMenuAction(
@@ -129,18 +153,7 @@ internal fun LibrarySelectionTopBar(
                 ),
             )
         }
-        if (items.any { it.isStarted() } && !items.all { it.played }) {
-            add(
-                DetailMenuAction(
-                    label = unwatchedLabel,
-                    iconRes = R.drawable.ic_circle,
-                    onClick = { controller.setWatched(false) },
-                    enabled = enabled,
-                ),
-            )
-        }
         if (state.isAdmin) {
-            val hasUserActions = isNotEmpty()
             if (canGroup) {
                 add(
                     DetailMenuAction(
@@ -148,7 +161,7 @@ internal fun LibrarySelectionTopBar(
                         iconRes = R.drawable.ic_arrow_merge,
                         onClick = { controller.open(LibrarySelectionPanel.GROUP) },
                         enabled = enabled && items.size > 1,
-                        dividerBefore = hasUserActions,
+                        dividerBefore = true,
                         supportingText = groupMinimum.takeIf { items.size < 2 },
                     ),
                 )
@@ -159,10 +172,11 @@ internal fun LibrarySelectionTopBar(
                     iconRes = R.drawable.ic_refresh,
                     onClick = { controller.open(LibrarySelectionPanel.REFRESH) },
                     enabled = enabled,
-                    dividerBefore = hasUserActions && !canGroup,
+                    dividerBefore = !canGroup,
                 ),
             )
         }
+        if (state.showsDelete) add(deleteAction)
     }
 
     AfinitySelectionTopBar(
@@ -170,39 +184,6 @@ internal fun LibrarySelectionTopBar(
         onClose = controller::end,
         onSelectAll = onSelectAll,
         actions = actions,
-    )
-}
-
-@Composable
-internal fun LibrarySelectionBar(
-    state: LibrarySelectionState,
-    items: List<AfinityItem>,
-    controller: LibrarySelectionController,
-    modifier: Modifier = Modifier,
-) {
-    val enabled = items.isNotEmpty() && !state.isBusy
-    val areAllWatched = items.isNotEmpty() && items.all { it.played }
-    AfinitySelectionBar(
-        primary =
-            SelectionBarAction(
-                label =
-                    stringResource(
-                        if (areAllWatched) R.string.cd_watched_unmark else R.string.cd_watched_mark,
-                    ),
-                onClick = { controller.setWatched(!areAllWatched) },
-                enabled = enabled,
-            ),
-        delete =
-            if (state.showsDelete) {
-                SelectionBarAction(
-                    label = stringResource(R.string.abs_podcast_delete_count_fmt, items.size),
-                    onClick = { controller.open(LibrarySelectionPanel.DELETE) },
-                    enabled = enabled && state.canDelete,
-                )
-            } else {
-                null
-            },
-        modifier = modifier,
     )
 }
 

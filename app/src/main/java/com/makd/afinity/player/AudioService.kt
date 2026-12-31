@@ -15,7 +15,6 @@ import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
-import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -94,7 +93,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -212,36 +213,11 @@ class AudioService : MediaLibraryService() {
                     }
                 }
         }
-    }
-
-    private inner class AudiobookAwarePlayer(private val exo: ExoPlayer) : ForwardingPlayer(exo) {
-        override fun play() {
-            beforeResume()
-            super.play()
-        }
-
-        override fun setPlayWhenReady(playWhenReady: Boolean) {
-            if (playWhenReady) beforeResume()
-            super.setPlayWhenReady(playWhenReady)
-        }
-
-        override fun seekTo(positionMs: Long) {
-            afterExternalSeek()
-            super.seekTo(positionMs)
-        }
-
-        override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
-            afterExternalSeek()
-            super.seekTo(mediaItemIndex, positionMs)
-        }
-
-        private fun beforeResume() {
-            if (activeEngine != ActiveEngine.ABS || exo.playWhenReady) return
-            absPlayer.applySmartRewind(exo)
-        }
-
-        private fun afterExternalSeek() {
-            if (activeEngine == ActiveEngine.ABS) absPlayer.onExternalSeek()
+        serviceScope.launch {
+            absPlaybackManager.playbackState
+                .map { it.chapters to it.currentChapter }
+                .distinctUntilChanged()
+                .collect { (mediaSession?.player as? AudiobookAwarePlayer)?.refreshChapter() }
         }
     }
 
@@ -367,7 +343,13 @@ class AudioService : MediaLibraryService() {
         mediaSession =
             MediaLibrarySession.Builder(
                     this,
-                    AudiobookAwarePlayer(exoPlayer!!),
+                    AudiobookAwarePlayer(
+                        exo = exoPlayer!!,
+                        absPlayer = absPlayer,
+                        absPlaybackManager = absPlaybackManager,
+                        isAudiobookActive = { activeEngine == ActiveEngine.ABS },
+                        onChapterButtonsChanged = ::triggerNotificationUpdate,
+                    ),
                     AudioServiceCallback(),
                 )
                 .setId("afinity_audio")

@@ -41,16 +41,16 @@ import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityErrorBanner
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
-import com.makd.afinity.ui.components.AfinitySelectionBar
+import com.makd.afinity.ui.components.AfinitySelectionTopBar
 import com.makd.afinity.ui.components.AfinitySheetTitle
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.DeleteItemDialog
 import com.makd.afinity.ui.components.DetailMenuAction
-import com.makd.afinity.ui.components.SelectionBarAction
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsItem
 import com.makd.afinity.ui.components.SettingsSwitchItem
+import com.makd.afinity.ui.components.selectionDeleteAction
 import com.makd.afinity.ui.settings.servers.components.SessionSheetHost
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -555,41 +555,45 @@ internal fun NoEpisodesMessage(onFindEpisodes: () -> Unit) {
 }
 
 @Composable
-internal fun EpisodeSelectionBar(
+internal fun EpisodeSelectionTopBar(
     count: Int,
     areAllFinished: Boolean,
     canSetFinished: Boolean,
     canDelete: Boolean,
+    onClose: () -> Unit,
+    onSelectAll: () -> Unit,
     onSetFinished: (Boolean) -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-    showsFinished: Boolean = true,
 ) {
-    AfinitySelectionBar(
-        primary =
-            if (showsFinished) {
-                SelectionBarAction(
-                    label =
-                        stringResource(
-                            if (areAllFinished) R.string.tv_podcast_mark_unfinished
-                            else R.string.tv_podcast_mark_finished,
-                        ),
-                    onClick = { onSetFinished(!areAllFinished) },
+    AfinitySelectionTopBar(
+        count = count,
+        onClose = onClose,
+        onSelectAll = onSelectAll,
+        actions =
+            listOfNotNull(
+                selectionFinishedAction(
+                    areAllFinished = areAllFinished,
                     enabled = canSetFinished,
-                )
-            } else {
-                null
-            },
-        delete =
-            if (canDelete) {
-                SelectionBarAction(
-                    label = stringResource(R.string.abs_podcast_delete_count_fmt, count),
-                    onClick = onDelete,
-                    enabled = count > 0,
-                )
-            } else {
-                null
-            },
-        modifier = modifier,
+                    onSetFinished = onSetFinished,
+                ),
+                selectionDeleteAction(enabled = count > 0, onClick = onDelete).takeIf { canDelete },
+            ),
     )
 }
+
+@Composable
+internal fun selectionFinishedAction(
+    areAllFinished: Boolean,
+    enabled: Boolean,
+    onSetFinished: (Boolean) -> Unit,
+): DetailMenuAction =
+    DetailMenuAction(
+        label =
+            stringResource(
+                if (areAllFinished) R.string.tv_podcast_mark_unfinished
+                else R.string.tv_podcast_mark_finished,
+            ),
+        iconRes = if (areAllFinished) R.drawable.ic_circle else R.drawable.ic_circle_check_outline,
+        onClick = { onSetFinished(!areAllFinished) },
+        enabled = enabled,
+    )
