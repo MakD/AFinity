@@ -364,7 +364,7 @@ fun MusicTrackRow(
                     AfinityMenuItem(
                         text = stringResource(R.string.music_action_remove_from_playlist),
                         iconRes = R.drawable.ic_delete,
-                        iconTint = MaterialTheme.colorScheme.error,
+                        destructive = true,
                         onClick = {
                             showMenu = false
                             onRemoveFromPlaylist()

@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,6 +48,7 @@ import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.FullScreenLoading
 import com.makd.afinity.ui.components.GroupButton
 import com.makd.afinity.ui.components.bottomClearance
+import com.makd.afinity.ui.components.favoriteOnFocusFillColor
 import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
 import com.makd.afinity.ui.item.components.shared.MediaLogoHeader
@@ -299,8 +299,9 @@ private fun ColumnScope.ChannelHeader(
                             else R.string.cd_favorite_add,
                         ),
                     onClick = onFavoriteClick,
-                    iconTint = if (channel.favorite) Color.Red else null,
+                    iconTint = if (channel.favorite) MaterialTheme.colorScheme.error else null,
                     pop = rememberTogglePop(channel.favorite),
+                    focusedIconTint = if (channel.favorite) favoriteOnFocusFillColor() else null,
                 ),
             ),
         modifier = if (isLandscape) Modifier.widthIn(max = 480.dp) else Modifier,

@@ -48,11 +48,18 @@ import com.makd.afinity.ui.components.CardRow
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.theme.isDarkSurface
 import com.makd.afinity.ui.utils.scrollTextOnTv
 import com.makd.afinity.ui.utils.takeFocusOnTv
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
+
+private val RatingGoldLight = Color(0xFF7A5900)
+private val RatingGoldDark = Color(0xFFFFD700)
+
+@Composable
+private fun ratingColor(): Color = if (isDarkSurface()) RatingGoldDark else RatingGoldLight
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,7 +132,7 @@ fun ReviewsSection(reviews: List<TmdbReview>, modifier: Modifier = Modifier) {
                             verticalAlignment = Alignment.CenterVertically,
                             modifier =
                                 Modifier.background(
-                                        Color(0xFFFFD700).copy(alpha = 0.15f),
+                                        RatingGoldDark.copy(alpha = 0.15f),
                                         RoundedCornerShape(6.dp),
                                     )
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -133,7 +140,7 @@ fun ReviewsSection(reviews: List<TmdbReview>, modifier: Modifier = Modifier) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_star),
                                 contentDescription = stringResource(R.string.cd_rating),
-                                tint = Color(0xFFFFD700),
+                                tint = ratingColor(),
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -143,7 +150,7 @@ fun ReviewsSection(reviews: List<TmdbReview>, modifier: Modifier = Modifier) {
                                     MaterialTheme.typography.labelLarge.copy(
                                         fontWeight = FontWeight.Bold,
                                     ),
-                                color = Color(0xFFFFD700),
+                                color = ratingColor(),
                             )
                         }
                     }
@@ -206,7 +213,7 @@ private fun ReviewCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier =
                             Modifier.background(
-                                    Color(0xFFFFD700).copy(alpha = 0.15f),
+                                    RatingGoldDark.copy(alpha = 0.15f),
                                     RoundedCornerShape(6.dp),
                                 )
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -214,7 +221,7 @@ private fun ReviewCard(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_star),
                             contentDescription = stringResource(R.string.cd_rating),
-                            tint = Color(0xFFFFD700),
+                            tint = ratingColor(),
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -224,7 +231,7 @@ private fun ReviewCard(
                                 MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                 ),
-                            color = Color(0xFFFFD700),
+                            color = ratingColor(),
                         )
                     }
                 }

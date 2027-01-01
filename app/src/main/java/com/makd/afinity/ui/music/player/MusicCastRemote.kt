@@ -39,6 +39,7 @@ import com.makd.afinity.ui.player.cast.CastRemoteTitle
 import com.makd.afinity.ui.player.cast.CastRemoteTransport
 import com.makd.afinity.ui.player.components.SwipeCoverItem
 import com.makd.afinity.ui.player.components.SwipeableCover
+import com.makd.afinity.ui.theme.LocalDarkColorScheme
 
 @Composable
 fun MusicCastRemote(
@@ -90,13 +91,14 @@ fun MusicCastRemote(
                         ?.let { id -> { onNavigateToAlbum(id.toString()) } },
                 onMetaClick = track?.mainArtist()?.let { target -> { onNavigateToArtist(target) } },
                 trailing = {
+                    val favoriteColor = LocalDarkColorScheme.current.error
                     val pop = rememberTogglePop(track?.favorite == true)
                     IconButton(
                         onClick = {
                             pop.onTap()
                             viewModel.toggleCurrentTrackFavorite()
                         },
-                        modifier = pop.ring(Color.Red, 24.dp),
+                        modifier = pop.ring(favoriteColor, 24.dp),
                     ) {
                         Icon(
                             modifier = pop.icon(),
@@ -107,7 +109,7 @@ fun MusicCastRemote(
                                 ),
                             contentDescription = stringResource(R.string.cd_favorite),
                             tint =
-                                if (track?.favorite == true) Color.Red
+                                if (track?.favorite == true) favoriteColor
                                 else Color.White.copy(alpha = 0.85f),
                         )
                     }

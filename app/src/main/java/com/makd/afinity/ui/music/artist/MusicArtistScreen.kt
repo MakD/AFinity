@@ -270,7 +270,6 @@ fun MusicArtistScreen(
                 FavoriteToggleButton(
                     isFavorite = uiState.artist?.favorite == true,
                     onClick = { viewModel.toggleFavorite() },
-                    favoriteColor = Color.Red,
                     iconSize = 26.dp,
                 )
             }

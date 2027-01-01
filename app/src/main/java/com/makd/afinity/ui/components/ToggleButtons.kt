@@ -44,13 +44,13 @@ fun FavoriteToggleButton(
     isFavorite: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    favoriteColor: Color = MaterialTheme.colorScheme.error,
     iconSize: Dp = ToggleIconSize,
 ) {
     if (LocalIsTelevision.current) {
         TvFavoriteButton(isFavorite = isFavorite, onClick = onClick, size = TvActionButtonSize)
         return
     }
+    val favoriteColor = MaterialTheme.colorScheme.error
     val pop = rememberTogglePop(isFavorite)
     IconButton(
         onClick = {

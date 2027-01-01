@@ -63,6 +63,7 @@ sealed interface GroupButton {
         override val onClick: (() -> Unit)?,
         override val iconTint: Color? = null,
         val pop: TogglePop? = null,
+        val focusedIconTint: Color? = null,
     ) : GroupButton
 }
 
@@ -156,7 +157,10 @@ fun ConnectedButtonGroup(
                             )
                         }
                         is GroupButton.IconOnly -> {
-                            val tint = button.iconTint ?: LocalContentColor.current
+                            val stateTint =
+                                button.focusedIconTint.takeIf { isTelevision && isFocused }
+                                    ?: button.iconTint
+                            val tint = stateTint ?: LocalContentColor.current
                             val pop = button.pop
                             Icon(
                                 painter = button.icon,

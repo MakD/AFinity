@@ -158,12 +158,12 @@ fun ChannelCard(
                             Modifier.align(Alignment.TopEnd)
                                 .padding(4.dp)
                                 .size(28.dp)
-                                .then(pop.ring(androidx.compose.ui.graphics.Color.Red, 16.dp)),
+                                .then(pop.ring(MaterialTheme.colorScheme.error, 16.dp)),
                         colors =
                             IconButtonDefaults.iconButtonColors(
                                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
                                 contentColor =
-                                    if (channel.favorite) androidx.compose.ui.graphics.Color.Red
+                                    if (channel.favorite) MaterialTheme.colorScheme.error
                                     else MaterialTheme.colorScheme.onSurface,
                             ),
                     ) {
@@ -182,7 +182,7 @@ fun ChannelCard(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_favorite_filled),
                         contentDescription = stringResource(R.string.cd_favorite),
-                        tint = androidx.compose.ui.graphics.Color.Red,
+                        tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(18.dp),
                     )
                 }
