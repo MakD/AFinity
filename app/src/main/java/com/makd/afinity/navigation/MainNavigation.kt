@@ -94,6 +94,34 @@ import com.makd.afinity.data.updater.models.UpdateState
 import com.makd.afinity.data.websocket.WebSocketState
 import com.makd.afinity.player.AudioService
 import com.makd.afinity.player.audiobookshelf.AudiobookSource
+import com.makd.afinity.ui.admin.abs.AbsAddPodcastScreen
+import com.makd.afinity.ui.admin.abs.AbsAddPodcastViewModel
+import com.makd.afinity.ui.admin.abs.AbsAudioToolsScreen
+import com.makd.afinity.ui.admin.abs.AbsAudioToolsViewModel
+import com.makd.afinity.ui.admin.abs.AbsChaptersScreen
+import com.makd.afinity.ui.admin.abs.AbsChaptersViewModel
+import com.makd.afinity.ui.admin.abs.AbsCoverScreen
+import com.makd.afinity.ui.admin.abs.AbsCoverViewModel
+import com.makd.afinity.ui.admin.abs.AbsEditEpisodeScreen
+import com.makd.afinity.ui.admin.abs.AbsEditEpisodeViewModel
+import com.makd.afinity.ui.admin.abs.AbsEditItemsScreen
+import com.makd.afinity.ui.admin.abs.AbsEditItemsViewModel
+import com.makd.afinity.ui.admin.abs.AbsEditMetadataScreen
+import com.makd.afinity.ui.admin.abs.AbsEditMetadataViewModel
+import com.makd.afinity.ui.admin.abs.AbsEditSeriesScreen
+import com.makd.afinity.ui.admin.abs.AbsEditSeriesViewModel
+import com.makd.afinity.ui.admin.abs.AbsFilesScreen
+import com.makd.afinity.ui.admin.abs.AbsFilesViewModel
+import com.makd.afinity.ui.admin.abs.AbsFindEpisodesScreen
+import com.makd.afinity.ui.admin.abs.AbsFindEpisodesViewModel
+import com.makd.afinity.ui.admin.abs.AbsImportPodcastsScreen
+import com.makd.afinity.ui.admin.abs.AbsImportPodcastsViewModel
+import com.makd.afinity.ui.admin.abs.AbsMatchEpisodeScreen
+import com.makd.afinity.ui.admin.abs.AbsMatchEpisodeViewModel
+import com.makd.afinity.ui.admin.abs.AbsMatchScreen
+import com.makd.afinity.ui.admin.abs.AbsMatchViewModel
+import com.makd.afinity.ui.admin.abs.AbsUploadScreen
+import com.makd.afinity.ui.admin.abs.AbsUploadViewModel
 import com.makd.afinity.ui.admin.identify.IdentifyScreen
 import com.makd.afinity.ui.admin.identify.IdentifyViewModel
 import com.makd.afinity.ui.admin.images.EditImagesScreen
@@ -355,6 +383,19 @@ fun MainNavigation(
     val serverRestartingMessage = stringResource(R.string.websocket_server_restarting)
     val serverShutdownMessage = stringResource(R.string.websocket_server_shutdown)
     val openCollectionLabel = stringResource(R.string.collection_open)
+    val onCollectionCreated: (String, String) -> Unit = { collectionId, message ->
+        coroutineScope.launch {
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = message,
+                    actionLabel = openCollectionLabel,
+                    duration = SnackbarDuration.Long,
+                )
+            if (result == SnackbarResult.ActionPerformed) {
+                navigator.navigate(ItemDetailKey(collectionId))
+            }
+        }
+    }
 
     LaunchedEffect(webSocketState, isPreAuth) {
         if (isPreAuth) {
@@ -825,6 +866,8 @@ fun MainNavigation(
                                     onPersonClick = { person ->
                                         navigator.openPerson(person)
                                     },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    onCollectionCreated = onCollectionCreated,
                                     modifier = Modifier.fillMaxSize(),
                                     onMenuClick = libraryMenuClick,
                                     onPhotoClick = { photo, sortBy, descending ->
@@ -865,6 +908,8 @@ fun MainNavigation(
                                     onPersonClick = { person ->
                                         navigator.openPerson(person)
                                     },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    onCollectionCreated = onCollectionCreated,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -901,6 +946,8 @@ fun MainNavigation(
                                     onPersonClick = { person ->
                                         navigator.openPerson(person)
                                     },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    onCollectionCreated = onCollectionCreated,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -938,6 +985,8 @@ fun MainNavigation(
                                     onPersonClick = { person ->
                                         navigator.openPerson(person)
                                     },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    onCollectionCreated = onCollectionCreated,
                                     modifier = Modifier.fillMaxSize(),
                                     onPhotoClick = { photo, sortBy, descending ->
                                         navigator.navigateToPhoto(photo, sortBy, descending)
@@ -1028,21 +1077,7 @@ fun MainNavigation(
                                                     snackbarHostState.showSnackbar(message)
                                                 }
                                             },
-                                            onCollectionCreated = { collectionId, message ->
-                                                coroutineScope.launch {
-                                                    val result =
-                                                        snackbarHostState.showSnackbar(
-                                                            message = message,
-                                                            actionLabel = openCollectionLabel,
-                                                            duration = SnackbarDuration.Long,
-                                                        )
-                                                    if (result == SnackbarResult.ActionPerformed) {
-                                                        navigator.navigate(
-                                                            ItemDetailKey(collectionId),
-                                                        )
-                                                    }
-                                                }
-                                            },
+                                            onCollectionCreated = onCollectionCreated,
                                             onPlayClick = { item, selection ->
                                                 PlayerLauncher.launch(
                                                     context = context,
@@ -1878,6 +1913,9 @@ fun MainNavigation(
                                         onControlPanelClick = {
                                             navigator.navigateSingleTop(AdminServerKey)
                                         },
+                                        onAudiobookshelfControlPanelClick = {
+                                            navigator.navigateSingleTop(AbsAdminServerKey)
+                                        },
                                         onOpenYourYear = { year ->
                                             navigator.navigate(YourYearKey(year))
                                         },
@@ -1922,6 +1960,9 @@ fun MainNavigation(
                                         onControlPanelClick = {
                                             navigator.navigateSingleTop(AdminServerKey)
                                         },
+                                        onAudiobookshelfControlPanelClick = {
+                                            navigator.navigateSingleTop(AbsAdminServerKey)
+                                        },
                                         onAddAccountClick = { serverUrl ->
                                             navigator.navigate(LoginKey(serverUrl = serverUrl))
                                         },
@@ -1958,6 +1999,230 @@ fun MainNavigation(
                             entry<AdminServerKey> {
                                 ControlPanelRoute(
                                     onBackClick = dropUnlessResumed { navigator.goBack() },
+                                )
+                            }
+
+                            entry<AbsEditMetadataKey> { key ->
+                                val absEditMetadataViewModel =
+                                    hiltViewModel<
+                                        AbsEditMetadataViewModel,
+                                        AbsEditMetadataViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsEditMetadataScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    viewModel = absEditMetadataViewModel,
+                                )
+                            }
+
+                            entry<AbsCoverKey> { key ->
+                                val absCoverViewModel =
+                                    hiltViewModel<AbsCoverViewModel, AbsCoverViewModel.Factory> {
+                                        it.create(key)
+                                    }
+                                AbsCoverScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    viewModel = absCoverViewModel,
+                                )
+                            }
+
+                            entry<AbsChaptersKey> { key ->
+                                val absChaptersViewModel =
+                                    hiltViewModel<
+                                        AbsChaptersViewModel,
+                                        AbsChaptersViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsChaptersScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    viewModel = absChaptersViewModel,
+                                )
+                            }
+
+                            entry<AbsFilesKey> { key ->
+                                val absFilesViewModel =
+                                    hiltViewModel<AbsFilesViewModel, AbsFilesViewModel.Factory> {
+                                        it.create(key)
+                                    }
+                                AbsFilesScreen(
+                                    onBackClick = { navigator.popIfTop(key) },
+                                    viewModel = absFilesViewModel,
+                                )
+                            }
+
+                            entry<AbsFindEpisodesKey> { key ->
+                                val absFindEpisodesViewModel =
+                                    hiltViewModel<
+                                        AbsFindEpisodesViewModel,
+                                        AbsFindEpisodesViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsFindEpisodesScreen(
+                                    onBackClick = { navigator.popIfTop(key) },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    viewModel = absFindEpisodesViewModel,
+                                )
+                            }
+
+                            entry<AbsEditEpisodeKey> { key ->
+                                val absEditEpisodeViewModel =
+                                    hiltViewModel<
+                                        AbsEditEpisodeViewModel,
+                                        AbsEditEpisodeViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsEditEpisodeScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    viewModel = absEditEpisodeViewModel,
+                                )
+                            }
+
+                            entry<AbsMatchEpisodeKey> { key ->
+                                val absMatchEpisodeViewModel =
+                                    hiltViewModel<
+                                        AbsMatchEpisodeViewModel,
+                                        AbsMatchEpisodeViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsMatchEpisodeScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    viewModel = absMatchEpisodeViewModel,
+                                )
+                            }
+
+                            entry<AbsMatchKey> { key ->
+                                val absMatchViewModel =
+                                    hiltViewModel<AbsMatchViewModel, AbsMatchViewModel.Factory> {
+                                        it.create(key)
+                                    }
+                                AbsMatchScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    viewModel = absMatchViewModel,
+                                )
+                            }
+
+                            entry<AbsAddPodcastKey> { key ->
+                                val absAddPodcastViewModel =
+                                    hiltViewModel<
+                                        AbsAddPodcastViewModel,
+                                        AbsAddPodcastViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsAddPodcastScreen(
+                                    onBackClick = { navigator.popIfTop(key) },
+                                    onOpenItem = { itemId ->
+                                        navigator.navigateSingleTop(AudiobookshelfItemKey(itemId))
+                                    },
+                                    onAdded = { itemId ->
+                                        navigator.replaceTop(AudiobookshelfItemKey(itemId))
+                                    },
+                                    viewModel = absAddPodcastViewModel,
+                                )
+                            }
+
+                            entry<AbsImportPodcastsKey> { key ->
+                                val absImportPodcastsViewModel =
+                                    hiltViewModel<
+                                        AbsImportPodcastsViewModel,
+                                        AbsImportPodcastsViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsImportPodcastsScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    viewModel = absImportPodcastsViewModel,
+                                )
+                            }
+
+                            entry<AbsUploadKey> { key ->
+                                val absUploadViewModel =
+                                    hiltViewModel<AbsUploadViewModel, AbsUploadViewModel.Factory> {
+                                        it.create(key)
+                                    }
+                                AbsUploadScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    viewModel = absUploadViewModel,
+                                )
+                            }
+
+                            entry<AbsEditItemsKey> { key ->
+                                val absEditItemsViewModel =
+                                    hiltViewModel<
+                                        AbsEditItemsViewModel,
+                                        AbsEditItemsViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsEditItemsScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    onShowMessage = { transientSnackbar.show(it) },
+                                    viewModel = absEditItemsViewModel,
+                                )
+                            }
+
+                            entry<AbsAudioToolsKey> { key ->
+                                val absAudioToolsViewModel =
+                                    hiltViewModel<
+                                        AbsAudioToolsViewModel,
+                                        AbsAudioToolsViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsAudioToolsScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    viewModel = absAudioToolsViewModel,
+                                )
+                            }
+
+                            entry<AbsEditSeriesKey> { key ->
+                                val absEditSeriesViewModel =
+                                    hiltViewModel<
+                                        AbsEditSeriesViewModel,
+                                        AbsEditSeriesViewModel.Factory,
+                                    > {
+                                        it.create(key)
+                                    }
+                                AbsEditSeriesScreen(
+                                    onClose = { navigator.popIfTop(key) },
+                                    viewModel = absEditSeriesViewModel,
+                                )
+                            }
+
+                            entry<AbsAdminServerKey> {
+                                AbsControlPanelRoute(
+                                    onBackClick = dropUnlessResumed { navigator.goBack() },
+                                    onOpenItem = { itemId ->
+                                        navigator.navigate(AudiobookshelfItemKey(itemId))
+                                    },
+                                    onPlaySession = { session ->
+                                        session.libraryItemId?.let { itemId ->
+                                            navigator.navigate(
+                                                AudiobookshelfPlayerKey(
+                                                    itemId = itemId,
+                                                    episodeId = session.episodeId,
+                                                    startPosition = session.currentTime,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    onAddPodcast = { libraryId ->
+                                        navigator.navigateSingleTop(AbsAddPodcastKey(libraryId))
+                                    },
+                                    onImportPodcasts = { libraryId, source ->
+                                        navigator.navigateSingleTop(
+                                            AbsImportPodcastsKey(libraryId, source),
+                                        )
+                                    },
+                                    onUpload = { libraryId ->
+                                        navigator.navigateSingleTop(AbsUploadKey(libraryId))
+                                    },
                                 )
                             }
 
@@ -2458,6 +2723,12 @@ fun MainNavigation(
                                     }
                                 AudiobookshelfLibraryScreen(
                                     viewModel = audiobookshelfLibraryViewModel,
+                                    onEditItems = { itemIds ->
+                                        navigator.navigateSingleTop(
+                                            AbsEditItemsKey(key.libraryId, itemIds),
+                                        )
+                                    },
+                                    onShowMessage = { transientSnackbar.show(it) },
                                     onBackClick = up.onBack,
                                     onNavigateToItem = { itemId ->
                                         navigator.navigate(AudiobookshelfItemKey(itemId))
@@ -2509,6 +2780,38 @@ fun MainNavigation(
                                     onNavigateToItem = { itemId ->
                                         navigator.navigate(AudiobookshelfItemKey(itemId))
                                     },
+                                    onEditMetadata = { itemId ->
+                                        navigator.navigateSingleTop(AbsEditMetadataKey(itemId))
+                                    },
+                                    onMatch = { itemId ->
+                                        navigator.navigateSingleTop(AbsMatchKey(itemId))
+                                    },
+                                    onOpenAudioTools = { itemId ->
+                                        navigator.navigateSingleTop(AbsAudioToolsKey(itemId))
+                                    },
+                                    onChangeCover = { itemId ->
+                                        navigator.navigateSingleTop(AbsCoverKey(itemId))
+                                    },
+                                    onEditChapters = { itemId ->
+                                        navigator.navigateSingleTop(AbsChaptersKey(itemId))
+                                    },
+                                    onOpenFiles = { itemId ->
+                                        navigator.navigateSingleTop(AbsFilesKey(itemId))
+                                    },
+                                    onFindEpisodes = { itemId ->
+                                        navigator.navigateSingleTop(AbsFindEpisodesKey(itemId))
+                                    },
+                                    onEditEpisode = { itemId, episodeId ->
+                                        navigator.navigateSingleTop(
+                                            AbsEditEpisodeKey(itemId, episodeId),
+                                        )
+                                    },
+                                    onMatchEpisode = { itemId, episodeId ->
+                                        navigator.navigateSingleTop(
+                                            AbsMatchEpisodeKey(itemId, episodeId),
+                                        )
+                                    },
+                                    onShowMessage = { transientSnackbar.show(it) },
                                     widthSizeClass = widthSizeClass,
                                 )
                             }
@@ -2524,6 +2827,11 @@ fun MainNavigation(
                                     }
                                 AudiobookshelfSeriesScreen(
                                     viewModel = audiobookshelfSeriesViewModel,
+                                    onEditSeries = {
+                                        navigator.navigateSingleTop(
+                                            AbsEditSeriesKey(key.seriesId, key.libraryId),
+                                        )
+                                    },
                                     onBackClick = up.onBack,
                                     onNavigateHome = up.onHome,
                                     onNavigateToPlayer = { itemId, episodeId, startPosition ->

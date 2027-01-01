@@ -8,6 +8,7 @@ import com.makd.afinity.data.discovery.AfinityServiceTypes
 import com.makd.afinity.data.discovery.DiscoveredService
 import com.makd.afinity.data.discovery.DiscoveryResult
 import com.makd.afinity.data.discovery.LocalServiceDiscovery
+import com.makd.afinity.data.models.audiobookshelf.AbsPasswordSignInOffException
 import com.makd.afinity.data.network.UrlCandidates
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.PreferencesRepository
@@ -155,7 +156,9 @@ constructor(
                 val lastError = result.exceptionOrNull()
                 val errMsg = lastError?.message ?: ""
                 val finalErrorMessage =
-                    if (errMsg.contains("401") || errMsg.contains("403")) {
+                    if (lastError is AbsPasswordSignInOffException) {
+                        context.getString(R.string.error_abs_password_sign_in_off)
+                    } else if (errMsg.contains("401") || errMsg.contains("403")) {
                         context.getString(R.string.error_invalid_username_password)
                     } else {
                         context.getString(R.string.error_login_failed_fmt, errMsg)

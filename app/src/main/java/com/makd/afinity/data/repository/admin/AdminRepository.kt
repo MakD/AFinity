@@ -103,6 +103,10 @@ interface AdminRepository {
         isMovie: Boolean? = null,
     ): Result<Unit>
 
+    suspend fun mergeVersions(itemIds: List<String>): Result<Unit>
+
+    suspend fun splitVersions(itemId: String): Result<Unit>
+
     suspend fun getCollections(): Result<List<CollectionChoice>>
 
     suspend fun createCollection(

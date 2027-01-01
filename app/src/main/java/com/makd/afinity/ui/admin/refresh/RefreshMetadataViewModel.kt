@@ -21,7 +21,7 @@ class RefreshMetadataViewModel @Inject constructor(private val adminRepository: 
     ViewModel() {
 
     fun refresh(
-        itemId: String,
+        itemIds: List<String>,
         mode: RefreshMode,
         replaceImages: Boolean,
         regenerateTrickplay: Boolean,
@@ -30,16 +30,19 @@ class RefreshMetadataViewModel @Inject constructor(private val adminRepository: 
         val fullRefresh = mode != RefreshMode.Scan
         val refreshMode = if (fullRefresh) MODE_FULL_REFRESH else MODE_DEFAULT
         viewModelScope.launch {
-            val result =
-                adminRepository.refreshItem(
-                    itemId = itemId,
-                    metadataRefreshMode = refreshMode,
-                    imageRefreshMode = refreshMode,
-                    replaceAllMetadata = mode == RefreshMode.ReplaceAll,
-                    replaceAllImages = fullRefresh && replaceImages,
-                    regenerateTrickplay = fullRefresh && regenerateTrickplay,
-                )
-            onResult(result.isSuccess)
+            val areAllQueued = itemIds.all { itemId ->
+                adminRepository
+                    .refreshItem(
+                        itemId = itemId,
+                        metadataRefreshMode = refreshMode,
+                        imageRefreshMode = refreshMode,
+                        replaceAllMetadata = mode == RefreshMode.ReplaceAll,
+                        replaceAllImages = fullRefresh && replaceImages,
+                        regenerateTrickplay = fullRefresh && regenerateTrickplay,
+                    )
+                    .isSuccess
+            }
+            onResult(areAllQueued)
         }
     }
 }

@@ -15,10 +15,11 @@ fun DeleteItemDialog(
     @StringRes errorRes: Int?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    title: String = stringResource(R.string.admin_delete_dialog_title),
     details: (@Composable () -> Unit)? = null,
 ) {
     AfinityConfirmDialog(
-        title = stringResource(R.string.admin_delete_dialog_title),
+        title = title,
         subject = targetName,
         message = message,
         confirmLabel = stringResource(R.string.admin_action_delete),

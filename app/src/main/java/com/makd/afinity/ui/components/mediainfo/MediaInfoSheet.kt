@@ -233,7 +233,11 @@ fun MediaInfoSheet(info: MediaInfo, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "header") {
-                MediaInfoHeader(subtitle = info.subtitle, imageUrl = info.imageUrl)
+                MediaInfoHeader(
+                    subtitle = info.subtitle,
+                    imageUrl = info.imageUrl,
+                    title = info.title ?: stringResource(R.string.media_info_title),
+                )
             }
             if (info.versions.size > 1 && version != null) {
                 item(key = "versions") {
@@ -323,7 +327,11 @@ private fun MediaInfoContainer(onDismiss: () -> Unit, content: @Composable (Modi
 }
 
 @Composable
-private fun MediaInfoHeader(subtitle: String, imageUrl: String?) {
+private fun MediaInfoHeader(
+    subtitle: String,
+    imageUrl: String?,
+    title: String = stringResource(R.string.media_info_title),
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (imageUrl != null) {
             AsyncImage(
@@ -341,9 +349,11 @@ private fun MediaInfoHeader(subtitle: String, imageUrl: String?) {
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.media_info_title),
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
             )
             if (subtitle.isNotBlank()) {
                 Text(

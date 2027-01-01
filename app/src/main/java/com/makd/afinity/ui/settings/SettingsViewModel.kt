@@ -9,6 +9,7 @@ import com.makd.afinity.data.history.sync.PlayHistorySync
 import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.HomeRow
+import com.makd.afinity.data.models.audiobookshelf.AbsTask
 import com.makd.afinity.data.models.auth.QuickConnectAuthorization
 import com.makd.afinity.data.models.common.CardSize
 import com.makd.afinity.data.models.common.DetailLayout
@@ -43,6 +44,7 @@ import com.makd.afinity.data.repository.DeletedItemsRepository
 import com.makd.afinity.data.repository.JellyseerrRepository
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.SecurePreferencesRepository
+import com.makd.afinity.data.repository.admin.AbsAdminRepository
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
 import com.makd.afinity.data.repository.audiobookshelf.AbsDownloadRepository
 import com.makd.afinity.data.repository.auth.AuthRepository
@@ -64,6 +66,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -109,6 +112,7 @@ constructor(
     private val downloadRepository: DownloadRepository,
     private val absDownloadRepository: AbsDownloadRepository,
     private val adminRepository: ServerAdminRepository,
+    private val absAdminRepository: AbsAdminRepository,
     private val deviceSubtitleStore: DeviceSubtitleStore,
     private val deletedItemsRepository: DeletedItemsRepository,
     private val audiobookPlayerSettings: AudiobookPlayerSettings,
@@ -290,6 +294,52 @@ constructor(
                 manual || !networkAvailable
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val isAudiobookshelfAdmin: StateFlow<Boolean> =
+        combine(
+                audiobookshelfRepository.isAuthenticated,
+                audiobookshelfRepository.currentAccount,
+            ) { authenticated, account ->
+                authenticated && account?.isAdmin == true
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    private val _audiobookshelfCheckFailed = MutableStateFlow(false)
+
+    val canOpenAudiobookshelfPanel: StateFlow<Boolean> =
+        combine(
+                audiobookshelfRepository.isReachable,
+                _audiobookshelfCheckFailed,
+                _manualOfflineMode,
+                _isNetworkAvailable,
+            ) { reachable, checkFailed, manualOffline, networkAvailable ->
+                reachable && !checkFailed && !manualOffline && networkAvailable
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val audiobookshelfRunningTask: StateFlow<AbsTask?> =
+        absAdminRepository.tasks
+            .map { tasks ->
+                tasks
+                    ?.getOrNull()
+                    .orEmpty()
+                    .filter { !it.isFinished }
+                    .maxByOrNull {
+                        it.startedAt ?: 0L
+                    }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private var audiobookshelfAccountJob: Job? = null
+
+    fun refreshAudiobookshelfAccount() {
+        audiobookshelfAccountJob?.cancel()
+        if (!audiobookshelfRepository.isAuthenticated.value) return
+        audiobookshelfAccountJob = viewModelScope.launch {
+            _audiobookshelfCheckFailed.value =
+                audiobookshelfRepository.refreshCurrentAccount().isFailure
+        }
+    }
 
     val connectionType = offlineModeManager.connectionType
 

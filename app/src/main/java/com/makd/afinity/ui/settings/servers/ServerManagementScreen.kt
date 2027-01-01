@@ -63,6 +63,7 @@ fun ServerManagementScreen(
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
     onOpenControlPanel: (() -> Unit)?,
+    onOpenAudiobookshelfControlPanel: (() -> Unit)?,
     isDualPane: Boolean = false,
     onLoginToServer: (serverAddress: String) -> Unit = {},
     viewModel: ServerManagementViewModel = hiltViewModel(),
@@ -98,6 +99,9 @@ fun ServerManagementScreen(
     }
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
+    val isAudiobookshelfAdmin by viewModel.isAudiobookshelfAdmin.collectAsStateWithLifecycle()
+    val isAudiobookshelfReachable by
+        viewModel.isAudiobookshelfReachable.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val detailSnackbarHostState = remember { SnackbarHostState() }
     val playerOffset = LocalPlayerOffset.current
@@ -139,6 +143,9 @@ fun ServerManagementScreen(
         onAddServerClick = onAddServerClick,
         onEditServerClick = onEditServerClick,
         onOpenControlPanel = onOpenControlPanel,
+        isAudiobookshelfAdmin = isAudiobookshelfAdmin,
+        isAudiobookshelfReachable = isAudiobookshelfReachable,
+        onOpenAudiobookshelfControlPanel = onOpenAudiobookshelfControlPanel,
         viewModel = viewModel,
         accountsSection = accountsSection,
         modifier = modifier,
@@ -159,6 +166,9 @@ fun ServerManagementScreen(
                     isAdmin = isAdmin,
                     onDismiss = { viewModel.hideServerDetail() },
                     onControlPanelClick = onOpenControlPanel,
+                    isAudiobookshelfAdmin = isAudiobookshelfAdmin,
+                    isAudiobookshelfReachable = isAudiobookshelfReachable,
+                    onAudiobookshelfControlPanelClick = onOpenAudiobookshelfControlPanel,
                     framed = true,
                     modifier = Modifier.fillMaxSize(),
                     accountsSection = { accountsSection(paneServer) },
@@ -183,6 +193,9 @@ private fun ServerListPane(
     onAddServerClick: () -> Unit,
     onEditServerClick: (serverId: String) -> Unit,
     onOpenControlPanel: (() -> Unit)?,
+    isAudiobookshelfAdmin: Boolean,
+    isAudiobookshelfReachable: Boolean,
+    onOpenAudiobookshelfControlPanel: (() -> Unit)?,
     viewModel: ServerManagementViewModel,
     accountsSection: @Composable (ServerWithUserCount) -> Unit,
     modifier: Modifier = Modifier,
@@ -327,6 +340,15 @@ private fun ServerListPane(
                     onDismiss = { viewModel.hideServerDetail() },
                     onControlPanelClick =
                         onOpenControlPanel?.let { openControlPanel ->
+                            {
+                                viewModel.hideServerDetail()
+                                openControlPanel()
+                            }
+                        },
+                    isAudiobookshelfAdmin = isAudiobookshelfAdmin,
+                    isAudiobookshelfReachable = isAudiobookshelfReachable,
+                    onAudiobookshelfControlPanelClick =
+                        onOpenAudiobookshelfControlPanel?.let { openControlPanel ->
                             {
                                 viewModel.hideServerDetail()
                                 openControlPanel()

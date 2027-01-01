@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -32,8 +31,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,25 +57,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ItemImage
-import com.makd.afinity.ui.admin.components.AdminCardShape
+import com.makd.afinity.ui.admin.components.AdminCurrentImageCard
+import com.makd.afinity.ui.admin.components.AdminImageArtwork
+import com.makd.afinity.ui.admin.components.AdminImageConfirmButton
+import com.makd.afinity.ui.admin.components.AdminImagePreviewSheet
+import com.makd.afinity.ui.admin.components.AdminImageRemoveButton
+import com.makd.afinity.ui.admin.components.AdminImageSectionLabel
+import com.makd.afinity.ui.admin.components.AdminImageShape
+import com.makd.afinity.ui.admin.components.AdminImageTile
+import com.makd.afinity.ui.admin.components.AdminImageTileShape
+import com.makd.afinity.ui.admin.components.imageResolutionText
 import com.makd.afinity.ui.components.AFinitySnackbarHost
 import com.makd.afinity.ui.components.AfinityCircleCheckbox
 import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityErrorBanner
-import com.makd.afinity.ui.components.AfinityIconButton as IconButton
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinitySegmentedTabs
@@ -90,7 +91,6 @@ import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.MediaCountBadge
 import com.makd.afinity.ui.components.SegmentedTab
 import com.makd.afinity.ui.components.playerClearance
-import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.components.rememberRatingMetadataScale
 import com.makd.afinity.ui.utils.LocalFullEditingEnabled
 import com.makd.afinity.util.formatFileSize
@@ -99,16 +99,8 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 private const val LOGO = "Logo"
-private val TileShape = RoundedCornerShape(12.dp)
 
-private enum class ImageShape(val ratio: Float, val minCell: Dp, val thumbWidth: Dp) {
-    PORTRAIT(2f / 3f, 104.dp, 96.dp),
-    SQUARE(1f, 104.dp, 96.dp),
-    LANDSCAPE(16f / 9f, 160.dp, 136.dp),
-    BANNER(1000f / 185f, 280.dp, 136.dp),
-}
-
-private fun imageShape(imageType: String, images: List<ItemImage>): ImageShape =
+private fun imageShape(imageType: String, images: List<ItemImage>): AdminImageShape =
     when (imageType) {
         "Backdrop",
         "Thumb",
@@ -116,24 +108,24 @@ private fun imageShape(imageType: String, images: List<ItemImage>): ImageShape =
         "Logo",
         "Screenshot",
         "Menu",
-        "Chapter" -> ImageShape.LANDSCAPE
+        "Chapter" -> AdminImageShape.LANDSCAPE
 
-        "Banner" -> ImageShape.BANNER
-        "Disc" -> ImageShape.SQUARE
+        "Banner" -> AdminImageShape.BANNER
+        "Disc" -> AdminImageShape.SQUARE
         else -> {
             val sample = images.firstOrNull { it.width > 0 && it.height > 0 }
             val ratio = sample?.let { it.width.toFloat() / it.height }
             when {
-                ratio == null -> ImageShape.PORTRAIT
-                ratio > 1.3f -> ImageShape.LANDSCAPE
-                ratio > 0.85f -> ImageShape.SQUARE
-                else -> ImageShape.PORTRAIT
+                ratio == null -> AdminImageShape.PORTRAIT
+                ratio > 1.3f -> AdminImageShape.LANDSCAPE
+                ratio > 0.85f -> AdminImageShape.SQUARE
+                else -> AdminImageShape.PORTRAIT
             }
         }
     }
 
 private fun resolutionText(image: ItemImage): String? =
-    if (image.width > 0 && image.height > 0) "${image.width} × ${image.height}" else null
+    imageResolutionText(image.width, image.height)
 
 private fun ratingText(image: ItemImage, rating: Double): String =
     if (image.ratingIsLikes) rating.toInt().toString() else String.format(Locale.US, "%.1f", rating)
@@ -362,7 +354,7 @@ private fun ImageTypeTabs(
 @Composable
 private fun CurrentSection(
     uiState: EditImagesUiState,
-    shape: ImageShape,
+    shape: AdminImageShape,
     onUpload: (() -> Unit)?,
     onPreview: (ItemImage) -> Unit,
     onDelete: (ItemImage) -> Unit,
@@ -381,7 +373,7 @@ private fun CurrentSection(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SectionLabel(
+            AdminImageSectionLabel(
                 text = stringResource(R.string.admin_images_on_server),
                 modifier = Modifier.weight(1f),
             )
@@ -447,184 +439,38 @@ private fun CurrentSection(
 @Composable
 private fun CurrentImageCard(
     image: ItemImage?,
-    shape: ImageShape,
+    shape: AdminImageShape,
     enabled: Boolean,
     onUpload: (() -> Unit)?,
     onPreview: (ItemImage) -> Unit,
     onDelete: (ItemImage) -> Unit,
 ) {
-    val cardModifier =
-        Modifier.fillMaxWidth()
-            .clip(AdminCardShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(12.dp)
-    val onThumbnailClick: (() -> Unit)? = if (image != null) ({ onPreview(image) }) else onUpload
-
-    if (shape == ImageShape.BANNER) {
-        Column(modifier = cardModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            CurrentThumbnail(
-                image = image,
-                shape = shape,
-                enabled = enabled,
-                onClick = onThumbnailClick,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            CurrentDetails(
-                image = image,
-                enabled = enabled,
-                onUpload = onUpload,
-                onDelete = onDelete,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    } else {
-        Row(
-            modifier = cardModifier,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CurrentThumbnail(
-                image = image,
-                shape = shape,
-                enabled = enabled,
-                onClick = onThumbnailClick,
-                modifier = Modifier.width(shape.thumbWidth),
-            )
-            CurrentDetails(
-                image = image,
-                enabled = enabled,
-                onUpload = onUpload,
-                onDelete = onDelete,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun CurrentThumbnail(
-    image: ItemImage?,
-    shape: ImageShape,
-    enabled: Boolean,
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier =
-            modifier
-                .aspectRatio(shape.ratio)
-                .clip(TileShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(enabled = enabled && onClick != null) { onClick?.invoke() },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (image != null) {
-            Artwork(url = image.url, fit = image.imageType == LOGO)
-        } else {
-            Icon(
-                painterResource(
-                    if (onClick != null) R.drawable.ic_add else R.drawable.ic_broken_image,
-                ),
-                contentDescription =
-                    stringResource(
-                        if (onClick != null) R.string.admin_upload_image
-                        else R.string.cd_admin_no_image,
-                    ),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun CurrentDetails(
-    image: ItemImage?,
-    enabled: Boolean,
-    onUpload: (() -> Unit)?,
-    onDelete: (ItemImage) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column {
-            if (image == null) {
-                Text(
-                    text = stringResource(R.string.admin_images_none_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text =
-                        stringResource(
-                            if (onUpload != null) R.string.admin_images_none_message
-                            else R.string.admin_images_none_choose_message,
-                        ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                resolutionText(image)?.let { resolution ->
-                    Text(
-                        text = resolution,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                if (image.fileSize > 0) {
-                    Text(
-                        text = formatFileSize(context, image.fileSize),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (onUpload != null) {
-                Button(
-                    onClick = onUpload,
-                    enabled = enabled,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                    modifier = Modifier.weight(1f, fill = false),
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.admin_upload_image),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+    AdminCurrentImageCard(
+        shape = shape,
+        enabled = enabled,
+        resolution = image?.let(::resolutionText),
+        fileSizeBytes = image?.fileSize ?: 0,
+        emptyMessage =
+            stringResource(
+                if (onUpload != null) R.string.admin_images_none_message
+                else R.string.admin_images_none_choose_message,
+            ),
+        onUpload = onUpload,
+        onPreview = if (image != null) ({ onPreview(image) }) else null,
+        onDelete = if (image != null) ({ onDelete(image) }) else null,
+        artwork =
             if (image != null) {
-                IconButton(onClick = { onDelete(image) }, enabled = enabled) {
-                    Icon(
-                        painterResource(R.drawable.ic_delete),
-                        contentDescription = stringResource(R.string.action_remove),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        }
-    }
+                { AdminImageArtwork(model = image.url, fit = image.imageType == LOGO) }
+            } else {
+                null
+            },
+    )
 }
 
 @Composable
 private fun CurrentImageStrip(
     images: List<ItemImage>,
-    shape: ImageShape,
+    shape: AdminImageShape,
     canReorder: Boolean,
     enabled: Boolean,
     onPreview: (ItemImage) -> Unit,
@@ -666,12 +512,12 @@ private fun CurrentImageStrip(
                         modifier =
                             Modifier.fillMaxWidth()
                                 .aspectRatio(shape.ratio)
-                                .shadow(elevation, TileShape)
-                                .clip(TileShape)
+                                .shadow(elevation, AdminImageTileShape)
+                                .clip(AdminImageTileShape)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                 .clickable(enabled = enabled) { onPreview(image) },
                     ) {
-                        Artwork(url = image.url, fit = false)
+                        AdminImageArtwork(model = image.url)
                         Text(
                             text = (index + 1).toString(),
                             style = MaterialTheme.typography.labelSmall,
@@ -721,7 +567,7 @@ private fun ProviderFilters(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel(
+            AdminImageSectionLabel(
                 text = stringResource(R.string.admin_images_from_providers),
                 modifier = Modifier.weight(1f),
             )
@@ -837,63 +683,31 @@ private fun <T> DropdownChip(
 @Composable
 private fun CandidateTile(
     image: ItemImage,
-    shape: ImageShape,
+    shape: AdminImageShape,
     showLanguage: Boolean,
     onClick: () -> Unit,
 ) {
     val ratingScale = rememberRatingMetadataScale()
-    val metadataStyle =
-        MaterialTheme.typography.bodySmall.copy(
-            fontSize = MaterialTheme.typography.bodySmall.fontSize * ratingScale.textScale,
-        )
     val resolution = resolutionText(image)
     val provider = image.providerName?.takeIf { it.isNotBlank() }
     val language = image.language?.takeIf { it.isNotBlank() }?.uppercase()
     val rating = image.communityRating?.takeIf { it > 0.0 }
     val subtitle = provider.takeIf { resolution != null }
 
-    Column {
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .aspectRatio(shape.ratio)
-                    .clip(TileShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable(onClick = onClick),
-        ) {
-            Artwork(url = image.url, fit = image.imageType == LOGO)
+    AdminImageTile(
+        shape = shape,
+        title = resolution ?: provider.orEmpty(),
+        subtitle = subtitle,
+        onClick = onClick,
+        overlay = {
             if (showLanguage && language != null) {
                 MediaCountBadge(
                     text = language,
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
             }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = resolution ?: provider.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = metadataStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-            }
+        },
+        trailing = { metadataStyle ->
             if (subtitle != null && rating != null) {
                 Text(
                     text = "•",
@@ -929,28 +743,9 @@ private fun CandidateTile(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Artwork(url: String?, fit: Boolean, modifier: Modifier = Modifier) {
-    if (url != null) {
-        AsyncImage(
-            model = url,
-            contentDescription = null,
-            contentScale = if (fit) ContentScale.Fit else ContentScale.Crop,
-            modifier = modifier.fillMaxSize().padding(if (fit) 12.dp else 0.dp),
-        )
-    } else {
-        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(R.drawable.ic_broken_image),
-                contentDescription = stringResource(R.string.cd_admin_no_image),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(32.dp),
-            )
-        }
+        },
+    ) {
+        AdminImageArtwork(model = image.url, fit = image.imageType == LOGO)
     }
 }
 
@@ -1030,11 +825,10 @@ private fun SectionMessage(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ImagePreviewSheet(
     image: ItemImage,
-    shape: ImageShape,
+    shape: AdminImageShape,
     replacesCurrent: Boolean,
     addsToList: Boolean,
     fromSeries: Boolean,
@@ -1044,12 +838,9 @@ private fun ImagePreviewSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val sheetState = rememberAfinitySheetState()
     val ratio =
-        if (image.width > 0 && image.height > 0) {
-            (image.width.toFloat() / image.height).coerceIn(0.4f, 6f)
-        } else shape.ratio
-    val isPortrait = ratio < 1f
+        if (image.width > 0 && image.height > 0) image.width.toFloat() / image.height
+        else shape.ratio
     val fit = image.imageType == LOGO
 
     val providerLabel = stringResource(R.string.admin_image_fact_provider)
@@ -1080,116 +871,35 @@ private fun ImagePreviewSheet(
             }
         }
 
-    AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier.widthIn(max = if (isPortrait) 280.dp else 560.dp)
-                        .fillMaxWidth(if (isPortrait) 0.7f else 1f)
-                        .aspectRatio(ratio)
-                        .clip(AdminCardShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            ) {
-                Artwork(url = image.url, fit = fit)
-                if (image.previewUrl != null && image.previewUrl != image.url) {
-                    Artwork(url = image.previewUrl, fit = fit)
-                }
+    AdminImagePreviewSheet(
+        ratio = ratio,
+        facts = facts,
+        onDismiss = onDismiss,
+        artwork = {
+            AdminImageArtwork(model = image.url, fit = fit)
+            if (image.previewUrl != null && image.previewUrl != image.url) {
+                AdminImageArtwork(model = image.previewUrl, fit = fit)
             }
-
-            if (facts.isNotEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    facts.chunked(2).forEach { rowFacts ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            rowFacts.forEach { (label, value) ->
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        text = value,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                            if (rowFacts.size == 1) Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-
-            if (image.isServerImage) {
-                Button(
-                    onClick = onRemove,
-                    enabled = enabled,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ),
-                    shape = RoundedCornerShape(28.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) {
-                    Text(stringResource(R.string.action_remove))
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    val notes = buildList {
+        },
+    ) {
+        if (image.isServerImage) {
+            AdminImageRemoveButton(enabled = enabled, onClick = onRemove)
+        } else {
+            AdminImageConfirmButton(
+                label =
+                    stringResource(
+                        if (addsToList) R.string.admin_image_add else R.string.admin_image_use,
+                    ),
+                notes =
+                    buildList {
                         if (replacesCurrent) {
                             add(stringResource(R.string.admin_image_replaces_current))
                         }
                         if (fromSeries) add(stringResource(R.string.admin_image_saved_to_season))
-                    }
-                    if (notes.isNotEmpty()) {
-                        Text(
-                            text = notes.joinToString(" "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Button(
-                        onClick = onConfirm,
-                        enabled = enabled && image.remoteUrl != null,
-                        shape = RoundedCornerShape(28.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    ) {
-                        Text(
-                            stringResource(
-                                if (addsToList) R.string.admin_image_add
-                                else R.string.admin_image_use,
-                            ),
-                        )
-                    }
-                }
-            }
+                    },
+                enabled = enabled && image.remoteUrl != null,
+                onClick = onConfirm,
+            )
         }
     }
-}
-
-@Composable
-private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.padding(vertical = 8.dp, horizontal = 4.dp),
-    )
 }

@@ -9,6 +9,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -30,6 +33,14 @@ constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val itemsSerializer = ListSerializer(LibraryItem.serializer())
+
+    private val _cleared = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val cleared: SharedFlow<Unit> = _cleared.asSharedFlow()
+
+    suspend fun clear() {
+        homeCache.invalidateByPrefix(KEY_PREFIX)
+        _cleared.tryEmit(Unit)
+    }
 
     suspend fun cachedLayout(scope: AbsGenreScope): List<String>? {
         val raw = homeCache.getRaw(layoutKey(scope), TTL_MS) ?: return null
@@ -90,12 +101,13 @@ constructor(
             null
         }
 
-    private fun layoutKey(scope: AbsGenreScope) = "abs_genre_layout_${scope.key}"
+    private fun layoutKey(scope: AbsGenreScope) = "${KEY_PREFIX}layout_${scope.key}"
 
     private fun itemsKey(scope: AbsGenreScope, genre: String) =
-        "abs_genre_items_${scope.key}_$genre"
+        "${KEY_PREFIX}items_${scope.key}_$genre"
 
     private companion object {
+        const val KEY_PREFIX = "abs_genre_"
         const val TTL_MS = 24 * 60 * 60 * 1000L
         const val GENRE_ROW_COUNT = 15
         const val ITEMS_PER_ROW = 15

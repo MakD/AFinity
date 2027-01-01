@@ -50,6 +50,8 @@ import com.makd.afinity.ui.components.DetailActionIcon
 import com.makd.afinity.ui.components.DetailActionRow
 import com.makd.afinity.ui.components.DetailCoverImage
 import com.makd.afinity.ui.components.DetailCoverTitle
+import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.components.DetailMoreMenu
 import com.makd.afinity.ui.components.DownloadConfirm
 import com.makd.afinity.ui.components.DownloadConfirmDialog
 import com.makd.afinity.ui.components.DownloadConfirmKind
@@ -64,8 +66,8 @@ import com.makd.afinity.ui.components.matches
 import com.makd.afinity.ui.components.mediainfo.AudiobookMediaInfoSheet
 import com.makd.afinity.ui.components.rememberTogglePop
 import com.makd.afinity.ui.components.singleDownloadConfirm
+import com.makd.afinity.ui.components.watchedColor
 import com.makd.afinity.ui.item.components.shared.DetailSectionTitle
-import com.makd.afinity.ui.theme.isDarkSurface
 
 @Composable
 fun ItemHeaderContent(
@@ -83,6 +85,7 @@ fun ItemHeaderContent(
     toggleFinishedEnabled: Boolean = true,
     showActions: Boolean = true,
     onDownloadLongClick: (() -> Unit)? = null,
+    moreActions: List<DetailMenuAction> = emptyList(),
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -122,12 +125,7 @@ fun ItemHeaderContent(
 
                     Spacer(modifier = Modifier.width(4.dp))
 
-                    val finishedColor =
-                        if (isDarkSurface()) {
-                            Color(0xFF81C784)
-                        } else {
-                            Color(0xFF1B6E22)
-                        }
+                    val finishedColor = watchedColor()
 
                     Icon(
                         painter = painterResource(id = R.drawable.ic_check),
@@ -263,7 +261,8 @@ fun ItemHeaderContent(
             }
         }
 
-        val hasActions = showActions && hasItemActions(item, onPlay, onToggleFinished, onDownload)
+        val hasActions =
+            showActions && hasItemActions(item, onPlay, onToggleFinished, onDownload, moreActions)
 
         if (audibleRating != null) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -286,6 +285,7 @@ fun ItemHeaderContent(
                 onToggleFinished = onToggleFinished,
                 toggleFinishedEnabled = toggleFinishedEnabled,
                 onDownloadLongClick = onDownloadLongClick,
+                moreActions = moreActions,
             )
         }
     }
@@ -296,10 +296,12 @@ internal fun hasItemActions(
     onPlay: (() -> Unit)?,
     onToggleFinished: (() -> Unit)?,
     onDownload: (() -> Unit)?,
+    moreActions: List<DetailMenuAction>,
 ): Boolean =
     onPlay != null ||
         onToggleFinished != null ||
         onDownload != null ||
+        moreActions.isNotEmpty() ||
         item.mediaType.equals("book", ignoreCase = true)
 
 @Composable
@@ -316,8 +318,15 @@ internal fun ItemActionRow(
     onToggleFinished: (() -> Unit)? = null,
     toggleFinishedEnabled: Boolean = true,
     onDownloadLongClick: (() -> Unit)? = null,
+    moreActions: List<DetailMenuAction> = emptyList(),
 ) {
     val hasMediaInfo = item.mediaType.equals("book", ignoreCase = true)
+    if (!hasMediaInfo && onPlay == null) {
+        Row(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            DetailMoreMenu(moreActions)
+        }
+        return
+    }
     var showMediaInfo by remember { mutableStateOf(false) }
     if (showMediaInfo) {
         AudiobookMediaInfoSheet(
@@ -331,6 +340,7 @@ internal fun ItemActionRow(
         onPlay = { onPlay?.invoke() },
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         playbackEnabled = onPlay != null,
+        moreActions = moreActions,
         status = { if (onDownload != null) AbsDownloadStatusLine(downloadInfo) },
     ) {
         if (onToggleFinished != null) {
@@ -344,10 +354,10 @@ internal fun ItemActionRow(
                     else stringResource(R.string.cd_watched_mark),
                 onClick = onToggleFinished,
                 enabled = toggleFinishedEnabled,
-                tint =
-                    if (finished) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (finished) watchedColor() else MaterialTheme.colorScheme.onSurfaceVariant,
                 disabledTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                tvFocusedTint =
+                    if (finished) watchedColor(isOnFocusFill = true) else Color.Unspecified,
                 tvLabel = stringResource(R.string.cd_finished),
                 pop = rememberTogglePop(finished),
             )

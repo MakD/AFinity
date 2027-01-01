@@ -91,6 +91,7 @@ constructor(
         val MUSIC_SWIPE_TO_SKIP = booleanPreferencesKey("music_swipe_to_skip")
         val LASTFM_POPULAR_SORT = booleanPreferencesKey("lastfm_popular_sort")
         val ABS_SWIPE_TO_SKIP = booleanPreferencesKey("abs_swipe_to_skip")
+        val ABS_CHAPTER_REGION = stringPreferencesKey("abs_chapter_region")
         val SKIP_INTRO_ENABLED_LEGACY = booleanPreferencesKey("skip_intro_enabled")
         val SKIP_OUTRO_ENABLED_LEGACY = booleanPreferencesKey("skip_outro_enabled")
         val SKIP_INTRO_MODE = stringPreferencesKey("skip_intro_mode")
@@ -179,6 +180,10 @@ constructor(
         val CHAPTER_SKIP_GESTURE = booleanPreferencesKey("chapter_skip_gesture")
 
         val SWAP_GESTURE_INDICATORS = booleanPreferencesKey("swap_gesture_indicators")
+        val ABS_MATCH_PROVIDER = stringPreferencesKey("abs_match_provider")
+        val ABS_COVER_PROVIDER = stringPreferencesKey("abs_cover_provider")
+        val ABS_NEW_EPISODE_LIMIT = intPreferencesKey("abs_new_episode_limit")
+        val ABS_MATCH_SKIPPED_FIELDS = stringSetPreferencesKey("abs_match_skipped_fields")
         val GESTURE_SEEK_ENABLED = booleanPreferencesKey("gesture_seek_enabled")
         val GESTURE_BRIGHTNESS_ENABLED = booleanPreferencesKey("gesture_brightness_enabled")
         val GESTURE_VOLUME_ENABLED = booleanPreferencesKey("gesture_volume_enabled")
@@ -486,6 +491,13 @@ constructor(
     override fun getAbsSwipeToSkipFlow(): Flow<Boolean> {
         return dataStore.data.map { it[Keys.ABS_SWIPE_TO_SKIP] ?: true }
     }
+
+    override suspend fun setAbsChapterRegion(region: String) {
+        dataStore.edit { preferences -> preferences[Keys.ABS_CHAPTER_REGION] = region }
+    }
+
+    override suspend fun getAbsChapterRegion(): String? =
+        dataStore.data.first()[Keys.ABS_CHAPTER_REGION]
 
     override suspend fun setCombineLibrarySections(combine: Boolean) {
         dataStore.edit { preferences -> preferences[Keys.COMBINE_LIBRARY_SECTIONS] = combine }
@@ -1365,6 +1377,34 @@ constructor(
 
     override suspend fun setAbsSort(key: String, value: String) {
         dataStore.edit { preferences -> preferences[stringPreferencesKey("abs_sort_$key")] = value }
+    }
+
+    override suspend fun getAbsMatchProvider(): String? =
+        dataStore.data.first()[Keys.ABS_MATCH_PROVIDER]
+
+    override suspend fun setAbsMatchProvider(provider: String) {
+        dataStore.edit { preferences -> preferences[Keys.ABS_MATCH_PROVIDER] = provider }
+    }
+
+    override suspend fun getAbsCoverProvider(): String? =
+        dataStore.data.first()[Keys.ABS_COVER_PROVIDER]
+
+    override suspend fun setAbsCoverProvider(provider: String) {
+        dataStore.edit { preferences -> preferences[Keys.ABS_COVER_PROVIDER] = provider }
+    }
+
+    override suspend fun getAbsNewEpisodeLimit(): Int? =
+        dataStore.data.first()[Keys.ABS_NEW_EPISODE_LIMIT]
+
+    override suspend fun setAbsNewEpisodeLimit(limit: Int) {
+        dataStore.edit { preferences -> preferences[Keys.ABS_NEW_EPISODE_LIMIT] = limit }
+    }
+
+    override suspend fun getAbsMatchSkippedFields(): Set<String> =
+        dataStore.data.first()[Keys.ABS_MATCH_SKIPPED_FIELDS].orEmpty()
+
+    override suspend fun setAbsMatchSkippedFields(fields: Set<String>) {
+        dataStore.edit { preferences -> preferences[Keys.ABS_MATCH_SKIPPED_FIELDS] = fields }
     }
 
     override suspend fun setSeekGestureEnabled(enabled: Boolean) {

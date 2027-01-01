@@ -42,6 +42,7 @@ fun AfinityConfirmDialog(
     enabled: Boolean = true,
     working: Boolean = false,
     focusDismissOnTv: Boolean = false,
+    extraAction: (@Composable () -> Unit)? = null,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val currentWorking by rememberUpdatedState(working)
@@ -107,6 +108,7 @@ fun AfinityConfirmDialog(
             }
         },
         dismissButton = {
+            extraAction?.invoke()
             TextButton(
                 onClick = onDismiss,
                 enabled = !working,

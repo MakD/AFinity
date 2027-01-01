@@ -261,6 +261,36 @@ fun buildPodcastEpisodeMediaInfo(
     )
 }
 
+fun buildAudioFileMediaInfo(
+    context: Context,
+    bookTitle: String,
+    file: AudioFile,
+    showPath: Boolean,
+): MediaInfo {
+    val format = MediaInfoFormat(context)
+    val name = file.metadata.filename
+    return MediaInfo(
+        title = name,
+        subtitle = bookTitle,
+        versions =
+            listOf(
+                MediaInfoVersion(
+                    name = name,
+                    sections =
+                        listOf(
+                            MediaInfoSection(
+                                title = format.string(R.string.media_info_section_file),
+                                rows = fileRows(format, file.toAbsFile(), showPath),
+                            ),
+                        ),
+                ),
+            ),
+    )
+}
+
+internal fun audioFileSummary(context: Context, file: AudioFile): String? =
+    fileSummary(MediaInfoFormat(context), file.toAbsFile())
+
 private fun fileSummary(format: MediaInfoFormat, file: AbsFile): String? =
     listOfNotNull(
             file.codec?.takeIf { it.isNotBlank() }?.uppercase(),

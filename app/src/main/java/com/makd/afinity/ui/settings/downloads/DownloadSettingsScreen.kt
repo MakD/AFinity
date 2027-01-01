@@ -506,7 +506,7 @@ private fun DownloadSelectionBar(
                 colors =
                     ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        contentColor = MaterialTheme.colorScheme.error,
                     ),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
@@ -678,7 +678,7 @@ private fun ColumnScope.DownloadGroupBody(
             colors =
                 ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    contentColor = MaterialTheme.colorScheme.error,
                 ),
         ) {
             Icon(

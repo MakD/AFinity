@@ -42,6 +42,7 @@ import org.jellyfin.sdk.model.api.BaseItemPerson
 import org.jellyfin.sdk.model.api.ImageFormat
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.LocationType
+import org.jellyfin.sdk.model.api.MediaSourceType
 import org.jellyfin.sdk.model.api.PlayAccess
 import org.jellyfin.sdk.model.api.RecordingStatus
 
@@ -83,6 +84,7 @@ private fun BaseItemDto.toAfinitySources(baseUrl: String): List<AfinitySource> =
                     mediaStream.toAfinityMediaStream(baseUrl)
                 } ?: emptyList(),
             runtimeTicks = mediaSource.runTimeTicks,
+            isGrouped = mediaSource.type == MediaSourceType.GROUPING,
         )
     } ?: emptyList()
 
@@ -208,6 +210,7 @@ fun BaseItemDto.toAfinityEpisode(baseUrl: String): AfinityEpisode? {
                                 mediaStream.toAfinityMediaStream(baseUrl)
                             } ?: emptyList(),
                         runtimeTicks = mediaSource.runTimeTicks,
+                        isGrouped = mediaSource.type == MediaSourceType.GROUPING,
                     )
                 } ?: emptyList(),
             played = userData?.played == true,

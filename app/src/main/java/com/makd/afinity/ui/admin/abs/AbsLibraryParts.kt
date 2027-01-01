@@ -1,0 +1,245 @@
+package com.makd.afinity.ui.admin.abs
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.makd.afinity.R
+import com.makd.afinity.data.models.audiobookshelf.ABS_MAX_EDITED_ITEMS
+import com.makd.afinity.data.models.audiobookshelf.LibraryItem
+import com.makd.afinity.ui.admin.components.AdminDropdownField
+import com.makd.afinity.ui.audiobookshelf.item.components.AbsDeleteItemDialog
+import com.makd.afinity.ui.components.AfinityConfirmDialog
+import com.makd.afinity.ui.components.AfinityErrorBanner
+import com.makd.afinity.ui.components.AfinitySelectionTopBar
+import com.makd.afinity.ui.components.DetailMenuAction
+import com.makd.afinity.ui.components.SettingsDivider
+import com.makd.afinity.ui.components.SettingsSwitchItem
+import com.makd.afinity.ui.components.selectionDeleteAction
+
+@Composable
+internal fun absItemCountText(count: Int, isPodcast: Boolean): String =
+    pluralStringResource(
+        if (isPodcast) R.plurals.gallery_item_count else R.plurals.abs_series_books_fmt,
+        count,
+        count,
+    )
+
+@Composable
+private fun AbsLibraryMessage.text(isPodcast: Boolean): String {
+    val base =
+        when {
+            itemCount != null -> stringResource(textRes, absItemCountText(itemCount, isPodcast))
+            matchCounts != null -> stringResource(textRes, matchCounts.first, matchCounts.second)
+            else -> stringResource(textRes)
+        }
+    return if (serverText == null) base
+    else stringResource(R.string.abs_providers_error_detail_fmt, base, serverText)
+}
+
+@Composable
+internal fun AbsSelectionTopBar(
+    state: AbsLibraryState,
+    items: List<LibraryItem>,
+    onClose: () -> Unit,
+    onSelectAll: () -> Unit,
+    onEdit: () -> Unit,
+    onScan: () -> Unit,
+    onOpen: (AbsSelectionPanel) -> Unit,
+    onSetFinished: (Boolean) -> Unit,
+    playingItemId: String?,
+) {
+    val selected = state.selectedIds.orEmpty()
+    val selectedItems = items.filter { it.id in selected }
+    val rights = state.rights
+    val editLabel = stringResource(R.string.abs_access_edit)
+    val matchLabel = stringResource(R.string.abs_match_action)
+    val scanLabel = stringResource(R.string.abs_scan_action)
+    val tagsLabel = stringResource(R.string.abs_tags_write_menu)
+    val limitText = stringResource(R.string.abs_edit_items_limit_fmt, ABS_MAX_EDITED_ITEMS)
+    val isTooManyToEdit = selected.size > ABS_MAX_EDITED_ITEMS
+    val haveAllAudio = !state.isPodcast && selectedItems.all { (it.media.numTracks ?: 0) > 0 }
+    val enabled = selected.isNotEmpty() && !state.isBusy
+    val finishedAction =
+        selectionFinishedAction(
+            areAllFinished =
+                selectedItems.isNotEmpty() &&
+                    selectedItems.all { it.userMediaProgress?.isFinished == true },
+            enabled = enabled && selectedItems.any { it.id != playingItemId },
+            onSetFinished = onSetFinished,
+        )
+    val deleteAction = selectionDeleteAction(enabled = enabled) { onOpen(AbsSelectionPanel.DELETE) }
+    val actions = buildList {
+        if (!state.isPodcast) add(finishedAction)
+        if (rights.canUpdate) {
+            add(
+                DetailMenuAction(
+                    label = editLabel,
+                    iconRes = R.drawable.ic_edit_circle,
+                    onClick = onEdit,
+                    enabled = enabled && !isTooManyToEdit,
+                    supportingText = limitText.takeIf { isTooManyToEdit },
+                ),
+            )
+        }
+        if (rights.isAdmin) {
+            add(
+                DetailMenuAction(
+                    label = matchLabel,
+                    iconRes = R.drawable.ic_search,
+                    onClick = { onOpen(AbsSelectionPanel.MATCH) },
+                    enabled = enabled,
+                ),
+            )
+            add(
+                DetailMenuAction(
+                    label = scanLabel,
+                    iconRes = R.drawable.ic_refresh,
+                    onClick = onScan,
+                    enabled = enabled,
+                ),
+            )
+            if (haveAllAudio) {
+                add(
+                    DetailMenuAction(
+                        label = tagsLabel,
+                        iconRes = R.drawable.ic_bookmark,
+                        onClick = { onOpen(AbsSelectionPanel.WRITE_TAGS) },
+                        enabled = enabled,
+                    ),
+                )
+            }
+        }
+        if (rights.canDelete) add(deleteAction)
+    }
+
+    AfinitySelectionTopBar(
+        count = selected.size,
+        onClose = onClose,
+        onSelectAll = onSelectAll,
+        actions = actions,
+    )
+}
+
+@Composable
+internal fun AbsLibraryPanels(
+    state: AbsLibraryState,
+    controller: AbsLibraryController,
+    onShowMessage: (String) -> Unit,
+) {
+    val currentOnShowMessage by rememberUpdatedState(onShowMessage)
+    val message = state.message
+    val messageText = message?.text(state.isPodcast)
+
+    LaunchedEffect(message) {
+        if (messageText != null) {
+            currentOnShowMessage(messageText)
+            controller.consumeMessage()
+        }
+    }
+
+    val count = state.selectedIds?.size ?: return
+    when (state.panel) {
+        null -> Unit
+        AbsSelectionPanel.MATCH -> MatchDialog(count, state, controller)
+        AbsSelectionPanel.WRITE_TAGS ->
+            AfinityConfirmDialog(
+                title = stringResource(R.string.abs_batch_tags_title),
+                message =
+                    stringResource(
+                        R.string.abs_batch_tags_message_fmt,
+                        absItemCountText(count, state.isPodcast),
+                    ),
+                confirmLabel = stringResource(R.string.abs_tags_write),
+                working = state.isBusy,
+                onConfirm = controller::writeTags,
+                onDismiss = controller::dismiss,
+                extra = { PanelError(state) },
+            )
+        AbsSelectionPanel.DELETE ->
+            AbsDeleteItemDialog(
+                title = absItemCountText(count, state.isPodcast),
+                isPodcast = state.isPodcast,
+                isSingleFile = false,
+                deleting = state.isBusy,
+                errorRes = state.deleteErrorRes,
+                onConfirm = controller::delete,
+                onDismiss = controller::dismiss,
+                isSeveral = true,
+            )
+    }
+}
+
+@Composable
+private fun PanelError(state: AbsLibraryState) {
+    state.error?.let { AfinityErrorBanner(message = it.text()) }
+}
+
+@Composable
+private fun MatchDialog(count: Int, state: AbsLibraryState, controller: AbsLibraryController) {
+    val choice = state.match
+    AfinityConfirmDialog(
+        title =
+            stringResource(
+                R.string.abs_batch_match_title_fmt,
+                absItemCountText(count, state.isPodcast),
+            ),
+        message = stringResource(R.string.abs_batch_match_message),
+        confirmLabel = stringResource(R.string.abs_match_action),
+        destructive = false,
+        working = state.isBusy,
+        onConfirm = controller::match,
+        onDismiss = controller::dismiss,
+        extra = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PanelError(state)
+                if (choice.providers.isNotEmpty()) {
+                    AdminDropdownField(
+                        label = stringResource(R.string.admin_image_fact_provider),
+                        valueLabel =
+                            choice.providers.firstOrNull { it.value == choice.provider }?.text
+                                ?: choice.provider.orEmpty(),
+                        entries = choice.providers.map { it.text to it.value },
+                        isSelected = { it == choice.provider },
+                        onSelect = { controller.setMatch { copy(provider = it) } },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ) {
+                    Column {
+                        SettingsSwitchItem(
+                            title = stringResource(R.string.abs_batch_match_covers),
+                            subtitle = stringResource(R.string.abs_batch_match_covers_summary),
+                            checked = choice.replacesCovers,
+                            onCheckedChange = { controller.setMatch { copy(replacesCovers = it) } },
+                            enabled = !state.isBusy,
+                        )
+                        SettingsDivider(startPadding = 16.dp)
+                        SettingsSwitchItem(
+                            title = stringResource(R.string.abs_batch_match_details),
+                            subtitle = stringResource(R.string.abs_batch_match_details_summary),
+                            checked = choice.replacesDetails,
+                            onCheckedChange = {
+                                controller.setMatch { copy(replacesDetails = it) }
+                            },
+                            enabled = !state.isBusy,
+                        )
+                    }
+                }
+            }
+        },
+    )
+}

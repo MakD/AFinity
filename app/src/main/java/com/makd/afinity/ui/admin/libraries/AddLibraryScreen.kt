@@ -139,7 +139,9 @@ private fun AddLibraryContent(
     if (showAddFolder) {
         ServerFolderPickerDialog(
             loadFolders = loadFolders,
-            isDuplicate = { path -> path.trim() in state.paths },
+            conflictRes = { path ->
+                R.string.library_folder_duplicate.takeIf { path.trim() in state.paths }
+            },
             onConfirm = { path ->
                 onAddPath(path)
                 showAddFolder = false
@@ -189,30 +191,13 @@ private fun AddLibraryContent(
                 )
             }
 
-            SettingsGroup(title = stringResource(R.string.library_folders)) {
-                SettingsItem(
-                    title = stringResource(R.string.library_folder_add),
-                    subtitle = stringResource(R.string.library_add_folders_help),
-                    icon = painterResource(id = R.drawable.ic_add),
-                    onClick = { showAddFolder = true },
-                    enabled = editable,
-                )
-                state.paths.forEach { path ->
-                    SettingsDivider()
-                    SettingsItem(
-                        icon = painterResource(id = R.drawable.ic_folder),
-                        title = path,
-                        enabled = editable,
-                        trailing = {
-                            AdminRemoveButton(
-                                contentDescription = stringResource(R.string.action_remove),
-                                onClick = { onRemovePath(path) },
-                                enabled = editable,
-                            )
-                        },
-                    )
-                }
-            }
+            NewLibraryFolders(
+                paths = state.paths,
+                help = stringResource(R.string.library_add_folders_help),
+                enabled = editable,
+                onAdd = { showAddFolder = true },
+                onRemove = onRemovePath,
+            )
 
             if (formState.failed) {
                 SettingsGroup(title = stringResource(R.string.library_options_title)) {
@@ -236,6 +221,40 @@ private fun AddLibraryContent(
                     onSetImageOptions = onSetImageOptions,
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun NewLibraryFolders(
+    paths: List<String>,
+    help: String,
+    enabled: Boolean,
+    onAdd: () -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    SettingsGroup(title = stringResource(R.string.library_folders)) {
+        SettingsItem(
+            title = stringResource(R.string.library_folder_add),
+            subtitle = help,
+            icon = painterResource(id = R.drawable.ic_add),
+            onClick = onAdd,
+            enabled = enabled,
+        )
+        paths.forEach { path ->
+            SettingsDivider()
+            SettingsItem(
+                icon = painterResource(id = R.drawable.ic_folder),
+                title = path,
+                enabled = enabled,
+                trailing = {
+                    AdminRemoveButton(
+                        contentDescription = stringResource(R.string.action_remove),
+                        onClick = { onRemove(path) },
+                        enabled = enabled,
+                    )
+                },
+            )
         }
     }
 }

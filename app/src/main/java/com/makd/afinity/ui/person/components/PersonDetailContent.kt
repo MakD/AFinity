@@ -92,6 +92,7 @@ import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.item.components.shared.WikidataAwardsSection
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
+import com.makd.afinity.ui.theme.isDarkSurface
 import com.makd.afinity.ui.tv.components.TvActionRow
 import com.makd.afinity.ui.tv.components.TvActionSpacing
 import com.makd.afinity.ui.utils.IntentUtils
@@ -664,6 +665,7 @@ private fun PersonActionsRow(
         return
     }
     val context = LocalContext.current
+    val onDark = isDarkSurface()
     val externalUrls =
         if (LocalLinksEnabled.current) person.externalUrls.orEmpty().filter { it.url != null }
         else emptyList()
@@ -686,7 +688,8 @@ private fun PersonActionsRow(
 
             val iconRes =
                 when {
-                    "anidb" in lowerUrl -> R.drawable.ic_anidb
+                    "anidb" in lowerUrl ->
+                        if (onDark) R.drawable.ic_anidb_light else R.drawable.ic_anidb_dark
                     "comicvine" in lowerUrl -> R.drawable.ic_comicvine
                     "imdb" in lowerUrl -> R.drawable.ic_imdb_logo
                     "themoviedb.org" in lowerUrl -> R.drawable.ic_tmdb

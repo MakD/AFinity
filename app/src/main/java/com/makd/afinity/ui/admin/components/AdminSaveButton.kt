@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.admin.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -24,6 +25,7 @@ internal fun AdminSaveButton(
     enabled: Boolean = true,
     label: String = stringResource(R.string.admin_save_changes),
     savingLabel: String = stringResource(R.string.admin_saving),
+    @DrawableRes iconRes: Int = R.drawable.ic_check,
 ) {
     val isActive = enabled || saving
     val contentColor =
@@ -49,7 +51,7 @@ internal fun AdminSaveButton(
                 )
             } else {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_check),
+                    painter = painterResource(id = iconRes),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

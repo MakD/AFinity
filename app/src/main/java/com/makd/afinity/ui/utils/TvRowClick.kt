@@ -25,22 +25,25 @@ fun Modifier.rowClickWithTvMenu(
     onClick: () -> Unit,
     onOpenMenu: (() -> Unit)?,
     phoneIndication: Indication? = null,
+    onPhoneLongClick: (() -> Unit)? = null,
+    role: Role = Role.Button,
 ): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
     val indication = tvFocusIndication() ?: phoneIndication
-    return if (LocalIsTelevision.current && onOpenMenu != null) {
+    val onLongClick = if (LocalIsTelevision.current) onOpenMenu else onPhoneLongClick
+    return if (onLongClick != null) {
         combinedClickable(
             interactionSource = interactionSource,
             indication = indication,
-            role = Role.Button,
-            onLongClick = onOpenMenu,
+            role = role,
+            onLongClick = onLongClick,
             onClick = onClick,
         )
     } else {
         clickable(
             interactionSource = interactionSource,
             indication = indication,
-            role = Role.Button,
+            role = role,
             onClick = onClick,
         )
     }

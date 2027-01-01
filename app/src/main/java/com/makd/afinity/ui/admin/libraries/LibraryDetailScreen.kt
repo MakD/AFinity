@@ -176,7 +176,9 @@ private fun LibraryDetailContent(
         if (showAddFolder) {
             ServerFolderPickerDialog(
                 loadFolders = loadFolders,
-                isDuplicate = isFolderInLibrary,
+                conflictRes = { path ->
+                    R.string.library_folder_duplicate.takeIf { isFolderInLibrary(path) }
+                },
                 onConfirm = { path ->
                     onAddFolder(path)
                     showAddFolder = false
@@ -303,7 +305,7 @@ private fun LibraryDetailContent(
 }
 
 @Composable
-private fun LibraryFolders(
+internal fun LibraryFolders(
     locations: List<String>,
     enabled: Boolean,
     onAdd: () -> Unit,

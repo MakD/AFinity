@@ -14,7 +14,10 @@ import com.makd.afinity.data.database.entities.AudiobookshelfItemEntity
 import com.makd.afinity.data.database.entities.AudiobookshelfLibraryEntity
 import com.makd.afinity.data.database.entities.AudiobookshelfProgressEntity
 import com.makd.afinity.data.image.ImageRef
+import com.makd.afinity.data.models.audiobookshelf.ABS_MEDIA_PLAYER
 import com.makd.afinity.data.models.audiobookshelf.AbsDownloadStatus
+import com.makd.afinity.data.models.audiobookshelf.AbsEreader
+import com.makd.afinity.data.models.audiobookshelf.AbsPasswordSignInOffException
 import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.models.audiobookshelf.AudibleRating
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
@@ -22,10 +25,12 @@ import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfSeries
 import com.makd.afinity.data.models.audiobookshelf.AudiobookshelfUser
 import com.makd.afinity.data.models.audiobookshelf.Author
 import com.makd.afinity.data.models.audiobookshelf.BatchLocalSessionRequest
+import com.makd.afinity.data.models.audiobookshelf.BookChapter
 import com.makd.afinity.data.models.audiobookshelf.Bookmark
 import com.makd.afinity.data.models.audiobookshelf.BookmarkRequest
 import com.makd.afinity.data.models.audiobookshelf.ContinueListeningVisibilityRequest
 import com.makd.afinity.data.models.audiobookshelf.DeviceInfo
+import com.makd.afinity.data.models.audiobookshelf.EpisodeProgressUpdate
 import com.makd.afinity.data.models.audiobookshelf.Library
 import com.makd.afinity.data.models.audiobookshelf.LibraryItem
 import com.makd.afinity.data.models.audiobookshelf.LibraryItemsResponse
@@ -34,6 +39,8 @@ import com.makd.afinity.data.models.audiobookshelf.ListeningSessionsResponse
 import com.makd.afinity.data.models.audiobookshelf.ListeningStats
 import com.makd.afinity.data.models.audiobookshelf.LocalSessionData
 import com.makd.afinity.data.models.audiobookshelf.LoginRequest
+import com.makd.afinity.data.models.audiobookshelf.Media
+import com.makd.afinity.data.models.audiobookshelf.MediaMetadata
 import com.makd.afinity.data.models.audiobookshelf.MediaProgress
 import com.makd.afinity.data.models.audiobookshelf.MediaProgressSyncData
 import com.makd.afinity.data.models.audiobookshelf.PersonalizedView
@@ -42,12 +49,14 @@ import com.makd.afinity.data.models.audiobookshelf.PlaybackSessionRequest
 import com.makd.afinity.data.models.audiobookshelf.PodcastEpisode
 import com.makd.afinity.data.models.audiobookshelf.ProgressUpdateRequest
 import com.makd.afinity.data.models.audiobookshelf.SearchResponse
+import com.makd.afinity.data.models.audiobookshelf.UserPermissions
 import com.makd.afinity.data.models.audiobookshelf.mediaProgressKey
 import com.makd.afinity.data.models.server.AddressCheck
 import com.makd.afinity.data.network.AudiobookshelfApiService
 import com.makd.afinity.data.network.AudnexusApiService
 import com.makd.afinity.data.repository.AbsItemFilter
 import com.makd.afinity.data.repository.AbsSessionNotFoundException
+import com.makd.afinity.data.repository.AudiobookshelfAccount
 import com.makd.afinity.data.repository.AudiobookshelfConfig
 import com.makd.afinity.data.repository.AudiobookshelfRepository
 import com.makd.afinity.data.repository.FilteredItemsResult
@@ -57,6 +66,7 @@ import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.data.repository.SeriesItemsResult
 import com.makd.afinity.di.ApplicationScope
 import com.makd.afinity.util.NetworkConnectivityMonitor
+import com.makd.afinity.util.preferPublicAddress
 import com.makd.afinity.util.retryHomeAddress
 import dagger.Lazy
 import java.io.File
@@ -67,6 +77,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
@@ -95,6 +106,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -106,6 +118,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import timber.log.Timber
+
+private const val SAME_AUDIO_SECONDS = 1.0
 
 @Singleton
 class AudiobookshelfRepositoryImpl
@@ -247,8 +261,13 @@ constructor(
     private val _currentConfig = MutableStateFlow<AudiobookshelfConfig?>(null)
     override val currentConfig: StateFlow<AudiobookshelfConfig?> = _currentConfig.asStateFlow()
 
+    private val _currentAccount = MutableStateFlow<AudiobookshelfAccount?>(null)
+    override val currentAccount: StateFlow<AudiobookshelfAccount?> = _currentAccount.asStateFlow()
+
     @Volatile private var cachedBookmarksSignature: Int? = null
     @Volatile private var lastUnresolvedInProgressIds: Set<String> = emptySet()
+    @Volatile private var openServerSessionId: String? = null
+    private val ownClosedSessionIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private val _activeContextFlow = MutableStateFlow<Pair<String, UUID>?>(null)
     private var activeContext: Pair<String, UUID>?
@@ -309,6 +328,7 @@ constructor(
     private var pendingServerUrl: String? = null
 
     @Volatile private var sortingIgnorePrefix: Pair<Pair<String, UUID>, Boolean>? = null
+    private val sortingRulesChangedAt = MutableStateFlow(0L)
 
     companion object {
         private const val CACHE_VALIDITY_MS = 5 * 60 * 1000L
@@ -396,10 +416,16 @@ constructor(
 
     private val sessionSwitchMutex = Mutex()
 
-    override suspend fun setActiveJellyfinSession(serverId: String, userId: UUID) =
-        sessionSwitchMutex.withLock {
-            switchSessionLocked(serverId, userId)
+    override suspend fun setActiveJellyfinSession(serverId: String, userId: UUID) {
+        sessionSwitchMutex.withLock { switchSessionLocked(serverId, userId) }
+        if (
+            _isAuthenticated.value &&
+                _isReachable.value &&
+                _currentAccount.value?.permissions == null
+        ) {
+            refreshCurrentAccount()
         }
+    }
 
     private suspend fun switchSessionLocked(serverId: String, userId: UUID) {
         val requested = serverId to userId
@@ -417,6 +443,7 @@ constructor(
         Timber.d("Switching Audiobookshelf context to Server: $serverId, User: $userId")
         _isAuthenticated.value = false
         _currentConfig.value = null
+        _currentAccount.value = null
         clearPersonalizedCache()
         cachedBookmarksSignature = null
         activeContext = serverId to userId
@@ -471,6 +498,8 @@ constructor(
                 Timber.d("Audiobookshelf context changed during switch to $serverId; aborting")
                 return
             }
+            _currentAccount.value =
+                AudiobookshelfAccount(absUserId = config.absUserId, userType = config.userType)
             _currentConfig.value =
                 AudiobookshelfConfig(
                     serverUrl = activeUrl,
@@ -500,6 +529,7 @@ constructor(
         securePreferencesRepository.clearActiveAudiobookshelfCache()
         _isAuthenticated.value = false
         _currentConfig.value = null
+        _currentAccount.value = null
         clearPersonalizedCache()
         pendingServerUrl = null
         Timber.d("Audiobookshelf active session cleared")
@@ -603,8 +633,17 @@ constructor(
                             username = user.username,
                             isLoggedIn = true,
                             lastSync = System.currentTimeMillis(),
+                            userType = user.type,
                         ),
                     )
+                    _currentAccount.value =
+                        AudiobookshelfAccount(
+                            absUserId = user.id,
+                            userType = user.type,
+                            serverVersion = loginResponse.serverSettings?.version,
+                            permissions = user.permissions,
+                            ereaders = loginResponse.ereaders,
+                        )
 
                     _isAuthenticated.value = true
                     absSyncScheduler.scheduleSync(currentServerId, currentUserId)
@@ -632,8 +671,11 @@ constructor(
                 } else {
                     val errorMsg = "Login failed: ${response.code()} - ${response.message()}"
                     Timber.e(errorMsg)
+                    val isPasswordOff = isPasswordSignInOff()
                     pendingServerUrl = null
-                    Result.failure(Exception(errorMsg))
+                    Result.failure(
+                        if (isPasswordOff) AbsPasswordSignInOffException() else Exception(errorMsg),
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -644,6 +686,16 @@ constructor(
             }
         }
     }
+
+    private suspend fun isPasswordSignInOff(): Boolean =
+        try {
+            apiService.get().getServerStatus().body()?.allowsPassword == false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to read the Audiobookshelf sign-in methods")
+            false
+        }
 
     override suspend fun logout(): Result<Unit> {
         return withContext(Dispatchers.IO) {
@@ -669,6 +721,7 @@ constructor(
 
                 _isAuthenticated.value = false
                 _currentConfig.value = null
+                _currentAccount.value = null
                 pendingServerUrl = null
 
                 Timber.d("Audiobookshelf logout successful")
@@ -725,7 +778,44 @@ constructor(
         }
     }
 
-    override suspend fun getSortingIgnorePrefix(): Boolean {
+    override fun observeSortingIgnorePrefix(): Flow<Boolean> = sortingRulesChangedAt.map {
+        getSortingIgnorePrefix()
+    }
+
+    override fun onSortingRulesChanged() {
+        sortingIgnorePrefix = null
+        sortingRulesChangedAt.value = System.currentTimeMillis()
+    }
+
+    override suspend fun reloadAfterRestore() {
+        val (serverId, userId) = activeContext ?: return
+        refreshCurrentAccount()
+        onSortingRulesChanged()
+        enrichmentCache.clear()
+        clearPersonalizedCache()
+        withContext(Dispatchers.IO) {
+            try {
+                val restored = fetchProgressList()
+                if (restored != null && activeContext == serverId to userId) {
+                    restored.forEach { cacheProgress(it) }
+                    audiobookshelfDao.deleteSyncedProgressExcept(
+                        serverId = serverId,
+                        userId = userId.toString(),
+                        keptIds = restored.map { "${it.libraryItemId}_${it.episodeId ?: ""}" },
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to reload Audiobookshelf progress after a restore")
+            }
+        }
+        cachedBookmarksSignature = null
+        refreshBookmarks()
+        refreshLibraries()
+    }
+
+    private suspend fun getSortingIgnorePrefix(): Boolean {
         val context = activeContext ?: return false
         sortingIgnorePrefix?.let { (cachedFor, value) -> if (cachedFor == context) return value }
         return withContext(Dispatchers.IO) {
@@ -755,6 +845,16 @@ constructor(
 
     override suspend fun getAllKnownAddresses(): List<String> =
         withContext(Dispatchers.IO) { audiobookshelfDao.getAllAddressStrings() }
+
+    override suspend fun getShareAddress(): String? {
+        val (serverId, userId) = activeContext ?: return null
+        val current = _currentConfig.value?.serverUrl ?: return null
+        val saved =
+            withContext(Dispatchers.IO) {
+                audiobookshelfDao.getAddresses(serverId, userId.toString()).map { it.address }
+            }
+        return preferPublicAddress(listOf(current) + saved)?.trimEnd('/')
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getLibrariesFlow(): Flow<List<Library>> {
@@ -897,6 +997,7 @@ constructor(
                         )
                     if (
                         oldestCachedAt != null &&
+                            oldestCachedAt > sortingRulesChangedAt.value &&
                             System.currentTimeMillis() - oldestCachedAt < LIBRARY_ITEMS_TTL_MS
                     ) {
                         val cachedCount =
@@ -1075,17 +1176,85 @@ constructor(
         }
     }
 
-    @Volatile private var adminCheck: Pair<String, Boolean>? = null
+    override suspend fun refreshCurrentAccount(): Result<AudiobookshelfAccount> {
+        val context =
+            activeContext ?: return Result.failure(Exception("No active Jellyfin session"))
+        return absResult("Failed to load Audiobookshelf user") { it.authorize() }
+            .map { response ->
+                val account =
+                    AudiobookshelfAccount(
+                        absUserId = response.user.id,
+                        userType = response.user.type,
+                        serverVersion = response.serverSettings?.version,
+                        permissions = response.user.permissions,
+                        ereaders = response.ereaders,
+                    )
+                if (
+                    activeContext == context && _currentConfig.value?.absUserId == account.absUserId
+                ) {
+                    _currentAccount.value = account
+                    audiobookshelfDao.updateUserType(
+                        serverId = context.first,
+                        userId = context.second.toString(),
+                        userType = account.userType,
+                    )
+                }
+                account
+            }
+    }
+
+    override suspend fun applyRemoteAccount(
+        absUserId: String,
+        username: String?,
+        userType: String?,
+        permissions: UserPermissions?,
+    ) {
+        val context = activeContext ?: return
+        val config = _currentConfig.value?.takeIf { it.absUserId == absUserId }
+        if (
+            config != null &&
+                username != null &&
+                username != config.username &&
+                _currentConfig.compareAndSet(config, config.copy(username = username))
+        ) {
+            audiobookshelfDao.updateUsername(
+                serverId = context.first,
+                userId = context.second.toString(),
+                username = username,
+            )
+        }
+        val current = _currentAccount.value?.takeIf { it.absUserId == absUserId } ?: return
+        val updated =
+            current.copy(
+                userType = userType ?: current.userType,
+                permissions = permissions ?: current.permissions,
+            )
+        if (updated == current || !_currentAccount.compareAndSet(current, updated)) return
+        if (updated.userType != current.userType) {
+            audiobookshelfDao.updateUserType(
+                serverId = context.first,
+                userId = context.second.toString(),
+                userType = updated.userType,
+            )
+        }
+    }
+
+    override fun applyEreaders(ereaders: List<AbsEreader>) = _currentAccount.update { account ->
+        account?.copy(
+            ereaders =
+                ereaders.filter {
+                    it.isUsableBy(
+                        userId = account.absUserId,
+                        userType = account.userType,
+                        isAdmin = account.isAdmin == true,
+                    )
+                },
+        )
+    }
 
     override suspend fun isCurrentUserAdmin(): Boolean {
-        val absUserId = _currentConfig.value?.absUserId ?: return false
-        adminCheck?.let { (userId, isAdmin) -> if (userId == absUserId) return isAdmin }
-        val isAdmin =
-            absResult("Failed to load Audiobookshelf user") { it.getMe() }
-                .map { it.type == "root" || it.type == "admin" }
-                .getOrNull() ?: return false
-        adminCheck = absUserId to isAdmin
-        return isAdmin
+        val account = _currentAccount.value ?: return false
+        return account.isAdmin ?: (refreshCurrentAccount().getOrNull()?.isAdmin == true)
     }
 
     private suspend fun localDownloadedCoverUrl(
@@ -1112,17 +1281,20 @@ constructor(
         serverId: String,
         userId: String,
     ): LibraryItem? {
-        val cached = audiobookshelfDao.getItem(itemId, serverId, userId) ?: return null
+        val cached = audiobookshelfDao.getItem(itemId, serverId, userId)
         val cachedEpisodes =
-            if (cached.mediaType == "podcast") {
+            if (cached?.mediaType == "podcast") {
                 audiobookshelfDao.getEpisodesForItem(itemId, serverId, userId).map {
                     it.toPodcastEpisode(json)
                 }
             } else {
                 emptyList()
             }
-        var item = cached.toLibraryItem(episodes = cachedEpisodes.ifEmpty { null })
-        if (item.media.episodes == null && cached.mediaType == "podcast") {
+        var item =
+            cached?.toLibraryItem(episodes = cachedEpisodes.ifEmpty { null })
+                ?: downloadedItemOrNull(itemId, serverId, userId)
+                ?: return null
+        if (item.media.episodes == null && item.mediaType == "podcast") {
             val downloadedEpisodes =
                 database.absDownloadDao().getCompletedEpisodesForItem(itemId, serverId, userId)
             if (downloadedEpisodes.isNotEmpty()) {
@@ -1144,6 +1316,40 @@ constructor(
             }
         }
         return item
+    }
+
+    private suspend fun downloadedItemOrNull(
+        itemId: String,
+        serverId: String,
+        userId: String,
+    ): LibraryItem? {
+        val dao = database.absDownloadDao()
+        val download =
+            dao.getDownloadForBook(itemId, serverId, userId)?.takeIf {
+                it.status == AbsDownloadStatus.COMPLETED
+            } ?: dao.getFirstCompletedEpisodeForItem(itemId, serverId, userId) ?: return null
+        val serialized = download.serializedSession ?: return null
+        val session =
+            runCatching { json.decodeFromString<PlaybackSession>(serialized) }
+                .onFailure { Timber.w(it, "Failed to read the download of $itemId") }
+                .getOrNull() ?: return null
+        val isBook = download.episodeId == null
+        return LibraryItem(
+            id = itemId,
+            libraryId = session.libraryId,
+            mediaType = session.mediaType,
+            media =
+                Media(
+                    metadata =
+                        session.mediaMetadata
+                            ?: MediaMetadata(
+                                title = if (isBook) download.title else download.authorName,
+                                authorName = if (isBook) download.authorName else null,
+                            ),
+                    chapters = session.chapters.takeIf { isBook },
+                    duration = session.duration.takeIf { isBook },
+                ),
+        )
     }
 
     override suspend fun getItemDetails(itemId: String): Result<LibraryItem> {
@@ -1186,12 +1392,14 @@ constructor(
                             addedAt = itemResponse.addedAt,
                             updatedAt = itemResponse.updatedAt,
                             userMediaProgress = itemResponse.userMediaProgress,
+                            rssFeed = itemResponse.rssFeed,
                         )
                     upsertItemPreservingEpisodeCount(
                         item,
                         currentServerId,
                         currentUserId.toString(),
                     )
+                    renameDownloads(item, currentServerId, currentUserId.toString())
 
                     itemResponse.userMediaProgress?.let { progress -> cacheProgress(progress) }
 
@@ -1770,14 +1978,10 @@ constructor(
                 val carriedListened =
                     if (existing?.pendingSync == true) existing.pendingTimeListened else 0.0
                 val pendingTimeListened = carriedListened + timeListened.coerceAtLeast(0.0)
+                val openLocalSession = existing?.takeIf { it.localSessionId != null }
                 val localSessionId =
-                    when {
-                        pendingTimeListened <= 0.0 -> null
-                        carriedListened > 0.0 && existing?.localSessionId != null ->
-                            existing.localSessionId
-
-                        else -> UUID.randomUUID().toString()
-                    }
+                    openLocalSession?.localSessionId
+                        ?: if (pendingTimeListened > 0.0) UUID.randomUUID().toString() else null
 
                 val now = System.currentTimeMillis()
                 val localProgress =
@@ -1797,6 +2001,10 @@ constructor(
                         pendingSync = true,
                         pendingTimeListened = pendingTimeListened,
                         localSessionId = localSessionId,
+                        localSessionStart =
+                            openLocalSession?.localSessionStart
+                                ?: (currentTime - pendingTimeListened).coerceAtLeast(0.0),
+                        localSessionListened = openLocalSession?.localSessionListened ?: 0.0,
                     )
                 audiobookshelfDao.insertProgress(localProgress)
                 pruneDuplicateProgress(
@@ -1851,6 +2059,105 @@ constructor(
             }
         }
     }
+
+    override suspend fun setEpisodesFinished(
+        itemId: String,
+        episodes: List<PodcastEpisode>,
+        isFinished: Boolean,
+    ): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val (serverId, userUuid) =
+                activeContext ?: return@withContext Result.failure(Exception("No active session"))
+            val userId = userUuid.toString()
+
+            try {
+                val stored = episodes.mapNotNull { episode ->
+                    storeEpisodeFinished(itemId, episode, isFinished, serverId, userId)
+                }
+                if (stored.isEmpty()) return@withContext Result.success(Unit)
+
+                val isSent =
+                    canReachServer() &&
+                        apiService
+                            .get()
+                            .updateEpisodesProgress(stored.map { it.toEpisodeUpdate() })
+                            .isSuccessful
+                val sent = if (isSent) stored.filter { it.pendingTimeListened <= 0.0 } else listOf()
+                sent.forEach { entry ->
+                    audiobookshelfDao.markSyncedIfUnchanged(
+                        entry.id,
+                        serverId,
+                        userId,
+                        entry.lastUpdate,
+                    )
+                }
+                if (sent.size < stored.size) absSyncScheduler.scheduleSync(serverId, userUuid)
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to mark episodes of $itemId")
+                absSyncScheduler.scheduleSync(serverId, userUuid)
+                Result.failure(e)
+            }
+        }
+
+    private suspend fun storeEpisodeFinished(
+        itemId: String,
+        episode: PodcastEpisode,
+        isFinished: Boolean,
+        serverId: String,
+        userId: String,
+    ): AudiobookshelfProgressEntity? {
+        val existing = audiobookshelfDao.getProgressForEpisode(itemId, episode.id, serverId, userId)
+        val wasFinished = existing?.isFinished == true
+        if (wasFinished == isFinished) return null
+
+        val now = System.currentTimeMillis()
+        val duration = episode.duration ?: existing?.duration ?: 0.0
+        val base =
+            existing
+                ?: AudiobookshelfProgressEntity(
+                    id = "",
+                    jellyfinServerId = serverId,
+                    jellyfinUserId = userId,
+                    libraryItemId = itemId,
+                    episodeId = episode.id,
+                    currentTime = 0.0,
+                    duration = duration,
+                    progress = 0.0,
+                    isFinished = false,
+                    lastUpdate = now,
+                    startedAt = now,
+                    finishedAt = null,
+                    pendingSync = true,
+                )
+        val updated =
+            base.copy(
+                id = "${itemId}_${episode.id}",
+                currentTime = if (isFinished) duration else 0.0,
+                duration = duration,
+                progress = if (isFinished) 1.0 else 0.0,
+                isFinished = isFinished,
+                lastUpdate = now,
+                finishedAt = if (isFinished) now else null,
+                pendingSync = true,
+            )
+        audiobookshelfDao.insertProgress(updated)
+        pruneDuplicateProgress(serverId, userId, itemId, episode.id, updated.id)
+        adjustEpisodesIncomplete(itemId, serverId, userId, if (isFinished) -1 else 1)
+        return updated
+    }
+
+    private fun AudiobookshelfProgressEntity.toEpisodeUpdate(): EpisodeProgressUpdate =
+        EpisodeProgressUpdate(
+            libraryItemId = libraryItemId,
+            episodeId = episodeId.orEmpty(),
+            currentTime = currentTime,
+            duration = duration,
+            progress = progress,
+            isFinished = isFinished,
+        )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getProgressForItemFlow(itemId: String): Flow<MediaProgress?> {
@@ -1957,6 +2264,12 @@ constructor(
                         )
                     }
                 }
+                audiobookshelfDao.endLocalSession(
+                    itemId,
+                    downloadEntity?.episodeId ?: episodeId,
+                    currentServerId,
+                    currentUserId.toString(),
+                )
                 if (
                     downloadEntity?.status == AbsDownloadStatus.COMPLETED &&
                         downloadEntity.serializedSession != null
@@ -2001,7 +2314,7 @@ constructor(
                     PlaybackSessionRequest(
                         deviceInfo = buildDeviceInfo(),
                         forceDirectPlay = true,
-                        mediaPlayer = "ExoPlayer",
+                        mediaPlayer = ABS_MEDIA_PLAYER,
                         supportedMimeTypes =
                             listOf(
                                 "audio/mpeg",
@@ -2012,6 +2325,7 @@ constructor(
                             ),
                     )
 
+                openServerSessionId?.let { ownClosedSessionIds.add(it) }
                 val response =
                     if (episodeId != null) {
                         apiService.get().startEpisodePlaybackSession(itemId, episodeId, request)
@@ -2021,6 +2335,7 @@ constructor(
 
                 if (response.isSuccessful && response.body() != null) {
                     val session = response.body()!!
+                    openServerSessionId = session.id
                     Timber.d(
                         "Playback session received: id=${session.id}, mediaType=${session.mediaType}",
                     )
@@ -2049,6 +2364,9 @@ constructor(
             }
         }
     }
+
+    override fun wasClosedByThisDevice(sessionId: String): Boolean =
+        sessionId in ownClosedSessionIds
 
     override suspend fun syncPlaybackSession(
         sessionId: String,
@@ -2113,6 +2431,7 @@ constructor(
                         duration = duration,
                     )
 
+                ownClosedSessionIds.add(sessionId)
                 val response = apiService.get().closePlaybackSession(sessionId, syncData)
 
                 when {
@@ -2129,6 +2448,28 @@ constructor(
             }
         }
     }
+
+    override suspend fun closeSyncedPlaybackSession(sessionId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                if (!canReachServer()) {
+                    return@withContext Result.failure(Exception("No network connection"))
+                }
+
+                ownClosedSessionIds.add(sessionId)
+                val response = apiService.get().closeSyncedPlaybackSession(sessionId)
+                if (response.isSuccessful || response.code() == 404) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(Exception("Failed to close session: ${response.code()}"))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to close synced playback session")
+                Result.failure(e)
+            }
+        }
 
     override suspend fun recordSyncedProgress(
         itemId: String,
@@ -2214,6 +2555,25 @@ constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.w(e, "Failed to count new episode for $itemId")
+            }
+        }
+    }
+
+    override suspend fun applyEpisodesDeleted(itemId: String, episodeIds: Collection<String>) {
+        withContext(Dispatchers.IO) {
+            val (serverId, userUuid) = activeContext ?: return@withContext
+            val userId = userUuid.toString()
+            try {
+                val unfinished = episodeIds.count { episodeId ->
+                    audiobookshelfDao
+                        .getProgressForEpisode(itemId, episodeId, serverId, userId)
+                        ?.isFinished != true
+                }
+                if (unfinished > 0) adjustEpisodesIncomplete(itemId, serverId, userId, -unfinished)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to count the deleted episodes of $itemId")
             }
         }
     }
@@ -2399,16 +2759,30 @@ constructor(
                     progress.id to (progress.localSessionId ?: UUID.randomUUID().toString())
                 }
                 val sessions = pendingProgress.map { progress ->
+                    val listened = progress.localSessionListened + progress.pendingTimeListened
+                    val episodeTitle =
+                        progress.episodeId?.let { episodeId ->
+                            database
+                                .absDownloadDao()
+                                .getDownloadForEpisode(
+                                    progress.libraryItemId,
+                                    episodeId,
+                                    serverId,
+                                    userId.toString(),
+                                )
+                                ?.title
+                        }
                     LocalSessionData(
                         id = sessionIds.getValue(progress.id),
                         libraryItemId = progress.libraryItemId,
                         episodeId = progress.episodeId,
+                        displayTitle = episodeTitle,
+                        startTime = progress.localSessionStart,
                         currentTime = progress.currentTime,
-                        timeListening = progress.pendingTimeListened,
+                        timeListening = listened,
                         duration = progress.duration,
                         progress = progress.progress,
-                        startedAt =
-                            progress.lastUpdate - (progress.pendingTimeListened * 1000).toLong(),
+                        startedAt = progress.lastUpdate - (listened * 1000).toLong(),
                         updatedAt = progress.lastUpdate,
                     )
                 }
@@ -2513,6 +2887,9 @@ constructor(
                             startedAt = remote.startedAt,
                             finishedAt = remote.finishedAt,
                             pendingSync = false,
+                            localSessionId = existing?.localSessionId,
+                            localSessionStart = existing?.localSessionStart ?: 0.0,
+                            localSessionListened = existing?.localSessionListened ?: 0.0,
                             hideFromContinueListening = remote.hideFromContinueListening == true,
                         ),
                     )
@@ -2551,6 +2928,7 @@ constructor(
             val (currentServerId, currentUserId) = activeContext ?: return@withContext
             try {
                 upsertItemPreservingEpisodeCount(item, currentServerId, currentUserId.toString())
+                renameDownloads(item, currentServerId, currentUserId.toString())
                 item.userMediaProgress?.let { cacheProgress(it) }
             } catch (e: CancellationException) {
                 throw e
@@ -2570,6 +2948,44 @@ constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Failed to remove remote item $itemId")
             }
+        }
+    }
+
+    override suspend fun applyChaptersToDownload(
+        itemId: String,
+        duration: Double,
+        chapters: List<BookChapter>,
+    ) {
+        withContext(Dispatchers.IO) {
+            val (currentServerId, currentUserId) = activeContext ?: return@withContext
+            try {
+                val dao = database.absDownloadDao()
+                val download =
+                    dao.getDownloadForBook(itemId, currentServerId, currentUserId.toString())
+                val serialized = download?.serializedSession ?: return@withContext
+                val session = json.decodeFromString<PlaybackSession>(serialized)
+                val isSameAudio = abs(session.duration - duration) < SAME_AUDIO_SECONDS
+                if (!isSameAudio || session.chapters.orEmpty() == chapters) return@withContext
+                dao.replaceSession(
+                    id = download.id,
+                    previous = serialized,
+                    session = json.encodeToString(session.copy(chapters = chapters)),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to update the chapters of the download of $itemId")
+            }
+        }
+    }
+
+    private suspend fun renameDownloads(item: LibraryItem, serverId: String, userId: String) {
+        val title = item.media.metadata.title?.takeIf { it.isNotBlank() } ?: return
+        val dao = database.absDownloadDao()
+        if (item.mediaType.equals("podcast", ignoreCase = true)) {
+            dao.updatePodcastTitle(item.id, title, serverId, userId)
+        } else {
+            dao.updateBookNames(item.id, title, item.media.metadata.authorName, serverId, userId)
         }
     }
 
@@ -2634,6 +3050,9 @@ constructor(
                 startedAt = progress.startedAt,
                 finishedAt = progress.finishedAt,
                 pendingSync = false,
+                localSessionId = existing?.localSessionId,
+                localSessionStart = existing?.localSessionStart ?: 0.0,
+                localSessionListened = existing?.localSessionListened ?: 0.0,
                 hideFromContinueListening = progress.hideFromContinueListening == true,
             )
 

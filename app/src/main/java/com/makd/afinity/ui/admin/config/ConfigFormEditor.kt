@@ -43,7 +43,16 @@ data class ConfigFormUiState(
     val isSaving: Boolean = false,
 ) {
     val isDirty: Boolean
-        get() = changes.isNotEmpty() || invalidKeys.isNotEmpty()
+        get() = changes.isNotEmpty() || hasInvalidFields || hasPendingText
+
+    internal val visibleTextLists: List<TextListField>
+        get() =
+            spec?.fields.orEmpty().filterIsInstance<TextListField>().filter {
+                isVisible(it.visibleWhen)
+            }
+
+    private val hasPendingText: Boolean
+        get() = visibleTextLists.any { text(it.key).isNotBlank() }
 
     val conflictKeys: Set<String>
         get() =
@@ -58,8 +67,25 @@ data class ConfigFormUiState(
                 .flatMap { listOf(it.lowerKey, it.higherKey) }
                 .toSet()
 
+    val hasInvalidFields: Boolean
+        get() =
+            invalidKeys.any { key ->
+                val field = spec?.fields?.firstOrNull { it.key == key }
+                field == null || isVisible(field.visibleWhen)
+            } || visibleTextLists.any(::isMissingText)
+
     val canSave: Boolean
-        get() = changes.isNotEmpty() && invalidKeys.isEmpty() && conflictKeys.isEmpty() && !isSaving
+        get() =
+            (changes.isNotEmpty() || hasPendingText) &&
+                !hasInvalidFields &&
+                conflictKeys.isEmpty() &&
+                !isSaving
+
+    fun isMissingText(field: TextListField): Boolean =
+        field.requiredText != null &&
+            field.key in changes &&
+            selected(field.key).isEmpty() &&
+            text(field.key).isBlank()
 
     fun flag(key: String): Boolean = flagOrNull(key) == true
 
@@ -177,6 +203,26 @@ private fun ConfigFormUiState.withChange(key: String, value: JsonElement): Confi
     return copy(changes = changes)
 }
 
+private fun ConfigFormUiState.withSelected(
+    key: String,
+    value: String,
+    selected: Boolean,
+): ConfigFormUiState {
+    val current = this.selected(key)
+    val updated = if (selected) (current + value).distinct() else current - value
+    val original = stringList(document?.valueAt(key))
+    val isUnchanged = updated.toSet() == original.toSet()
+    return copy(changes = if (isUnchanged) changes - key else changes + (key to names(updated)))
+}
+
+private fun ConfigFormUiState.withPendingTextAdded(field: TextListField): ConfigFormUiState {
+    val typed = text(field.key).trim()
+    val value = if (typed.isEmpty()) null else field.normalize(typed)
+    if (typed.isNotEmpty() && value == null) return copy(invalidKeys = invalidKeys + field.key)
+    val added = if (value == null) this else withSelected(field.key, value, selected = true)
+    return added.copy(texts = texts - field.key, invalidKeys = invalidKeys - field.key)
+}
+
 private fun ConfigFormUiState.withEntryValues(
     entry: ProviderEntry,
     values: Map<String, JsonElement>,
@@ -200,10 +246,16 @@ private fun List<ProviderRow>.applyEdit(edit: ProviderEdit): List<ProviderRow> {
             is ProviderEdit.Toggle -> edit.name
             is ProviderEdit.Add -> edit.name
             is ProviderEdit.MoveTo -> edit.name
+            is ProviderEdit.Reset -> null
         }
     val index = indexOfFirst { it.name == name }
-    if (index < 0) return this
+    if (index < 0 && edit !is ProviderEdit.Reset) return this
     return when (edit) {
+        is ProviderEdit.Reset -> {
+            val used = edit.names.mapNotNull { wanted -> firstOrNull { it.name == wanted } }
+            used.map { it.copy(enabled = true) } +
+                filter { it !in used }.map { it.copy(enabled = false) }
+        }
         is ProviderEdit.Toggle ->
             if (this[index].enabled == null) this
             else toMutableList().apply { set(index, this[index].copy(enabled = edit.enabled)) }
@@ -266,6 +318,7 @@ private fun ConfigField.initialText(document: JsonObject): String? {
         is SwitchField,
         is ChoiceField,
         is MultiChoiceField,
+        is TextListField,
         is ProviderListField,
         is ImageOptionsField,
         is ReadOnlyField -> null
@@ -310,6 +363,7 @@ private fun ConfigField.parse(text: String): JsonElement? =
         is SwitchField,
         is ChoiceField,
         is MultiChoiceField,
+        is TextListField,
         is ProviderListField,
         is ImageOptionsField,
         is ReadOnlyField -> null
@@ -341,6 +395,10 @@ class ConfigFormEditor(
         change(key, JsonPrimitive(enabled))
     }
 
+    fun setValue(key: String, value: String) {
+        change(key, JsonPrimitive(value))
+    }
+
     fun setChoice(field: ChoiceField, value: String) {
         val number = value.toLongOrNull()
         val flag = value.toBooleanStrictOrNull()
@@ -352,17 +410,21 @@ class ConfigFormEditor(
     }
 
     fun setSelected(key: String, value: String, selected: Boolean) {
+        _state.update { it.withSelected(key, value, selected) }
+    }
+
+    fun editTextList(field: TextListField, edit: TextListEdit) {
         _state.update { state ->
-            val current = state.selected(key)
-            val updated = if (selected) (current + value).distinct() else current - value
-            val original = stringList(state.document?.valueAt(key))
-            val changes =
-                if (updated.toSet() == original.toSet()) {
-                    state.changes - key
-                } else {
-                    state.changes + (key to JsonArray(updated.map { JsonPrimitive(it) }))
-                }
-            state.copy(changes = changes)
+            when (edit) {
+                is TextListEdit.Type ->
+                    state.copy(
+                        texts = state.texts + (field.key to edit.text),
+                        invalidKeys = state.invalidKeys - field.key,
+                    )
+                is TextListEdit.Add -> state.withPendingTextAdded(field)
+                is TextListEdit.Remove ->
+                    state.withSelected(field.key, edit.value, selected = false)
+            }
         }
     }
 
@@ -383,13 +445,17 @@ class ConfigFormEditor(
     }
 
     fun save() {
+        if (_state.value.isSaving) return
+        _state.update { state ->
+            state.visibleTextLists.fold(state) { form, field -> form.withPendingTextAdded(field) }
+        }
         val current = _state.value
         if (!current.canSave) return
         _state.update { it.copy(isSaving = true) }
         scope.launch {
             try {
                 if (saveChanges(current.changes).isSuccess) {
-                    _state.update { it.copy(changes = emptyMap()) }
+                    _state.update { it.copy(changes = emptyMap(), invalidKeys = emptySet()) }
                     fetch()
                 } else {
                     _commandError.tryEmit(Unit)

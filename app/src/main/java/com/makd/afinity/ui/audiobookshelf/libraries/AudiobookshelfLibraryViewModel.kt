@@ -10,6 +10,7 @@ import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.websocket.AudiobookshelfSocketManager
 import com.makd.afinity.data.websocket.WebSocketState
 import com.makd.afinity.navigation.AudiobookshelfLibraryKey
+import com.makd.afinity.ui.admin.abs.AbsLibraryController
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -44,6 +46,7 @@ constructor(
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val socketManager: AudiobookshelfSocketManager,
     private val preferencesRepository: PreferencesRepository,
+    adminFactory: AbsLibraryController.Factory,
     @param:Assisted private val navKey: AudiobookshelfLibraryKey,
 ) : ViewModel() {
 
@@ -54,6 +57,8 @@ constructor(
 
     val libraryId: String = navKey.libraryId
     val libraryName: String = navKey.libraryName
+
+    val admin: AbsLibraryController = adminFactory.create(viewModelScope, navKey.libraryId)
 
     val currentConfig: StateFlow<AudiobookshelfConfig?> = audiobookshelfRepository.currentConfig
 
@@ -153,8 +158,11 @@ constructor(
                 Timber.w(e, "Failed to load Audiobookshelf sort for $libraryId")
             }
         }
-        viewModelScope.launch {
-            ignorePrefix.value = audiobookshelfRepository.getSortingIgnorePrefix()
+        viewModelScope.launch(Dispatchers.Default) {
+            audiobookshelfRepository.observeSortingIgnorePrefix().collectIndexed { index, value ->
+                ignorePrefix.value = value
+                if (index > 0) refreshItems(force = true)
+            }
         }
     }
 

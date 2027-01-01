@@ -7,6 +7,8 @@ sealed interface AdminAction {
 
     data object EditImages : AdminAction
 
+    data object SplitVersions : AdminAction
+
     data object Refresh : AdminAction
 
     data object Delete : AdminAction

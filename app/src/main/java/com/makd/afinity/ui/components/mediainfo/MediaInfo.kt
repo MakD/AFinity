@@ -9,6 +9,7 @@ data class MediaInfo(
     val imageUrl: String? = null,
     val versions: List<MediaInfoVersion>,
     val initialVersion: Int = 0,
+    val title: String? = null,
 )
 
 @Immutable

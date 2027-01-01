@@ -32,6 +32,16 @@ interface AudiobookshelfDao {
     suspend fun insertConfig(config: AudiobookshelfConfigEntity)
 
     @Query(
+        "UPDATE audiobookshelf_config SET userType = :userType WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
+    )
+    suspend fun updateUserType(serverId: String, userId: String, userType: String?)
+
+    @Query(
+        "UPDATE audiobookshelf_config SET username = :username WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
+    )
+    suspend fun updateUsername(serverId: String, userId: String, username: String)
+
+    @Query(
         "DELETE FROM audiobookshelf_config WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
     )
     suspend fun deleteConfig(serverId: String, userId: String)
@@ -322,7 +332,7 @@ interface AudiobookshelfDao {
     )
 
     @Query(
-        "UPDATE audiobookshelf_progress SET pendingSync = 0, pendingTimeListened = 0, localSessionId = NULL WHERE id = :progressId AND jellyfinServerId = :serverId AND jellyfinUserId = :userId AND lastUpdate = :lastUpdate",
+        "UPDATE audiobookshelf_progress SET pendingSync = 0, localSessionListened = localSessionListened + pendingTimeListened, pendingTimeListened = 0 WHERE id = :progressId AND jellyfinServerId = :serverId AND jellyfinUserId = :userId AND lastUpdate = :lastUpdate",
     )
     suspend fun markSyncedIfUnchanged(
         progressId: String,
@@ -330,6 +340,16 @@ interface AudiobookshelfDao {
         userId: String,
         lastUpdate: Long,
     ): Int
+
+    @Query(
+        "UPDATE audiobookshelf_progress SET localSessionId = NULL, localSessionStart = 0, localSessionListened = 0 WHERE libraryItemId = :itemId AND jellyfinServerId = :serverId AND jellyfinUserId = :userId AND ((:episodeId IS NULL AND (episodeId IS NULL OR episodeId = '')) OR episodeId = :episodeId) AND pendingSync = 0 AND localSessionId IS NOT NULL",
+    )
+    suspend fun endLocalSession(
+        itemId: String,
+        episodeId: String?,
+        serverId: String,
+        userId: String,
+    )
 
     @Query(
         "DELETE FROM audiobookshelf_progress WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId",
@@ -340,6 +360,15 @@ interface AudiobookshelfDao {
         "DELETE FROM audiobookshelf_progress WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId AND pendingSync = 0",
     )
     suspend fun deleteSyncedProgress(serverId: String, userId: String)
+
+    @Query(
+        "DELETE FROM audiobookshelf_progress WHERE jellyfinServerId = :serverId AND jellyfinUserId = :userId AND pendingSync = 0 AND id NOT IN (:keptIds)",
+    )
+    suspend fun deleteSyncedProgressExcept(
+        serverId: String,
+        userId: String,
+        keptIds: List<String>,
+    )
 
     @Query(
         "SELECT * FROM audiobookshelf_bookmarks WHERE libraryItemId = :itemId AND deleted = 0 " +

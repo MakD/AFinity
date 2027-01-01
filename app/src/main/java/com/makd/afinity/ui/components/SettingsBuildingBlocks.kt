@@ -102,6 +102,7 @@ fun SettingsItem(
     iconTint: Color? = null,
     leading: @Composable (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
+    belowSubtitle: @Composable (() -> Unit)? = null,
     isOpen: Boolean = false,
     checked: Boolean? = null,
     interactionSource: MutableInteractionSource? = null,
@@ -181,6 +182,7 @@ fun SettingsItem(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
+            belowSubtitle?.invoke()
         }
 
         if (trailing != null) {

@@ -80,7 +80,6 @@ import com.makd.afinity.ui.settings.servers.ControlPanelScreen
 import com.makd.afinity.ui.settings.servers.ControlPanelViewModel
 import com.makd.afinity.ui.settings.servers.ScheduledTasksScreen
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun ControlPanelRoute(
     onBackClick: () -> Unit,
@@ -92,7 +91,45 @@ fun ControlPanelRoute(
 
     LaunchedEffect(isAdmin) { if (isAdmin == false) currentOnBackClick() }
 
-    val detailBackStack = rememberNavBackStack(AdminOverviewKey)
+    AdminPanelHost(
+        overviewKey = AdminOverviewKey,
+        hub = { isDualPane, open ->
+            ControlPanelHub(
+                isDualPane = isDualPane,
+                onBackClick = { currentOnBackClick() },
+                onOpen = open,
+                viewModel = viewModel,
+            )
+        },
+        overview = { open ->
+            ControlPanelOverviewScreen(
+                onOpenActivity = { filter -> open(AdminActivityKey(filter.name)) },
+                onOpenPlugins = { open(AdminPluginsKey) },
+                onOpenTask = { taskId -> open(AdminTaskDetailKey(taskId)) },
+                viewModel = viewModel,
+            )
+        },
+        modifier = modifier,
+    ) { backStack, overviewContent ->
+        entry<AdminOverviewKey> { overviewContent() }
+        adminEntries(backStack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+internal fun AdminPanelHost(
+    overviewKey: NavKey,
+    hub: @Composable (isDualPane: Boolean, open: (NavKey) -> Unit) -> Unit,
+    overview: @Composable (open: (NavKey) -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+    entries:
+        EntryProviderScope<NavKey>.(
+            backStack: NavBackStack<NavKey>,
+            overviewContent: @Composable () -> Unit,
+        ) -> Unit,
+) {
+    val detailBackStack = rememberNavBackStack(overviewKey)
     val navigationGuard = remember { AdminNavigationGuard() }
     var pendingKey by remember { mutableStateOf<NavKey?>(null) }
 
@@ -143,26 +180,10 @@ fun ControlPanelRoute(
         )
     }
 
-    val entryProvider = entryProvider {
-        entry<AdminOverviewKey> {
-            if (currentIsDualPane) {
-                ControlPanelOverviewScreen(
-                    onOpenActivity = { filter -> open(AdminActivityKey(filter.name)) },
-                    onOpenPlugins = { open(AdminPluginsKey) },
-                    onOpenTask = { taskId -> open(AdminTaskDetailKey(taskId)) },
-                    viewModel = viewModel,
-                )
-            } else {
-                ControlPanelHub(
-                    isDualPane = false,
-                    onBackClick = { currentOnBackClick() },
-                    onOpen = open,
-                    viewModel = viewModel,
-                )
-            }
+    val entryProvider =
+        entryProvider<NavKey> {
+            entries(detailBackStack) { if (currentIsDualPane) overview(open) else hub(false, open) }
         }
-        adminEntries(detailBackStack)
-    }
 
     CompositionLocalProvider(LocalAdminNavigationGuard provides navigationGuard) {
         ListDetailPaneScaffold(
@@ -173,12 +194,7 @@ fun ControlPanelRoute(
                 AnimatedPane(
                     modifier = Modifier.preferredWidth(directive.defaultPanePreferredWidth),
                 ) {
-                    ControlPanelHub(
-                        isDualPane = true,
-                        onBackClick = { currentOnBackClick() },
-                        onOpen = open,
-                        viewModel = viewModel,
-                    )
+                    hub(true, open)
                 }
             },
             detailPane = {
@@ -236,11 +252,11 @@ private fun ControlPanelHub(
     )
 }
 
-private fun NavBackStack<NavKey>.pushSingleTop(key: NavKey) {
+internal fun NavBackStack<NavKey>.pushSingleTop(key: NavKey) {
     if (lastOrNull() != key) add(key)
 }
 
-private fun NavBackStack<NavKey>.popDetail() {
+internal fun NavBackStack<NavKey>.popDetail() {
     if (size > 1) removeLastOrNull()
 }
 

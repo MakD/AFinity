@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.makd.afinity.data.repository.NoActiveSessionException
 import com.makd.afinity.data.repository.admin.ServerAdminRepository
+import com.makd.afinity.util.isHttpAddress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,14 +23,6 @@ data class PluginRepositoriesUiState(
     val failed: Boolean = false,
     val isBusy: Boolean = false,
 )
-
-internal fun isValidRepositoryUrl(url: String): Boolean {
-    val trimmed = url.trim()
-    val hasScheme =
-        trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true)
-    return hasScheme && trimmed.substringAfter("://").isNotBlank() && trimmed.none { it == ' ' }
-}
 
 @HiltViewModel
 class PluginRepositoriesViewModel
@@ -54,7 +47,7 @@ constructor(private val adminRepository: ServerAdminRepository) : ViewModel() {
     fun add(name: String, url: String) {
         val cleanName = name.trim()
         val cleanUrl = url.trim()
-        if (cleanName.isEmpty() || !isValidRepositoryUrl(cleanUrl)) return
+        if (cleanName.isEmpty() || !isHttpAddress(cleanUrl)) return
         save { current ->
             if (current.any { it.url.equals(cleanUrl, ignoreCase = true) }) {
                 current

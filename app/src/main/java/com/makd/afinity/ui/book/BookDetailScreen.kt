@@ -70,6 +70,7 @@ import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.matches
 import com.makd.afinity.ui.components.rememberDownloadVolumes
 import com.makd.afinity.ui.components.singleDownloadConfirm
+import com.makd.afinity.ui.components.watchedColor
 import com.makd.afinity.ui.components.windowHeightDp
 import com.makd.afinity.ui.item.components.DownloadProgressIndicator
 import com.makd.afinity.ui.item.components.StorageLocationDialog
@@ -79,7 +80,6 @@ import com.makd.afinity.ui.item.components.shared.OverviewSection
 import com.makd.afinity.ui.item.components.shared.detailItem
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.theme.CardDimensions.portraitWidth
-import com.makd.afinity.ui.theme.isDarkSurface
 import com.makd.afinity.ui.utils.rememberTopBarOpacity
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -309,7 +309,7 @@ private fun BookMetaLine(book: AfinityBook, secondsLeft: Double?) {
         when {
             book.played -> {
                 MetaSeparator(show = parts.isNotEmpty())
-                val finishedColor = if (isDarkSurface()) Color(0xFF81C784) else Color(0xFF1B6E22)
+                val finishedColor = watchedColor()
                 Icon(
                     painter = painterResource(id = R.drawable.ic_check),
                     contentDescription = null,

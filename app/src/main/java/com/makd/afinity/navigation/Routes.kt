@@ -116,6 +116,92 @@ data class SeerrMediaDetailKey(
 
 @Serializable data object AdminServerKey : NavKey
 
+@Serializable data class AbsEditMetadataKey(val itemId: String) : NavKey
+
+@Serializable data class AbsMatchKey(val itemId: String) : NavKey
+
+@Serializable data class AbsCoverKey(val itemId: String) : NavKey
+
+@Serializable data class AbsChaptersKey(val itemId: String) : NavKey
+
+@Serializable data class AbsFilesKey(val itemId: String) : NavKey
+
+@Serializable data class AbsFindEpisodesKey(val itemId: String) : NavKey
+
+@Serializable data class AbsEditEpisodeKey(val itemId: String, val episodeId: String) : NavKey
+
+@Serializable data class AbsMatchEpisodeKey(val itemId: String, val episodeId: String) : NavKey
+
+@Serializable data class AbsAddPodcastKey(val libraryId: String) : NavKey
+
+@Serializable data class AbsImportPodcastsKey(val libraryId: String, val source: String) : NavKey
+
+@Serializable data class AbsUploadKey(val libraryId: String) : NavKey
+
+@Serializable data class AbsEditItemsKey(val libraryId: String, val itemIds: List<String>) : NavKey
+
+@Serializable data class AbsAudioToolsKey(val itemId: String) : NavKey
+
+@Serializable data class AbsEditSeriesKey(val seriesId: String, val libraryId: String) : NavKey
+
+@Serializable data object AbsAdminServerKey : NavKey
+
+@Serializable data object AbsAdminOverviewKey : NavKey
+
+@Serializable data object AbsAdminGeneralKey : NavKey
+
+@Serializable data object AbsAdminApiKeysKey : NavKey
+
+@Serializable data object AbsAdminBackupsKey : NavKey
+
+@Serializable data object AbsAdminLogsKey : NavKey
+
+@Serializable data class AbsAdminSessionsKey(val userId: String? = null) : NavKey
+
+@Serializable data object AbsAdminUsersKey : NavKey
+
+@Serializable data class AbsAdminUserKey(val userId: String) : NavKey
+
+@Serializable data class AbsAdminUserProgressKey(val userId: String) : NavKey
+
+@Serializable data class AbsAdminUserPermissionsKey(val userId: String) : NavKey
+
+@Serializable data object AbsAdminLibrariesKey : NavKey
+
+@Serializable data object AbsAdminAddLibraryKey : NavKey
+
+@Serializable data object AbsAdminTermsKey : NavKey
+
+@Serializable data object AbsAdminMetadataProvidersKey : NavKey
+
+@Serializable data object AbsAdminRssFeedsKey : NavKey
+
+@Serializable data object AbsAdminNotificationsKey : NavKey
+
+@Serializable data class AbsAdminNotificationKey(val notificationId: String? = null) : NavKey
+
+@Serializable data object AbsAdminEmailKey : NavKey
+
+@Serializable data object AbsAdminMailServerKey : NavKey
+
+@Serializable data object AbsAdminSignInKey : NavKey
+
+@Serializable
+data class AbsAdminLibraryKey(val libraryId: String, val isScheduleMissing: Boolean = false) :
+    NavKey
+
+@Serializable data class AbsAdminLibraryIssuesKey(val libraryId: String) : NavKey
+
+@Serializable data class AbsAdminEpisodeDownloadsKey(val libraryId: String) : NavKey
+
+@Serializable data class AbsAdminAuthorsKey(val libraryId: String) : NavKey
+
+@Serializable data class AbsAdminAuthorKey(val libraryId: String, val authorId: String) : NavKey
+
+@Serializable data class AbsAdminNarratorsKey(val libraryId: String) : NavKey
+
+@Serializable data object AbsAdminYearKey : NavKey
+
 @Serializable data object AdminOverviewKey : NavKey
 
 @Serializable data object AdminTasksKey : NavKey

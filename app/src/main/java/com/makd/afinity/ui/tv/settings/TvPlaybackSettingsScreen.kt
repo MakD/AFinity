@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.data.models.player.MpvAudioOutput
 import com.makd.afinity.data.models.player.SurroundPassthrough
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
@@ -81,7 +82,7 @@ fun TvPlaybackSettingsScreen(
                         MpvToneMappingItems(uiState = uiState, viewModel = viewModel)
                     }
                 }
-                if (uiState.useExoPlayer) {
+                if (uiState.useExoPlayer || uiState.mpvAudioOutput == MpvAudioOutput.AUDIOTRACK) {
                     item { TvSurroundSoundGroup(uiState = uiState, viewModel = viewModel) }
                 }
             }

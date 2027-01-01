@@ -25,6 +25,7 @@ import com.makd.afinity.data.models.media.AfinityEpisode
 import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinitySeason
 import com.makd.afinity.data.models.media.AfinityShow
+import com.makd.afinity.data.models.media.haveGroupedVersion
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.DetailMoreMenu
@@ -168,6 +169,7 @@ fun ActionButtonsRow(
                         onAddToCollection = onAddToCollection,
                         onRemoveFromCollection = onRemoveFromCollection,
                         onManageCollectionItems = onManageCollectionItems,
+                        canSplitVersions = item.sources.haveGroupedVersion,
                     ),
                 iconSize = 28.dp,
                 contentDescription =
@@ -184,6 +186,14 @@ internal fun supportsShuffle(item: AfinityItem, canPlayCollection: Boolean): Boo
     item is AfinityShow || item is AfinitySeason || (item is AfinityBoxSet && canPlayCollection)
 
 @Composable
+internal fun splitVersionsAction(onAdminAction: (AdminAction) -> Unit): DetailMenuAction =
+    DetailMenuAction(
+        label = stringResource(R.string.versions_split),
+        iconRes = R.drawable.ic_arrows_split,
+        onClick = { onAdminAction(AdminAction.SplitVersions) },
+    )
+
+@Composable
 internal fun itemMenuActions(
     onShufflePlay: (() -> Unit)?,
     onShowMediaInfo: (() -> Unit)?,
@@ -196,6 +206,7 @@ internal fun itemMenuActions(
     onAddToCollection: (() -> Unit)?,
     onRemoveFromCollection: (() -> Unit)?,
     onManageCollectionItems: (() -> Unit)?,
+    canSplitVersions: Boolean = false,
 ): List<DetailMenuAction> {
     val userActions = buildList {
         onManageCollectionItems?.let {
@@ -285,6 +296,7 @@ internal fun itemMenuActions(
                     dividerBefore = !fullEditing && !canIdentify,
                 ),
             )
+            if (canSplitVersions) add(splitVersionsAction(onAdminAction))
             add(
                 DetailMenuAction(
                     label = stringResource(R.string.admin_action_refresh_metadata),

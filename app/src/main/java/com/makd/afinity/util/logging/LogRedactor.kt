@@ -14,7 +14,7 @@ object LogRedactor {
 
     private val queryCredentials =
         Regex(
-            "([?&](?:api_key|apikey|token|access_token|refresh_token|X-Emby-Token)=)[^&\\s\"]+",
+            "([?&](?:api_key|apikey|key|auth|token|access_token|refresh_token|X-Emby-Token)=)[^&\\s\"]+",
             RegexOption.IGNORE_CASE,
         )
 

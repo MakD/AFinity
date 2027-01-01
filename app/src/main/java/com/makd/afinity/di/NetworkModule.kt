@@ -764,6 +764,28 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    @AudiobookshelfTransfer
+    fun provideAudiobookshelfTransferService(
+        @AudiobookshelfRetrofit retrofit: Retrofit,
+        @AudiobookshelfClient okHttpClient: OkHttpClient,
+    ): AudiobookshelfApiService {
+        val transferClient =
+            okHttpClient
+                .newBuilder()
+                .cache(null)
+                .readTimeout(10, TimeUnit.MINUTES)
+                .writeTimeout(5, TimeUnit.MINUTES)
+                .callTimeout(0, TimeUnit.SECONDS)
+                .build()
+        return retrofit
+            .newBuilder()
+            .client(transferClient)
+            .build()
+            .create(AudiobookshelfApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
     @TmdbClient
     fun provideTmdbRetrofit(baseOkHttpClient: OkHttpClient): Retrofit {
         val contentType = "application/json".toMediaType()

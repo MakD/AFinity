@@ -18,11 +18,11 @@ import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 
 @Composable
-internal fun AdminNote(text: String) {
+internal fun AdminNote(text: String, modifier: Modifier = Modifier.padding(horizontal = 16.dp)) {
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

@@ -3,13 +3,17 @@ package com.makd.afinity.player.audiobookshelf
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.models.audiobookshelf.BookChapter
 import com.makd.afinity.data.models.audiobookshelf.PlaybackSession
+import com.makd.afinity.data.models.audiobookshelf.itemCoverUrl
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import timber.log.Timber
+
+private const val SAME_LENGTH_SECONDS = 1.0
 
 @Singleton
 class AudiobookshelfPlaybackManager @Inject constructor() {
@@ -37,7 +41,12 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
             if (session.id.startsWith("local_") && session.coverPath != null) {
                 session.coverPath
             } else if (imageBase != null) {
-                "$imageBase/api/items/${session.libraryItemId}/cover"
+                itemCoverUrl(
+                    imageBase = imageBase,
+                    itemId = session.libraryItemId,
+                    updatedAt = session.libraryItem?.updatedAt,
+                    width = null,
+                )
             } else {
                 session.coverPath
             }
@@ -144,6 +153,42 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
         _playbackState.update { it.copy(sessionId = sessionId, episodeId = episodeId) }
     }
 
+    fun updateChapters(itemId: String, duration: Double, chapters: List<BookChapter>) {
+        _currentSession.update { session ->
+            if (
+                session?.libraryItemId == itemId &&
+                    session.episodeId == null &&
+                    isSameLength(session.duration, duration)
+            ) {
+                session.copy(chapters = chapters)
+            } else {
+                session
+            }
+        }
+        _playbackState.update { state ->
+            val isThisBook =
+                state.source == AudiobookSource.ABS &&
+                    state.sessionId != null &&
+                    state.itemId == itemId &&
+                    state.episodeId == null &&
+                    !state.isPodcastPlaylist &&
+                    isSameLength(state.duration, duration)
+            if (!isThisBook || state.chapters == chapters) return@update state
+            val updated = state.copy(chapters = chapters)
+            updated.copy(
+                currentChapter = findCurrentChapter(updated, updated.currentTime),
+                sleepTimerChapterTarget =
+                    state.sleepTimerTargetSeconds
+                        ?.takeIf { state.sleepTimerChapterTarget != null }
+                        ?.let { target -> chapters.indexOfFirst { it.end >= target } }
+                        ?.takeIf { it >= 0 },
+            )
+        }
+    }
+
+    private fun isSameLength(one: Double, other: Double): Boolean =
+        abs(one - other) < SAME_LENGTH_SECONDS
+
     fun clearSession() {
         Timber.tag("ABS-MiniPlayer")
             .d(
@@ -178,11 +223,7 @@ class AudiobookshelfPlaybackManager @Inject constructor() {
     private fun findCurrentChapter(
         state: AudiobookshelfPlaybackState,
         currentTime: Double,
-    ): BookChapter? {
-        return state.chapters.find { chapter ->
-            currentTime >= chapter.start && currentTime < chapter.end
-        }
-    }
+    ): BookChapter? = state.chapters.getOrNull(state.chapters.indexAt(currentTime))
 }
 
 enum class AudiobookSource {

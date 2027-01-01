@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -338,7 +337,6 @@ fun PlaylistScreen(
             FavoriteToggleButton(
                 isFavorite = uiState.playlist?.favorite == true,
                 onClick = { viewModel.toggleFavorite() },
-                favoriteColor = Color.Red,
                 iconSize = 26.dp,
             )
             if (isDownloadAllowedByServer) {

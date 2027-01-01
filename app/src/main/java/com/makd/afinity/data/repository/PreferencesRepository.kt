@@ -145,6 +145,10 @@ interface PreferencesRepository {
 
     fun getAbsSwipeToSkipFlow(): Flow<Boolean>
 
+    suspend fun setAbsChapterRegion(region: String)
+
+    suspend fun getAbsChapterRegion(): String?
+
     suspend fun setSkipIntroMode(mode: SkipMode)
 
     suspend fun getSkipIntroMode(): SkipMode
@@ -474,6 +478,22 @@ interface PreferencesRepository {
     suspend fun getAbsSort(key: String): String?
 
     suspend fun setAbsSort(key: String, value: String)
+
+    suspend fun getAbsMatchProvider(): String?
+
+    suspend fun setAbsMatchProvider(provider: String)
+
+    suspend fun getAbsCoverProvider(): String?
+
+    suspend fun setAbsCoverProvider(provider: String)
+
+    suspend fun getAbsNewEpisodeLimit(): Int?
+
+    suspend fun setAbsNewEpisodeLimit(limit: Int)
+
+    suspend fun getAbsMatchSkippedFields(): Set<String>
+
+    suspend fun setAbsMatchSkippedFields(fields: Set<String>)
 
     suspend fun setSeekGestureEnabled(enabled: Boolean)
 

@@ -27,6 +27,7 @@ enum class LogEmptyReason {
     BUFFER_EMPTY,
     NO_MATCHES,
     NO_CRASHES,
+    SERVER_LOG_EMPTY,
 }
 
 sealed interface TimelineRow {

@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -194,7 +193,7 @@ fun MusicPlayerScreen(
                                 pop.onTap()
                                 viewModel.toggleCurrentTrackFavorite()
                             },
-                            modifier = pop.ring(Color.Red, 24.dp),
+                            modifier = pop.ring(MaterialTheme.colorScheme.error, 24.dp),
                         ) {
                             Icon(
                                 modifier = pop.icon(),
@@ -205,7 +204,7 @@ fun MusicPlayerScreen(
                                     ),
                                 contentDescription = stringResource(R.string.cd_favorite),
                                 tint =
-                                    if (track?.favorite == true) Color.Red
+                                    if (track?.favorite == true) MaterialTheme.colorScheme.error
                                     else
                                         MaterialTheme.colorScheme.onSurfaceVariant.copy(
                                             alpha = 0.8f,

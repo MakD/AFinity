@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.audiobookshelf.libraries
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makd.afinity.R
+import com.makd.afinity.ui.admin.abs.AbsLibraryPanels
+import com.makd.afinity.ui.admin.abs.AbsSelectionTopBar
 import com.makd.afinity.ui.audiobookshelf.libraries.components.AudiobookCard
 import com.makd.afinity.ui.components.AfinityScreen
 import com.makd.afinity.ui.components.AfinityTopAppBar
@@ -57,9 +60,14 @@ fun AudiobookshelfLibraryScreen(
     onNavigateToItem: (String) -> Unit,
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit,
+    onEditItems: (itemIds: List<String>) -> Unit,
+    onShowMessage: (String) -> Unit,
     mainUiState: MainUiState,
     viewModel: AudiobookshelfLibraryViewModel,
 ) {
+    val admin = viewModel.admin
+    val adminState by admin.state.collectAsStateWithLifecycle()
+    val selectedIds = adminState.selectedIds
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val loadFailed by viewModel.loadFailed.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
@@ -102,8 +110,29 @@ fun AudiobookshelfLibraryScreen(
         )
     }
 
+    BackHandler(enabled = selectedIds != null) { admin.endSelection() }
+
+    AbsLibraryPanels(state = adminState, controller = admin, onShowMessage = onShowMessage)
+
     AfinityScreen(
         topBar = { backgroundOpacity ->
+            if (selectedIds != null) {
+                AbsSelectionTopBar(
+                    state = adminState,
+                    items = displayItems,
+                    onClose = admin::endSelection,
+                    onSelectAll = { admin.selectAll(displayItems.map { it.id }) },
+                    onEdit = {
+                        admin.endSelection()
+                        onEditItems(selectedIds.toList())
+                    },
+                    onScan = admin::scan,
+                    onOpen = admin::open,
+                    onSetFinished = { admin.setFinished(displayItems, it) },
+                    playingItemId = admin.playingItemId(),
+                )
+                return@AfinityScreen
+            }
             AfinityTopAppBar(
                 title = { AfinityTopAppBarTitle(viewModel.libraryName) },
                 onBackClick = onBackClick,
@@ -193,7 +222,26 @@ fun AudiobookshelfLibraryScreen(
                                             AudiobookCard(
                                                 item = item,
                                                 imageBase = config?.imageBase,
-                                                onClick = { onNavigateToItem(item.id) },
+                                                onClick = {
+                                                    if (selectedIds == null) {
+                                                        onNavigateToItem(item.id)
+                                                    } else {
+                                                        admin.toggleSelected(item.id)
+                                                    }
+                                                },
+                                                onLongClick =
+                                                    if (adminState.canSelect) {
+                                                        {
+                                                            if (selectedIds == null) {
+                                                                admin.startSelection(item.id)
+                                                            } else {
+                                                                admin.toggleSelected(item.id)
+                                                            }
+                                                        }
+                                                    } else {
+                                                        null
+                                                    },
+                                                isSelected = selectedIds?.contains(item.id),
                                             )
                                         }
                                     }
@@ -213,13 +261,16 @@ fun AudiobookshelfLibraryScreen(
                                         MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                                         shape = MaterialTheme.shapes.small,
                                     ),
+                                enabled = selectedIds == null,
                             )
                         }
                     }
                 }
             }
 
-            if (!isLoading && (displayItems.isNotEmpty() || filters.isActive)) {
+            if (
+                selectedIds == null && !isLoading && (displayItems.isNotEmpty() || filters.isActive)
+            ) {
                 FilterSortToolbar(
                     modifier =
                         Modifier.align(Alignment.BottomCenter)

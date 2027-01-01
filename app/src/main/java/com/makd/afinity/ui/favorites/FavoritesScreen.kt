@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -767,11 +766,13 @@ internal fun FavoriteTrackCard(
                                         if (track.favorite) R.drawable.ic_favorite_filled
                                         else R.drawable.ic_favorite,
                                     onClick = onFavorite,
-                                    iconTint = if (track.favorite) Color.Red else null,
+                                    iconTint =
+                                        if (track.favorite) MaterialTheme.colorScheme.error
+                                        else null,
                                 ),
                                 DetailMenuAction(
                                     label = stringResource(R.string.music_action_play_instant_mix),
-                                    iconRes = R.drawable.ic_arrows_shuffle,
+                                    iconRes = R.drawable.ic_compass,
                                     onClick = onInstantMix,
                                 ),
                                 DetailMenuAction(

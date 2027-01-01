@@ -55,6 +55,21 @@ fun isTailscaleAddress(url: String): Boolean {
     return octets[0] == 100 && octets[1] in 64..127
 }
 
+fun isHttpsAddress(url: String): Boolean = url.trim().startsWith("https://", ignoreCase = true)
+
+fun preferPublicAddress(addresses: List<String>): String? {
+    val public = addresses.filterNot { isLocalAddress(it) || isTailscaleAddress(it) }
+    return public.firstOrNull(::isHttpsAddress) ?: public.firstOrNull() ?: addresses.firstOrNull()
+}
+
+fun isHttpAddress(url: String): Boolean {
+    val trimmed = url.trim()
+    val hasScheme =
+        trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+    return hasScheme && trimmed.substringAfter("://").isNotBlank() && trimmed.none { it == ' ' }
+}
+
 fun isInsecurePublicUrl(url: String): Boolean {
     val trimmedUrl = url.trim().lowercase()
     if (trimmedUrl.startsWith("https://")) return false

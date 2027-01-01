@@ -35,6 +35,7 @@ data class LibraryItem(
     @SerialName("size") val size: Long? = null,
     @SerialName("userMediaProgress") val userMediaProgress: MediaProgress? = null,
     @SerialName("rssFeedUrl") val rssFeedUrl: String? = null,
+    @SerialName("rssFeed") val rssFeed: AbsRssFeed? = null,
     @SerialName("numEpisodesIncomplete") val numEpisodesIncomplete: Int? = null,
     @SerialName("recentEpisode") val recentEpisode: PodcastEpisode? = null,
     @SerialName("collapsedSeries") val collapsedSeries: CollapsedSeries? = null,
@@ -47,13 +48,21 @@ data class CollapsedSeries(
     @SerialName("numBooks") val numBooks: Int? = null,
 )
 
-fun LibraryItem.coverUrl(imageBase: String, width: Int? = null): String {
+fun LibraryItem.coverUrl(imageBase: String, width: Int? = null): String =
+    itemCoverUrl(imageBase, id, updatedAt, width)
+
+internal fun itemCoverUrl(
+    imageBase: String,
+    itemId: String,
+    updatedAt: Long?,
+    width: Int?,
+): String {
     val params = buildList {
         width?.let { add("width=$it") }
         updatedAt?.let { add("ts=$it") }
     }
     val query = if (params.isEmpty()) "" else "?" + params.joinToString("&")
-    return "$imageBase/api/items/$id/cover$query"
+    return "$imageBase/api/items/$itemId/cover$query"
 }
 
 @Serializable
@@ -306,7 +315,9 @@ data class ItemResponse(
     @SerialName("size") val size: Long? = null,
     @SerialName("userMediaProgress") val userMediaProgress: MediaProgress? = null,
     @SerialName("rssFeedUrl") val rssFeedUrl: String? = null,
+    @SerialName("rssFeed") val rssFeed: AbsRssFeed? = null,
     @SerialName("libraryFiles") val libraryFiles: List<LibraryFile>? = null,
+    @SerialName("mediaItemShare") val mediaItemShare: AbsMediaShare? = null,
 )
 
 @Serializable
@@ -316,6 +327,7 @@ data class LibraryFile(
     @SerialName("addedAt") val addedAt: Long? = null,
     @SerialName("updatedAt") val updatedAt: Long? = null,
     @SerialName("fileType") val fileType: String? = null,
+    @SerialName("isSupplementary") val isSupplementary: Boolean? = null,
 )
 
 @Serializable

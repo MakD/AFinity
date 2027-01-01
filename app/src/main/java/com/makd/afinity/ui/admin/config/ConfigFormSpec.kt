@@ -101,7 +101,27 @@ data class ReadOnlyField(
     @param:StringRes override val label: Int,
     @param:StringRes override val summary: Int? = null,
     override val visibleWhen: FieldCondition? = null,
+    val valueLabels: Map<String, Int> = emptyMap(),
 ) : ConfigField
+
+data class TextListField(
+    override val key: String,
+    @param:StringRes override val label: Int,
+    val normalize: (String) -> String?,
+    @param:StringRes override val summary: Int? = null,
+    @param:StringRes val invalidText: Int? = null,
+    @param:StringRes val requiredText: Int? = null,
+    val isAddress: Boolean = false,
+    override val visibleWhen: FieldCondition? = null,
+) : ConfigField
+
+sealed interface TextListEdit {
+    data class Type(val text: String) : TextListEdit
+
+    data object Add : TextListEdit
+
+    data class Remove(val value: String) : TextListEdit
+}
 
 enum class ProviderSelection {
     ENABLED_LIST,
@@ -122,6 +142,9 @@ data class ProviderListField(
     val labelText: String? = null,
     @param:StringRes override val summary: Int? = null,
     override val visibleWhen: FieldCondition? = null,
+    val showLabel: Boolean = true,
+    val providerLabels: Map<String, Int> = emptyMap(),
+    val defaultOrder: List<String>? = null,
 ) : ConfigField
 
 data class ProviderRow(val name: String, val enabled: Boolean?)
@@ -149,6 +172,8 @@ sealed interface ProviderEdit {
     data class Add(val name: String) : ProviderEdit
 
     data class MoveTo(val name: String, val target: String) : ProviderEdit
+
+    data class Reset(val names: List<String>) : ProviderEdit
 }
 
 data class ConfigSection(

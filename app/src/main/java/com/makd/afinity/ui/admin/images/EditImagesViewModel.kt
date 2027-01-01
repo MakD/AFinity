@@ -8,22 +8,19 @@ import androidx.lifecycle.viewModelScope
 import com.makd.afinity.R
 import com.makd.afinity.data.models.admin.ItemImage
 import com.makd.afinity.data.repository.admin.AdminRepository
+import com.makd.afinity.data.repository.admin.readPickedImage
 import com.makd.afinity.navigation.EditImagesKey
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.IOException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 private const val PRIMARY = "Primary"
 private val IMAGE_TYPE_ORDER = listOf(PRIMARY, "Backdrop", "Logo", "Thumb", "Banner", "Art", "Disc")
@@ -175,11 +172,11 @@ constructor(
     fun uploadImage(uri: Uri) {
         val imageType = _uiState.value.selectedType
         runAction(EditImagesMessage.IMAGE_UPDATED) {
-            val picked = readPickedImage(uri)
+            val picked = context.contentResolver.readPickedImage(uri)
             if (picked == null) {
                 Result.failure(UnreadableFileException())
             } else {
-                adminRepository.uploadImage(itemId, imageType, picked.first, picked.second)
+                adminRepository.uploadImage(itemId, imageType, picked.bytes, picked.mimeType)
             }
         }
     }
@@ -230,22 +227,6 @@ constructor(
             loadServerImages()
         }
     }
-
-    private suspend fun readPickedImage(uri: Uri): Pair<ByteArray, String>? =
-        withContext(Dispatchers.IO) {
-            try {
-                val resolver = context.contentResolver
-                val bytes =
-                    resolver.openInputStream(uri)?.use { it.readBytes() } ?: return@withContext null
-                bytes to (resolver.getType(uri) ?: "image/jpeg")
-            } catch (e: IOException) {
-                Timber.e(e, "Failed to read picked image")
-                null
-            } catch (e: SecurityException) {
-                Timber.e(e, "No access to picked image")
-                null
-            }
-        }
 
     private fun updateState(transform: (EditImagesUiState) -> EditImagesUiState) {
         _uiState.update { derive(transform(it)) }

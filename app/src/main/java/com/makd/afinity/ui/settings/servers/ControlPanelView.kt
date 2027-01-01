@@ -1,5 +1,6 @@
 package com.makd.afinity.ui.settings.servers
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,22 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -32,22 +24,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -57,25 +40,19 @@ import com.makd.afinity.data.models.admin.ActivityFilter
 import com.makd.afinity.data.models.server.StorageDevice
 import com.makd.afinity.ui.admin.components.AdminPill
 import com.makd.afinity.ui.admin.components.AdminScaffold
+import com.makd.afinity.ui.admin.components.QuickActionButton
 import com.makd.afinity.ui.admin.config.ConfigFormIds
-import com.makd.afinity.ui.admin.devices.DeviceLogo
-import com.makd.afinity.ui.admin.devices.webDeviceLogoUrl
 import com.makd.afinity.ui.admin.plugins.labelRes
 import com.makd.afinity.ui.components.AfinityConfirmDialog
 import com.makd.afinity.ui.components.AfinityErrorBanner
-import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.SettingsDivider
 import com.makd.afinity.ui.components.SettingsGroup
 import com.makd.afinity.ui.components.SettingsGroupTitle
 import com.makd.afinity.ui.components.SettingsItem
-import com.makd.afinity.ui.components.formatClockTicks
+import com.makd.afinity.ui.settings.servers.components.ActiveSessionsSection
 import com.makd.afinity.ui.settings.servers.components.SessionRemoteSheet
-import com.makd.afinity.ui.settings.servers.components.SessionUserAvatar
-import com.makd.afinity.ui.settings.servers.components.playMethodLabelRes
+import com.makd.afinity.ui.settings.servers.components.toActiveSession
 import com.makd.afinity.util.formatFileSize
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
-import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.PluginInfo
 import org.jellyfin.sdk.model.api.SessionInfoDto
 import org.jellyfin.sdk.model.api.TaskCompletionStatus
@@ -484,7 +461,7 @@ private fun ControlPanelOverview(
         }
 
         if (!sessionsFailed) {
-            ActiveSessionsSection(
+            JellyfinSessionsSection(
                 sessions = sessions ?: emptyList(),
                 imageBase = viewModel.imageBase,
                 loading = sessions == null,
@@ -547,7 +524,11 @@ private fun ControlPanelOverview(
 }
 
 @Composable
-private fun ServerHeader(name: String, version: String?) {
+internal fun ServerHeader(
+    name: String,
+    version: String?,
+    @DrawableRes iconRes: Int = R.drawable.ic_server,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier =
@@ -559,7 +540,7 @@ private fun ServerHeader(name: String, version: String?) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_server),
+                painter = painterResource(id = iconRes),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(24.dp),
@@ -700,398 +681,30 @@ private fun AttentionCard(
 }
 
 @Composable
-private fun QuickActionButton(
-    label: String,
-    icon: Painter,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isDangerous: Boolean = false,
-    isLoading: Boolean = false,
-    enabled: Boolean = true,
-) {
-    val contentColor =
-        if (isDangerous) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    val containerColor =
-        if (isDangerous) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
-        else MaterialTheme.colorScheme.surfaceContainerLow
-
-    val alpha = if (enabled) 1f else 0.5f
-
-    Surface(
-        onClick = onClick,
-        enabled = enabled && !isLoading,
-        shape = RoundedCornerShape(24.dp),
-        color = containerColor.copy(alpha = containerColor.alpha * alpha),
-        modifier = modifier.clip(RoundedCornerShape(24.dp)),
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 16.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = contentColor,
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                Icon(
-                    painter = icon,
-                    contentDescription = label,
-                    tint = contentColor.copy(alpha = alpha),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                color = contentColor.copy(alpha = alpha),
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ActiveSessionsSection(
+private fun JellyfinSessionsSection(
     sessions: List<SessionInfoDto>,
     imageBase: String,
-    loading: Boolean = false,
-    pendingPause: Map<String, Boolean> = emptyMap(),
-    onOpenRemote: (SessionInfoDto) -> Unit = {},
+    loading: Boolean,
+    pendingPause: Map<String, Boolean>,
+    onOpenRemote: (SessionInfoDto) -> Unit,
 ) {
-    val playingSessions = sessions.filter { it.nowPlayingItem != null }
-    val idleCount = sessions.count { it.nowPlayingItem == null }
-
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text =
-                    if (loading) stringResource(R.string.active_sessions_title)
-                    else stringResource(R.string.active_sessions_count_fmt, sessions.size),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-            )
-            if (idleCount > 0) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_devices),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(12.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.active_sessions_idle_fmt, idleCount),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                    }
-                }
+    val playing =
+        remember(sessions) {
+            sessions
+                .filter { it.nowPlayingItem != null }
+                .sortedWith(compareBy({ it.userName }, { it.deviceName }, { it.client }, { it.id }))
+        }
+    val cards =
+        remember(playing, imageBase, pendingPause) {
+            playing.mapNotNull { session ->
+                session.toActiveSession(imageBase, session.id?.let { pendingPause[it] })
             }
         }
 
-        when {
-            loading && playingSessions.isEmpty() ->
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-            sessions.isEmpty() ->
-                Text(
-                    text = stringResource(R.string.active_sessions_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp),
-                )
-            else -> {
-                val pagerState = rememberPagerState { playingSessions.size }
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxWidth(),
-                    pageSpacing = 12.dp,
-                ) { page ->
-                    val session = playingSessions[page]
-                    PlayingSessionCard(
-                        session = session,
-                        imageBase = imageBase,
-                        pendingPause = session.id?.let { pendingPause[it] },
-                        onOpenRemote = { onOpenRemote(session) },
-                    )
-                }
-                if (playingSessions.size > 1) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        repeat(playingSessions.size) { index ->
-                            val selected = pagerState.currentPage == index
-                            Box(
-                                modifier =
-                                    Modifier.padding(horizontal = 3.dp)
-                                        .size(if (selected) 8.dp else 5.dp)
-                                        .background(
-                                            color =
-                                                if (selected) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.outlineVariant,
-                                            shape = CircleShape,
-                                        ),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlayingSessionCard(
-    session: SessionInfoDto,
-    imageBase: String,
-    pendingPause: Boolean? = null,
-    onOpenRemote: () -> Unit = {},
-) {
-    val item = session.nowPlayingItem ?: return
-
-    val backdropUrl =
-        remember(imageBase, item.id, item.backdropImageTags, item.imageTags) {
-            val backdropTag = item.backdropImageTags?.firstOrNull()
-            if (backdropTag != null && imageBase.isNotEmpty()) {
-                "$imageBase/Items/${item.id}/Images/Backdrop?tag=$backdropTag&maxWidth=600"
-            } else {
-                val primaryTag = item.imageTags?.get(ImageType.PRIMARY)
-                if (primaryTag != null && imageBase.isNotEmpty())
-                    "$imageBase/Items/${item.id}/Images/Primary?tag=$primaryTag&maxWidth=600"
-                else null
-            }
-        }
-
-    val clientName = session.client.orEmpty()
-    val deviceName = session.deviceName.orEmpty()
-    val clientLogoUrl =
-        remember(imageBase, clientName, deviceName) {
-            imageBase
-                .takeIf { it.isNotEmpty() }
-                ?.let { webDeviceLogoUrl(it, clientName, deviceName) }
-        }
-
-    val basePositionTicks = session.playState?.positionTicks ?: 0L
-    val isPaused = session.playState?.isPaused ?: true
-    val displayPaused = pendingPause ?: isPaused
-
-    val runtimeTicks = item.runTimeTicks
-
-    var localPositionTicks by remember(basePositionTicks) { mutableLongStateOf(basePositionTicks) }
-
-    LaunchedEffect(basePositionTicks, isPaused) {
-        if (!isPaused) {
-            while (true) {
-                delay(1.seconds)
-                localPositionTicks += 10_000_000L
-            }
-        }
-    }
-    val progress =
-        if (runtimeTicks != null && runtimeTicks > 0) {
-            (localPositionTicks.toDouble() / runtimeTicks.toDouble()).toFloat().coerceIn(0f, 1f)
-        } else null
-
-    val deviceInfo = buildString {
-        append(session.deviceName ?: stringResource(R.string.unknown_device))
-        session.client?.let { append(" · $it") }
-    }
-    val title = item.name ?: stringResource(R.string.unknown_title)
-    val year = item.productionYear?.toString()
-    val timeText =
-        if (runtimeTicks != null) {
-            "${formatClockTicks(localPositionTicks)} / ${formatClockTicks(runtimeTicks)}"
-        } else null
-    val userName = session.userName ?: stringResource(R.string.unknown_user)
-
-    ElevatedCard(
-        onClick = onOpenRemote,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp),
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp)) {
-            if (backdropUrl != null) {
-                AsyncImage(
-                    imageUrl = backdropUrl,
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Box(
-                    modifier =
-                        Modifier.matchParentSize()
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
-                )
-            }
-
-            Box(
-                modifier =
-                    Modifier.matchParentSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.55f),
-                                0.35f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.85f),
-                            ),
-                        ),
-            )
-
-            Column(modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp).padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    DeviceLogo(
-                        appName = clientName,
-                        deviceName = deviceName,
-                        iconUrl = session.capabilities?.iconUrl,
-                        logoUrl = clientLogoUrl,
-                        tint = Color.White,
-                        logoSize = 14.dp,
-                        iconSize = 16.dp,
-                        iconCorner = 3.dp,
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = deviceInfo,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.85f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    val playMethod = session.playMethodLabelRes()
-                    if (playMethod != null) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(playMethod),
-                            style =
-                                MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                            color = Color.White,
-                            maxLines = 1,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = title,
-                        style =
-                            MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = year ?: "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.7f),
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (displayPaused) {
-                                SessionPausedTag()
-                            }
-                            if (timeText != null) {
-                                Text(
-                                    text = timeText,
-                                    style =
-                                        MaterialTheme.typography.bodySmall.copy(
-                                            textDirection = TextDirection.Ltr,
-                                        ),
-                                    color = Color.White.copy(alpha = 0.9f),
-                                )
-                            }
-                        }
-                    }
-
-                    if (progress != null) {
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(3.dp),
-                            color =
-                                if (displayPaused) Color.White.copy(alpha = 0.7f)
-                                else MaterialTheme.colorScheme.primary,
-                            trackColor = Color.White.copy(alpha = 0.25f),
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.padding(top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        SessionUserAvatar(
-                            session = session,
-                            imageBase = imageBase,
-                            size = 22.dp,
-                            textStyle = MaterialTheme.typography.labelSmall,
-                        )
-                        Text(
-                            text = userName,
-                            style =
-                                MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SessionPausedTag() {
-    Surface(shape = RoundedCornerShape(8.dp), color = Color.White.copy(alpha = 0.22f)) {
-        Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_player_pause_filled),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(12.dp),
-            )
-            Text(
-                text = stringResource(R.string.session_paused),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White,
-            )
-        }
-    }
+    ActiveSessionsSection(
+        sessions = cards,
+        idleCount = sessions.size - playing.size,
+        loading = loading,
+        onOpenSession = { index -> playing.getOrNull(index)?.let(onOpenRemote) },
+    )
 }

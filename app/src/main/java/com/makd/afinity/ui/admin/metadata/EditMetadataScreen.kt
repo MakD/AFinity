@@ -7,11 +7,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +27,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -38,8 +39,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -56,16 +55,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,7 +68,13 @@ import com.makd.afinity.data.models.admin.EditableItem
 import com.makd.afinity.data.models.admin.EditablePerson
 import com.makd.afinity.data.models.admin.ExternalIdProvider
 import com.makd.afinity.ui.admin.components.AdminCardShape
+import com.makd.afinity.ui.admin.components.AdminChipInput
+import com.makd.afinity.ui.admin.components.AdminDateField
 import com.makd.afinity.ui.admin.components.AdminDiscardDialog
+import com.makd.afinity.ui.admin.components.AdminDropdownField
+import com.makd.afinity.ui.admin.components.AdminFieldColumn
+import com.makd.afinity.ui.admin.components.AdminFieldHeader
+import com.makd.afinity.ui.admin.components.AdminSplitForm
 import com.makd.afinity.ui.admin.components.ProviderIdFieldGrid
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
 import com.makd.afinity.ui.components.AFinitySnackbarHost
@@ -88,16 +87,13 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.AfinityTopAppBarTitle
 import com.makd.afinity.ui.components.AfinityTopBar
 import com.makd.afinity.ui.components.AfinityTopBarButton
-import com.makd.afinity.ui.components.DateFieldPickerDialog
 import com.makd.afinity.ui.components.FullScreenError
 import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.SegmentedTab
 import com.makd.afinity.ui.components.UserAvatar
+import com.makd.afinity.ui.components.isLandscapeWindow
 import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
-import com.makd.afinity.util.DateSkeleton
-import com.makd.afinity.util.localizedDateFormatter
-import java.time.LocalDate
 
 private const val DEFAULT_PERSON_TYPE = "Actor"
 private const val NEW_PERSON = -1
@@ -349,7 +345,7 @@ fun EditMetadataScreen(
                         listOf(EditorTab.GENERAL, EditorTab.ADVANCED)
                     } else EditorTab.entries
                 val currentTab = selectedTab.coerceIn(tabs.indices)
-                Column(modifier = Modifier.padding(padding)) {
+                Column(modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
                     AfinitySegmentedTabs(
                         tabs = tabs.map { SegmentedTab(stringResource(it.titleRes)) },
                         selectedIndex = currentTab,
@@ -375,6 +371,30 @@ private fun GeneralTab(
     uiState: EditMetadataUiState,
     viewModel: EditMetadataViewModel,
 ) {
+    if (isLandscapeWindow()) {
+        AdminSplitForm(
+            start = {
+                NameFields(item = item, uiState = uiState, viewModel = viewModel)
+                DateFields(item = item, uiState = uiState, viewModel = viewModel)
+            },
+            end = {
+                OverviewField(item = item, viewModel = viewModel)
+                GroupFields(item = item, uiState = uiState, viewModel = viewModel)
+            },
+            contentTop = 8.dp,
+        )
+    } else {
+        TabColumn {
+            NameFields(item = item, uiState = uiState, viewModel = viewModel)
+            OverviewField(item = item, viewModel = viewModel)
+            DateFields(item = item, uiState = uiState, viewModel = viewModel)
+            GroupFields(item = item, uiState = uiState, viewModel = viewModel)
+        }
+    }
+}
+
+@Composable
+private fun TabColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier =
             Modifier.fillMaxSize()
@@ -383,7 +403,24 @@ private fun GeneralTab(
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val isPerson = item.type == PERSON_TYPE
+        content()
+        Spacer(
+            modifier =
+                Modifier.height(
+                    adminContentBottomPadding(hasFloatingButton = true) + playerClearance(),
+                ),
+        )
+    }
+}
+
+@Composable
+private fun NameFields(
+    item: EditableItem,
+    uiState: EditMetadataUiState,
+    viewModel: EditMetadataViewModel,
+) {
+    val isPerson = item.type == PERSON_TYPE
+    AdminFieldColumn {
         if (isPerson) {
             AfinityTextField(
                 value = item.name,
@@ -479,25 +516,40 @@ private fun GeneralTab(
                 viewModel = viewModel,
             )
         }
-        AfinityTextField(
-            value = item.overview ?: "",
-            onValueChange = viewModel::updateOverview,
-            label = stringResource(R.string.admin_field_overview),
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = false,
-            minLines = 4,
-            maxLines = 8,
-        )
+    }
+}
+
+@Composable
+private fun OverviewField(item: EditableItem, viewModel: EditMetadataViewModel) {
+    AfinityTextField(
+        value = item.overview ?: "",
+        onValueChange = viewModel::updateOverview,
+        label = stringResource(R.string.admin_field_overview),
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = false,
+        minLines = 4,
+        maxLines = 8,
+    )
+}
+
+@Composable
+private fun DateFields(
+    item: EditableItem,
+    uiState: EditMetadataUiState,
+    viewModel: EditMetadataViewModel,
+) {
+    val isPerson = item.type == PERSON_TYPE
+    AdminFieldColumn {
         if (isPerson) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DateField(
+                AdminDateField(
                     label = stringResource(R.string.admin_field_birth_date),
                     value = item.premiereDate,
                     onPick = viewModel::updatePremiereDate,
                     clearable = true,
                     modifier = Modifier.weight(1f),
                 )
-                DateField(
+                AdminDateField(
                     label = stringResource(R.string.admin_field_death_date),
                     value = item.endDate,
                     onPick = viewModel::updateEndDate,
@@ -539,14 +591,14 @@ private fun GeneralTab(
             )
         } else if (item.type !in NO_DATE_TYPES) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DateField(
+                AdminDateField(
                     label = stringResource(R.string.admin_field_release_date),
                     value = item.premiereDate,
                     onPick = viewModel::updatePremiereDate,
                     clearable = true,
                     modifier = Modifier.weight(1f),
                 )
-                DateField(
+                AdminDateField(
                     label = stringResource(R.string.admin_field_date_added),
                     value = item.dateCreated,
                     onPick = viewModel::updateDateCreated,
@@ -556,7 +608,7 @@ private fun GeneralTab(
             }
             if (item.type == SERIES_TYPE) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DateField(
+                    AdminDateField(
                         label = stringResource(R.string.admin_field_end_date),
                         value = item.endDate,
                         onPick = viewModel::updateEndDate,
@@ -567,7 +619,16 @@ private fun GeneralTab(
                 }
             }
         }
+    }
+}
 
+@Composable
+private fun GroupFields(
+    item: EditableItem,
+    uiState: EditMetadataUiState,
+    viewModel: EditMetadataViewModel,
+) {
+    AdminFieldColumn {
         if (item.type !in REDUCED_TYPES) {
             ChipSection(
                 title = stringResource(R.string.admin_section_genres),
@@ -596,13 +657,6 @@ private fun GeneralTab(
         if (item.type == "MusicAlbum") {
             PropagationNote(stringResource(R.string.admin_album_propagation_hint))
         }
-
-        Spacer(
-            modifier =
-                Modifier.height(
-                    adminContentBottomPadding(hasFloatingButton = true) + playerClearance(),
-                ),
-        )
     }
 }
 
@@ -639,121 +693,14 @@ private fun ChipSection(
     viewModel: EditMetadataViewModel,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionHeader(title)
-        ChipGroup(
+        AdminFieldHeader(title)
+        AdminChipInput(
             chips = chips,
             pendingText = uiState.pendingChips[field].orEmpty(),
             onPendingChange = { viewModel.updatePendingChip(field, it) },
             onAdd = { viewModel.commitChip(field) },
             onRemove = { viewModel.removeChip(field, it) },
         )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ChipGroup(
-    chips: List<String>,
-    pendingText: String,
-    onPendingChange: (String) -> Unit,
-    onAdd: () -> Unit,
-    onRemove: (String) -> Unit,
-) {
-    var adding by rememberSaveable { mutableStateOf(false) }
-    val showField = adding || pendingText.isNotEmpty()
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(adding) { if (adding) focusRequester.requestFocus() }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            chips.forEach { chip ->
-                InputChip(
-                    selected = false,
-                    onClick = {},
-                    label = { Text(chip, style = MaterialTheme.typography.bodyMedium) },
-                    shape = CircleShape,
-                    colors =
-                        InputChipDefaults.inputChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        ),
-                    border = null,
-                    trailingIcon = {
-                        IconButton(
-                            onClick = { onRemove(chip) },
-                            modifier = Modifier.size(24.dp),
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.ic_close),
-                                contentDescription = stringResource(R.string.cd_admin_remove),
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    },
-                )
-            }
-            if (!showField) {
-                FilterChip(
-                    selected = false,
-                    onClick = { adding = true },
-                    label = { Text(stringResource(R.string.cd_admin_add)) },
-                    leadingIcon = {
-                        Icon(
-                            painterResource(R.drawable.ic_add),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                    shape = CircleShape,
-                    border = null,
-                    colors =
-                        FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            labelColor = MaterialTheme.colorScheme.primary,
-                            iconColor = MaterialTheme.colorScheme.primary,
-                        ),
-                )
-            }
-        }
-
-        if (showField) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                AfinityTextField(
-                    value = pendingText,
-                    onValueChange = onPendingChange,
-                    modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                    placeholder = stringResource(R.string.admin_add_item_placeholder),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onAdd() }),
-                )
-                IconButton(onClick = onAdd, enabled = pendingText.isNotBlank()) {
-                    Icon(
-                        painterResource(R.drawable.ic_check),
-                        contentDescription = stringResource(R.string.cd_admin_add),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        onPendingChange("")
-                        adding = false
-                    },
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.action_close),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -1025,21 +972,38 @@ private fun PersonSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AdvancedTab(
     item: EditableItem,
     uiState: EditMetadataUiState,
     viewModel: EditMetadataViewModel,
 ) {
-    Column(
-        modifier =
-            Modifier.fillMaxSize()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val hasRatingsOrIds = item.type !in REDUCED_TYPES || item.externalIdProviders.isNotEmpty()
+    if (hasRatingsOrIds && isLandscapeWindow()) {
+        AdminSplitForm(
+            start = {
+                RatingAndIdFields(item = item, uiState = uiState, viewModel = viewModel)
+            },
+            end = { SeriesAndLockFields(item = item, uiState = uiState, viewModel = viewModel) },
+            contentTop = 8.dp,
+        )
+    } else {
+        TabColumn {
+            if (hasRatingsOrIds) {
+                RatingAndIdFields(item = item, uiState = uiState, viewModel = viewModel)
+            }
+            SeriesAndLockFields(item = item, uiState = uiState, viewModel = viewModel)
+        }
+    }
+}
+
+@Composable
+private fun RatingAndIdFields(
+    item: EditableItem,
+    uiState: EditMetadataUiState,
+    viewModel: EditMetadataViewModel,
+) {
+    AdminFieldColumn {
         if (item.type !in REDUCED_TYPES) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AfinityTextField(
@@ -1065,12 +1029,22 @@ private fun AdvancedTab(
                 onIdChange = viewModel::updateProviderId,
             )
         }
+    }
+}
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SeriesAndLockFields(
+    item: EditableItem,
+    uiState: EditMetadataUiState,
+    viewModel: EditMetadataViewModel,
+) {
+    AdminFieldColumn {
         if (item.type == SERIES_TYPE) {
             val statusEntries =
                 listOf<Pair<String, String?>>(seriesStatusLabel(null) to null) +
                     SERIES_STATUSES.map { seriesStatusLabel(it) to it }
-            DropdownField(
+            AdminDropdownField(
                 label = stringResource(R.string.admin_field_series_status),
                 valueLabel = seriesStatusLabel(item.status),
                 entries = statusEntries,
@@ -1086,7 +1060,7 @@ private fun AdvancedTab(
                 } else DISPLAY_ORDERS + currentOrder
             val orderEntries = orders.map { displayOrderLabel(it) to it }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                DropdownField(
+                AdminDropdownField(
                     label = stringResource(R.string.admin_field_display_order),
                     valueLabel = displayOrderLabel(currentOrder),
                     entries = orderEntries,
@@ -1117,7 +1091,7 @@ private fun AdvancedTab(
 
         if (!item.lockData) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SectionHeader(stringResource(R.string.admin_section_locked_fields))
+                AdminFieldHeader(stringResource(R.string.admin_section_locked_fields))
                 Text(
                     text = stringResource(R.string.admin_locked_fields_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -1156,13 +1130,6 @@ private fun AdvancedTab(
                 }
             }
         }
-
-        Spacer(
-            modifier =
-                Modifier.height(
-                    adminContentBottomPadding(hasFloatingButton = true) + playerClearance(),
-                ),
-        )
     }
 }
 
@@ -1197,113 +1164,6 @@ private fun ExternalIdsCard(
             providerIds = providerIds,
             onIdChange = onIdChange,
         )
-    }
-}
-
-@Composable
-private fun DateField(
-    label: String,
-    value: String?,
-    onPick: (String?) -> Unit,
-    clearable: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    var picking by remember { mutableStateOf(false) }
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { localizedDateFormatter(locale, DateSkeleton.MONTH_DAY_YEAR) }
-    val text =
-        remember(value, formatter) {
-            value?.let { runCatching { LocalDate.parse(it).format(formatter) }.getOrNull() }
-        }
-    Box(modifier = modifier) {
-        AfinityTextField(
-            value = text.orEmpty(),
-            onValueChange = {},
-            label = label,
-            modifier = Modifier.fillMaxWidth(),
-            trailingIcon = {
-                Icon(
-                    painterResource(R.drawable.ic_calendar),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-        )
-        Box(
-            modifier =
-                Modifier.matchParentSize().clip(RoundedCornerShape(14.dp)).clickable(
-                    role = Role.Button,
-                    onClickLabel = label,
-                ) {
-                    picking = true
-                },
-        )
-    }
-    if (picking) {
-        DateFieldPickerDialog(
-            initialDate = value,
-            onConfirm = { picked ->
-                if (picked != null || clearable) onPick(picked)
-                picking = false
-            },
-            onDismiss = { picking = false },
-            onClear =
-                if (clearable && value != null) {
-                    {
-                        onPick(null)
-                        picking = false
-                    }
-                } else null,
-        )
-    }
-}
-
-@Composable
-private fun <T> DropdownField(
-    label: String,
-    valueLabel: String,
-    entries: List<Pair<String, T>>,
-    isSelected: (T) -> Boolean,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
-        AfinityTextField(
-            value = valueLabel,
-            onValueChange = {},
-            label = label,
-            modifier = Modifier.fillMaxWidth(),
-            trailingIcon = {
-                Icon(
-                    painterResource(R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-        )
-        Box(
-            modifier =
-                Modifier.matchParentSize().clip(RoundedCornerShape(14.dp)).clickable {
-                    expanded = true
-                },
-        )
-        RowDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            maxHeight = 320.dp,
-        ) {
-            entries.forEach { (entryLabel, value) ->
-                AfinityOptionMenuItem(
-                    text = entryLabel,
-                    selected = isSelected(value),
-                    onClick = {
-                        onSelect(value)
-                        expanded = false
-                    },
-                )
-            }
-        }
     }
 }
 
@@ -1356,17 +1216,6 @@ private fun SuggestionField(
             }
         }
     }
-}
-
-@Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-    )
 }
 
 @Composable

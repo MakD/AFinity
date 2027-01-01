@@ -75,7 +75,7 @@ internal fun ServerLogList(
     onCopy: (Int) -> Unit,
     onCopyWithContext: (Int) -> Unit,
     onFilterTag: (String) -> Unit,
-    onShowAll: (Int) -> Unit,
+    onShowAll: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -99,7 +99,7 @@ internal fun ServerLogList(
                 onCopy = { onCopy(row.entryIndex) },
                 onCopyWithContext = { onCopyWithContext(row.entryIndex) },
                 onFilterTag = { onFilterTag(row.tag) },
-                onShowAll = { onShowAll(row.groupId) },
+                onShowAll = { onShowAll(row.groupKey) },
             )
         }
     }

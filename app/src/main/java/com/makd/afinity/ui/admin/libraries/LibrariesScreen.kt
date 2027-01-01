@@ -2,18 +2,13 @@ package com.makd.afinity.ui.admin.libraries
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,12 +17,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -43,13 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -62,12 +48,9 @@ import com.makd.afinity.data.models.admin.GhostLibrary
 import com.makd.afinity.data.models.admin.LibraryRemoval
 import com.makd.afinity.data.models.admin.LibraryRemovalStage
 import com.makd.afinity.ui.admin.components.AdminLoadContent
-import com.makd.afinity.ui.admin.components.AdminPill
 import com.makd.afinity.ui.admin.components.AdminScaffold
 import com.makd.afinity.ui.admin.components.adminContentBottomPadding
-import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinityErrorBanner
-import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.theme.CardDimensions
 import java.util.UUID
@@ -223,22 +206,7 @@ private fun LibrariesContent(
         modifier = modifier,
         snackbarHostState = snackbarHostState,
         floatingActionButton = {
-            if (state.libraries != null) {
-                ExtendedFloatingActionButton(
-                    onClick = onAddLibrary,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_add),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.library_add))
-                }
-            }
+            if (state.libraries != null) AddLibraryButton(onClick = onAddLibrary)
         },
     ) { contentPadding ->
         AdminLoadContent(
@@ -264,9 +232,13 @@ private fun LibrariesContent(
                     LibrariesHeader(
                         total = libraries.size,
                         scanning = state.scanningCount,
-                        isScanningAll = isScanningAll,
-                        canScan = libraries.isNotEmpty(),
-                        onScanAll = onScanAll,
+                        action = {
+                            ScanAllButton(
+                                isScanningAll = isScanningAll,
+                                canScan = libraries.isNotEmpty(),
+                                onScanAll = onScanAll,
+                            )
+                        },
                     )
                 }
                 removal?.let { current ->
@@ -296,7 +268,7 @@ private fun LibrariesContent(
                     }
                 }
                 items(items = libraries, key = { it.key }) { library ->
-                    AdminLibraryCard(
+                    JellyfinLibraryCard(
                         library = library,
                         enabled = !state.isBusy && removal == null,
                         onClick = { onOpenLibrary(library.name) },
@@ -312,49 +284,24 @@ private fun LibrariesContent(
 }
 
 @Composable
-private fun LibrariesHeader(
-    total: Int,
-    scanning: Int,
-    isScanningAll: Boolean,
-    canScan: Boolean,
-    onScanAll: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun ScanAllButton(isScanningAll: Boolean, canScan: Boolean, onScanAll: () -> Unit) {
+    FilledTonalButton(
+        onClick = onScanAll,
+        enabled = canScan && !isScanningAll,
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        modifier = Modifier.heightIn(min = 36.dp),
     ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AdminPill(text = stringResource(R.string.libraries_count_fmt, total))
-            if (scanning > 0) {
-                AdminPill(
-                    text = stringResource(R.string.libraries_scanning_fmt, scanning),
-                    emphasised = true,
-                )
-            }
-        }
-        FilledTonalButton(
-            onClick = onScanAll,
-            enabled = canScan && !isScanningAll,
-            contentPadding = PaddingValues(horizontal = 14.dp),
-            modifier = Modifier.heightIn(min = 36.dp),
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_refresh),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text =
-                    if (isScanningAll) stringResource(R.string.library_scanning)
-                    else stringResource(R.string.libraries_scan_all),
-            )
-        }
+        Icon(
+            painter = painterResource(id = R.drawable.ic_refresh),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text =
+                if (isScanningAll) stringResource(R.string.library_scanning)
+                else stringResource(R.string.libraries_scan_all),
+        )
     }
 }
 
@@ -405,7 +352,7 @@ private fun GhostLibraryCard(ghost: GhostLibrary, enabled: Boolean, onCleanUp: (
 }
 
 @Composable
-private fun AdminLibraryCard(
+private fun JellyfinLibraryCard(
     library: AdminLibraryRow,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -414,7 +361,6 @@ private fun AdminLibraryCard(
     onRename: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    val isScanning = library.scanState != LibraryScanState.IDLE
     val status =
         when (library.scanState) {
             LibraryScanState.ACTIVE ->
@@ -433,169 +379,54 @@ private fun AdminLibraryCard(
                 )
         }
 
-    Column(
-        modifier =
-            Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        LibraryCover(library = library)
-        Row(verticalAlignment = Alignment.Top) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = library.name,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = status,
-                    style =
-                        if (isScanning) {
-                            MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        } else {
-                            MaterialTheme.typography.bodySmall
-                        },
-                    color =
-                        if (isScanning) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    AdminLibraryCard(
+        name = library.name,
+        status = status,
+        iconRes = library.type.iconRes(),
+        imageUrl = library.imageUrl,
+        isWorking = library.scanState != LibraryScanState.IDLE,
+        progress = library.scanProgress.takeIf { library.scanState == LibraryScanState.ACTIVE },
+        onClick = onClick,
+        trailing = {
             LibraryMenu(
                 enabled = enabled,
-                hasItem = library.itemId != null,
-                onScan = onScan,
-                onEditImage = onEditImage,
-                onRename = onRename,
-                onRemove = onRemove,
-            )
-        }
-    }
-}
-
-@Composable
-private fun LibraryCover(library: AdminLibraryRow) {
-    Box(modifier = Modifier.fillMaxWidth().aspectRatio(CardDimensions.ASPECT_RATIO_LANDSCAPE)) {
-        Card(
-            modifier = Modifier.fillMaxSize(),
-            shape = RoundedCornerShape(12.dp),
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (library.imageUrl != null) {
-                    AsyncImage(
-                        imageUrl = library.imageUrl,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                    )
-                } else {
-                    Icon(
-                        painter = painterResource(id = library.type.iconRes()),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(40.dp),
-                    )
-                }
-                if (library.scanState != LibraryScanState.IDLE) {
-                    val barModifier =
-                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp)
-                    val progress = library.scanProgress
-                    if (library.scanState == LibraryScanState.ACTIVE && progress != null) {
-                        LinearProgressIndicator(progress = { progress }, modifier = barModifier)
-                    } else {
-                        LinearProgressIndicator(modifier = barModifier)
-                    }
-                }
-            }
-        }
-        if (library.imageUrl != null) {
-            Icon(
-                painter = painterResource(id = library.type.iconRes()),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun LibraryMenu(
-    enabled: Boolean,
-    hasItem: Boolean,
-    onScan: () -> Unit,
-    onEditImage: () -> Unit,
-    onRename: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        IconButton(
-            onClick = { expanded = true },
-            modifier = Modifier.size(36.dp),
-            enabled = enabled,
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_dots_vertical),
-                contentDescription = stringResource(R.string.cd_library_actions),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        AfinityActionMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            actions =
-                buildList {
-                    if (hasItem) {
+                actions =
+                    buildList {
+                        if (library.itemId != null) {
+                            add(
+                                DetailMenuAction(
+                                    label = stringResource(R.string.library_scan),
+                                    iconRes = R.drawable.ic_refresh,
+                                    onClick = onScan,
+                                ),
+                            )
+                            add(
+                                DetailMenuAction(
+                                    label = stringResource(R.string.library_edit_image),
+                                    iconRes = R.drawable.ic_photo_edit,
+                                    onClick = onEditImage,
+                                ),
+                            )
+                        }
                         add(
                             DetailMenuAction(
-                                label = stringResource(R.string.library_scan),
-                                iconRes = R.drawable.ic_refresh,
-                                onClick = onScan,
+                                label = stringResource(R.string.action_rename),
+                                iconRes = R.drawable.ic_edit,
+                                onClick = onRename,
                             ),
                         )
                         add(
                             DetailMenuAction(
-                                label = stringResource(R.string.library_edit_image),
-                                iconRes = R.drawable.ic_photo_edit,
-                                onClick = onEditImage,
+                                label = stringResource(R.string.action_remove),
+                                iconRes = R.drawable.ic_delete,
+                                onClick = onRemove,
+                                destructive = true,
                             ),
                         )
-                    }
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.action_rename),
-                            iconRes = R.drawable.ic_edit,
-                            onClick = onRename,
-                        ),
-                    )
-                    add(
-                        DetailMenuAction(
-                            label = stringResource(R.string.action_remove),
-                            iconRes = R.drawable.ic_delete,
-                            onClick = onRemove,
-                            destructive = true,
-                        ),
-                    )
-                },
-        )
-    }
+                    },
+            )
+        },
+    )
 }
 
 @DrawableRes

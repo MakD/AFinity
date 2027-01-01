@@ -1,21 +1,15 @@
 package com.makd.afinity.ui.admin.tasks
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,22 +19,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.ui.admin.components.AdminDayToggles
+import com.makd.afinity.ui.admin.components.AdminKindTile
+import com.makd.afinity.ui.admin.components.AdminMenuTile
 import com.makd.afinity.ui.admin.components.AdminTimeDialog
 import com.makd.afinity.ui.admin.components.AdminValueTile
 import com.makd.afinity.ui.components.AfinityDialogTitle
-import com.makd.afinity.ui.components.AfinityOptionMenuItem
 import com.makd.afinity.ui.components.AfinityTextField
-import com.makd.afinity.ui.components.RowDropdownMenu
 import com.makd.afinity.ui.components.afinityDialogProperties
 import org.jellyfin.sdk.model.api.DayOfWeek
 import org.jellyfin.sdk.model.api.TaskTriggerInfo
@@ -172,8 +162,9 @@ internal fun TaskScheduleDialog(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TRIGGER_TYPES.forEach { option ->
-                        KindTile(
-                            type = option,
+                        AdminKindTile(
+                            label = stringResource(option.typeLabelRes()),
+                            iconRes = option.iconRes(),
                             selected = option == type,
                             onClick = { type = option },
                             modifier = Modifier.weight(1f),
@@ -200,7 +191,7 @@ internal fun TaskScheduleDialog(
                         )
                     }
                     if (type == TaskTriggerInfoType.INTERVAL_TRIGGER) {
-                        MenuTile(
+                        AdminMenuTile(
                             label = stringResource(R.string.task_trigger_interval_label),
                             value = formatDurationCompact(intervalMinutes.toLong()),
                             options = intervalOptions,
@@ -210,7 +201,7 @@ internal fun TaskScheduleDialog(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    MenuTile(
+                    AdminMenuTile(
                         label = stringResource(R.string.task_schedule_time_limit),
                         value = timeLimitLabel(limitTicks, compact = true),
                         options = limitOptions,
@@ -244,92 +235,6 @@ internal fun TaskScheduleDialog(
         shape = RoundedCornerShape(28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
-}
-
-@Composable
-private fun KindTile(
-    type: TaskTriggerInfoType,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        selected = selected,
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color =
-            if (selected) MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor =
-            if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier.heightIn(min = 60.dp).padding(horizontal = 2.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                painter = painterResource(id = type.iconRes()),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-            )
-            Text(
-                text = stringResource(type.typeLabelRes()),
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun <T> MenuTile(
-    label: String,
-    value: String,
-    options: List<T>,
-    selected: T,
-    optionLabel: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    extraLabel: String? = null,
-    onExtra: () -> Unit = {},
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box(modifier = modifier) {
-        AdminValueTile(
-            label = label,
-            value = value,
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        RowDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                AfinityOptionMenuItem(
-                    text = optionLabel(option),
-                    selected = option == selected,
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
-            }
-            if (extraLabel != null) {
-                AfinityOptionMenuItem(
-                    text = extraLabel,
-                    selected = false,
-                    onClick = {
-                        expanded = false
-                        onExtra()
-                    },
-                )
-            }
-        }
-    }
 }
 
 @Composable

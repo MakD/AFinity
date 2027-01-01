@@ -2,6 +2,8 @@ package com.makd.afinity.data.repository.admin
 
 import android.util.Base64
 import com.makd.afinity.data.manager.AdminChangeBroadcaster
+import com.makd.afinity.data.manager.MediaRefreshBus
+import com.makd.afinity.data.manager.RefreshTrigger
 import com.makd.afinity.data.manager.SessionManager
 import com.makd.afinity.data.models.admin.AdminPermissionDeniedException
 import com.makd.afinity.data.models.admin.AdminRequestStillRunningException
@@ -59,6 +61,7 @@ import org.jellyfin.sdk.api.operations.ItemUpdateApi
 import org.jellyfin.sdk.api.operations.LibraryApi
 import org.jellyfin.sdk.api.operations.LyricApi
 import org.jellyfin.sdk.api.operations.RemoteImageApi
+import org.jellyfin.sdk.api.operations.VideoApi
 import org.jellyfin.sdk.model.FileInfo
 import org.jellyfin.sdk.model.api.AlbumInfo
 import org.jellyfin.sdk.model.api.AlbumInfoRemoteSearchQuery
@@ -126,6 +129,7 @@ constructor(
     private val adminChangeBroadcaster: AdminChangeBroadcaster,
     private val databaseRepository: DatabaseRepository,
     private val queryInvalidator: QueryInvalidator,
+    private val mediaRefreshBus: MediaRefreshBus,
 ) : AdminRepository {
 
     private fun getApiClient() = sessionManager.getCurrentApiClient()
@@ -1103,6 +1107,20 @@ constructor(
                 Timber.e(e, "Unexpected error deleting item $itemId")
                 Result.failure(e)
             }
+        }
+
+    override suspend fun mergeVersions(itemIds: List<String>): Result<Unit> =
+        collectionResult("Failed to group ${itemIds.size} versions") { apiClient ->
+            VideoApi(apiClient).mergeVersions(ids = itemIds.map(UUID::fromString))
+            itemIds.forEach(adminChangeBroadcaster::notifyItemChanged)
+            mediaRefreshBus.emit(RefreshTrigger.LIBRARY_CHANGED)
+        }
+
+    override suspend fun splitVersions(itemId: String): Result<Unit> =
+        collectionResult("Failed to split the versions of $itemId") { apiClient ->
+            VideoApi(apiClient).deleteAlternateSources(itemId = UUID.fromString(itemId))
+            adminChangeBroadcaster.notifyItemChanged(itemId)
+            mediaRefreshBus.emit(RefreshTrigger.LIBRARY_CHANGED)
         }
 
     override suspend fun getCollections(): Result<List<CollectionChoice>> =

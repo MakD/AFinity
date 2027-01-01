@@ -4,15 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,23 +37,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
 import com.makd.afinity.navigation.LocalShowRatings
-import com.makd.afinity.navigation.LocalSideSheetEnabled
-import com.makd.afinity.ui.admin.devices.DeviceLogo
 import com.makd.afinity.ui.admin.devices.webDeviceLogoUrl
 import com.makd.afinity.ui.components.AfinityDialogTitle
 import com.makd.afinity.ui.components.AfinityErrorBanner
 import com.makd.afinity.ui.components.AfinityIconButton as IconButton
-import com.makd.afinity.ui.components.AfinityModalBottomSheet
 import com.makd.afinity.ui.components.AfinitySlider
 import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.CardMetadataLine
-import com.makd.afinity.ui.components.ModalSideSheet
 import com.makd.afinity.ui.components.PlayPauseIcon
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.components.formatClockTicks
 import com.makd.afinity.ui.components.isCompactHeightWindow
-import com.makd.afinity.ui.components.isLandscapeWindow
-import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.utils.episodeDesignator
 import com.makd.afinity.ui.utils.formatEpisodeDesignatorWithTitle
 import kotlin.time.Duration.Companion.seconds
@@ -127,7 +116,6 @@ fun SessionRemoteSheet(
     onToggleMute: () -> Unit,
     onSendMessage: (String) -> Unit,
 ) {
-    val sheetState = rememberAfinitySheetState()
     val item = session.nowPlayingItem
 
     val supported = session.capabilities?.supportedCommands.orEmpty()
@@ -183,7 +171,24 @@ fun SessionRemoteSheet(
                     SessionItemFacts(item = item, isEpisode = seriesName != null)
                 }
 
-                SessionOwnerRow(session = session, imageBase = imageBase)
+                SessionOwnerRow(
+                    userName = session.userName ?: stringResource(R.string.unknown_user),
+                    userImageUrl = session.userAvatarUrl(imageBase),
+                    clientName = session.client,
+                    clientVersion = session.applicationVersion,
+                    deviceName = session.deviceName,
+                    deviceIconUrl = session.capabilities?.iconUrl,
+                    deviceLogoUrl =
+                        imageBase
+                            .takeIf { it.isNotEmpty() }
+                            ?.let {
+                                webDeviceLogoUrl(
+                                    it,
+                                    session.client.orEmpty(),
+                                    session.deviceName.orEmpty(),
+                                )
+                            },
+                )
 
                 if (item == null) {
                     Text(
@@ -391,25 +396,11 @@ fun SessionRemoteSheet(
             }
         }
 
-    if (LocalSideSheetEnabled.current && isLandscapeWindow()) {
-        ModalSideSheet(
-            onDismissRequest = onDismiss,
-            title = item?.name ?: stringResource(R.string.session_remote_stopped),
-        ) {
-            body(
-                Modifier.windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Vertical + WindowInsetsSides.End,
-                        ),
-                    )
-                    .padding(top = 20.dp),
-            )
-        }
-    } else {
-        AfinityModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-            body(Modifier)
-        }
-    }
+    SessionSheetHost(
+        title = item?.name ?: stringResource(R.string.session_remote_stopped),
+        onDismiss = onDismiss,
+        body = body,
+    )
 }
 
 @Composable
@@ -443,58 +434,4 @@ private fun sessionEpisodeTitle(item: BaseItemDto): String {
         episodeDesignator(season, episode, item.indexNumberEnd),
         name,
     )
-}
-
-@Composable
-private fun SessionOwnerRow(session: SessionInfoDto, imageBase: String) {
-    val clientName = session.client.orEmpty()
-    val deviceName = session.deviceName.orEmpty()
-    val app = listOfNotNull(session.client, session.applicationVersion).joinToString(" ")
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        SessionUserAvatar(
-            session = session,
-            imageBase = imageBase,
-            size = 40.dp,
-            textStyle = MaterialTheme.typography.titleMedium,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = session.userName ?: stringResource(R.string.unknown_user),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                DeviceLogo(
-                    appName = clientName,
-                    deviceName = deviceName,
-                    iconUrl = session.capabilities?.iconUrl,
-                    logoUrl =
-                        imageBase
-                            .takeIf { it.isNotEmpty() }
-                            ?.let { webDeviceLogoUrl(it, clientName, deviceName) },
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    logoSize = 16.dp,
-                    iconSize = 18.dp,
-                    iconCorner = 4.dp,
-                )
-                Text(
-                    text =
-                        listOfNotNull(
-                                session.deviceName ?: stringResource(R.string.unknown_device),
-                                app.takeIf { it.isNotBlank() },
-                            )
-                            .joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
 }

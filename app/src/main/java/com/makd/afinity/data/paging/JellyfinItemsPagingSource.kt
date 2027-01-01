@@ -288,24 +288,7 @@ class JellyfinItemsPagingSource(
                         .getOrThrow()
                         .totalRecordCount
                 }
-                val current = async {
-                    mediaRepository
-                        .getItemsResult(
-                            parentId = parentId,
-                            limit = 0,
-                            includeItemTypes = includeTypes(),
-                            nameStartsWith = nameStartsWith,
-                            nameLessThan = nameLessThan,
-                            recursive = recursive,
-                            criteria = filters.toItemFilterCriteria(studioNames),
-                            fields = emptyList(),
-                            enableTotalRecordCount = true,
-                            enableImages = false,
-                            enableUserData = false,
-                        )
-                        .getOrThrow()
-                        .totalRecordCount
-                }
+                val current = async { fetchTotal() }
                 val savedCount = saved.await()
                 val currentTotal = current.await()
                 Timber.d(
@@ -320,6 +303,36 @@ class JellyfinItemsPagingSource(
             true
         }
     }
+
+    suspend fun hasTotalChanged(): Boolean {
+        val total = loadedTotal ?: return false
+        return try {
+            fetchTotal() != total
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "PagingSource total check failed, keeping the loaded pages")
+            false
+        }
+    }
+
+    private suspend fun fetchTotal(): Int =
+        mediaRepository
+            .getItemsResult(
+                parentId = parentId,
+                limit = 0,
+                includeItemTypes = includeTypes(),
+                nameStartsWith = nameStartsWith,
+                nameLessThan = nameLessThan,
+                recursive = recursive,
+                criteria = filters.toItemFilterCriteria(studioNames),
+                fields = emptyList(),
+                enableTotalRecordCount = true,
+                enableImages = false,
+                enableUserData = false,
+            )
+            .getOrThrow()
+            .totalRecordCount
 
     override fun getRefreshKey(state: PagingState<Int, AfinityItem>): Int? {
         val anchor = state.anchorPosition ?: return null

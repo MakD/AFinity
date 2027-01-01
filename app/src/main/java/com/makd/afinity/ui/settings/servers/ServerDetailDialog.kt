@@ -83,6 +83,9 @@ internal fun ServerDetailContent(
     isAdmin: Boolean?,
     onDismiss: () -> Unit,
     onControlPanelClick: (() -> Unit)?,
+    isAudiobookshelfAdmin: Boolean,
+    isAudiobookshelfReachable: Boolean,
+    onAudiobookshelfControlPanelClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     framed: Boolean = false,
     accountsSection: (@Composable () -> Unit)? = null,
@@ -216,6 +219,9 @@ internal fun ServerDetailContent(
                                 serverWithCount = serverWithCount,
                                 absStats = stats?.audiobookshelfStats,
                                 statsLoading = statsLoading,
+                                isAdmin = isAudiobookshelfAdmin,
+                                isReachable = isAudiobookshelfReachable,
+                                onControlPanelClick = onAudiobookshelfControlPanelClick,
                             )
                     }
                 }
@@ -239,6 +245,9 @@ internal fun ServerDetailDialog(
     isAdmin: Boolean?,
     onDismiss: () -> Unit,
     onControlPanelClick: (() -> Unit)?,
+    isAudiobookshelfAdmin: Boolean,
+    isAudiobookshelfReachable: Boolean,
+    onAudiobookshelfControlPanelClick: (() -> Unit)?,
     accountsSection: (@Composable () -> Unit)? = null,
     snackbarHostState: SnackbarHostState? = null,
 ) {
@@ -262,6 +271,9 @@ internal fun ServerDetailDialog(
                 isAdmin = isAdmin,
                 onDismiss = onDismiss,
                 onControlPanelClick = onControlPanelClick,
+                isAudiobookshelfAdmin = isAudiobookshelfAdmin,
+                isAudiobookshelfReachable = isAudiobookshelfReachable,
+                onAudiobookshelfControlPanelClick = onAudiobookshelfControlPanelClick,
                 modifier = Modifier.fillMaxSize(),
                 accountsSection = accountsSection,
                 snackbarHostState = snackbarHostState,
