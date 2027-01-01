@@ -48,6 +48,8 @@ import com.makd.afinity.R
 import com.makd.afinity.ui.admin.devices.DeviceLogo
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.formatClock
+import com.makd.afinity.ui.components.windowWidthDp
+import com.makd.afinity.ui.utils.softwareBlurFraction
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -240,6 +242,12 @@ private fun PlayingSessionCard(session: ActiveSession, onClick: (() -> Unit)?) {
                                 else Modifier,
                             ),
                     contentScale = ContentScale.Crop,
+                    softwareBlurFraction =
+                        if (session.isArtworkBlurred) {
+                            softwareBlurFraction(ArtworkBlur, windowWidthDp())
+                        } else {
+                            null
+                        },
                 )
             } else {
                 Box(
