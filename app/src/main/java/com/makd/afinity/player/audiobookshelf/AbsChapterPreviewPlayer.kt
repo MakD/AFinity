@@ -8,12 +8,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.makd.afinity.data.models.audiobookshelf.AudioTrack
 import com.makd.afinity.data.repository.SecurePreferencesRepository
+import com.makd.afinity.player.ServerStreamAuth
+import com.makd.afinity.player.ServerStreamHttp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -67,7 +68,7 @@ constructor(
 
         val request = AbsChapterPreview(key = key, start = start, elapsedSeconds = null)
         _preview.value = request
-        val created = createPlayer()
+        val created = createPlayer(serverUrl)
         player = created
         created.addListener(
             object : Player.Listener {
@@ -134,16 +135,12 @@ constructor(
         }
     }
 
-    private fun createPlayer(): ExoPlayer {
-        val token = securePreferencesRepository.getCachedAudiobookshelfToken()
-        val http =
-            DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(NETWORK_TIMEOUT_MS)
-                .setReadTimeoutMs(NETWORK_TIMEOUT_MS)
-                .setDefaultRequestProperties(
-                    if (token == null) emptyMap() else mapOf("Authorization" to "Bearer $token"),
-                )
+    private fun createPlayer(serverUrl: String): ExoPlayer {
+        val auth =
+            securePreferencesRepository.getCachedAudiobookshelfToken()?.let {
+                ServerStreamAuth(authorization = "Bearer $it", serverUrls = listOf(serverUrl))
+            }
+        val http = ServerStreamHttp.dataSourceFactory(NETWORK_TIMEOUT_MS) { auth }
         val renderers =
             DefaultRenderersFactory(context)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
@@ -162,7 +159,7 @@ constructor(
 
     private companion object {
         const val MS_PER_SECOND = 1000.0
-        const val NETWORK_TIMEOUT_MS = 15_000
+        const val NETWORK_TIMEOUT_MS = 15_000L
         val CLOCK_INTERVAL = 250.milliseconds
     }
 }

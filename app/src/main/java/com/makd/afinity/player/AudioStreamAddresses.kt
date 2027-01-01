@@ -41,6 +41,14 @@ constructor(
         }
     }
 
+    val jellyfinServerUrls: Set<String>
+        get() = jellyfin.known + setOfNotNull(sessionManager.currentSession.value?.serverUrl)
+
+    val audiobookshelfServerUrls: Set<String>
+        get() =
+            audiobookshelf.known +
+                setOfNotNull(audiobookshelfRepository.currentConfig.value?.serverUrl)
+
     override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
         val url = dataSpec.uri.toString()
         val match = match(url) ?: return dataSpec

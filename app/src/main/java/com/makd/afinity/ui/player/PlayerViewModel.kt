@@ -115,6 +115,8 @@ import com.makd.afinity.data.repository.subtitles.SubtitleScope
 import com.makd.afinity.data.repository.subtitles.SubtitleSearchRepository
 import com.makd.afinity.data.repository.userdata.UserDataRepository
 import com.makd.afinity.data.websocket.JellyfinWebSocketManager
+import com.makd.afinity.player.ServerStreamAuth
+import com.makd.afinity.player.ServerStreamHttp
 import com.makd.afinity.player.VideoPlayerPresence
 import com.makd.afinity.player.VideoSleepTimerStore
 import com.makd.afinity.player.VideoStreamCache
@@ -292,7 +294,7 @@ constructor(
     private var forceTranscodeFallback = false
     private var sessionAllowTranscoding: Boolean? = null
     private var currentTranscodingInfo: TranscodingInfo? = null
-    private var httpDataSourceFactory: DefaultHttpDataSource.Factory? = null
+    @Volatile private var streamAuth: ServerStreamAuth? = null
     private val volumeManager: VolumeManager by lazy { VolumeManager(context) }
 
     private var isRemoteMuted: Boolean = false
@@ -897,14 +899,10 @@ constructor(
                 .setPrioritizeTimeOverSizeThresholds(false)
                 .build()
 
-        val userAgent = "AFinity/${BuildConfig.VERSION_NAME} (Android; ExoPlayer)"
         val bandwidthMeter = DefaultBandwidthMeter.getSingletonInstance(context)
         val upstreamFactory =
-            DefaultHttpDataSource.Factory()
-                .setUserAgent(userAgent)
-                .setAllowCrossProtocolRedirects(true)
+            ServerStreamHttp.dataSourceFactory(STREAM_TIMEOUT_MS) { streamAuth }
                 .setTransferListener(bandwidthMeter)
-        httpDataSourceFactory = upstreamFactory
         refreshStreamAuthHeader()
 
         val cacheKeyFactory = CacheKeyFactory { dataSpec -> streamCacheKey(dataSpec.uri) }
@@ -2417,15 +2415,20 @@ constructor(
     }
 
     private fun refreshStreamAuthHeader() {
-        val factory = httpDataSourceFactory ?: return
         val token = streamAuthToken()
         if (token == null) {
             Timber.w("No access token available for stream requests")
             return
         }
-        factory.setDefaultRequestProperties(
-            mapOf("Authorization" to "MediaBrowser Token=\"$token\""),
-        )
+        streamAuth =
+            ServerStreamAuth(
+                authorization = "MediaBrowser Token=\"$token\"",
+                serverUrls =
+                    setOfNotNull(
+                        sessionManager.getCurrentApiClient()?.baseUrl,
+                        apiClient.baseUrl,
+                    ),
+            )
     }
 
     private fun isTranscodedStream(uri: Uri): Boolean {
@@ -5383,6 +5386,7 @@ constructor(
         const val AUTO_RETRY_SETTLE_MS = 2_000L
         const val CONNECTION_RETRY_CHECKS = 5
         const val RECENT_NETWORK_CHANGE_MS = 30_000L
+        const val STREAM_TIMEOUT_MS = 8_000L
         const val SERVER_PING_TIMEOUT_MS = 2_000L
         const val FAILURE_REASON_TIMEOUT_MS = 5_000L
         const val FAILURE_LOG_WINDOW_MINUTES = 5L

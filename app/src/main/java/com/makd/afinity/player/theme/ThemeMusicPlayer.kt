@@ -14,7 +14,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.DatabaseProvider
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -31,6 +30,8 @@ import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.ThemeSong
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.media.MediaRepository
+import com.makd.afinity.player.ServerStreamAuth
+import com.makd.afinity.player.ServerStreamHttp
 import com.makd.afinity.player.audiobookshelf.AudiobookshelfPlaybackManager
 import com.makd.afinity.player.music.MusicPlaybackManager
 import com.makd.afinity.util.NetworkConnectivityMonitor
@@ -377,14 +378,12 @@ constructor(
 
     private fun dataSourceFactory(): CacheDataSource.Factory {
         val token = sessionManager.getCurrentApiClient()?.accessToken.orEmpty()
-        val http =
-            DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(NETWORK_TIMEOUT_MS)
-                .setReadTimeoutMs(NETWORK_TIMEOUT_MS)
-                .setDefaultRequestProperties(
-                    mapOf("Authorization" to "MediaBrowser Token=\"$token\""),
-                )
+        val auth =
+            ServerStreamAuth(
+                authorization = "MediaBrowser Token=\"$token\"",
+                serverUrls = setOfNotNull(sessionManager.currentSession.value?.serverUrl),
+            )
+        val http = ServerStreamHttp.dataSourceFactory(NETWORK_TIMEOUT_MS) { auth }
         return CacheDataSource.Factory()
             .setCache(cache)
             .setUpstreamDataSourceFactory(http)
@@ -405,6 +404,6 @@ constructor(
         const val END_FADE_MS = 3_000L
         const val END_POLL_MS = 250L
         const val STEP_MS = 40L
-        const val NETWORK_TIMEOUT_MS = 15_000
+        const val NETWORK_TIMEOUT_MS = 15_000L
     }
 }
