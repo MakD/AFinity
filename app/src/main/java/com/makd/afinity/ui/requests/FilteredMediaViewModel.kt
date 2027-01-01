@@ -15,6 +15,7 @@ import com.makd.afinity.data.models.jellyseerr.TvSortField
 import com.makd.afinity.data.models.jellyseerr.WatchProviderDetails
 import com.makd.afinity.data.models.jellyseerr.WatchProviderRegion
 import com.makd.afinity.data.repository.JellyseerrRepository
+import com.makd.afinity.data.repository.media.LibraryIndexRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jellyfin.sdk.model.api.BaseItemKind
 import timber.log.Timber
 
 @HiltViewModel
@@ -38,6 +40,7 @@ class FilteredMediaViewModel
 constructor(
     @param:ApplicationContext private val context: Context,
     private val jellyseerrRepository: JellyseerrRepository,
+    private val libraryIndexRepository: LibraryIndexRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FilteredMediaUiState())
@@ -423,6 +426,30 @@ constructor(
         }
     }
 
+    private suspend fun withoutOwnedTitles(items: List<SearchResultItem>): List<SearchResultItem> {
+        if (items.isEmpty()) return items
+        val (ownedMovies, ownedShows) =
+            coroutineScope {
+                listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
+                    .map { type -> async { ownedTmdbIds(type) } }
+                    .awaitAll()
+            }
+        return items.filterNot { item ->
+            item.isAvailableOrPartial() ||
+                item.id in (if (item.mediaType == "tv") ownedShows else ownedMovies)
+        }
+    }
+
+    private suspend fun ownedTmdbIds(type: BaseItemKind): Set<Int> =
+        libraryIndexRepository
+            .index(type)
+            .getOrElse { e ->
+                if (e is CancellationException) throw e
+                Timber.w(e, "Failed to load library index ($type) for person credits")
+                emptyList()
+            }
+            .mapNotNullTo(HashSet()) { it.tmdbId?.trim()?.toIntOrNull() }
+
     private fun loadPage() {
         val params = currentFilterParams ?: return
         val page = currentPage
@@ -462,7 +489,8 @@ constructor(
                         FilterType.WATCHLIST,
                         FilterType.WATCHLIST_NOT_IN_LIBRARY ->
                             jellyseerrRepository.getWatchlist(page)
-                        FilterType.PERSON ->
+                        FilterType.PERSON,
+                        FilterType.PERSON_NOT_IN_LIBRARY ->
                             jellyseerrRepository.getPersonCombinedCredits(params.id).map { credits
                                 ->
                                 val combined =
@@ -525,6 +553,8 @@ constructor(
                             when {
                                 params.type == FilterType.WATCHLIST_NOT_IN_LIBRARY ->
                                     rawItems.filter { it.mediaInfo?.getJellyfinItemId() == null }
+                                params.type == FilterType.PERSON_NOT_IN_LIBRARY ->
+                                    withoutOwnedTitles(rawItems)
                                 hideAvailable -> rawItems.filterNot { it.isAvailableOrPartial() }
                                 else -> rawItems
                             }

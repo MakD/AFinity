@@ -150,7 +150,7 @@ fun PersonScreen(
                         if (tmdbId != null) {
                             onNavigateToFilteredMedia(
                                 FilterParams(
-                                    type = FilterType.PERSON,
+                                    type = FilterType.PERSON_NOT_IN_LIBRARY,
                                     id = tmdbId,
                                     name = person.name,
                                 ),
