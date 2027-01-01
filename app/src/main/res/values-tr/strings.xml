@@ -4553,4 +4553,7 @@
     <string name="admin_images_empty_series_message">Sağlayıcılarda dizi için daha fazlası olabilir.</string>
     <string name="admin_images_empty_series_language_message">Sağlayıcılarda dizi için veya başka dillerde daha fazlası olabilir.</string>
     <string name="admin_image_saved_to_season">Yalnızca bu sezona kaydedildi.</string>
+    <string name="pref_hold_speed_gesture_title">2× hız için basılı tut</string>
+    <string name="pref_hold_speed_gesture_summary">Bırakana kadar çift hızda oynatmak için videoya basılı tutun</string>
+    <string name="licenses_subtitle_fonts_credit">Altyazı yazı tipleri: satbyy’nin Google Noto yazı tiplerini temel alan Go Noto Universal çalışması; Korece yazı tipi Plezy tarafından hazırlanmıştır (SIL Open Font License 1.1)</string>
 </resources>
