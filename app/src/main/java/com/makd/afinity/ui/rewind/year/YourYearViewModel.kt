@@ -124,41 +124,53 @@ constructor(
     val shareCovers: StateFlow<Map<String, ImageBitmap>?> = _shareCovers.asStateFlow()
     private var coversJob: Job? = null
 
+    private var loadJob: Job? = null
+    private var hasStoryStarted = false
+
     init {
         load()
     }
 
     fun load() {
         _state.value = YourYearUiState.Loading
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             val serverName = sessionManager.currentSession.value?.server?.name.orEmpty()
-            loader
-                .load(year)
-                .onSuccess { recap ->
-                    if (recap.jellyfinMs <= 0L && recap.audiobooks == null) {
-                        _state.value = YourYearUiState.Empty(year, serverName)
-                    } else {
-                        val images =
-                            YearImages(
-                                imageBase = mediaRepository.getImageBase(),
-                                absImageBase =
-                                    audiobookshelfRepository.currentConfig.value?.imageBase,
-                                builder = imageUrlBuilder,
-                            )
-                        val ready =
-                            YourYear(
-                                recap = recap,
-                                serverName = serverName,
-                                images = images,
-                                wall = wall(recap, images),
-                                cards = cards(recap),
-                            )
-                        _state.value = YourYearUiState.Ready(ready)
-                        preloadShareCovers(ready.wall)
-                    }
-                }
-                .onFailure { _state.value = YourYearUiState.Error }
+            loader.load(year).collect { result ->
+                result
+                    .onSuccess { show(it, serverName) }
+                    .onFailure { _state.value = YourYearUiState.Error }
+            }
         }
+    }
+
+    fun onStoryStarted() {
+        hasStoryStarted = true
+    }
+
+    private fun show(recap: YearRecap, serverName: String) {
+        val shown = (_state.value as? YourYearUiState.Ready)?.year
+        if (shown != null && (hasStoryStarted || shown.recap == recap)) return
+        if (recap.jellyfinMs <= 0L && recap.audiobooks == null) {
+            _state.value = YourYearUiState.Empty(year, serverName)
+            return
+        }
+        val images =
+            YearImages(
+                imageBase = mediaRepository.getImageBase(),
+                absImageBase = audiobookshelfRepository.currentConfig.value?.imageBase,
+                builder = imageUrlBuilder,
+            )
+        val ready =
+            YourYear(
+                recap = recap,
+                serverName = serverName,
+                images = images,
+                wall = wall(recap, images),
+                cards = cards(recap),
+            )
+        _state.value = YourYearUiState.Ready(ready)
+        if (shown?.wall != ready.wall) preloadShareCovers(ready.wall)
     }
 
     fun playForgotten(onReady: (List<AfinityTrack>) -> Unit) {

@@ -149,6 +149,18 @@ constructor(
         dao.upsert(HomeCacheEntity(key, value, System.currentTimeMillis()))
     }
 
+    suspend fun getAllRawStamped(keys: Collection<String>): Map<String, Pair<String, Long>> =
+        keys
+            .chunked(QUERY_KEY_LIMIT)
+            .flatMap { dao.getAll(it) }
+            .associate { it.key to (it.json to it.updatedAt) }
+
+    suspend fun putAllRaw(values: Map<String, String>) {
+        if (values.isEmpty()) return
+        val now = System.currentTimeMillis()
+        dao.upsertAll(values.map { (key, value) -> HomeCacheEntity(key, value, now) })
+    }
+
     suspend fun patchItem(sessionKey: String, updatedItem: AfinityItem) =
         withContext(Dispatchers.IO) {
             val itemId = updatedItem.id.toString()
@@ -227,9 +239,12 @@ constructor(
 
     suspend fun invalidateAll() = dao.deleteAll()
 
-    suspend fun invalidateLibraryContent() = dao.deleteAllExceptPrefix(PUBLIC_LIST_PREFIX)
+    suspend fun invalidateLibraryContent() =
+        dao.deleteAllExceptPrefixes(PUBLIC_LIST_PREFIX, REWIND_PREFIX)
 
     companion object {
         const val PUBLIC_LIST_PREFIX = "curated_list_"
+        const val REWIND_PREFIX = "rewind_"
+        private const val QUERY_KEY_LIMIT = 500
     }
 }

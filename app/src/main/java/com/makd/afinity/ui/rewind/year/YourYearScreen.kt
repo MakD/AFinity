@@ -53,6 +53,7 @@ fun YourYearScreen(
                 year = current.year,
                 shareCovers = shareCovers,
                 onClose = onClose,
+                onStarted = viewModel::onStoryStarted,
                 onShowMessage = onShowMessage,
                 onOpenAudiobooks =
                     onOpenAudiobooks?.let { open -> { open(current.year.recap.year) } },
@@ -106,6 +107,7 @@ private fun YearStory(
     year: YourYear,
     shareCovers: Map<String, ImageBitmap>?,
     onClose: () -> Unit,
+    onStarted: () -> Unit,
     onShowMessage: (String) -> Unit,
     onOpenAudiobooks: (() -> Unit)?,
     onPlayForgotten: () -> Unit,
@@ -122,6 +124,7 @@ private fun YearStory(
         cardCount = cards.size,
         year = year.recap.year,
         onClose = onClose,
+        onStarted = onStarted,
         labelAccent = { cards[it].accent() },
     ) { cardIndex, goTo ->
         YearCardContent(

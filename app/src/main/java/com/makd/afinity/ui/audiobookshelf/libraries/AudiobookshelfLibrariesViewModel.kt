@@ -517,10 +517,11 @@ constructor(
         if (current != null && current.absUserId == config.absUserId && current.year == year) return
         if (rewindJob?.isActive == true) return
         rewindJob = viewModelScope.launch {
-            rewindStore.stats(config.absUserId, year).onSuccess { stats ->
+            rewindStore.stats(config.absUserId, year).collect { result ->
+                val stats = result.getOrNull() ?: return@collect
                 val hours = (stats.totalListeningTime / 3600).toInt()
                 if (hours < 1 || currentConfig.value?.absUserId != config.absUserId) {
-                    return@onSuccess
+                    return@collect
                 }
                 rewindInfo.value =
                     RewindInfo(

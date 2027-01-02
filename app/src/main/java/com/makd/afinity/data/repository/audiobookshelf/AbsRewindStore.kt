@@ -2,6 +2,8 @@ package com.makd.afinity.data.repository.audiobookshelf
 
 import android.content.Context
 import androidx.core.content.edit
+import com.makd.afinity.data.history.recap.SavedRewind
+import com.makd.afinity.data.history.recap.isRewindCopyOutdated
 import com.makd.afinity.data.models.audiobookshelf.AbsRewindExtras
 import com.makd.afinity.data.models.audiobookshelf.AbsYearStats
 import com.makd.afinity.data.repository.AudiobookshelfRepository
@@ -12,10 +14,13 @@ import java.time.Month
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 
@@ -48,66 +53,47 @@ constructor(
         prefs.edit { putStringSet(KEY_DISMISSED, _dismissed.value) }
     }
 
-    suspend fun stats(absUserId: String, year: Int): Result<AbsYearStats> {
-        val finishedYear = year < LocalDate.now().year
-        val key = "abs_rewind_v2_${absUserId}_$year" + if (finishedYear) "_final" else ""
-        homeCache.getRaw(key, if (finishedYear) null else CURRENT_YEAR_TTL_MS)?.let { raw ->
-            decode(raw)?.let {
-                return Result.success(it)
-            }
-        }
-        return repository.getYearStats(year).onSuccess { stats ->
-            try {
-                homeCache.putRaw(key, json.encodeToString(AbsYearStats.serializer(), stats))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to cache Rewind stats")
-            }
+    fun stats(absUserId: String, year: Int): Flow<Result<AbsYearStats>> = flow {
+        val saved = savedStats(absUserId, year)
+        if (saved != null) emit(Result.success(saved.value))
+        if (saved == null || saved.isOutdated) {
+            val fresh = refreshStats(absUserId, year)
+            if (saved == null || fresh.isSuccess) emit(fresh)
         }
     }
 
-    suspend fun extras(
-        absUserId: String,
+    suspend fun savedStats(absUserId: String, year: Int): SavedRewind<AbsYearStats>? =
+        read(statsKey(absUserId, year), year, AbsYearStats.serializer())
+
+    suspend fun refreshStats(absUserId: String, year: Int): Result<AbsYearStats> =
+        repository.getYearStats(year).onSuccess {
+            write(statsKey(absUserId, year), it, AbsYearStats.serializer())
+        }
+
+    suspend fun savedExtras(absUserId: String, year: Int): SavedRewind<AbsRewindExtras>? =
+        read(extrasKey(absUserId, year), year, AbsRewindExtras.serializer())
+
+    suspend fun saveExtras(absUserId: String, year: Int, extras: AbsRewindExtras) =
+        write(extrasKey(absUserId, year), extras, AbsRewindExtras.serializer())
+
+    private fun statsKey(absUserId: String, year: Int) =
+        "${HomeCacheRepository.REWIND_PREFIX}abs_stats_${absUserId}_$year"
+
+    private fun extrasKey(absUserId: String, year: Int) =
+        "${HomeCacheRepository.REWIND_PREFIX}abs_extras_${absUserId}_$year"
+
+    private suspend fun <T> read(
+        key: String,
         year: Int,
-        coverIds: List<String>,
-        load: suspend () -> AbsRewindExtras,
-    ): AbsRewindExtras {
-        val finishedYear = year < LocalDate.now().year
-        val key = "abs_rewind_extras_v1_${absUserId}_$year" + if (finishedYear) "_final" else ""
-        homeCache.getRaw(key, if (finishedYear) null else CURRENT_YEAR_TTL_MS)?.let { raw ->
-            decodeExtras(raw)
-                ?.takeIf { it.coverIds == coverIds }
-                ?.let {
-                    return it
-                }
-        }
-        val fresh = load()
-        if (fresh.days != null) {
-            try {
-                homeCache.putRaw(key, json.encodeToString(AbsRewindExtras.serializer(), fresh))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to cache Rewind extras")
+        serializer: KSerializer<T>,
+    ): SavedRewind<T>? =
+        try {
+            homeCache.getRawStamped(key)?.let { (raw, savedAt) ->
+                SavedRewind(
+                    value = json.decodeFromString(serializer, raw),
+                    isOutdated = isRewindCopyOutdated(year, savedAt),
+                )
             }
-        }
-        return fresh
-    }
-
-    private fun decodeExtras(raw: String): AbsRewindExtras? =
-        try {
-            json.decodeFromString(AbsRewindExtras.serializer(), raw)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "Ignoring unreadable Rewind extras entry")
-            null
-        }
-
-    private fun decode(raw: String): AbsYearStats? =
-        try {
-            json.decodeFromString(AbsYearStats.serializer(), raw)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -115,9 +101,18 @@ constructor(
             null
         }
 
+    private suspend fun <T> write(key: String, value: T, serializer: KSerializer<T>) {
+        try {
+            homeCache.putRaw(key, json.encodeToString(serializer, value))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to cache Rewind entry")
+        }
+    }
+
     private companion object {
         const val PREFS_NAME = "abs_rewind"
         const val KEY_DISMISSED = "dismissed_banners"
-        const val CURRENT_YEAR_TTL_MS = 24 * 60 * 60 * 1000L
     }
 }

@@ -51,6 +51,7 @@ fun AbsRewindScreen(
                 rewind = current.rewind,
                 shareCovers = shareCovers,
                 onClose = onClose,
+                onStarted = viewModel::onStoryStarted,
                 onShowMessage = onShowMessage,
                 yourYearServerName = yourYearServerName,
                 onOpenYourYear =
@@ -99,6 +100,7 @@ private fun RewindStory(
     rewind: AbsRewind,
     shareCovers: Map<String, ImageBitmap>?,
     onClose: () -> Unit,
+    onStarted: () -> Unit,
     onShowMessage: (String) -> Unit,
     yourYearServerName: String?,
     onOpenYourYear: (() -> Unit)?,
@@ -115,6 +117,7 @@ private fun RewindStory(
         cardCount = cards.size,
         year = rewind.year,
         onClose = onClose,
+        onStarted = onStarted,
         labelAccent = { cards[it].accent() },
     ) { cardIndex, goTo ->
         RewindCardContent(

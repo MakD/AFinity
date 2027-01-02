@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,6 +100,7 @@ internal fun RewindStoryPager(
     cardCount: Int,
     year: Int,
     onClose: () -> Unit,
+    onStarted: () -> Unit,
     labelAccent: (cardIndex: Int) -> Color,
     content: @Composable (cardIndex: Int, goTo: (Int) -> Unit) -> Unit,
 ) {
@@ -108,6 +110,9 @@ internal fun RewindStoryPager(
     var resumed by remember { mutableStateOf(true) }
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val currentOnStarted by rememberUpdatedState(onStarted)
+
+    LaunchedEffect(index > 0) { if (index > 0) currentOnStarted() }
 
     LifecycleResumeEffect(Unit) {
         resumed = true
@@ -133,6 +138,7 @@ internal fun RewindStoryPager(
 
     fun goTo(target: Int) {
         val clamped = target.coerceIn(0, lastIndex)
+        if (clamped > 0) currentOnStarted()
         scope.launch {
             progress.snapTo(0f)
             index = clamped

@@ -27,8 +27,17 @@ interface HomeCacheDao {
 
     @Query("DELETE FROM home_cache") suspend fun deleteAll()
 
-    @Query("DELETE FROM home_cache WHERE `key` NOT LIKE :prefix || '%'")
-    suspend fun deleteAllExceptPrefix(prefix: String)
+    @Query(
+        "DELETE FROM home_cache WHERE `key` NOT LIKE :first || '%' AND `key` NOT LIKE :second || '%'",
+    )
+    suspend fun deleteAllExceptPrefixes(first: String, second: String)
 
-    @Query("SELECT (SELECT COUNT(*) FROM home_cache)") suspend fun cachedEntryCount(): Int
+    @Query("SELECT * FROM home_cache WHERE `key` IN (:keys)")
+    suspend fun getAll(keys: List<String>): List<HomeCacheEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(entities: List<HomeCacheEntity>)
+
+    @Query("SELECT (SELECT COUNT(*) FROM home_cache WHERE `key` NOT LIKE 'rewind_%')")
+    suspend fun cachedEntryCount(): Int
 }

@@ -153,6 +153,9 @@ constructor(
     val shareCovers: StateFlow<Map<String, ImageBitmap>?> = _shareCovers.asStateFlow()
     private var coversJob: Job? = null
 
+    private var loadJob: Job? = null
+    private var hasStoryStarted = false
+
     init {
         load()
     }
@@ -164,48 +167,84 @@ constructor(
             return
         }
         _state.value = AbsRewindUiState.Loading
-        viewModelScope.launch {
-            store
-                .stats(config.absUserId, year)
-                .onSuccess { stats ->
-                    if (stats.totalListeningTime < MIN_LISTENING_SECONDS) {
-                        _state.value = AbsRewindUiState.Empty(year)
-                    } else {
-                        val coverIds =
-                            (stats.booksWithCovers + stats.finishedBooksWithCovers).distinct()
-                        val extras =
-                            store.extras(config.absUserId, year, coverIds) {
-                                coroutineScope {
-                                    val daysAsync = async {
-                                        repository
-                                            .getListeningStats()
-                                            .getOrNull()
-                                            ?.days
-                                            ?.filterKeys { it.startsWith("$year-") }
-                                    }
-                                    val itemsAsync = async {
-                                        coverItems(coverIds).map { it.toRewindFacts() }
-                                    }
-                                    AbsRewindExtras(
-                                        coverIds = coverIds,
-                                        days = daysAsync.await(),
-                                        items = itemsAsync.await(),
-                                    )
-                                }
-                            }
-                        val rewind =
-                            stats.toRewind(
-                                year,
-                                config.imageBase,
-                                coverIds,
-                                extras.days,
-                                extras.items,
-                            )
-                        _state.value = AbsRewindUiState.Ready(rewind)
-                        preloadShareCovers(rewind)
-                    }
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val absUserId = config.absUserId
+            val savedStats = store.savedStats(absUserId, year)
+            val savedExtras = store.savedExtras(absUserId, year)
+            if (savedStats != null && savedExtras != null) {
+                show(savedStats.value, savedExtras.value, config.imageBase)
+            }
+
+            val stats =
+                if (savedStats != null && !savedStats.isOutdated) {
+                    savedStats.value
+                } else {
+                    store.refreshStats(absUserId, year).getOrNull() ?: savedStats?.value
                 }
-                .onFailure { _state.value = AbsRewindUiState.Error }
+            if (stats == null) {
+                _state.value = AbsRewindUiState.Error
+                return@launch
+            }
+            if (stats.totalListeningTime < MIN_LISTENING_SECONDS) {
+                show(stats, AbsRewindExtras(), config.imageBase)
+                return@launch
+            }
+
+            val coverIds = stats.coverIds()
+            val extras =
+                savedExtras?.takeIf { !it.isOutdated && it.value.coverIds == coverIds }?.value
+                    ?: refreshExtras(absUserId, coverIds, savedExtras?.value)
+            show(stats, extras, config.imageBase)
+        }
+    }
+
+    fun onStoryStarted() {
+        hasStoryStarted = true
+    }
+
+    private fun AbsYearStats.coverIds(): List<String> =
+        (booksWithCovers + finishedBooksWithCovers).distinct()
+
+    private fun show(stats: AbsYearStats, extras: AbsRewindExtras, imageBase: String) {
+        val shown = (_state.value as? AbsRewindUiState.Ready)?.rewind
+        if (shown != null && hasStoryStarted) return
+        if (stats.totalListeningTime < MIN_LISTENING_SECONDS) {
+            _state.value = AbsRewindUiState.Empty(year)
+            return
+        }
+        val rewind = stats.toRewind(year, imageBase, stats.coverIds(), extras.days, extras.items)
+        if (rewind == shown) return
+        _state.value = AbsRewindUiState.Ready(rewind)
+        val hasSameCovers =
+            shown != null &&
+                shown.wallCoverUrls == rewind.wallCoverUrls &&
+                shown.longestCoverUrl == rewind.longestCoverUrl
+        if (!hasSameCovers) preloadShareCovers(rewind)
+    }
+
+    private suspend fun refreshExtras(
+        absUserId: String,
+        coverIds: List<String>,
+        saved: AbsRewindExtras?,
+    ): AbsRewindExtras = coroutineScope {
+        val daysAsync = async {
+            repository.getListeningStats().getOrNull()?.days?.filterKeys {
+                it.startsWith("$year-")
+            }
+        }
+        val itemsAsync = async { coverItems(coverIds).map { it.toRewindFacts() } }
+        val fresh =
+            AbsRewindExtras(
+                coverIds = coverIds,
+                days = daysAsync.await(),
+                items = itemsAsync.await(),
+            )
+        if (fresh.days != null) {
+            store.saveExtras(absUserId, year, fresh)
+            fresh
+        } else {
+            fresh.copy(days = saved?.days)
         }
     }
 
