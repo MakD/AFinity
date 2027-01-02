@@ -86,6 +86,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -127,6 +128,7 @@ import com.makd.afinity.data.models.media.AfinityItem
 import com.makd.afinity.data.models.media.AfinityMediaStream
 import com.makd.afinity.data.models.media.AfinityMovie
 import com.makd.afinity.data.models.media.AfinityPerson
+import com.makd.afinity.data.models.media.AfinitySegment
 import com.makd.afinity.data.models.media.AfinityShow
 import com.makd.afinity.data.models.media.AfinitySourceType
 import com.makd.afinity.data.models.media.hdrLabel
@@ -779,6 +781,7 @@ fun PlayerControls(
             currentPlaylistIndex = currentPlaylistIndex,
             bottomPadding = { overlayBottomPadding.value },
             onPlayerEvent = onPlayerEvent,
+            controlsVisible = shouldShowControls && !showPauseDetails,
         )
         PlayerPanels(
             panels = panels,
@@ -801,6 +804,44 @@ fun PlayerControls(
     }
 }
 
+private data class SkipPrompt(
+    val segment: AfinitySegment,
+    val nextItem: AfinityItem?,
+    val text: String,
+    val countdownMs: Long?,
+    val isAutoSkip: Boolean,
+) {
+    val isNextUpCard: Boolean
+        get() = showsNextUpCard(nextItem, segment, countdownMs)
+}
+
+private class LastSkipPrompt {
+    var value: SkipPrompt? = null
+}
+
+@OptIn(UnstableApi::class)
+private fun skipPromptFor(
+    uiState: PlayerViewModel.PlayerUiState,
+    nextItem: AfinityItem?,
+    controlsVisible: Boolean,
+): SkipPrompt? {
+    val segment = uiState.currentSegment ?: return null
+    if (uiState.sleepTimerExpired) return null
+    val returnsWithControls =
+        controlsVisible &&
+            !uiState.isControlsLocked &&
+            !uiState.isSeeking &&
+            uiState.undoSkipPositionMs == null
+    if (!uiState.showSkipButton && !returnsWithControls) return null
+    return SkipPrompt(
+        segment = segment,
+        nextItem = nextItem,
+        text = uiState.skipButtonText,
+        countdownMs = uiState.skipCountdownMs.takeIf { uiState.showSkipButton },
+        isAutoSkip = uiState.skipPromptIsAuto,
+    )
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 internal fun BoxScope.PlayerPrompts(
@@ -809,22 +850,42 @@ internal fun BoxScope.PlayerPrompts(
     currentPlaylistIndex: Int,
     bottomPadding: () -> Dp,
     onPlayerEvent: (PlayerEvent) -> Unit,
+    controlsVisible: Boolean,
     endPadding: Dp = 16.dp,
+    onSkipFocusLost: suspend () -> Unit = {},
 ) {
-    val currentSegment = uiState.currentSegment
+    val skipPrompt =
+        skipPromptFor(
+            uiState = uiState,
+            nextItem = playlistQueue.getOrNull(currentPlaylistIndex + 1),
+            controlsVisible = controlsVisible,
+        )
+    val lastSkipPrompt = remember { LastSkipPrompt() }
+    if (skipPrompt != null) lastSkipPrompt.value = skipPrompt
+    val drawnSkipPrompt = lastSkipPrompt.value
+
+    var skipHasFocus by remember { mutableStateOf(false) }
+    val skipHadFocus = skipHasFocus
+    LaunchedEffect(skipPrompt != null, skipPrompt?.isNextUpCard) {
+        if (!skipHadFocus) return@LaunchedEffect
+        skipHasFocus = false
+        onSkipFocusLost()
+    }
+
     PlayerPrompt(
-        visible = uiState.showSkipButton && currentSegment != null && !uiState.sleepTimerExpired,
+        visible = skipPrompt != null,
         endPadding = endPadding,
         bottomPadding = bottomPadding,
     ) {
-        if (currentSegment != null) {
+        if (drawnSkipPrompt != null) {
             NextUpSkipOverlay(
-                nextItem = playlistQueue.getOrNull(currentPlaylistIndex + 1),
-                segment = currentSegment,
-                skipButtonText = uiState.skipButtonText,
+                nextItem = drawnSkipPrompt.nextItem,
+                segment = drawnSkipPrompt.segment,
+                skipButtonText = drawnSkipPrompt.text,
                 onSkipClick = { onPlayerEvent(PlayerEvent.SkipPromptPressed) },
-                countdownMs = uiState.skipCountdownMs,
-                isAutoSkip = uiState.skipPromptIsAuto,
+                modifier = Modifier.onFocusChanged { skipHasFocus = it.hasFocus },
+                countdownMs = drawnSkipPrompt.countdownMs,
+                isAutoSkip = drawnSkipPrompt.isAutoSkip,
             )
         }
     }
@@ -842,6 +903,7 @@ internal fun BoxScope.PlayerPrompts(
         visible =
             uiState.showSleepTimerExtendPrompt &&
                 uiState.isPlaying &&
+                skipPrompt == null &&
                 !uiState.showSkipButton &&
                 uiState.undoSkipPositionMs == null &&
                 !uiState.isControlsLocked &&

@@ -1843,7 +1843,7 @@ constructor(
                 is PlayerEvent.SkipPromptPressed -> {
                     val state = _uiState.value
                     val segment = state.currentSegment
-                    if (state.showSkipButton && segment != null) {
+                    if (segment != null && (state.showSkipButton || state.showControls)) {
                         if (state.skipPromptIsAuto) {
                             cancelAutoSkip()
                         } else {
@@ -4319,7 +4319,15 @@ constructor(
 
     private fun cancelAutoSkip() {
         skipButtonHideJob?.cancel()
-        updateUiState { it.copy(showSkipButton = false) }
+        updateUiState { state ->
+            state.copy(
+                showSkipButton = false,
+                skipPromptIsAuto = false,
+                skipButtonText =
+                    state.currentSegment?.let { getSkipButtonText(it, SkipMode.BUTTON) }
+                        ?: state.skipButtonText,
+            )
+        }
     }
 
     private fun offerUndoSkip(positionMs: Long) {

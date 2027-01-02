@@ -46,6 +46,13 @@ import com.makd.afinity.ui.components.windowWidthDp
 import com.makd.afinity.ui.utils.episodeDesignator
 import java.util.Locale
 
+internal fun showsNextUpCard(
+    nextItem: AfinityItem?,
+    segment: AfinitySegment,
+    countdownMs: Long?,
+): Boolean =
+    nextItem is AfinityEpisode && segment.type == AfinitySegmentType.OUTRO && countdownMs != null
+
 @Composable
 fun NextUpSkipOverlay(
     nextItem: AfinityItem?,
@@ -53,14 +60,14 @@ fun NextUpSkipOverlay(
     skipButtonText: String,
     onSkipClick: (AfinitySegment) -> Unit,
     modifier: Modifier = Modifier,
-    countdownMs: Long = 8000L,
+    countdownMs: Long? = 8000L,
     isAutoSkip: Boolean = false,
 ) {
     val nextEpisode = nextItem as? AfinityEpisode
     val overlayColor = Color.Black.copy(alpha = 0.9f)
     val ratingScale = rememberRatingMetadataScale()
 
-    if (nextEpisode != null && segment.type == AfinitySegmentType.OUTRO) {
+    if (nextEpisode != null && showsNextUpCard(nextItem, segment, countdownMs)) {
         val width = windowWidthDp()
         val isCompact = width < 480.dp
         val showThumbnail = width >= 340.dp

@@ -277,7 +277,11 @@ internal fun TvPlayerControls(
             currentPlaylistIndex = currentPlaylistIndex,
             bottomPadding = { promptBottomPadding.value },
             onPlayerEvent = onPlayerEvent,
+            controlsVisible = showControls && !showPauseDetails,
             endPadding = TvPlayerInset,
+            onSkipFocusLost = {
+                if (controlsTakeFocus) playFocusRequester.requestFocusWhenReady()
+            },
         )
         PlayerPanels(
             panels = panels,

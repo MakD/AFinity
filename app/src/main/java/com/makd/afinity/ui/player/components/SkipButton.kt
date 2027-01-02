@@ -41,12 +41,13 @@ fun SkipButton(
     skipButtonText: String,
     onClick: (AfinitySegment) -> Unit,
     modifier: Modifier = Modifier,
-    countdownMs: Long = 8000L,
+    countdownMs: Long? = 8000L,
     isAutoSkip: Boolean = false,
 ) {
     val timerProgress = remember { Animatable(1f) }
 
     LaunchedEffect(segment, countdownMs) {
+        if (countdownMs == null) return@LaunchedEffect
         timerProgress.snapTo(1f)
         timerProgress.animateTo(
             targetValue = 0f,
@@ -72,13 +73,15 @@ fun SkipButton(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = { timerProgress.value },
-                    modifier = Modifier.size(26.dp),
-                    strokeWidth = 2.5.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                )
+                if (countdownMs != null) {
+                    CircularProgressIndicator(
+                        progress = { timerProgress.value },
+                        modifier = Modifier.size(26.dp),
+                        strokeWidth = 2.5.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                    )
+                }
                 Icon(
                     painter =
                         painterResource(
@@ -91,7 +94,7 @@ fun SkipButton(
                             if (isAutoSkip) R.string.cd_cancel_auto_skip
                             else R.string.cd_skip_button_icon,
                         ),
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(if (countdownMs != null) 14.dp else 20.dp),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
