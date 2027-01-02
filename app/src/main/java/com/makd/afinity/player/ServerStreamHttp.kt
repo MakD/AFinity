@@ -21,6 +21,8 @@ class ServerStreamAuth(val authorization: String, serverUrls: Collection<String>
 object ServerStreamHttp {
     const val USER_AGENT = "AFinity/${BuildConfig.VERSION_NAME} (Android; ExoPlayer)"
 
+    private val TOKEN_QUERY_KEYS = setOf("apikey", "api_key")
+
     private val baseClient by lazy {
         OkHttpClient.Builder().protocols(listOf(Protocol.HTTP_1_1)).build()
     }
@@ -36,9 +38,23 @@ object ServerStreamHttp {
             .newBuilder()
             .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
             .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val auth = currentAuth()
+                val url =
+                    if (auth?.covers(request.url) == true) {
+                        withoutToken(request.url)
+                    } else {
+                        request.url
+                    }
+                chain.proceed(
+                    request.newBuilder().url(url).tag(ServerStreamAuth::class.java, auth).build(),
+                )
+            }
             .addNetworkInterceptor { chain ->
                 val request = chain.request()
-                val auth = currentAuth()?.takeIf { it.covers(request.url) }
+                val auth =
+                    request.tag(ServerStreamAuth::class.java)?.takeIf { it.covers(request.url) }
                 chain.proceed(
                     if (auth == null) {
                         request
@@ -48,4 +64,10 @@ object ServerStreamHttp {
                 )
             }
             .build()
+
+    private fun withoutToken(url: HttpUrl): HttpUrl {
+        val names = url.queryParameterNames.filter { it.lowercase() in TOKEN_QUERY_KEYS }
+        if (names.isEmpty()) return url
+        return url.newBuilder().apply { names.forEach { removeAllQueryParameters(it) } }.build()
+    }
 }

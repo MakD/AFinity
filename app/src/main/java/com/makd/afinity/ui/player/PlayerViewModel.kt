@@ -28,7 +28,6 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.exoplayer.DecoderCounters
@@ -3501,6 +3500,7 @@ constructor(
                     startedItemId = fullItem.id
                     logStartPhase("stream URL handed to the player")
                     applyMpvServerAuth()
+                    refreshStreamAuthHeader()
                     player.setMediaItems(listOf(mediaItem), 0, startPositionMs)
                     player.prepare()
                     if (isAttachingToCast) {
@@ -3627,12 +3627,7 @@ constructor(
                 }
             } else if (player is ExoPlayer) {
                 val dataSourceFactory =
-                    DefaultHttpDataSource.Factory()
-                        .setUserAgent(userAgent)
-                        .setAllowCrossProtocolRedirects(true)
-                        .setKeepPostFor302Redirects(true)
-                        .setConnectTimeoutMs(15000)
-                        .setReadTimeoutMs(15000)
+                    ServerStreamHttp.dataSourceFactory(LIVE_STREAM_TIMEOUT_MS) { streamAuth }
 
                 val mediaItem =
                     MediaItem.Builder()
@@ -3653,6 +3648,7 @@ constructor(
                         .build()
 
                 withContext(Dispatchers.Main) {
+                    refreshStreamAuthHeader()
                     if (playbackInfo.isHls) {
                         val hlsMediaSource =
                             HlsMediaSource.Factory(dataSourceFactory)
@@ -5387,6 +5383,7 @@ constructor(
         const val CONNECTION_RETRY_CHECKS = 5
         const val RECENT_NETWORK_CHANGE_MS = 30_000L
         const val STREAM_TIMEOUT_MS = 8_000L
+        const val LIVE_STREAM_TIMEOUT_MS = 15_000L
         const val SERVER_PING_TIMEOUT_MS = 2_000L
         const val FAILURE_REASON_TIMEOUT_MS = 5_000L
         const val FAILURE_LOG_WINDOW_MINUTES = 5L
