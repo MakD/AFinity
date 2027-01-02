@@ -13,7 +13,7 @@ object SubtitleFonts {
 
     private val sizes =
         mapOf(
-            "go-noto-current-regular.ttf" to 14_700_060L,
+            "go-noto-current-regular.ttf" to 9_447_036L,
             "go-noto-kurrent-hangul.ttf" to 1_976_696L,
         )
 
