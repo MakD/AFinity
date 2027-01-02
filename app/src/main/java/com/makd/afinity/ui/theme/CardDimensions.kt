@@ -23,6 +23,16 @@ import kotlin.math.roundToInt
 
 val LocalCardSize = compositionLocalOf { CardSize.DEFAULT }
 
+private val BaseScreenGutter = 16.dp
+
+internal val TvScreenInset = 40.dp
+
+internal val TvExtraScreenInset = TvScreenInset - BaseScreenGutter
+
+val LocalExtraScreenInset = compositionLocalOf { 0.dp }
+
+val LocalExtraRowEnd = compositionLocalOf { 0.dp }
+
 private fun Density.steppedCellSizes(
     availableSize: Int,
     spacing: Int,
@@ -101,7 +111,9 @@ object CardDimensions {
     private const val LANDSCAPE_POSTER_SPAN = 3
     private const val LANDSCAPE_CARD_SPAN = 2
 
-    val RowGutter = 16.dp
+    val RowGutter: Dp
+        @Composable @ReadOnlyComposable get() = BaseScreenGutter + LocalExtraScreenInset.current
+
     val RowGap = 12.dp
     val GridRowGap = 16.dp
     val RowSectionGap = 16.dp

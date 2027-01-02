@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -45,6 +46,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.ui.item.components.shared.LandscapeDetailTheme
+import com.makd.afinity.ui.theme.LocalExtraRowEnd
+import com.makd.afinity.ui.theme.LocalExtraScreenInset
 import com.makd.afinity.ui.utils.LocalIsTelevision
 
 sealed interface LandscapeDetailArrangement {
@@ -131,6 +134,8 @@ private fun LandscapeDetailBody(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .statusBarsPadding()
     val isTelevision = LocalIsTelevision.current
+    val extraInset = LocalExtraScreenInset.current
+    val outerGutter = DetailGutter + extraInset
     if (isTelevision) HideTvTopBarWhenScrolled(listState = listState, barHeight = barHeight)
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -144,9 +149,9 @@ private fun LandscapeDetailBody(
                     modifier = viewport,
                     contentPadding =
                         PaddingValues(
-                            start = DetailGutter,
+                            start = outerGutter,
                             top = contentTop,
-                            end = DetailGutter,
+                            end = outerGutter,
                             bottom = bottom,
                         ),
                     verticalArrangement = listVerticalArrangement,
@@ -161,69 +166,86 @@ private fun LandscapeDetailBody(
                 val panelColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
                 val statusBars = WindowInsets.statusBars
                 val endInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.End)
-                Row(modifier = viewport) {
-                    Column(
-                        modifier =
-                            Modifier.weight(1f)
-                                .fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
-                                .padding(
-                                    start = DetailGutter,
-                                    top = contentTop,
-                                    end = DetailGutter,
-                                    bottom = bottom,
-                                ),
-                        verticalArrangement = paneVerticalArrangement,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        content = pane,
-                    )
-                    LazyColumn(
-                        state = listState,
-                        modifier =
-                            Modifier.weight(1f)
-                                .fillMaxHeight()
-                                .panelToEdges(panelColor, statusBars, endInsets),
-                        contentPadding =
-                            PaddingValues(
-                                start = splitListGutter,
-                                top = contentTop,
-                                end = splitListGutter,
-                                bottom = bottom,
-                            ),
-                        verticalArrangement = listVerticalArrangement,
-                        content = items,
-                    )
+                InsetByLayout {
+                    Row(modifier = viewport) {
+                        Column(
+                            modifier =
+                                Modifier.weight(1f)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(
+                                        start = outerGutter,
+                                        top = contentTop,
+                                        end = DetailGutter,
+                                        bottom = bottom,
+                                    ),
+                            verticalArrangement = paneVerticalArrangement,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            content = pane,
+                        )
+                        CompositionLocalProvider(LocalExtraRowEnd provides extraInset) {
+                            LazyColumn(
+                                state = listState,
+                                modifier =
+                                    Modifier.weight(1f)
+                                        .fillMaxHeight()
+                                        .panelToEdges(panelColor, statusBars, endInsets),
+                                contentPadding =
+                                    PaddingValues(
+                                        start = splitListGutter,
+                                        top = contentTop,
+                                        end = splitListGutter + extraInset,
+                                        bottom = bottom,
+                                    ),
+                                verticalArrangement = listVerticalArrangement,
+                                content = items,
+                            )
+                        }
+                    }
                 }
             }
 
             is LandscapeDetailArrangement.Sidebar -> {
-                val listEndInset = if (isTelevision) DetailGutter else 0.dp
-                Row(
-                    modifier =
-                        viewport.padding(start = DetailGutter, end = DetailGutter - listEndInset),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    Column(
+                val listEndInset = if (isTelevision) outerGutter else 0.dp
+                InsetByLayout {
+                    Row(
                         modifier =
-                            Modifier.width(arrangement.width)
-                                .fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
-                                .padding(top = contentTop, bottom = bottom),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        content = pane,
-                    )
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding =
-                            PaddingValues(top = contentTop, end = listEndInset, bottom = bottom),
-                        verticalArrangement = listVerticalArrangement,
-                        content = items,
-                    )
+                            viewport.padding(start = outerGutter, end = outerGutter - listEndInset),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        Column(
+                            modifier =
+                                Modifier.width(arrangement.width)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(top = contentTop, bottom = bottom),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            content = pane,
+                        )
+                        CompositionLocalProvider(LocalExtraRowEnd provides extraInset) {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                contentPadding =
+                                    PaddingValues(
+                                        top = contentTop,
+                                        end = listEndInset,
+                                        bottom = bottom,
+                                    ),
+                                verticalArrangement = listVerticalArrangement,
+                                content = items,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun InsetByLayout(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalExtraScreenInset provides 0.dp, content = content)
 }
 
 private fun Modifier.panelToEdges(color: Color, top: WindowInsets, end: WindowInsets) = drawBehind {

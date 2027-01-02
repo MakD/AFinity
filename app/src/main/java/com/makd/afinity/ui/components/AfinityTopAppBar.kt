@@ -11,21 +11,27 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +49,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +66,7 @@ import com.makd.afinity.data.manager.OfflineModeManager
 import com.makd.afinity.data.models.server.ConnectionType
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.data.repository.server.ServerRepository
-import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.theme.LocalExtraScreenInset
 import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
 import com.makd.afinity.ui.tv.apps.TvClock
 import com.makd.afinity.ui.tv.apps.TvSystemButton
@@ -126,11 +134,15 @@ constructor(
 
 data class AppBarProfile(val onClick: () -> Unit, val name: String?, val imageUrl: String?)
 
-private val TopBarEdgeInset = CardDimensions.RowGutter - 4.dp
+private val TopBarHeight = 48.dp
+private val TvTopBarHeight = 72.dp
+private val TvTopBarTitleInset = 16.dp
+private val TvTopBarEndInset = 4.dp
+private val TopBarEdgeInset = 12.dp
 private val TopBarLeadingGap = 16.dp
-private val TvTopBarGap = 8.dp
-private val TvTopBarControlSize = 32.dp
-private val TvTopBarIconSize = 22.dp
+internal val TvTopBarGap = 12.dp
+internal val TvTopBarControlSize = 40.dp
+private val TvTopBarIconSize = 20.dp
 private val TvTopBarControlColor = Color.Black.copy(alpha = 0.3f)
 private val TopBarIconSize = 24.dp
 
@@ -149,7 +161,6 @@ fun AfinityTopAppBar(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     onSearchClick: (() -> Unit)? = null,
-    onRandomClick: (() -> Unit)? = null,
     onCalendarClick: (() -> Unit)? = null,
     profile: AppBarProfile? = null,
     onMenuClick: (() -> Unit)? = null,
@@ -264,17 +275,8 @@ fun AfinityTopAppBar(
             }
 
             val isOnline = connectionType != ConnectionType.OFFLINE
-            val randomClick = onRandomClick.takeIf { isOnline }
             val calendarClick = onCalendarClick.takeIf { isOnline }
             if (isTelevision) {
-                if (randomClick != null) {
-                    AfinityTopBarButton(
-                        onClick = randomClick,
-                        iconRes = R.drawable.ic_dice5,
-                        contentDescription = stringResource(R.string.random_item_surprise),
-                    )
-                    Spacer(modifier = Modifier.width(TvTopBarGap))
-                }
                 if (calendarClick != null) {
                     AfinityTopBarButton(
                         onClick = calendarClick,
@@ -447,19 +449,53 @@ fun AfinityTopBar(
     backgroundOpacity: () -> Float = { 0f },
 ) {
     val fillColor = MaterialTheme.colorScheme.surface
-    val showsNavigationIcon = !LocalIsTelevision.current
+    val barModifier =
+        modifier
+            .drawBehind { drawRect(fillColor.copy(alpha = backgroundOpacity())) }
+            .padding(horizontal = LocalExtraScreenInset.current)
+    if (LocalIsTelevision.current) {
+        TvTopBar(title = title, actions = actions, modifier = barModifier)
+        return
+    }
     TopAppBar(
         title = title,
         navigationIcon = {
-            if (navigationIcon != null && showsNavigationIcon) {
+            if (navigationIcon != null) {
                 Box(modifier = Modifier.padding(start = TopBarEdgeInset)) { navigationIcon() }
             }
         },
         actions = actions,
         expandedHeight = afinityTopAppBarHeight(),
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-        modifier = modifier.drawBehind { drawRect(fillColor.copy(alpha = backgroundOpacity())) },
+        modifier = barModifier,
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TvTopBar(
+    title: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .semantics { isTraversalGroup = true }
+                .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                .height(TvTopBarHeight)
+                .padding(start = TvTopBarTitleInset, end = TvTopBarEndInset),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f).padding(end = TvTopBarEndInset)) {
+            CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
+                ProvideTextStyle(value = MaterialTheme.typography.titleLarge, content = title)
+            }
+        }
+        CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { actions() }
+    }
 }
 
 @Composable
@@ -544,7 +580,9 @@ fun AfinityTopAppBarTitle(
     )
 }
 
-fun afinityTopAppBarHeight(): Dp = 48.dp
+@Composable
+@ReadOnlyComposable
+fun afinityTopAppBarHeight(): Dp = if (LocalIsTelevision.current) TvTopBarHeight else TopBarHeight
 
 @Composable
 private fun afinityTopAppBarTitleStyle(): TextStyle =

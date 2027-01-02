@@ -105,6 +105,7 @@ import com.makd.afinity.ui.settings.servers.listenBrainzColor
 import com.makd.afinity.ui.settings.servers.mdblistColor
 import com.makd.afinity.ui.settings.servers.omdbColor
 import com.makd.afinity.ui.settings.servers.tmdbColor
+import com.makd.afinity.ui.theme.LocalExtraScreenInset
 import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.utils.LocalIsTelevision
 import com.makd.afinity.ui.utils.rememberHideKeyboard
@@ -298,7 +299,9 @@ fun ServicesHubScreen(
     ) {
         val expanded = maxWidth >= ExpandedThreshold
         val inSettingsPane = LocalSettingsTwoPane.current && LocalPaneSubPageHost.current != null
-        val sheetPaneModifier = if (expanded) Modifier.padding(start = ListPaneWidth) else Modifier
+        val extraInset = LocalExtraScreenInset.current
+        val sheetPaneModifier =
+            if (expanded) Modifier.padding(start = ListPaneWidth + extraInset) else Modifier
         val contentInsets =
             if (showAppBar)
                 WindowInsets.safeDrawing.only(
@@ -315,7 +318,9 @@ fun ServicesHubScreen(
                     },
                 )
             }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = extraInset),
+            ) {
                 if (expanded) {
                     Row(modifier = Modifier.fillMaxSize().windowInsetsPadding(contentInsets)) {
                         HubList(

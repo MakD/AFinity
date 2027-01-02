@@ -53,6 +53,7 @@ import com.makd.afinity.ui.player.components.audioPlayerAccentTextColor
 import com.makd.afinity.ui.player.components.audioPlayerContainerColor
 import com.makd.afinity.ui.player.components.audioPlayerGradient
 import com.makd.afinity.ui.player.components.plainClickable
+import com.makd.afinity.ui.theme.TvScreenInset
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -60,7 +61,6 @@ private const val CALM_MILLIS = 600
 private const val CALM_GROWTH = 0.15f
 private val CalmDelay = 10.seconds
 private val CalmShift = 46.dp
-private val HorizontalInset = 48.dp
 private val CoverMaxHeight = 280.dp
 private val CalmProgressHeight = 3.dp
 
@@ -140,7 +140,7 @@ internal fun TvAudioPlayerFrame(
                     .background(Brush.linearGradient(audioPlayerGradient(accentColor)))
                     .onPreviewKeyEvent(calm::onKey),
         ) {
-            Column(modifier = Modifier.fillMaxSize().padding(horizontal = HorizontalInset)) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = TvScreenInset)) {
                 Box(
                     modifier =
                         Modifier.fillMaxWidth().weight(1f).padding(top = 40.dp, bottom = 16.dp),

@@ -201,7 +201,8 @@ private fun RewindChrome(
             modifier =
                 Modifier.widthIn(max = if (landscape) RewindLandscapeMaxWidth else RewindMaxWidth)
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = if (landscape) 6.dp else 8.dp),
+                    .padding(horizontal = RewindChromeSidePadding)
+                    .padding(top = if (landscape) 6.dp else 8.dp),
             verticalArrangement = Arrangement.spacedBy(if (landscape) 6.dp else 14.dp),
         ) {
             Row(

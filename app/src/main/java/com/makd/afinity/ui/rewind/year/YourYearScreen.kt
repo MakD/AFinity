@@ -25,6 +25,7 @@ import com.makd.afinity.ui.components.RequestDarkNavigationBar
 import com.makd.afinity.ui.components.RequestDarkStatusBar
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.rewind.RewindBrandLabel
+import com.makd.afinity.ui.rewind.RewindChromeSidePadding
 import com.makd.afinity.ui.rewind.RewindCloseButton
 import com.makd.afinity.ui.rewind.RewindStoryBackground
 import com.makd.afinity.ui.rewind.RewindStoryPager
@@ -86,11 +87,14 @@ fun YourYearScreen(
                     year = viewModel.year,
                     yearColor = YearCard.INTRO.accent(),
                     modifier =
-                        Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 22.dp),
+                        Modifier.align(Alignment.TopStart)
+                            .padding(start = RewindChromeSidePadding + 4.dp, top = 22.dp),
                 )
                 RewindCloseButton(
                     onClose = onClose,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 12.dp),
+                    modifier =
+                        Modifier.align(Alignment.TopEnd)
+                            .padding(top = 8.dp, end = RewindChromeSidePadding),
                 )
             }
         }

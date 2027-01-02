@@ -91,6 +91,7 @@ fun AudiobookshelfSeriesListScreen(
             )
         },
         modifier = Modifier.nestedScroll(toolbarScroll),
+        contentReachesEdges = true,
     ) { innerPadding ->
         AudiobookshelfSeriesTab(
             seriesList = display.items,

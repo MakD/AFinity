@@ -63,6 +63,7 @@ import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.jellyseerr.JellyseerrLoginUiState
 import com.makd.afinity.ui.jellyseerr.JellyseerrLoginViewModel
 import com.makd.afinity.ui.login.LoginErrorBanner
+import com.makd.afinity.ui.theme.TvScreenInset
 import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.tv.components.TvButtonStyle
 import com.makd.afinity.ui.utils.rememberHideKeyboard
@@ -167,7 +168,7 @@ private fun TvSeerrForm(
                 .fillMaxSize()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 48.dp, vertical = 24.dp),
+                .padding(horizontal = TvScreenInset, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
@@ -280,7 +281,7 @@ private fun TvSeerrQuickConnectStep(
     LaunchedEffect(Unit) { quickConnectFocus.requestFocusWhenReady() }
 
     Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = TvScreenInset),
         horizontalArrangement = Arrangement.spacedBy(48.dp),
     ) {
         Column(

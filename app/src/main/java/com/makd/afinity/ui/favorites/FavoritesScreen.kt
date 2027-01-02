@@ -149,6 +149,7 @@ fun FavoritesScreen(
             )
         },
         modifier = modifier,
+        contentReachesEdges = true,
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             when {

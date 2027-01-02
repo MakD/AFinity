@@ -48,7 +48,7 @@ internal fun TvPlaybackStats(stats: PlaybackStats, onClose: () -> Unit) {
                         1f to Color.Black.copy(alpha = 0.6f),
                     ),
                 )
-                .padding(24.dp),
+                .padding(horizontal = TvPlayerInset, vertical = 24.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(

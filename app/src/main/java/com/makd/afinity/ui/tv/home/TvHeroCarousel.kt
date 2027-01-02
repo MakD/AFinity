@@ -100,8 +100,8 @@ private const val BUTTONS_APPEAR_AT = 0.4f
 private const val DETAILS_WIDTH_FRACTION = 0.4f
 private const val LOGO_HEIGHT_FRACTION = 0.25f
 private val MaxLogoHeight = 140.dp
-private val ButtonSize = 36.dp
-private val ButtonIconSize = 24.dp
+private val ButtonSize = 40.dp
+private val ButtonIconSize = 20.dp
 private val PageHintSize = 20.dp
 private val DetailsGap = 24.dp
 private val ZoomOrigin = TransformOrigin(0.75f, 0.35f)
@@ -213,7 +213,7 @@ internal fun TvHeroCarousel(
             Box(
                 modifier =
                     Modifier.fillMaxSize()
-                        .padding(start = 14.dp, end = CardDimensions.RowGutter)
+                        .padding(horizontal = CardDimensions.RowGutter)
                         .padding(
                             top = afinityTopAppBarHeight() + 8.dp,
                             bottom = HeroSplitOverlap + 16.dp,
@@ -375,7 +375,7 @@ private fun HeroControls(
                             1f,
                         )
                 },
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             HeroButton(
                 iconRes = R.drawable.ic_player_play_filled,

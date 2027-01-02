@@ -41,6 +41,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.dp
+import com.makd.afinity.ui.theme.LocalExtraScreenInset
 import com.makd.afinity.ui.tv.components.LocalTvCardQueue
 import com.makd.afinity.ui.tv.components.rememberTvCardQueue
 import com.makd.afinity.ui.utils.LocalIsTelevision
@@ -74,15 +76,21 @@ fun AfinityScreen(
     snackbarHost: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     containerColor: Color = MaterialTheme.colorScheme.background,
+    contentReachesEdges: Boolean = mode != AfinityScreenMode.Standard,
     content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
     val isLandscape = isLandscapeWindow()
     val isTelevision = LocalIsTelevision.current
     val landscapeHero = mode == AfinityScreenMode.Hero && isLandscape
     val fillsOnScroll = mode != AfinityScreenMode.Standard && !landscapeHero
+    val extraInset = LocalExtraScreenInset.current
+    val contentInset = if (contentReachesEdges) 0.dp else extraInset
     val contentModifier =
         if (mode == AfinityScreenMode.Standard) {
-            Modifier.statusBarsPadding().padding(top = afinityTopAppBarHeight()).clipToBounds()
+            Modifier.statusBarsPadding()
+                .padding(top = afinityTopAppBarHeight())
+                .clipToBounds()
+                .padding(horizontal = contentInset)
         } else {
             Modifier
         }
@@ -140,6 +148,7 @@ fun AfinityScreen(
                     LocalTvRowFocus provides tvFocus?.rows,
                     LocalTvCardQueue provides tvCardQueue,
                     LocalTvTopBarActions provides tvTopBarActions,
+                    LocalExtraScreenInset provides extraInset - contentInset,
                 ) {
                     content(innerPadding)
                 }

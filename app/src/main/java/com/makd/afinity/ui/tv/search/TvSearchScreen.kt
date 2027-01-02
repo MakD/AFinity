@@ -69,6 +69,7 @@ import com.makd.afinity.ui.search.SearchFilterRow
 import com.makd.afinity.ui.search.SearchHomeContent
 import com.makd.afinity.ui.search.SearchUiState
 import com.makd.afinity.ui.search.SearchViewModel
+import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.utils.forgetRowOnTvFocus
 import com.makd.afinity.ui.utils.rememberHideKeyboard
 import com.makd.afinity.ui.utils.rememberTvTextEditing
@@ -330,8 +331,8 @@ private fun TvSearchField(
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 12.dp)
+                .padding(horizontal = CardDimensions.RowGutter)
+                .padding(vertical = 12.dp)
                 .height(48.dp)
                 .forgetRowOnTvFocus()
                 .focusProperties {

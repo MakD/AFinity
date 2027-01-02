@@ -196,6 +196,7 @@ fun MusicLibraryScreen(
                     (uiState.isLoadingHome || uiState.madeForYouSlots.isNotEmpty())
             }
         },
+        contentReachesEdges = true,
     ) { innerPadding ->
         MusicHomeContent(
             uiState = uiState,

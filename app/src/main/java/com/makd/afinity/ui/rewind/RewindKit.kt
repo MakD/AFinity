@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -68,6 +69,8 @@ import androidx.compose.ui.unit.sp
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.AsyncImage
 import com.makd.afinity.ui.components.formatRuntimeSeconds
+import com.makd.afinity.ui.theme.TvScreenInset
+import com.makd.afinity.ui.utils.LocalIsTelevision
 import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -77,7 +80,10 @@ internal val RewindMaxWidth = 520.dp
 internal val RewindChromeSpace = 72.dp
 internal val RewindLandscapeMaxWidth = 1040.dp
 internal val LandscapeChromeSpace = 68.dp
-internal val LandscapeSidePadding = 32.dp
+internal val LandscapeSidePadding: Dp
+    @Composable @ReadOnlyComposable get() = if (LocalIsTelevision.current) TvScreenInset else 32.dp
+internal val RewindChromeSidePadding: Dp
+    @Composable @ReadOnlyComposable get() = if (LocalIsTelevision.current) TvScreenInset else 12.dp
 internal val LandscapeBottomPadding = 16.dp
 internal val LandscapePaneGap = 36.dp
 internal val PageSidePadding = 28.dp

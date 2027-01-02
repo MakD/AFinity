@@ -31,6 +31,7 @@ import com.makd.afinity.ui.components.SortOptionsDialog
 import com.makd.afinity.ui.components.rememberFilterSortToolbarScrollBehavior
 import com.makd.afinity.ui.library.LibraryFilterBottomSheet
 import com.makd.afinity.ui.library.LibraryFilterCapabilities
+import com.makd.afinity.ui.theme.CardDimensions
 
 @Composable
 internal fun MediaTypeChipsLayout(
@@ -101,9 +102,9 @@ internal fun MediaTypeChipsLayout(
                 key(gridKey) {
                     content(
                         PaddingValues(
-                            start = 16.dp,
+                            start = CardDimensions.RowGutter,
                             top = if (showsChips) 8.dp else 16.dp,
-                            end = 16.dp,
+                            end = CardDimensions.RowGutter,
                             bottom =
                                 (if (hasToolbar) FAB_CONTENT_BOTTOM_PADDING else 16.dp) +
                                     playerClearance,

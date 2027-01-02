@@ -59,7 +59,7 @@ import com.makd.afinity.navigation.Destination
 import kotlin.math.abs
 
 private val TabHeight = 40.dp
-private val TabPadding = 14.dp
+private val TabPadding = 16.dp
 private val TabUnderlineHeight = 3.dp
 private val EdgeFade = 36.dp
 private const val TAB_FOCUS_ATTEMPTS = 30
@@ -146,6 +146,7 @@ fun TvTopTabsRow(tabs: TvTopTabs, modifier: Modifier = Modifier) {
 @Composable
 private fun ScrollableTabs(tabs: TvTopTabs, modifier: Modifier) {
     val selectedRequester = tabs.selectedFocus
+    val lastRequester = remember { FocusRequester() }
     val selectedVisibility = remember { BringIntoViewRequester() }
     val scrollState = rememberScrollState()
     var hasFocus by remember { mutableStateOf(false) }
@@ -171,8 +172,10 @@ private fun ScrollableTabs(tabs: TvTopTabs, modifier: Modifier) {
                 .onFocusChanged { hasFocus = it.hasFocus }
                 .focusProperties {
                     onEnter = {
-                        if (requestedFocusDirection == FocusDirection.Up) {
-                            selectedRequester.requestFocus()
+                        when (requestedFocusDirection) {
+                            FocusDirection.Up -> selectedRequester.requestFocus()
+                            FocusDirection.Left,
+                            FocusDirection.Right -> lastRequester.requestFocus()
                         }
                     }
                 }
@@ -184,18 +187,25 @@ private fun ScrollableTabs(tabs: TvTopTabs, modifier: Modifier) {
     ) {
         tabs.destinations.forEach { destination ->
             val selected = destination == tabs.selected
+            val selectedModifier =
+                if (selected) {
+                    Modifier.bringIntoViewRequester(selectedVisibility)
+                        .focusRequester(selectedRequester)
+                } else {
+                    Modifier
+                }
+            val lastModifier =
+                if (destination == tabs.destinations.last()) {
+                    Modifier.focusRequester(lastRequester)
+                } else {
+                    Modifier
+                }
             TvTopTab(
                 text = stringResource(destination.titleRes),
                 selected = selected,
                 underlineWhenSelected = !hasFocus,
                 onClick = { tabs.select(destination) },
-                modifier =
-                    if (selected) {
-                        Modifier.bringIntoViewRequester(selectedVisibility)
-                            .focusRequester(selectedRequester)
-                    } else {
-                        Modifier
-                    },
+                modifier = selectedModifier.then(lastModifier),
             )
         }
     }
@@ -228,7 +238,7 @@ private fun TvTopTab(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected || focused) colors.onSurface else colors.onSurfaceVariant,
             maxLines = 1,

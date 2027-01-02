@@ -67,6 +67,7 @@ import com.makd.afinity.ui.photo.PhotoViewerViewModel
 import com.makd.afinity.ui.photo.SLIDESHOW_INTERVAL_MS
 import com.makd.afinity.ui.photo.screenUrl
 import com.makd.afinity.ui.player.utils.KeepScreenOn
+import com.makd.afinity.ui.theme.TvScreenInset
 import com.makd.afinity.ui.tv.components.TvActionButton
 import com.makd.afinity.ui.tv.components.TvActionButtonSize
 import com.makd.afinity.ui.tv.components.TvActionRow
@@ -81,7 +82,7 @@ import kotlinx.coroutines.launch
 
 private const val INFO_HEIGHT_FRACTION = 0.85f
 private val InfoMaxWidth = 520.dp
-private val EdgeInset = 24.dp
+private val VerticalInset = 24.dp
 private val OkKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 private val SlideshowKeys = setOf(Key.MediaPlay, Key.MediaPause, Key.MediaPlayPause)
 
@@ -311,7 +312,7 @@ private fun TvPhotoOverlay(
                         1f to Color.Black.copy(alpha = 0.75f),
                     ),
                 )
-                .padding(EdgeInset),
+                .padding(horizontal = TvScreenInset, vertical = VerticalInset),
     ) {
         Column(modifier = Modifier.align(Alignment.TopStart)) {
             Text(

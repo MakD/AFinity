@@ -25,6 +25,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import com.makd.afinity.ui.theme.CardDimensions
+import com.makd.afinity.ui.theme.LocalExtraRowEnd
 import com.makd.afinity.ui.tv.components.TvCardRowQueue
 import com.makd.afinity.ui.tv.components.TvQueuedCardContent
 import com.makd.afinity.ui.tv.components.rememberTvCardRowQueue
@@ -95,6 +96,8 @@ private fun TvCardRow(
     val rowRequester = remember { FocusRequester() }
     val cardRequesters = remember { mutableMapOf<Int, FocusRequester>() }
     val rowQueue = rememberTvCardRowQueue(listState = state, lastIndex = lastIndex)
+    val startGutter = CardDimensions.RowGutter
+    val endGutter = startGutter + LocalExtraRowEnd.current
 
     DisposableEffect(rowFocus, rowId) {
         rowFocus.register(rowId, rowRequester)
@@ -117,9 +120,9 @@ private fun TvCardRow(
                     }
                 }
                 .focusGroup()
-                .horizontalBleed(CardDimensions.RowGutter),
+                .horizontalBleed(start = startGutter, end = endGutter),
         state = state,
-        contentPadding = PaddingValues(horizontal = CardDimensions.RowGutter),
+        contentPadding = PaddingValues(start = startGutter, end = endGutter),
         horizontalArrangement = Arrangement.spacedBy(CardDimensions.RowGap),
         content = {
             TvCardRowScope(this, lastIndex, cardRequesters, closesGaps, rowQueue).content()

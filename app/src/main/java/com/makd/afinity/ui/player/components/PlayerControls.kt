@@ -809,10 +809,12 @@ internal fun BoxScope.PlayerPrompts(
     currentPlaylistIndex: Int,
     bottomPadding: () -> Dp,
     onPlayerEvent: (PlayerEvent) -> Unit,
+    endPadding: Dp = 16.dp,
 ) {
     val currentSegment = uiState.currentSegment
     PlayerPrompt(
         visible = uiState.showSkipButton && currentSegment != null && !uiState.sleepTimerExpired,
+        endPadding = endPadding,
         bottomPadding = bottomPadding,
     ) {
         if (currentSegment != null) {
@@ -831,6 +833,7 @@ internal fun BoxScope.PlayerPrompts(
             uiState.undoSkipPositionMs != null &&
                 !uiState.showSkipButton &&
                 !uiState.sleepTimerExpired,
+        endPadding = endPadding,
         bottomPadding = bottomPadding,
     ) {
         UndoSkipChip(onClick = { onPlayerEvent(PlayerEvent.UndoSkip) })
@@ -843,6 +846,7 @@ internal fun BoxScope.PlayerPrompts(
                 uiState.undoSkipPositionMs == null &&
                 !uiState.isControlsLocked &&
                 !uiState.isInPictureInPictureMode,
+        endPadding = endPadding,
         bottomPadding = bottomPadding,
     ) {
         SleepTimerExtendPrompt(
@@ -855,6 +859,7 @@ internal fun BoxScope.PlayerPrompts(
 @Composable
 private fun BoxScope.PlayerPrompt(
     visible: Boolean,
+    endPadding: Dp,
     bottomPadding: () -> Dp,
     content: @Composable () -> Unit,
 ) {
@@ -867,7 +872,7 @@ private fun BoxScope.PlayerPrompt(
                         WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                     ),
                 )
-                .deferredPadding(end = 16.dp, bottom = bottomPadding),
+                .deferredPadding(end = endPadding, bottom = bottomPadding),
         enter =
             fadeIn(tween(300)) +
                 scaleIn(
@@ -2457,6 +2462,7 @@ internal fun PauseDetailsOverlay(
     playbackProgress: State<PlayerViewModel.PlaybackProgress>,
     onPlayerEvent: (PlayerEvent) -> Unit,
     modifier: Modifier = Modifier,
+    sideInset: Dp = 32.dp,
 ) {
     val item = uiState.currentItem ?: return
     val context = LocalContext.current
@@ -2591,8 +2597,8 @@ internal fun PauseDetailsOverlay(
                         WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
                     )
                     .padding(
-                        start = 32.dp,
-                        end = 32.dp,
+                        start = sideInset,
+                        end = sideInset,
                         top = 56.dp,
                         bottom = if (compact) 16.dp else 28.dp,
                     ),

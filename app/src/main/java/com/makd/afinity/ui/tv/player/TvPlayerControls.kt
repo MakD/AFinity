@@ -43,11 +43,12 @@ import com.makd.afinity.ui.player.components.PlayerTitle
 import com.makd.afinity.ui.player.components.SeekBarAnchor
 import com.makd.afinity.ui.player.components.rememberControlsMotion
 import com.makd.afinity.ui.player.components.rememberPauseDetailsVisible
+import com.makd.afinity.ui.theme.TvScreenInset
 import com.makd.afinity.ui.utils.requestFocusWhenReady
 import com.makd.afinity.ui.utils.tvPanelFocus
 import java.util.UUID
 
-internal val TvPlayerInset = 32.dp
+internal val TvPlayerInset = TvScreenInset
 internal val TvPlayerControlsClearance = 134.dp
 private val VerticalInset = 20.dp
 
@@ -186,6 +187,7 @@ internal fun TvPlayerControls(
                 playbackProgress = playbackProgress,
                 onPlayerEvent = onPlayerEvent,
                 modifier = Modifier.tvPanelFocus(isPanelOpen),
+                sideInset = TvPlayerInset,
             )
         }
         AnimatedVisibility(
@@ -275,6 +277,7 @@ internal fun TvPlayerControls(
             currentPlaylistIndex = currentPlaylistIndex,
             bottomPadding = { promptBottomPadding.value },
             onPlayerEvent = onPlayerEvent,
+            endPadding = TvPlayerInset,
         )
         PlayerPanels(
             panels = panels,

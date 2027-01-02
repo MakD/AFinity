@@ -62,6 +62,7 @@ import com.makd.afinity.ui.components.AfinityTextField
 import com.makd.afinity.ui.components.FieldWithActions
 import com.makd.afinity.ui.components.InsecureConnectionBanner
 import com.makd.afinity.ui.login.LoginErrorBanner
+import com.makd.afinity.ui.theme.TvScreenInset
 import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.tv.components.TvButtonStyle
 import com.makd.afinity.ui.utils.rememberHideKeyboard
@@ -93,7 +94,7 @@ internal fun TvAccountStep(
     LaunchedEffect(accountsReady) { if (accountsReady) startTile.requestFocusWhenReady() }
 
     Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = TvScreenInset),
         horizontalArrangement = Arrangement.spacedBy(48.dp),
     ) {
         Column(modifier = Modifier.weight(1f).fillMaxHeight().padding(top = 40.dp)) {
@@ -325,7 +326,7 @@ internal fun TvPasswordStep(
             Modifier.fillMaxSize()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 48.dp, vertical = 24.dp),
+                .padding(horizontal = TvScreenInset, vertical = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally),
     ) {
         if (user != null) {

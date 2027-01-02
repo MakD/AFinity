@@ -59,6 +59,7 @@ import com.makd.afinity.ui.components.InsecureConnectionBanner
 import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.components.afinityDialogProperties
 import com.makd.afinity.ui.login.LoginErrorBanner
+import com.makd.afinity.ui.theme.TvScreenInset
 import com.makd.afinity.ui.tv.components.TvButton
 import com.makd.afinity.ui.tv.components.TvButtonStyle
 import com.makd.afinity.ui.utils.rememberHideKeyboard
@@ -85,7 +86,7 @@ internal fun TvAudiobookshelfSignIn(
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = TvScreenInset),
                 horizontalArrangement = Arrangement.spacedBy(48.dp),
             ) {
                 SignInIntro(modifier = Modifier.weight(0.4f).fillMaxHeight())

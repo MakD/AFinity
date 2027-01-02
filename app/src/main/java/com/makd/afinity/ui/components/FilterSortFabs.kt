@@ -25,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.makd.afinity.R
+import com.makd.afinity.ui.utils.LocalIsTelevision
 
 val FAB_CONTENT_BOTTOM_PADDING = 80.dp
 
@@ -135,12 +136,15 @@ internal fun TvTopBarAction(
     count: Int? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val isTelevision = LocalIsTelevision.current
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = if (selected) colors.primary else colors.surfaceContainerHigh,
         contentColor = if (selected) colors.onPrimary else colors.onSurface,
-        modifier = Modifier.padding(end = 8.dp).height(36.dp),
+        modifier =
+            Modifier.padding(end = if (isTelevision) TvTopBarGap else 8.dp)
+                .height(if (isTelevision) TvTopBarControlSize else 36.dp),
     ) {
         Row(
             modifier = Modifier.padding(start = 12.dp, end = 16.dp),

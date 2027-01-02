@@ -52,7 +52,7 @@ fun TvAllAppsScreen(
                 backgroundOpacity = backgroundOpacity,
                 actions = {
                     TvWeather(modifier = Modifier.padding(end = 12.dp))
-                    TvClock(modifier = Modifier.padding(end = CardDimensions.RowGutter))
+                    TvClock(modifier = Modifier.padding(end = 12.dp))
                 },
             )
         },

@@ -60,6 +60,7 @@ import com.makd.afinity.ui.components.LocalNetworkPermissionCard
 import com.makd.afinity.ui.login.LoginErrorBanner
 import com.makd.afinity.ui.login.LoginUiState
 import com.makd.afinity.ui.login.LoginViewModel
+import com.makd.afinity.ui.theme.TvScreenInset
 import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
 import com.makd.afinity.ui.tv.apps.TvAllAppsScreen
 import com.makd.afinity.ui.tv.apps.TvAppsAndSystemButtons
@@ -292,7 +293,8 @@ private fun TvLoginFrame(
             if (showsTvButtons) {
                 TvAppsAndSystemButtons(
                     onAllAppsClick = onAllAppsClick,
-                    modifier = Modifier.align(Alignment.End).padding(top = 12.dp, end = 48.dp),
+                    modifier =
+                        Modifier.align(Alignment.End).padding(top = 12.dp, end = TvScreenInset),
                 )
             }
             content()
@@ -330,7 +332,7 @@ private fun TvServerStep(
 
     Row(
         modifier =
-            Modifier.fillMaxSize().padding(horizontal = 48.dp).onPreviewKeyEvent { event ->
+            Modifier.fillMaxSize().padding(horizontal = TvScreenInset).onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) remoteUsed = true
                 false
             },
@@ -526,7 +528,7 @@ private fun TvAddressStep(
             Modifier.fillMaxSize()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 48.dp, vertical = 32.dp),
+                .padding(horizontal = TvScreenInset, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(

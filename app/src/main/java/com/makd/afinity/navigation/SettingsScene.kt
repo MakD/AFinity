@@ -1,6 +1,7 @@
 package com.makd.afinity.navigation
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -9,10 +10,12 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -24,6 +27,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
@@ -32,6 +36,7 @@ import androidx.navigation3.scene.SceneStrategyScope
 import com.makd.afinity.R
 import com.makd.afinity.ui.components.EmptyState
 import com.makd.afinity.ui.components.listDetailPaneDirective
+import com.makd.afinity.ui.theme.LocalExtraScreenInset
 import com.makd.afinity.ui.utils.LocalIsTelevision
 
 val LocalSettingsTwoPane = compositionLocalOf { false }
@@ -108,11 +113,18 @@ private data class SettingsTwoPaneScene(
         if (detailEntry != null) {
             DisposableEffect(Unit) { onDispose { returnsToList.intValue++ } }
         }
+        val extraInset = LocalExtraScreenInset.current
         CompositionLocalProvider(
             LocalSettingsTwoPane provides true,
             LocalSettingsListReturns provides returnsToList.intValue,
+            LocalExtraScreenInset provides 0.dp,
         ) {
-            Row(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = extraInset),
+            ) {
                 Box(
                     modifier =
                         Modifier.width(listWidth).fillMaxHeight().onFocusChanged {

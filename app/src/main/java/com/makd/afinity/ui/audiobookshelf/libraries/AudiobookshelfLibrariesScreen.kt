@@ -40,6 +40,7 @@ import com.makd.afinity.ui.components.playerClearance
 import com.makd.afinity.ui.components.rememberAfinitySheetState
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.settings.AudiobookshelfBottomSheet
+import com.makd.afinity.ui.theme.CardDimensions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,6 +149,7 @@ fun AudiobookshelfLibrariesScreen(
                 isTopLevel = true,
             )
         },
+        contentReachesEdges = true,
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -155,7 +157,11 @@ fun AudiobookshelfLibrariesScreen(
                     ServiceUnreachableBanner(
                         serviceName = stringResource(R.string.service_name_audiobookshelf),
                         onRetry = viewModel::retryConnection,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier =
+                            Modifier.padding(
+                                horizontal = CardDimensions.RowGutter,
+                                vertical = 8.dp,
+                            ),
                     )
                 }
                 Box(modifier = Modifier.weight(1f).loadingFade()) {
@@ -219,8 +225,8 @@ fun AudiobookshelfLibrariesScreen(
                     onAction = { viewModel.refreshLibraries(force = true) },
                     modifier =
                         Modifier.padding(
-                            start = 16.dp,
-                            end = 16.dp,
+                            start = CardDimensions.RowGutter,
+                            end = CardDimensions.RowGutter,
                             top = 16.dp,
                             bottom = 16.dp + playerClearance,
                         ),

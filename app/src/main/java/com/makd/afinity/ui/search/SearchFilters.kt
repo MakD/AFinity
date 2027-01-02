@@ -23,6 +23,7 @@ import com.makd.afinity.ui.components.AfinityActionMenu
 import com.makd.afinity.ui.components.AfinitySelectableChip
 import com.makd.afinity.ui.components.DetailMenuAction
 import com.makd.afinity.ui.components.iconRes
+import com.makd.afinity.ui.theme.CardDimensions
 
 private const val TYPES_WORTH_A_LIST = 3
 
@@ -127,7 +128,10 @@ internal fun SearchFilterRow(
         }
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = CardDimensions.RowGutter)
+                .padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (types.size >= TYPES_WORTH_A_LIST) {

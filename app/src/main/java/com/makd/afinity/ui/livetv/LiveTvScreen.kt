@@ -87,6 +87,7 @@ fun LiveTvScreen(
             )
         },
         modifier = modifier,
+        contentReachesEdges = true,
     ) { paddingValues ->
         when {
             uiState.isLoading -> FullScreenLoading(modifier = Modifier.padding(paddingValues))

@@ -102,6 +102,7 @@ fun WatchlistScreen(
             )
         },
         modifier = modifier,
+        contentReachesEdges = true,
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
         val customPadding =

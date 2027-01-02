@@ -121,6 +121,7 @@ fun RequestsScreen(
             if (isAuthenticated && expectsRequests) requestsFocus else null
         },
         tvFocusKey = isAuthenticated,
+        contentReachesEdges = true,
     ) { innerPadding ->
         if (!isAuthenticated) {
             NotLoggedInView(
@@ -133,7 +134,11 @@ fun RequestsScreen(
                     ServiceUnreachableBanner(
                         serviceName = stringResource(R.string.service_name_jellyseerr),
                         onRetry = viewModel::retryConnection,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier =
+                            Modifier.padding(
+                                horizontal = CardDimensions.RowGutter,
+                                vertical = 8.dp,
+                            ),
                     )
                 }
                 Box(modifier = Modifier.weight(1f).loadingFade()) {

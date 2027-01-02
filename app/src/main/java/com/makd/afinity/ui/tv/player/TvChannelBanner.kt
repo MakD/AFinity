@@ -69,7 +69,8 @@ private fun TvChannelBannerContent(state: TvChannelBannerState) {
                         listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)),
                     ),
                 )
-                .padding(start = 32.dp, end = 32.dp, top = 96.dp, bottom = 32.dp),
+                .padding(horizontal = TvPlayerInset)
+                .padding(top = 96.dp, bottom = 32.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {

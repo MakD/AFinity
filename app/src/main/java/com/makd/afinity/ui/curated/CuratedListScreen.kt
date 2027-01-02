@@ -255,7 +255,7 @@ private fun CuratedListContent(
     val gutter = CardDimensions.RowGutter
     val startInset = innerPadding.calculateStartPadding(layoutDirection)
     val paneEnd = if (isWide) startInset + paneWidth() else 0.dp
-    val gridStart = if (isWide) gutter else startInset + gutter
+    val gridStart = if (isWide) DetailGutter else startInset + gutter
     val gridEnd = innerPadding.calculateEndPadding(layoutDirection) + gutter
     val gridTop =
         when {
@@ -316,7 +316,7 @@ private fun CuratedListContent(
                 list = list,
                 spotlight = spotlight,
                 paneEnd = paneEnd,
-                detailsStart = startInset + DetailGutter,
+                detailsStart = startInset + gutter,
                 detailsTop = gridTop,
             )
             CuratedListSummary(
@@ -329,7 +329,7 @@ private fun CuratedListContent(
                     Modifier.align(Alignment.BottomStart)
                         .width(paneEnd)
                         .padding(
-                            start = startInset + DetailGutter,
+                            start = startInset + gutter,
                             end = DetailGutter,
                             bottom =
                                 innerPadding.calculateBottomPadding() + 24.dp + playerClearance,

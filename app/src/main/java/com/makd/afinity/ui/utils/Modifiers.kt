@@ -72,14 +72,17 @@ fun Modifier.gapIfNotEmpty(gap: Dp) =
         }
     }
 
-fun Modifier.horizontalBleed(amount: Dp) =
+fun Modifier.horizontalBleed(amount: Dp) = horizontalBleed(start = amount, end = amount)
+
+fun Modifier.horizontalBleed(start: Dp, end: Dp) =
     this.layout { measurable, constraints ->
         if (!constraints.hasBoundedWidth) {
             val placeable = measurable.measure(constraints)
             return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         }
 
-        val extraPx = amount.roundToPx() * 2
+        val startPx = start.roundToPx()
+        val extraPx = startPx + end.roundToPx()
         val placeable =
             measurable.measure(
                 constraints.copy(
@@ -89,7 +92,7 @@ fun Modifier.horizontalBleed(amount: Dp) =
             )
 
         layout((placeable.width - extraPx).coerceAtLeast(0), placeable.height) {
-            placeable.placeRelative(-amount.roundToPx(), 0)
+            placeable.placeRelative(-startPx, 0)
         }
     }
 

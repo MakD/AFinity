@@ -64,8 +64,8 @@ import com.makd.afinity.ui.tv.components.tvActionContentColor
 import com.makd.afinity.ui.utils.LocalTvTopBarFocus
 import com.makd.afinity.ui.utils.tvTopBarReturnTarget
 
-private val ButtonHeight = 36.dp
-private val CoverSize = 28.dp
+private val ButtonHeight = 40.dp
+private val CoverSize = 32.dp
 private val CoverModifier = Modifier.size(CoverSize).clip(CircleShape)
 private val TitleMaxWidth = 130.dp
 

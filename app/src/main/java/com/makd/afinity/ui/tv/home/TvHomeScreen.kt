@@ -62,8 +62,6 @@ import com.makd.afinity.ui.home.rememberHomeRowsState
 import com.makd.afinity.ui.main.MainUiState
 import com.makd.afinity.ui.music.player.MusicPlayerViewModel
 import com.makd.afinity.ui.rewind.year.YourYearEntryViewModel
-import com.makd.afinity.ui.surprise.SurpriseScope
-import com.makd.afinity.ui.surprise.surpriseSheet
 import com.makd.afinity.ui.theme.CardDimensions
 import com.makd.afinity.ui.tv.apps.LocalIsTvHomeScreen
 import com.makd.afinity.ui.tv.apps.TvAppsRow
@@ -94,12 +92,6 @@ fun TvHomeScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val playerOffset = LocalPlayerOffset.current
-    val surprise =
-        surpriseSheet(
-            onItemClick = actions.onItemClick,
-            onAlbumClick = actions.onMusicAlbumClick,
-            onAudiobookshelfItemClick = actions.onAbsItemClick,
-        )
 
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -176,7 +168,6 @@ fun TvHomeScreen(
                 title = {},
                 onSearchClick = actions.onSearchClick,
                 onCalendarClick = actions.onCalendarClick,
-                onRandomClick = { surprise.open(SurpriseScope.Everything) },
                 profile =
                     AppBarProfile(
                         onClick = actions.onProfileClick,
