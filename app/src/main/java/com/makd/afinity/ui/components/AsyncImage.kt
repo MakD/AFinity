@@ -134,6 +134,27 @@ internal fun optimizedImageUrl(
     return "${imageUrl}${separator}fillWidth=$fillWidth$fillHeight$quality"
 }
 
+internal data class ImageRequestSize(val widthPx: Int, val heightPx: Int?)
+
+internal fun effectiveImageRequestSize(
+    widthPx: Int?,
+    heightPx: Int?,
+    maxWidthPx: Int?,
+    originalImages: Boolean,
+): ImageRequestSize? {
+    if (widthPx == null) return null
+    val effectiveWidthPx =
+        if (!originalImages && maxWidthPx != null) minOf(widthPx, maxWidthPx) else widthPx
+    val effectiveHeightPx =
+        when {
+            heightPx == null -> null
+            effectiveWidthPx == widthPx -> heightPx
+            widthPx == 0 -> heightPx
+            else -> (heightPx.toLong() * effectiveWidthPx / widthPx).toInt()
+        }
+    return ImageRequestSize(effectiveWidthPx, effectiveHeightPx)
+}
+
 private fun snapBlurHashDimension(value: Int): Int =
     if (value >= (BLUR_HASH_MIN_SIZE + BLUR_HASH_BASE_SIZE) / 2) BLUR_HASH_BASE_SIZE
     else BLUR_HASH_MIN_SIZE
@@ -287,6 +308,7 @@ fun AsyncImage(
     blurHash: String? = null,
     targetWidth: Dp? = null,
     targetHeight: Dp? = null,
+    maxWidthPx: Int? = null,
     scaleFactor: Float = 1.0f,
     useLowResPlaceholder: Boolean = false,
     crossfadeMillis: Int = IMAGE_CROSSFADE_MILLIS,
@@ -311,6 +333,7 @@ fun AsyncImage(
             blurHash = blurHash,
             targetWidth = targetWidth,
             targetHeight = targetHeight,
+            maxWidthPx = maxWidthPx,
             scaleFactor = scaleFactor,
             useLowResPlaceholder = useLowResPlaceholder,
             crossfadeMillis = crossfadeMillis,
@@ -340,6 +363,7 @@ fun AsyncImage(
         blurHash = blurHash,
         targetWidth = targetWidth,
         targetHeight = targetHeight,
+        maxWidthPx = maxWidthPx,
         scaleFactor = scaleFactor,
         useLowResPlaceholder = useLowResPlaceholder,
         crossfadeMillis = crossfadeMillis,
@@ -365,6 +389,7 @@ private fun AsyncImageContent(
     blurHash: String?,
     targetWidth: Dp?,
     targetHeight: Dp?,
+    maxWidthPx: Int?,
     scaleFactor: Float,
     useLowResPlaceholder: Boolean,
     crossfadeMillis: Int,
@@ -383,22 +408,29 @@ private fun AsyncImageContent(
             targetHeight?.let { with(density) { (it.toPx() * scaleFactor).toInt() } }
         }
 
+    val originalImages = LocalOriginalImages.current
+    val requestSize =
+        remember(targetWidthPx, targetHeightPx, maxWidthPx, originalImages) {
+            effectiveImageRequestSize(targetWidthPx, targetHeightPx, maxWidthPx, originalImages)
+        }
+    val effectiveWidthPx = requestSize?.widthPx
+    val effectiveHeightPx = requestSize?.heightPx
+
     val imageSize =
-        remember(targetWidthPx, targetHeightPx) {
-            if (targetWidthPx != null && targetHeightPx != null) {
-                Size(width = targetWidthPx, height = targetHeightPx)
+        remember(effectiveWidthPx, effectiveHeightPx) {
+            if (effectiveWidthPx != null && effectiveHeightPx != null) {
+                Size(width = effectiveWidthPx, height = effectiveHeightPx)
             } else {
                 null
             }
         }
 
-    val originalImages = LocalOriginalImages.current
     val optimizedUrl =
-        remember(imageUrl, targetWidthPx, targetHeightPx, originalImages) {
+        remember(imageUrl, effectiveWidthPx, effectiveHeightPx, originalImages) {
             when {
                 originalImages -> originalImageUrl(imageUrl)
-                targetWidthPx == null -> imageUrl
-                else -> optimizedImageUrl(imageUrl, targetWidthPx, heightPx = targetHeightPx)
+                effectiveWidthPx == null -> imageUrl
+                else -> optimizedImageUrl(imageUrl, effectiveWidthPx, heightPx = effectiveHeightPx)
             }
         }
 
@@ -407,7 +439,7 @@ private fun AsyncImageContent(
         rememberCachedLowResPlaceholder(
             enabled = useLowResPlaceholder,
             imageUrl = imageUrl,
-            targetWidthPx = targetWidthPx,
+            targetWidthPx = effectiveWidthPx,
             originalImages = originalImages,
             filterQuality = filterQuality,
         )
